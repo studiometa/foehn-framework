@@ -24,15 +24,20 @@ final class MenuSeeder implements SeederInterface
         $aboutUrl = self::pageUrl('about');
         $journalUrl = self::pageUrl('journal');
         $legalUrl = self::pageUrl('legal');
+        // The archive of the place locator, which foehn-places registers under the
+        // slug of places.config.php.
+        $venuesUrl = (string) get_post_type_archive_link('place');
 
         $menus = [
             'header' => [
                 ['Projects', '/projects/'],
+                ['Venues',   $venuesUrl],
                 ['Journal',  $journalUrl],
                 ['About',    $aboutUrl],
             ],
             'footer' => [
                 ['Projects', '/projects/'],
+                ['Venues',   $venuesUrl],
                 ['Journal',  $journalUrl],
                 ['About',    $aboutUrl],
             ],

@@ -310,6 +310,7 @@ check_page "/legal/" "Unsplash licence" "the legal page the footer links to exis
 
 # The venue locator. Without JavaScript the archive is a searchable, filterable list:
 # a GET form, the facets, and the server-rendered result.
+check_page "/" "href=\"$url/venues/\"" "the header menu links the venue locator"
 check_page "/venues/" 'id="place-search"' "the venue locator renders its search form"
 check_page "/venues/" 'name="place_type\[\]"' "the venue locator renders the place_type facet"
 check_page "/venues/" 'name="venue_region\[\]"' "the venue locator renders the project facet"
