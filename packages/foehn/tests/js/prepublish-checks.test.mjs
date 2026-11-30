@@ -262,6 +262,37 @@ test('the blockPublication option still saves a draft, an autosave and a preview
     assert.equal(await published.filters['editor.preSavePost'](edits, { isPreview: true }), edits);
 });
 
+test('the blockPublication option checks a draft that the save publishes', async () => {
+    // The edited status is still the saved one: the status this save sets is in the edits.
+    const draft = load({ ...HERO, blockPublication: true }, { blocks: [block('core/image')], status: 'draft' });
+
+    await assert.rejects(
+        draft.filters['editor.preSavePost']({ id: 1, status: 'publish' }, {}),
+        /An image has no alternative text/,
+    );
+    await assert.rejects(
+        draft.filters['editor.preSavePost']({ id: 1, status: 'future' }, {}),
+        /An image has no alternative text/,
+    );
+
+    const edits = { id: 1, status: 'pending' };
+
+    assert.equal(await draft.filters['editor.preSavePost'](edits, {}), edits);
+});
+
+test('the blockPublication option checks an update of a published post', async () => {
+    const published = load({ ...HERO, blockPublication: true }, { blocks: [block('core/image')], status: 'publish' });
+
+    await assert.rejects(
+        published.filters['editor.preSavePost']({ id: 1, content: '' }, {}),
+        /An image has no alternative text/,
+    );
+
+    const edits = { id: 1, status: 'draft' };
+
+    assert.equal(await published.filters['editor.preSavePost'](edits, {}), edits);
+});
+
 test('the blockPublication option publishes accessible content', async () => {
     const edits = { id: 1 };
     const { filters } = load(

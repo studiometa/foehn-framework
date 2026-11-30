@@ -359,7 +359,9 @@
      * Refuse a save that makes the post public while the content has issues.
      *
      * Handler of the `editor.preSavePost` filter, which the editor runs with
-     * `applyFiltersAsync`. A draft, an autosave and a preview still save. The
+     * `applyFiltersAsync` on the edits it is about to save. The status is read from
+     * these edits, and from the edited post when they do not change it, as for an
+     * update of a published post. A draft, an autosave and a preview still save. The
      * attachment records are fetched again, so an alternative text added in the
      * media library counts. The editor shows the error message in its "Publishing
      * failed" notice.
@@ -374,8 +376,9 @@
         }
 
         const select = wp.data.select;
+        const status = edits && edits.status ? edits.status : select('core/editor').getEditedPostAttribute('status');
 
-        if (PUBLIC_STATUSES.indexOf(select('core/editor').getEditedPostAttribute('status')) === -1) {
+        if (PUBLIC_STATUSES.indexOf(status) === -1) {
             return edits;
         }
 
