@@ -10,6 +10,8 @@ use Studiometa\Foehn\Helpers\Env;
 use Studiometa\Foehn\Settings\Settings;
 use Studiometa\Foehn\Views\TemplateContext;
 
+use function Studiometa\Foehn\multilingual;
+
 /**
  * Global context provider.
  *
@@ -32,6 +34,9 @@ final class GlobalContextProvider implements ContextProviderInterface
             // foehn.local.config.php in ddev, foehn.config.php alone in production.
             ->with('environment', Env::get())
             ->with('is_home', is_front_page())
+            // The home page of the language of the page: /fr/ on a French page. The
+            // logo, the search form and the 404 page link it.
+            ->with('home_url', self::homeUrl())
             ->with('contact_email', Settings::get('demo_contact_email'))
             ->with('show_banner', Settings::get('demo_show_banner'))
             ->with('banner_text', Settings::get('demo_banner_text'))
@@ -46,5 +51,12 @@ final class GlobalContextProvider implements ContextProviderInterface
                 'show_credits' => Settings::get('demo_show_credits'),
                 'signature' => Settings::get('demo_signature'),
             ]);
+    }
+
+    private static function homeUrl(): string
+    {
+        $multilingual = multilingual();
+
+        return $multilingual?->url($multilingual->currentLanguage()) ?? home_url('/');
     }
 }

@@ -22,6 +22,6 @@
   </div>
 
   {% if project.location %}
-    <p class="label">{{ project.location }} — {{ project.photographCount|plural('image') }}</p>
+    <p class="label">{{ project.location }} — {{ project.photographCount|plural('%d image', '%d images') }}</p>
   {% endif %}
 </a>

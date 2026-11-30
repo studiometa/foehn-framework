@@ -4,16 +4,16 @@
   {% set current_type = query_get('post_type') %}
 
   <section class="shell masthead">
-    <p class="label label--ink">Search</p>
+    <p class="label label--ink">{{ __('Search', 'demo-theme') }}</p>
     <h1 class="title" style="margin-top: 0.75rem">« {{ search_query }} »</h1>
     <p class="label" style="margin-top: 1.5rem">
-      {{ found_posts|plural('result') }}
+      {{ found_posts|plural('%d result', '%d results') }}
     </p>
 
     <div style="margin-top: 1.5rem">
       {% include 'components/search-form.twig' with {
         id: 'search-again',
-        label: 'Search again',
+        label: __('Search again', 'demo-theme'),
         value: search_query,
         keep_query: true
       } %}
@@ -34,9 +34,9 @@
         /
       {% endfor %}
       {% if current_type %}
-        <a href="{{ query_url_without('post_type') }}">All types</a>
+        <a href="{{ query_url_without('post_type') }}">{{ __('All types', 'demo-theme') }}</a>
       {% else %}
-        <span aria-current="true">All types</span>
+        <span aria-current="true">{{ __('All types', 'demo-theme') }}</span>
       {% endif %}
     </p>
   </section>
@@ -46,7 +46,7 @@
       {% for post in posts %}
         {% include 'components/search-result.twig' %}
       {% else %}
-        <p>No results.</p>
+        <p>{{ __('No results.', 'demo-theme') }}</p>
       {% endfor %}
 
       {% if pagination %}
@@ -67,7 +67,7 @@
           {% include 'components/search-result.twig' %}
         {% endfor %}
         <a class="label label--ink search-group__all" href="{{ group.url }}">
-          See all {{ group.label|lower }}
+          {{ __('See all %s', 'demo-theme')|format(group.label|lower) }}
         </a>
       </section>
     {% endfor %}

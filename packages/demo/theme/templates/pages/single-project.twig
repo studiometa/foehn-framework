@@ -4,7 +4,7 @@
   <article>
     <header class="shell masthead">
       <p class="label label--ink">
-        <a href="{{ site.url }}/projects/">Projects</a>
+        <a href="{{ fn('get_post_type_archive_link', 'project') }}">{{ __('Projects', 'demo-theme') }}</a>
         {% for term in post.categories %}
           {{ loop.first ? '/' : ',' }} <a href="{{ term.link }}">{{ term.title }}</a>
         {% endfor %}
@@ -29,14 +29,14 @@
             {# The textarea, checkbox, email and tel fields of the "Fields" meta box. #}
             {% if post.credits %}
               <div class="facts__row">
-                <span class="label">Credits</span>
+                <span class="label">{{ __('Credits', 'demo-theme') }}</span>
                 <span>{{ post.credits|e|nl2br }}</span>
               </div>
             {% endif %}
 
             {% if post.prints and (post.printsEmail or post.printsPhone) %}
               <div class="facts__row">
-                <span class="label">Prints</span>
+                <span class="label">{{ __('Prints', 'demo-theme') }}</span>
                 <span>
                   {%- if post.printsEmail %}<a href="mailto:{{ post.printsEmail|e }}">{{ post.printsEmail|e }}</a>{% endif -%}
                   {%- if post.printsEmail and post.printsPhone %}<br />{% endif -%}
@@ -69,7 +69,7 @@
       <figure class="shell film" style="margin-top: clamp(3rem, 8vw, 6rem)">
         <iframe
           src="{{ video_embed(post.film) }}"
-          title="{{ post.title }} — film on {{ video_platform(post.film)|capitalize }}"
+          title="{{ __('%1$s — film on %2$s', 'demo-theme')|format(post.title, video_platform(post.film)|capitalize) }}"
           loading="lazy"
           allow="fullscreen; picture-in-picture"
           allowfullscreen></iframe>
@@ -103,15 +103,20 @@
       </p>
     {% endif %}
 
-    <nav class="shell" style="margin-top: clamp(3rem, 8vw, 6rem)" aria-label="Projects">
+    <nav class="shell" style="margin-top: clamp(3rem, 8vw, 6rem)" aria-label="{{ __('Projects', 'demo-theme') }}">
       <hr class="rule rule--ink" />
       <div style="display: flex; justify-content: space-between; gap: 1rem; padding-top: 1rem">
         <span class="label">
           {% if post.prev %}<a href="{{ post.prev.link }}">← {{ post.prev.title }}</a>{% endif %}
         </span>
         {# The theme's own js-toolkit component, mounted by the loader in app.js. #}
-        <button class="label label--ink copy-link" type="button" data-component="CopyLink" data-option-url="{{ post.link }}">
-          <span data-ref="label">Copy link</span>
+        <button
+          class="label label--ink copy-link"
+          type="button"
+          data-component="CopyLink"
+          data-option-url="{{ post.link }}"
+          data-option-copied="{{ __('Link copied', 'demo-theme') }}">
+          <span data-ref="label">{{ __('Copy link', 'demo-theme') }}</span>
         </button>
         <span class="label" style="text-align: right">
           {% if post.next %}<a href="{{ post.next.link }}">{{ post.next.title }} →</a>{% endif %}

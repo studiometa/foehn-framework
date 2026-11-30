@@ -15,11 +15,11 @@
   class="search-form"
   role="search"
   method="get"
-  action="{{ site.url }}/"
+  action="{{ home_url }}"
   data-component="SearchSuggestions"
   data-option-endpoint="{{ function('rest_url', 'foehn-search/v1/suggestions') }}">
   <label class="{{ label_class|default('label label--ink') }}" for="{{ id }}">
-    {{ label|default('Search') }}
+    {{ label|default(__('Search', 'demo-theme')) }}
   </label>
   <input
     id="{{ id }}"
@@ -36,6 +36,6 @@
   {% if keep_query|default(false) %}
     {{ query_hidden_inputs(['s', 'paged']) }}
   {% endif %}
-  <button type="submit">Search</button>
+  <button type="submit">{{ __('Search', 'demo-theme') }}</button>
   <ul id="{{ id }}-suggestions" class="search-form__suggestions" data-ref="list" hidden></ul>
 </form>

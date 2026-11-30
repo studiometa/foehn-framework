@@ -1,5 +1,5 @@
 {% if projects is not empty %}
-  <nav class="related-projects" aria-label="{{ title ?: 'Related projects' }}">
+  <nav class="related-projects" aria-label="{{ title ?: __('Related projects', 'demo-theme') }}">
     {% if title %}
       <p class="label label--ink">{{ title }}</p>
     {% endif %}

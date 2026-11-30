@@ -3,14 +3,14 @@
 {% block content %}
   <section class="shell masthead">
     <p class="label label--ink index-number">404</p>
-    <h1 class="display" style="margin-top: 0.75rem">Not found</h1>
+    <h1 class="display" style="margin-top: 0.75rem">{{ __('Not found', 'demo-theme') }}</h1>
 
     <p class="lead" style="margin-top: clamp(1.5rem, 4vw, 3rem)">
-      This page does not exist, or no longer goes by that name.
+      {{ __('This page does not exist, or no longer goes by that name.', 'demo-theme') }}
     </p>
 
     <p class="label label--ink" style="margin-top: 2rem">
-      <a href="{{ site.url }}">← Back home</a>
+      <a href="{{ home_url }}">← {{ __('Back home', 'demo-theme') }}</a>
     </p>
   </section>
 {% endblock %}

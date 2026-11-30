@@ -31,6 +31,17 @@ describe('GlobalContextProvider', function () {
         expect($result)->toHaveKey('is_home');
     });
 
+    it('links the home page, which is the site URL with one language', function () {
+        $result = new GlobalContextProvider()->provide(new TemplateContext(
+            post: null,
+            posts: null,
+            site: new Site(),
+            user: null,
+        ));
+
+        expect($result['home_url'])->toBe(home_url('/'));
+    });
+
     it('adds the environment the config files are chosen by', function () {
         $GLOBALS['wp_stub_environment_type'] = 'staging';
 

@@ -26,13 +26,17 @@ final class PortfolioExtension extends AbstractExtension
     }
 
     /**
-     * A count with its noun: `{{ 5|plural('image') }}` is "5 images", and
-     * `{{ 1|plural('series', 'series') }}` is "1 series".
+     * A count with its noun, in the language of the page: `{{ 5|plural('%d image', '%d images') }}`
+     * is "5 images".
+     *
+     * The two forms are the strings of the theme's text domain, so `_n()` picks the
+     * translation and the plural rule of the locale: French says "0 image", English
+     * "0 images".
      */
-    public function plural(int|float|string $count, string $singular, ?string $plural = null): string
+    public function plural(int|float|string $count, string $singular, string $plural): string
     {
         $count = (int) $count;
 
-        return sprintf('%d %s', $count, $count === 1 ? $singular : $plural ?? $singular . 's');
+        return sprintf(_n($singular, $plural, $count, 'demo-theme'), $count);
     }
 }

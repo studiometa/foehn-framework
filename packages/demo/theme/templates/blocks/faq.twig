@@ -11,7 +11,7 @@
   The group id is `faq`, the fragment of the FAQPage node that FaqBlock adds.
 #}
 {% if items is not empty %}
-  <section class="faq-block" aria-label="{{ title|default('Questions') }}">
+  <section class="faq-block" aria-label="{{ title|default(__('Questions', 'demo-theme')) }}">
     {% if title %}
       <p class="label label--ink">
         {{ title }}
