@@ -157,7 +157,7 @@ final readonly class Facets
         // A fresh WP_Query rather than the main one, so `is_main_query()` is false and
         // the hooks that apply URL filters do not apply them twice — the vars this
         // carries have been through them already.
-        $ids = array_values(array_map('intval', new WP_Query($vars)->posts));
+        $ids = array_values(array_map('intval', new WP_Query($vars)->posts ?? []));
 
         return count($ids) > self::MAX_COUNTED_POSTS ? null : $ids;
     }
