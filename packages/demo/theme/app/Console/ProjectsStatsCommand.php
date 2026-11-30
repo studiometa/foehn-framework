@@ -9,12 +9,17 @@ use Studiometa\Foehn\Attributes\AsCliCommand;
 use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
 
+use function Studiometa\Foehn\multilingual;
+
 /**
  * `wp app projects:stats`: the series of the portfolio, with their photographs.
  *
  * A command of the project, so it goes under `wp app`, the default `cliNamespace`, and
  * not under `wp foehn`. It only reads, so it does not declare `writes` and runs in
  * production like any other command.
+ *
+ * WP-CLI has no current language, so the command lists the series of the default
+ * language, as the projects route of the REST API does.
  */
 #[AsCliCommand(
     name: 'projects:stats',
@@ -37,12 +42,18 @@ final readonly class ProjectsStatsCommand implements CliCommandInterface
      */
     public function __invoke(array $args, array $assocArgs): void
     {
-        $rows = array_map(static fn(Project $project): array => [
-            'series' => $project->title(),
-            'year' => (string) ($project->year() ?? ''),
-            'photographs' => $project->photographCount(),
-            'order' => $project->menu_order,
-        ], Project::query()->orderBy('menu_order', 'ASC')->get());
+        $rows = array_map(
+            static fn(Project $project): array => [
+                'series' => $project->title(),
+                'year' => (string) ($project->year() ?? ''),
+                'photographs' => $project->photographCount(),
+                'order' => $project->menu_order,
+            ],
+            Project::query()
+                ->orderBy('menu_order', 'ASC')
+                ->set('lang', multilingual()?->defaultLanguage() ?? '')
+                ->get(),
+        );
 
         $this->cli->table($rows, ['series', 'year', 'photographs', 'order']);
         $this->cli->log(sprintf(

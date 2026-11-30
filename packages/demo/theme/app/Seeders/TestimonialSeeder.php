@@ -8,6 +8,12 @@ use Studiometa\Foehn\Attributes\AsSeeder;
 use Studiometa\Foehn\Contracts\SeederInterface;
 use Studiometa\Foehn\Seeders\Upsert;
 
+/**
+ * Three testimonials, in English and in French.
+ *
+ * A French testimonial has the slug of the English one with `-fr`: the title is the
+ * name of a company, the same in both languages.
+ */
 #[AsSeeder(order: 40, description: 'Three testimonials')]
 final class TestimonialSeeder implements SeederInterface
 {
@@ -19,6 +25,10 @@ final class TestimonialSeeder implements SeederInterface
             'author_role' => 'Art director',
             'company' => 'Water Journal',
             'rating' => 5,
+            'fr' => [
+                'content' => 'Elle a photographié quatre numéros pour nous. Les images tiennent ensemble sans jamais se répéter, et c’est exactement ce qu’on attend d’une série.',
+                'author_role' => 'Directrice artistique',
+            ],
         ],
         'grille' => [
             'title' => 'Grille Editions',
@@ -27,6 +37,10 @@ final class TestimonialSeeder implements SeederInterface
             'author_role' => 'Publisher',
             'company' => 'Grille Editions',
             'rating' => 4,
+            'fr' => [
+                'content' => 'Un brief impossible, tenu malgré tout. Elle discute les contraintes avant la prise de vue, jamais après.',
+                'author_role' => 'Éditeur',
+            ],
         ],
         'contrejour' => [
             'title' => 'Contrejour Review',
@@ -35,26 +49,41 @@ final class TestimonialSeeder implements SeederInterface
             'author_role' => 'Editor in chief',
             'company' => 'Contrejour Review',
             'rating' => 5,
+            'fr' => [
+                'content' => 'Le portrait sans visage est devenu la couverture du numéro. Nous ne l’avions pas commandé.',
+                'author_role' => 'Rédactrice en chef',
+            ],
         ],
     ];
 
     public function run(): void
     {
         foreach (self::TESTIMONIALS as $slug => $testimonial) {
-            Upsert::post(
-                'testimonial',
-                $slug,
-                [
-                    'post_title' => $testimonial['title'],
-                    'post_content' => $testimonial['content'],
-                ],
-                [
-                    'author_name' => $testimonial['author_name'],
-                    'author_role' => $testimonial['author_role'],
-                    'company' => $testimonial['company'],
-                    'rating' => $testimonial['rating'],
-                ],
+            Translations::posts(
+                self::write($slug, $testimonial),
+                self::write($slug . '-fr', [...$testimonial, ...$testimonial['fr']]),
             );
         }
+    }
+
+    /**
+     * @param array<string, mixed> $testimonial
+     */
+    private static function write(string $slug, array $testimonial): int
+    {
+        return Upsert::post(
+            'testimonial',
+            $slug,
+            [
+                'post_title' => $testimonial['title'],
+                'post_content' => $testimonial['content'],
+            ],
+            [
+                'author_name' => $testimonial['author_name'],
+                'author_role' => $testimonial['author_role'],
+                'company' => $testimonial['company'],
+                'rating' => $testimonial['rating'],
+            ],
+        );
     }
 }

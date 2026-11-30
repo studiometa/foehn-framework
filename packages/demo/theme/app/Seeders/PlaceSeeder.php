@@ -9,7 +9,8 @@ use Studiometa\Foehn\Contracts\SeederInterface;
 use Studiometa\Foehn\Seeders\Upsert;
 
 /**
- * The venues of the place locator, with their types, regions and opening hours.
+ * The venues of the place locator, with their types, regions and opening hours, in
+ * English and in French.
  *
  * One venue has no coordinates: it is listed nowhere, because the search only reads
  * places it can locate, and it is never put at [0, 0].
@@ -17,13 +18,18 @@ use Studiometa\Foehn\Seeders\Upsert;
 #[AsSeeder(order: 45, description: 'Nine venues for the place locator')]
 final class PlaceSeeder implements SeederInterface
 {
-    private const array TYPES = ['gallery' => 'Gallery', 'bookshop' => 'Bookshop', 'museum' => 'Museum'];
+    /** The English and French name of each type and region, by English slug. */
+    private const array TYPES = [
+        'gallery' => ['Gallery', 'Galerie'],
+        'bookshop' => ['Bookshop', 'Librairie'],
+        'museum' => ['Museum', 'Musée'],
+    ];
 
     private const array REGIONS = [
-        'ile-de-france' => 'Île-de-France',
-        'auvergne-rhone-alpes' => 'Auvergne-Rhône-Alpes',
-        'provence' => 'Provence',
-        'abroad' => 'Abroad',
+        'ile-de-france' => ['Île-de-France', 'Île-de-France'],
+        'auvergne-rhone-alpes' => ['Auvergne-Rhône-Alpes', 'Auvergne-Rhône-Alpes'],
+        'provence' => ['Provence', 'Provence'],
+        'abroad' => ['Abroad', 'Étranger'],
     ];
 
     private const array VENUES = [
@@ -126,6 +132,47 @@ final class PlaceSeeder implements SeederInterface
         'online-shop' => ['Online print shop', null, null, '', '', '', '', 'bookshop', 'abroad', ''],
     ];
 
+    /**
+     * What changes in the French translation of each venue: the slug, the title, the
+     * country and the opening hours. The other fields are the same.
+     */
+    private const array FRENCH = [
+        'galerie-du-jour' => ['galerie-du-jour-fr', 'Galerie du Jour', 'France', 'Du mardi au samedi, 11 h – 19 h'],
+        'librairie-des-quais' => [
+            'librairie-des-quais-fr',
+            'Librairie des Quais',
+            'France',
+            'Du lundi au samedi, 10 h – 20 h',
+        ],
+        'maison-de-l-image' => [
+            'maison-de-l-image-fr',
+            'Maison de l\'image',
+            'France',
+            'Du mercredi au dimanche, 10 h – 18 h',
+        ],
+        'halle-aux-photographies' => [
+            'halle-aux-photographies-fr',
+            'Halle aux photographies',
+            'France',
+            'Du mercredi au dimanche, 14 h – 19 h',
+        ],
+        'librairie-croix-rousse' => [
+            'librairie-croix-rousse-fr',
+            'Librairie de la Croix-Rousse',
+            'France',
+            'Du mardi au samedi, 10 h – 19 h',
+        ],
+        'musee-de-grenoble-photo' => [
+            'musee-de-grenoble-photo-fr',
+            'Cabinet photographique',
+            'France',
+            'Du mercredi au lundi, 10 h – 18 h 30',
+        ],
+        'atelier-arles' => ['atelier-arles-fr', 'Atelier d\'Arles', 'France', 'Tous les jours en été, 10 h – 19 h'],
+        'fotobuch-berlin' => ['fotobuch-berlin-fr', 'Fotobuch Berlin', 'Allemagne', 'Du lundi au samedi, 11 h – 19 h'],
+        'online-shop' => ['boutique-en-ligne', 'Boutique de tirages en ligne', '', ''],
+    ];
+
     public function run(): void
     {
         $terms = [
@@ -145,50 +192,58 @@ final class PlaceSeeder implements SeederInterface
             $region,
             $hours,
         ]) {
-            $id = Upsert::post(
-                'place',
-                $slug,
-                [
-                    'post_title' => $title,
-                    'post_content' => sprintf('Prints from the series are shown at %s.', $title),
-                ],
-                [
-                    'latitude' => $latitude ?? '',
-                    'longitude' => $longitude ?? '',
-                    'street' => $street,
-                    'postal_code' => $postalCode,
-                    'city' => $city,
-                    'country' => $country,
-                    'opening_hours' => $hours,
-                ],
-            );
+            [$frenchSlug, $frenchTitle, $frenchCountry, $frenchHours] = self::FRENCH[$slug];
+            $location = [
+                'latitude' => $latitude ?? '',
+                'longitude' => $longitude ?? '',
+                'street' => $street,
+                'postal_code' => $postalCode,
+                'city' => $city,
+            ];
 
-            wp_set_object_terms($id, [$terms['place_type'][$type]], 'place_type');
-            wp_set_object_terms($id, [$terms['venue_region'][$region]], 'venue_region');
+            $ids = [
+                'en' => Upsert::post(
+                    'place',
+                    $slug,
+                    [
+                        'post_title' => $title,
+                        'post_content' => sprintf('Prints from the series are shown at %s.', $title),
+                    ],
+                    [...$location, 'country' => $country, 'opening_hours' => $hours],
+                ),
+                'fr' => Upsert::post(
+                    'place',
+                    $frenchSlug,
+                    [
+                        'post_title' => $frenchTitle,
+                        'post_content' => sprintf('%s présente des tirages des séries.', $frenchTitle),
+                    ],
+                    [...$location, 'country' => $frenchCountry, 'opening_hours' => $frenchHours],
+                ),
+            ];
+
+            Translations::posts($ids['en'], $ids['fr']);
+
+            // After the language: Polylang keeps the terms of a post in its language.
+            foreach ($ids as $language => $id) {
+                wp_set_object_terms($id, [$terms['place_type'][$type][$language]], 'place_type');
+                wp_set_object_terms($id, [$terms['venue_region'][$region][$language]], 'venue_region');
+            }
         }
     }
 
     /**
-     * The term ids of a taxonomy, by slug, created when missing.
+     * The term ids of a taxonomy and their French translations, by English slug.
      *
-     * @param array<string, string> $names
-     * @return array<string, int>
+     * @param array<string, array{string, string}> $names
+     * @return array<string, array{en: int, fr: int}>
      */
     private static function terms(string $taxonomy, array $names): array
     {
         $ids = [];
 
-        foreach ($names as $slug => $name) {
-            $term = get_term_by('slug', $slug, $taxonomy);
-
-            if ($term instanceof \WP_Term) {
-                $ids[$slug] = $term->term_id;
-
-                continue;
-            }
-
-            $created = wp_insert_term($name, $taxonomy, ['slug' => $slug]);
-            $ids[$slug] = is_array($created) ? (int) $created['term_id'] : 0;
+        foreach ($names as $slug => [$english, $french]) {
+            $ids[$slug] = Translations::term($taxonomy, $slug, $english, $french);
         }
 
         return $ids;

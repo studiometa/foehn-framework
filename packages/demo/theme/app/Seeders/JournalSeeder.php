@@ -10,7 +10,7 @@ use Studiometa\Foehn\Contracts\SeederInterface;
 use Studiometa\Foehn\Seeders\Upsert;
 
 /**
- * The journal: three posts in the Notes category, with tags.
+ * The journal: three posts in the Notes category, with tags, in English and in French.
  *
  * The posts are where the theme's content blocks are seen: the contact sheet, the
  * facts, related projects, the press kit, and a core image that ContentImageHooks
@@ -18,9 +18,10 @@ use Studiometa\Foehn\Seeders\Upsert;
  * for the single, category and tag templates.
  *
  * The third post is protected by the password `foehn`, which the README gives, so
- * the password form can be tried on a seeded site.
+ * the password form can be tried on a seeded site. Its translation has the same one.
  *
- * Runs after ProjectSeeder, whose projects the related-projects blocks link.
+ * Runs after ProjectSeeder, whose projects and their translations the
+ * related-projects blocks link.
  */
 #[AsSeeder(order: 35, description: 'Three journal posts, one of them password-protected')]
 final class JournalSeeder implements SeederInterface
@@ -43,66 +44,178 @@ final class JournalSeeder implements SeederInterface
 
         $corridors = Photographs::ofProject('corridors');
         $editions = Photographs::ofProject('editions');
+        $pressKit = $this->pressKit();
 
-        $this->post('notes-on-corridors', 'Notes on Corridors', ['film', 'architecture'], implode("\n\n", [
-            BlockMarkup::paragraph(
-                'Corridors took six months and about four hundred frames. These are the ones that did not make the series, and the reasons why.',
-            ),
-            BlockMarkup::block('theme/contact-sheet', [
-                'imageIds' => array_slice($corridors, 0, 5),
-                'caption' => 'Contact sheet, Corridors, 2024',
-            ]),
-            BlockMarkup::paragraph(
-                'Every frame was made with the light that was there. The rules for the series fit in a few lines:',
-            ),
-            BlockMarkup::block('theme/facts', [], implode("\n", [
-                BlockMarkup::block('theme/fact', ['label' => 'Camera', 'value' => 'Hasselblad 500C/M']),
-                BlockMarkup::block('theme/fact', ['label' => 'Film', 'value' => 'Ilford HP5+, pushed one stop']),
-                BlockMarkup::block('theme/fact', ['label' => 'Light', 'value' => 'Available light only']),
-            ])),
-            self::image($corridors[5] ?? $corridors[0] ?? null),
-            BlockMarkup::block('theme/related-projects', [
-                'projectIds' => self::projectIds(['corridors', 'osaka']),
-                'title' => 'The series these notes are about',
-            ]),
-        ]));
-
-        $this->post('editions-press-kit', 'A press kit for Editions', ['publishing'], implode("\n\n", [
-            BlockMarkup::paragraph(
-                'Editions is in two bookshops this spring. For the people who write about it, the press kit has the texts, the credits and the conditions of use of the images.',
-            ),
-            BlockMarkup::block('theme/press-kit', [
-                'fileId' => $this->pressKit(),
-                'label' => 'Download the Editions press kit',
-            ]),
-            self::image($editions[0] ?? null),
-            BlockMarkup::block('theme/related-projects', ['projectIds' => self::projectIds(['editions', 'objects'])]),
-        ]));
+        // The categories and tags of the journal, in English and in French.
+        $terms = [
+            'category' => ['notes' => Translations::term('category', 'notes', 'Notes', 'Notes')],
+            'post_tag' => [
+                'film' => Translations::term('post_tag', 'film', 'film', 'argentique'),
+                'architecture' => Translations::term('post_tag', 'architecture', 'architecture', 'architecture'),
+                'publishing' => Translations::term('post_tag', 'publishing', 'publishing', 'édition'),
+            ],
+        ];
 
         $this->post(
-            'studio-contact-sheets',
-            'Contact sheets for the studio',
+            $terms,
+            ['film', 'architecture'],
+            [
+                'notes-on-corridors',
+                'Notes on Corridors',
+                implode("\n\n", [
+                    BlockMarkup::paragraph(
+                        'Corridors took six months and about four hundred frames. These are the ones that did not make the series, and the reasons why.',
+                    ),
+                    BlockMarkup::block('theme/contact-sheet', [
+                        'imageIds' => array_slice($corridors, 0, 5),
+                        'caption' => 'Contact sheet, Corridors, 2024',
+                    ]),
+                    BlockMarkup::paragraph(
+                        'Every frame was made with the light that was there. The rules for the series fit in a few lines:',
+                    ),
+                    BlockMarkup::block('theme/facts', [], implode("\n", [
+                        BlockMarkup::block('theme/fact', ['label' => 'Camera', 'value' => 'Hasselblad 500C/M']),
+                        BlockMarkup::block('theme/fact', [
+                            'label' => 'Film',
+                            'value' => 'Ilford HP5+, pushed one stop',
+                        ]),
+                        BlockMarkup::block('theme/fact', ['label' => 'Light', 'value' => 'Available light only']),
+                    ])),
+                    self::image($corridors[5] ?? $corridors[0] ?? null),
+                    BlockMarkup::block('theme/related-projects', [
+                        'projectIds' => self::projectIds(['corridors', 'osaka']),
+                        'title' => 'The series these notes are about',
+                    ]),
+                ]),
+            ],
+            [
+                'notes-sur-couloirs',
+                'Notes sur Couloirs',
+                implode("\n\n", [
+                    BlockMarkup::paragraph(
+                        'Couloirs a demandé six mois et environ quatre cents vues. Voici celles qui ne sont pas entrées dans la série, et pourquoi.',
+                    ),
+                    BlockMarkup::block('theme/contact-sheet', [
+                        'imageIds' => array_slice($corridors, 0, 5),
+                        'caption' => 'Planche contact, Couloirs, 2024',
+                    ]),
+                    BlockMarkup::paragraph(
+                        'Chaque image a été faite avec la lumière qui était là. Les règles de la série tiennent en quelques lignes :',
+                    ),
+                    BlockMarkup::block('theme/facts', [], implode("\n", [
+                        BlockMarkup::block('theme/fact', ['label' => 'Appareil', 'value' => 'Hasselblad 500C/M']),
+                        BlockMarkup::block('theme/fact', [
+                            'label' => 'Film',
+                            'value' => 'Ilford HP5+, poussé d’un diaphragme',
+                        ]),
+                        BlockMarkup::block('theme/fact', [
+                            'label' => 'Lumière',
+                            'value' => 'Lumière naturelle uniquement',
+                        ]),
+                    ])),
+                    self::image($corridors[5] ?? $corridors[0] ?? null),
+                    BlockMarkup::block('theme/related-projects', [
+                        'projectIds' => self::projectIds(['corridors', 'osaka'], 'fr'),
+                        'title' => 'Les séries dont parlent ces notes',
+                    ]),
+                ]),
+            ],
+        );
+
+        $this->post(
+            $terms,
+            ['publishing'],
+            [
+                'editions-press-kit',
+                'A press kit for Editions',
+                implode("\n\n", [
+                    BlockMarkup::paragraph(
+                        'Editions is in two bookshops this spring. For the people who write about it, the press kit has the texts, the credits and the conditions of use of the images.',
+                    ),
+                    BlockMarkup::block('theme/press-kit', [
+                        'fileId' => $pressKit,
+                        'label' => 'Download the Editions press kit',
+                    ]),
+                    self::image($editions[0] ?? null),
+                    BlockMarkup::block('theme/related-projects', ['projectIds' => self::projectIds([
+                        'editions',
+                        'objects',
+                    ])]),
+                ]),
+            ],
+            [
+                'dossier-de-presse-editions',
+                'Un dossier de presse pour Éditions',
+                implode("\n\n", [
+                    BlockMarkup::paragraph(
+                        'Éditions est dans deux librairies ce printemps. Pour celles et ceux qui écrivent à son sujet, le dossier de presse rassemble les textes, les crédits et les conditions d’utilisation des images.',
+                    ),
+                    BlockMarkup::block('theme/press-kit', [
+                        'fileId' => $pressKit,
+                        'label' => 'Télécharger le dossier de presse d’Éditions',
+                    ]),
+                    self::image($editions[0] ?? null),
+                    // The default title of the block is English.
+                    BlockMarkup::block('theme/related-projects', [
+                        'projectIds' => self::projectIds(['editions', 'objects'], 'fr'),
+                        'title' => 'Projets liés',
+                    ]),
+                ]),
+            ],
+        );
+
+        $this->post(
+            $terms,
             ['film'],
-            BlockMarkup::paragraph(
-                'The full contact sheets of the winter series, for the people who work on the prints. Ask the studio for the password.',
-            ),
+            [
+                'studio-contact-sheets',
+                'Contact sheets for the studio',
+                BlockMarkup::paragraph(
+                    'The full contact sheets of the winter series, for the people who work on the prints. Ask the studio for the password.',
+                ),
+            ],
+            [
+                'planches-contact-atelier',
+                'Planches contact pour l’atelier',
+                BlockMarkup::paragraph(
+                    'Les planches contact complètes de la série Hiver, pour celles et ceux qui travaillent sur les tirages. Demandez le mot de passe à l’atelier.',
+                ),
+            ],
             self::PASSWORD,
         );
     }
 
     /**
+     * A journal post and its French translation, in the Notes category, with tags.
+     *
+     * @param array{category: array<string, array{en: int, fr: int}>, post_tag: array<string, array{en: int, fr: int}>} $terms
      * @param list<string> $tags
+     * @param array{string, string, string} $english Slug, title and content
+     * @param array{string, string, string} $french Slug, title and content
      */
-    private function post(string $slug, string $title, array $tags, string $content, string $password = ''): void
+    private function post(array $terms, array $tags, array $english, array $french, string $password = ''): void
     {
-        $id = Upsert::post('post', $slug, [
-            'post_title' => $title,
-            'post_content' => $content,
-            'post_password' => $password,
-        ]);
+        $ids = [];
 
-        wp_set_object_terms($id, 'Notes', 'category');
-        wp_set_object_terms($id, $tags, 'post_tag');
+        foreach (['en' => $english, 'fr' => $french] as $language => [$slug, $title, $content]) {
+            $ids[$language] = Upsert::post('post', $slug, [
+                'post_title' => $title,
+                'post_content' => $content,
+                'post_password' => $password,
+            ]);
+        }
+
+        Translations::posts($ids['en'], $ids['fr']);
+
+        // After the language: Polylang keeps the terms of a post in its language.
+        foreach ($ids as $language => $id) {
+            wp_set_object_terms($id, $terms['category']['notes'][$language], 'category');
+            wp_set_object_terms(
+                $id,
+                array_map(static fn(string $tag): int => $terms['post_tag'][$tag][$language], $tags),
+                'post_tag',
+            );
+        }
     }
 
     /**
@@ -140,14 +253,22 @@ final class JournalSeeder implements SeederInterface
     }
 
     /**
+     * The projects of English slugs, or their translations in French.
+     *
      * @param list<string> $slugs
      * @return list<int>
      */
-    private static function projectIds(array $slugs): array
+    private static function projectIds(array $slugs, string $language = 'en'): array
     {
         $ids = [];
 
         foreach ($slugs as $slug) {
+            if ($language === 'fr') {
+                $ids[] = Translations::french('project', $slug);
+
+                continue;
+            }
+
             $project = get_page_by_path($slug, OBJECT, 'project');
 
             if ($project === null) {

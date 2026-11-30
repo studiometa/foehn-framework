@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use Demo\Patterns\CommissionPattern;
 use Demo\Seeders\JournalSeeder;
 use Demo\Seeders\LanguageSeeder;
 use Demo\Seeders\MediaSeeder;
 use Demo\Seeders\MenuSeeder;
 use Demo\Seeders\PageSeeder;
 use Demo\Seeders\Photographs;
+use Demo\Seeders\PlaceSeeder;
 use Demo\Seeders\PressSeeder;
 use Demo\Seeders\ProjectSeeder;
 use Demo\Seeders\SettingsSeeder;
@@ -15,22 +17,22 @@ use Demo\Seeders\TestimonialSeeder;
 use Studiometa\Foehn\Attributes\AsSeeder;
 use Studiometa\Foehn\Contracts\SeederInterface;
 
-// PageSeeder reads the registered pattern; the WordPress stubs do not have the registry.
-if (!class_exists(WP_Block_Patterns_Registry::class)) {
-    final class WP_Block_Patterns_Registry
+// The seeders give each post its language and link it to its translation with the
+// functions of Polylang, which the WordPress stubs do not have.
+if (!function_exists('pll_set_post_language')) {
+    function pll_set_post_language(int $id, string $language): void
     {
-        public static function get_instance(): self
-        {
-            return new self();
-        }
+        wp_stub_record('pll_set_post_language', compact('id', 'language'));
+    }
+}
 
-        /**
-         * @return array<string, mixed>|null
-         */
-        public function get_registered(string $name): ?array
-        {
-            return ['name' => $name, 'content' => '<!-- wp:theme/section /-->'];
-        }
+if (!function_exists('pll_save_post_translations')) {
+    /**
+     * @param array<string, int> $translations
+     */
+    function pll_save_post_translations(array $translations): void
+    {
+        wp_stub_record('pll_save_post_translations', compact('translations'));
     }
 }
 
@@ -50,20 +52,33 @@ if (!function_exists('set_post_thumbnail')) {
     }
 }
 
+/**
+ * PageSeeder with a view engine that renders the commission pattern as one block.
+ */
+function createPageSeeder(): PageSeeder
+{
+    return new PageSeeder(
+        createFakeViewEngine(static fn(): string => '<!-- wp:theme/section /-->'),
+        new CommissionPattern(),
+    );
+}
+
 beforeEach(fn() => wp_stub_reset());
 
 describe('Seeders', function () {
     it('run in the order the content depends on', function () {
+        // The languages first: every other seeder writes English and French.
         $seeders = [
+            LanguageSeeder::class,
             MediaSeeder::class,
             ProjectSeeder::class,
             PressSeeder::class,
             PageSeeder::class,
             JournalSeeder::class,
             TestimonialSeeder::class,
+            PlaceSeeder::class,
             SettingsSeeder::class,
             MenuSeeder::class,
-            LanguageSeeder::class,
         ];
 
         $orders = [];
@@ -98,16 +113,29 @@ describe('Seeders', function () {
         }
     });
 
-    it('write the pages by slug, the Legal page the footer links to included', function () {
-        new PageSeeder()->run();
+    it('write the pages by slug, in English and in French, the Legal page the footer links to included', function () {
+        createPageSeeder()->run();
 
         $posts = array_column(array_column(wp_stub_get_calls('wp_insert_post'), 'args'), 'postarr');
 
-        expect(array_column($posts, 'post_name'))->toBe(['home', 'about', 'journal', 'legal', 'accessibility-draft']);
+        expect(array_column($posts, 'post_name'))->toBe([
+            'home',
+            'accueil',
+            'about',
+            'a-propos',
+            'journal',
+            'carnet',
+            'legal',
+            'mentions-legales',
+            'accessibility-draft',
+        ]);
+
+        // Each French page is linked to its English page: four pairs.
+        expect(wp_stub_get_calls('pll_save_post_translations'))->toHaveCount(4);
 
         // The About page is block markup: the hero, the reading-time binding and the
         // commission pattern are on a page a visitor sees.
-        $about = $posts[1]['post_content'];
+        $about = $posts[2]['post_content'];
 
         expect($about)->toContain('<!-- wp:theme/hero {"title":"About"');
         expect($about)->toContain('"source":"theme/reading-time"');
@@ -118,6 +146,15 @@ describe('Seeders', function () {
             '<!-- wp:paragraph {"visibleFrom":"2026-01-01T09:00","visibleUntil":"2099-01-01T09:00"} -->',
         );
         expect($about)->toContain('<!-- wp:paragraph {"visibleFrom":"2099-01-01T09:00"} -->');
+
+        // The French About page has the same blocks, with French text.
+        $propos = $posts[3]['post_content'];
+
+        expect($propos)->toContain('<!-- wp:theme/hero {"title":"À propos"');
+        expect($propos)->toContain('"source":"theme/reading-time"');
+        expect($propos)->toContain('<!-- wp:theme/section /-->');
+        expect($propos)->toContain('[edition size="15" paper="baryté" format="40x50 cm"]');
+        expect($propos)->toContain('{"question":"Combien coûte une commande ?"');
     });
 
     it('write a draft that the pre-publish checks refuse to publish', function () {
@@ -128,7 +165,7 @@ describe('Seeders', function () {
         $GLOBALS['wp_stub_attachments'][7] = ['url' => 'https://example.test/studio.jpg'];
 
         try {
-            new PageSeeder()->run();
+            createPageSeeder()->run();
         } finally {
             unset($GLOBALS['wp_stub_get_posts']);
             $GLOBALS['wp_stub_attachments'] = [];
@@ -155,12 +192,21 @@ describe('Seeders', function () {
         expect($content)->toContain('<img src="https://example.test/studio.jpg" alt="" class="wp-image-7"/>');
     });
 
-    it('write the testimonials by slug', function () {
+    it('write the testimonials by slug, each with its French translation', function () {
         new TestimonialSeeder()->run();
 
         $posts = array_column(array_column(wp_stub_get_calls('wp_insert_post'), 'args'), 'postarr');
 
-        expect(array_column($posts, 'post_name'))->toBe(['water-journal', 'grille', 'contrejour']);
+        expect(array_column($posts, 'post_name'))->toBe([
+            'water-journal',
+            'water-journal-fr',
+            'grille',
+            'grille-fr',
+            'contrejour',
+            'contrejour-fr',
+        ]);
         expect(array_unique(array_column($posts, 'post_type')))->toBe(['testimonial']);
+        expect($posts[1]['post_content'])->toStartWith('Elle a photographié quatre numéros pour nous.');
+        expect(wp_stub_get_calls('pll_save_post_translations'))->toHaveCount(3);
     });
 });

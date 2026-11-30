@@ -834,8 +834,8 @@ $results->same(
 // ──────────────────────────────────────────────
 // Venue locator (studiometa/foehn-places)
 //
-// run.sh seeds the venues with PlaceSeeder before these run. The unit suites render
-// the package templates over stubs; this checks the registration in WordPress.
+// The dump holds the venues, in English and in French. The unit suites render the
+// package templates over stubs; this checks the registration in WordPress.
 // ──────────────────────────────────────────────
 
 $results->true('the place post type is registered', post_type_exists('place'));
@@ -846,9 +846,10 @@ $venues = Studiometa\Foehn\Places\Models\Place::query()->limit(-1)->get();
 
 $results->true('the venues are seeded', count($venues) >= 9);
 $results->true('Place::query() gives the project subclass', ($venues[0] ?? null) instanceof Demo\Models\Venue);
+// WP-CLI has no current language, so the query reads both: eight venues in each.
 $results->same(
-    'the venue without coordinates is not locatable',
-    8,
+    'the venue without coordinates is not locatable, in either language',
+    16,
     count(Studiometa\Foehn\Places\Models\Place::locatable()),
 );
 
