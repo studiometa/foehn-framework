@@ -2,6 +2,8 @@ import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // Bundled up front: found during a run, it makes Vite reload the test that imports it.
+  optimizeDeps: { include: ['@studiometa/ui/autoload'] },
   test: {
     // The framework ships Node-only tests under vendor/; they run from the
     // monorepo root, not here, and would fail in the browser environment.

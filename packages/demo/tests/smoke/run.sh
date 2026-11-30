@@ -612,7 +612,7 @@ printf '✓ a parameter outside the allowlist reaches nothing\n'
 # resolved, which only happens when StudiometaUi is opted in and the package is
 # installed — the framework's own unit test for that path is skipped, because there
 # the package is a `suggest` and absent.
-check_page "/about/" 'data-component="Accordion"' "an @ui component renders through the Twig namespace"
+check_page "/about/" 'data-component="DisclosureGroup"' "an @ui component renders through the Twig namespace"
 
 # #[AsJsonLd] and JsonLd::add(), read as a visitor gets them: each script must be
 # valid JSON, and each node where Føhn prints it. A project page gets the node of

@@ -529,7 +529,7 @@
   }
 }
 
-/* ── FAQ, built on @ui/Accordion ────────────────────────── */
+/* ── FAQ, built on @ui/Disclosure ───────────────────────── */
 
 /* The component ships behaviour and no styling, which is the point of it: the
    markup arrives with data-component and data-ref hooks and nothing to unpick. */

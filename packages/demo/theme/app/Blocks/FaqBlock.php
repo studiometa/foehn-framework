@@ -11,10 +11,10 @@ use Studiometa\Foehn\JsonLd\JsonLd;
 use WP_Block;
 
 /**
- * FAQ — questions and answers in an accordion, and the `FAQPage` node of the page.
+ * FAQ — questions and answers in a disclosure group, and the `FAQPage` node of the page.
  *
  * Each question is a `theme/faq-question` inner block. The block reads their
- * attributes, renders them with studiometa/ui's Accordion, and adds the same
+ * attributes, renders them with studiometa/ui's Disclosure, and adds the same
  * questions to the JSON-LD of the page with JsonLd::add(). Føhn prints that node in
  * the footer, because the page renders its blocks after `<head>`.
  */
