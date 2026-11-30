@@ -3,7 +3,7 @@
 # Builds the demo site on a volume that does not have one yet.
 #
 # The demo is a portfolio — six series, thirty photographs, four pages, three
-# menus — and all of it is in this repository: `wp foehn seed` runs the seeders
+# menus, in English and in French — and all of it is in this repository: `wp foehn seed` runs the seeders
 # in `theme/app/Seeders/`, which write the content, `database/restore-media.php`
 # puts the photographs where the database says they are, and a rewrite flush is
 # what makes the registered rules answer a URL. So there is nothing to import from anywhere, and no first-run wizard for
@@ -98,7 +98,7 @@ foehn_demo_seed() {
     # volume seeded at an older revision runs them again, which the seeders allow
     # because they find what they wrote by slug or by meta. A deploy that adds a page
     # then reaches the volume already serving the site.
-    foehn_demo_revision=6
+    foehn_demo_revision=7
 
     # The marker, and not `wp core is-installed`. The two answer different
     # questions, and the difference is a state this script reached on its first
