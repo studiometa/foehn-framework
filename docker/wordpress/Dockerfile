@@ -53,7 +53,7 @@ ARG PHP_VERSION=8.5
 # image follows the newest PHP, and its PHP 8.6 build (2026-11-19) has no
 # `mbstring`, which Composer needs to edit the bundle.
 ###############################################################################
-FROM php:8.5-cli-alpine AS wp-cli
+FROM php:8.6-cli-alpine AS wp-cli
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
