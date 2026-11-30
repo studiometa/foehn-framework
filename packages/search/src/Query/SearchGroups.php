@@ -45,7 +45,7 @@ final readonly class SearchGroups
         $vars['nopaging'] = true;
         $vars['no_found_rows'] = true;
 
-        $ids = array_map(intval(...), new WP_Query($vars)->posts);
+        $ids = array_map(intval(...), new WP_Query($vars)->posts ?? []);
 
         if ($ids === []) {
             return [];

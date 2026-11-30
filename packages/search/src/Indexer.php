@@ -53,7 +53,7 @@ final readonly class Indexer
     {
         $post = get_post($postId);
         $document = $post instanceof WP_Post ? $this->document($post) : null;
-        $languages = $document !== null ? $this->languages->of($post) : [];
+        $languages = $post instanceof WP_Post && $document !== null ? $this->languages->of($post) : [];
 
         $this->index->delete($postId, array_values(array_diff($this->languages->all(), $languages)));
 
