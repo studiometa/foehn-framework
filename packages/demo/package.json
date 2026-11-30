@@ -17,7 +17,7 @@
     "fix:templates": "npm run lint:templates -- --write"
   },
   "devDependencies": {
-    "@studiometa/foehn-vite-plugin": "0.11.4",
+    "@studiometa/foehn-vite-plugin": "0.11.5",
     "@studiometa/oxlint-config": "0.2.0",
     "@studiometa/prettier-config": "4.4.0",
     "@studiometa/stylelint-config": "4.1.1",
@@ -41,5 +41,5 @@
     "@studiometa/ui-mapbox": "^2.0.0-rc.1",
     "mapbox-gl": "^3.35.0"
   },
-  "version": "0.11.4"
+  "version": "0.11.5"
 }

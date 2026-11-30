@@ -5,6 +5,58 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.11.5 - 2026-11-30
+
+### Added
+
+- The starter ships a `renovate.json`. It extends the shared preset `github>studiometa/renovate-config` (3-day release age, automatic merge when the checks pass, dependency dashboard), removes the wait for security updates, and updates the Føhn packages together. A new project gets it with `composer create-project`; an existing project can copy it from the starter and install the Renovate GitHub App. ([#347])
+- `#[AsJsonLd(postType: '…')]` adds schema.org JSON-LD to the single pages of a post type: the class implements `JsonLdProviderInterface` and its `nodes()` method returns arrays, `JsonSerializable` objects or objects with `toArray()`. When Rank Math prints its graph, the nodes go in it. Else Føhn prints one `<script type="application/ld+json">` with an `@graph` in `<head>`. See the JSON-LD guide ([#350])
+- `JsonLd::add($node)` lets a block, such as a FAQ block, add a node when it renders. Føhn prints these nodes in a second script on `wp_footer`, with or without Rank Math. The theme must call `wp_footer()` ([#350])
+- The starter requires `spatie/schema-org` and ships `App\JsonLd\PostJsonLd`, which gives each post a `BlogPosting` node. A project that uses Rank Math sets the schema type of posts to "None" in Rank Math, or deletes the class. The framework only suggests `spatie/schema-org` ([#350])
+- Føhn turns on its Polylang adapter when Polylang is active and has a language. The rest of the framework asks the new `Contracts\Multilingual` contract (`defaultLanguage()`, `currentLanguage()`, `adminLanguage()`, `languages()`, `language()`, `translations()`, `url()`), which `Studiometa\Foehn\multilingual()` gives, or `null` on a site with one language. Free Polylang is enough ([#349])
+- The `languages()` Twig function and PHP helper give the language switcher of the current page: for each language, its code, its name, the URL of the translation (or the home page of the language when there is none), whether it is current and whether the page is translated in it ([#349])
+- With the page cache on, a saved post also purges its translations, the home page of each of their languages, and the home page of its own language, also when it is unpublished ([#349])
+- `PageCacheConfig::$hosts` lists the other hosts the site answers on, such as the language subdomains of Polylang, so the page cache stores and serves their pages. A request for any other host is still a bypass ([#349])
+- `Setting::string(translatable: true)` stores one value for each language on a settings page: `{name}` for the default language and `{name}_{lang}` for the others. The page edits the language of the admin bar, and `Settings::get()` reads the language of the request, with the value of the default language when the translation is empty. A select (`options`) cannot be translatable ([#349])
+- `#[AsPostMeta]` takes a `control` (`text`, `textarea`, `email`, `url`, `tel`, `number`, `select`, `checkbox`), a `label` and `options`: a key with a control gets a native field in a "Fields" meta box on its post type, drawn like a field of `#[AsSettingsPage]`, in the classic and the block editor. A save changes only the keys in the request and checks the nonce and the key's `capability`. Keys without a control get no field, as before. ([#348])
+- The block editor checks the accessibility of the content before publication. An **Accessibility** panel of the pre-publish sidebar lists the `core/image` blocks with no alternative text, the images of Føhn block attributes whose attachment has no alternative text, a second level 1 heading, and a jump in heading levels. Apply the new **Decorative** style to a `core/image` block that needs no alternative text. The issues are warnings; set `blockPublicationOnAccessibilityIssues: true` in `FoehnConfig` to refuse publication while they exist ([#352])
+- The `headingLevel` block attribute control: a select of the heading levels 1 to 6, stored as an integer. The pre-publish checks read it as the level of a heading the block renders. Give it to each heading level attribute of your blocks ([#352])
+- `studiometa/foehn-installer` copies the new `prepublish-checks.js` script into `web/wp-content/foehn/`. Run `composer install` to get it ([#352])
+- The new `studiometa/foehn-places` package adds a place locator: a `place` post type and a hierarchical `place_type` taxonomy, with labels and archive slug from `PlacesConfig` (override it in `app/places.config.php`), the `latitude`, `longitude`, `street`, `postal_code`, `city` and `country` meta keys, and `phone`, `email` and `website` when `contactFields` is on. A project extends `Studiometa\Foehn\Places\Models\Place` and maps its subclass with `#[AsTimberModel('place')]`. Add `PlacesHooks::class` to `FoehnConfig::$hooks` to turn on the place meta box and the search, then flush the rewrite rules ([#353])
+- The place meta box fills the coordinates and the address from a Mapbox address search, in the content language. The Mapbox token and style are set on **Places → Place locator settings**, or in `PlacesConfig`, which wins and shows the field read-only ([#353])
+- `PlaceSearch::current()` gives the search of the place archive: text, radius around `near` with distance ordering, map area (`bbox`) and taxonomy facets counted within the text and position scope. A request that breaks the contract answers `400`. Each single place page gets a JSON-LD node of the type `PlacesConfig::$schemaType` ([#353])
+- `Multilingual::isTranslatedPostType()` and `Multilingual::isTranslatedTaxonomy()` tell whether the multilingual plugin translates a post type or a taxonomy. The place search keeps the places of the current language only when the plugin translates `place`, and else searches every place. It checks the terms of a facet in the current language only when the plugin translates the taxonomy ([#353])
+- A setting whose option a `pre_option_{$option}` filter sets shows the value read-only on its settings page ([#353])
+- Every block, core blocks included, can show only between two dates: a "Schedule" panel in the block inspector sets its `visibleFrom` and `visibleUntil` attributes, read in the site time zone. With the page cache on, a stored page that renders a scheduled block is purged on the `foehn_cron_heartbeat` WordPress cron event once a date has passed, at most one real cron step later, with no Action Scheduler necessary. Run `composer install` to copy the panel script into `web/wp-content/foehn/schedule.js`. ([#351])
+- A new package, `studiometa/foehn-search`: a native search with typo tolerance and relevance, from Loupe and SQLite, with no licence and no external service. It needs the `pdo_sqlite` (SQLite 3.35 or later) and `intl` extensions, which the runtime image has ([#355])
+- `#[AsSearchDocument(postType: '…')]` makes the published posts of a post type searchable, through a class that turns a post into a document. `Document::fromPost()` gives the title, the excerpt, the content as plain text, the term names of the public taxonomies and the date ([#355])
+- The index follows each save, trash, delete and term change, through an `#[AsJob]` job, and `wp foehn-search reindex` rebuilds it. It lives in `storage/search` in the project root, outside the web root ([#355])
+- The search page gets every match from the index as `post__in`, in order of relevance, so taxonomy filters, pages and `Facets` counts work as on any archive. An empty search gives no result ([#355])
+- `SearchGroups` gives the results grouped by post type, with a "see all" URL for each ([#355])
+- `GET /wp-json/foehn-search/v1/suggestions?q=` gives the best five matches in the language of the page, with a short `Cache-Control` ([#355])
+- Each language has its own index, from the `Multilingual` contract ([#355])
+- `studiometa/foehn-places` renders the place archive: `PlacesHooks` registers the `@places` Twig namespace (`templates/places/` of the child theme, then of the parent theme, then the package) and `@places-pkg` (the package only). The templates render the filter form, the facets, the address search, the summary, the list and map view switch, the list, the clustered map, the popup, the empty state and the pagination. A theme declares four sections, `place-filters`, `place-summary`, `place-results` and `place-pagination`, and passes `PlaceSearch::current()` as `result` and `PlacesView` as `places`. See the place locator guide ([#354])
+- The place templates emit declarative markup for `@studiometa/ui@next` and `@studiometa/ui-mapbox@next`: a filter change, an address result or Search this area updates the four sections with `Fetch` and keeps a normal history URL, and the map is never rebuilt. Install `@studiometa/js-toolkit@next`, `@studiometa/ui@next`, `@studiometa/ui-mapbox@next`, `mapbox-gl` and `@mapbox/mapbox-gl-geocoder`. Without JavaScript the archive is a searchable and filterable list ([#354])
+- The demo has a venue locator at `/venues/`, on `@studiometa/js-toolkit@next` and `@studiometa/ui@next` ([#354])
+
+### Fixed
+
+- The runtime image and the ddev configurations of the starter and the demo build WP-CLI on PHP 8.5 again. The `composer:2` image moved to PHP 8.6 without `mbstring`, and the build failed. A project made from the starter can copy the new `.ddev/web-build/prepend.Dockerfile.wp-cli`. ([#362])
+- A section request answers the error status that its template controller, or a `template_redirect` hook, set, as the full page does. It answered `200` before ([#353])
+- A `#[AsTimberModel]` class wins over the class of an `#[AsPostType]` with the same name, whatever the order of discovery. Before, the post type class always won, because post types apply after Timber models ([#353])
+- `Facets` counts a `category` or `post_tag` facet with its own filter lifted: WordPress keeps the selected category in `cat` (and a tag in `tag_id`), which left every other category of the facet at 0 ([#355])
+
+[#347]: https://github.com/studiometa/foehn-framework/pull/347
+[#348]: https://github.com/studiometa/foehn-framework/pull/348
+[#349]: https://github.com/studiometa/foehn-framework/pull/349
+[#350]: https://github.com/studiometa/foehn-framework/pull/350
+[#351]: https://github.com/studiometa/foehn-framework/pull/351
+[#352]: https://github.com/studiometa/foehn-framework/pull/352
+[#353]: https://github.com/studiometa/foehn-framework/pull/353
+[#354]: https://github.com/studiometa/foehn-framework/pull/354
+[#355]: https://github.com/studiometa/foehn-framework/pull/355
+[#362]: https://github.com/studiometa/foehn-framework/pull/362
+
 ## 0.11.4 - 2026-11-18
 
 ### Dependencies
