@@ -47,6 +47,9 @@
     // A save to one of these statuses makes the post public.
     const PUBLIC_STATUSES = ['publish', 'future'];
 
+    // The largest page the REST API returns: a query of more ids is made in chunks.
+    const MAX_PER_PAGE = 100;
+
     /**
      * Coerce an attribute value to a list of attachment ids.
      *
@@ -232,30 +235,54 @@
     }
 
     /**
-     * The arguments of the `getEntityRecords` query of the given attachments.
+     * The arguments of the `getEntityRecords` queries of the given attachments, one
+     * query for each chunk of `MAX_PER_PAGE` ids.
      *
      * @param {Array} ids Attachment ids.
-     * @return {Array} Selector arguments.
+     * @return {Array} Selector arguments of each query.
      */
-    function attachmentQuery(ids) {
-        return ['postType', 'attachment', { include: ids, per_page: ids.length }];
+    function attachmentQueries(ids) {
+        const queries = [];
+
+        for (let start = 0; start < ids.length; start += MAX_PER_PAGE) {
+            const chunk = ids.slice(start, start + MAX_PER_PAGE);
+
+            queries.push(['postType', 'attachment', { include: chunk, per_page: chunk.length }]);
+        }
+
+        return queries;
+    }
+
+    /**
+     * The records of every query, in one list.
+     *
+     * @param {Array} lists Records of each query, or null for a query that loads.
+     * @return {Array|null} Records, or null while one query loads.
+     */
+    function mergeRecords(lists) {
+        const loading = lists.some(function (list) {
+            return !list;
+        });
+
+        return loading ? null : [].concat.apply([], lists);
     }
 
     /**
      * The attachment records of the given ids, as far as the store has them.
      *
+     * With `wp.data.select`, each query gives its records, or null while they
+     * load. With `wp.data.resolveSelect`, each query gives a promise.
+     *
      * @param {Function} select Store selector.
      * @param {Array}    ids    Attachment ids.
-     * @return {Array|null} Records, or null while they load.
+     * @return {Array} Records, or null while they load, of each query.
      */
     function selectAttachments(select, ids) {
-        if (!ids.length) {
-            return [];
-        }
-
         const core = select('core');
 
-        return core.getEntityRecords.apply(core, attachmentQuery(ids));
+        return attachmentQueries(ids).map(function (query) {
+            return core.getEntityRecords.apply(core, query);
+        });
     }
 
     /**
@@ -270,9 +297,9 @@
      * @param {Array} ids Attachment ids.
      */
     function invalidateAttachments(ids) {
-        if (ids.length) {
-            wp.data.dispatch('core').invalidateResolution('getEntityRecords', attachmentQuery(ids));
-        }
+        attachmentQueries(ids).forEach(function (query) {
+            wp.data.dispatch('core').invalidateResolution('getEntityRecords', query);
+        });
     }
 
     /**
@@ -302,7 +329,7 @@
 
         const attachments = useSelect(
             function (select) {
-                return selectAttachments(select, ids);
+                return mergeRecords(selectAttachments(select, ids));
             },
             [ids.join(',')],
         );
@@ -387,7 +414,7 @@
 
         invalidateAttachments(ids);
 
-        const issues = findIssues(blocks, await selectAttachments(wp.data.resolveSelect, ids));
+        const issues = findIssues(blocks, mergeRecords(await Promise.all(selectAttachments(wp.data.resolveSelect, ids))));
 
         if (issues.length) {
             throw new Error(

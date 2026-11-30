@@ -31,6 +31,9 @@ function load(config, content = {}) {
     const invalidated = [];
     const effects = [];
     const attachments = content.attachments || [];
+    // As the REST API does: a page holds at most 100 records.
+    const page = (records, query) =>
+        records.filter((attachment) => query.include.includes(attachment.id)).slice(0, Math.min(query.per_page, 100));
 
     const stores = {
         'core/block-editor': { getBlocks: () => content.blocks || [] },
@@ -44,15 +47,14 @@ function load(config, content = {}) {
                     return null;
                 }
 
-                return attachments.filter((attachment) => query.include.includes(attachment.id));
+                return page(attachments, query);
             },
         },
     };
     const select = (store) => stores[store];
     // The records the server has: an invalidated query reads these, not the cache.
     const resolveSelect = (store) => ({
-        getEntityRecords: async (kind, type, query) =>
-            (content.fresh || attachments).filter((attachment) => query.include.includes(attachment.id)),
+        getEntityRecords: async (kind, type, query) => page(content.fresh || attachments, query),
     });
 
     const wp = {
@@ -345,6 +347,26 @@ test('each opening of the pre-publish sidebar reads the alternative texts again'
     assert.deepEqual(opened.invalidated, [
         { selector: 'getEntityRecords', args: ['postType', 'attachment', { include: [12], per_page: 1 }] },
     ]);
+});
+
+test('more attachments than a REST API page are read in chunks', async () => {
+    const ids = Array.from({ length: 150 }, (value, index) => index + 1);
+    const attachments = ids.map((id) => ({ id, alt_text: id === 150 ? '' : 'A photograph' }));
+    const blocks = [block('theme/hero', { gallery: ids })];
+    const queries = [
+        { selector: 'getEntityRecords', args: ['postType', 'attachment', { include: ids.slice(0, 100), per_page: 100 }] },
+        { selector: 'getEntityRecords', args: ['postType', 'attachment', { include: ids.slice(100), per_page: 50 }] },
+    ];
+    const { panel, invalidated } = load(HERO, { blocks, attachments, opened: true });
+
+    assert.deepEqual(messages(panel), [
+        'An image of the "Gallery" field of the "Hero" block has no alternative text. Add one in the media library.',
+    ]);
+    assert.deepEqual(invalidated, queries);
+
+    const { filters } = load({ ...HERO, blockPublication: true }, { blocks, attachments, status: 'publish' });
+
+    await assert.rejects(filters['editor.preSavePost']({ id: 1 }, {}), /"Gallery" field of the "Hero" block/);
 });
 
 test('without the pre-publish panel API the script does nothing', () => {
