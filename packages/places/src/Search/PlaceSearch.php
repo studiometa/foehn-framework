@@ -350,7 +350,9 @@ final class PlaceSearch
     }
 
     /**
-     * Whether every slug is a term of the taxonomy, in the current language.
+     * Whether every slug is a term of the taxonomy, in the current language. When the
+     * multilingual plugin does not translate the taxonomy, terms have no language and
+     * every term counts.
      *
      * @param list<string> $slugs
      */
@@ -361,7 +363,8 @@ final class PlaceSearch
             'slug' => $slugs,
             'hide_empty' => false,
         ];
-        $language = multilingual()?->currentLanguage();
+        $multilingual = multilingual();
+        $language = $multilingual?->isTranslatedTaxonomy($taxonomy) === true ? $multilingual->currentLanguage() : null;
 
         if ($language !== null) {
             $args['lang'] = $language;

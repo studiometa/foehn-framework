@@ -49,6 +49,7 @@ function wp_stub_reset(): void
     $GLOBALS['wp_stub_post_meta'] = [];
     $GLOBALS['wp_stub_post_fields'] = [];
     $GLOBALS['wp_stub_terms'] = [];
+    $GLOBALS['wp_stub_terms_args'] = [];
     $GLOBALS['wp_stub_query_posts'] = [];
     $GLOBALS['wp_stub_block_supports'] = [];
     unset($GLOBALS['wp_stub_get_posts'], $GLOBALS['wp_stub_insert_post'], $GLOBALS['wp_stub_home_url']);
@@ -115,6 +116,7 @@ function wp_stub_reset(): void
     $GLOBALS['pll_stub_post_translations'] = [];
     $GLOBALS['pll_stub_term_translations'] = [];
     $GLOBALS['pll_stub_untranslated_post_types'] = [];
+    $GLOBALS['pll_stub_untranslated_taxonomies'] = [];
     $GLOBALS['wp_stub_current_time'] = '2026-11-16 10:00:00';
 
     // The admin controls read all four. A referer left behind would make a redirect land
@@ -563,6 +565,7 @@ if (!class_exists('WP_REST_Response')) {
 if (!function_exists('get_terms')) {
     function get_terms(array $args = []): array
     {
+        $GLOBALS['wp_stub_terms_args'] = $args;
         $taxonomy = $args['taxonomy'] ?? '';
 
         return $GLOBALS['wp_stub_terms'][$taxonomy] ?? [];

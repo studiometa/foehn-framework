@@ -69,6 +69,11 @@ final readonly class Polylang implements Multilingual
         return pll_is_translated_post_type($postType);
     }
 
+    public function isTranslatedTaxonomy(string $taxonomy): bool
+    {
+        return pll_is_translated_taxonomy($taxonomy);
+    }
+
     public function language(WP_Post|WP_Term $object): ?string
     {
         $language = $object instanceof WP_Term

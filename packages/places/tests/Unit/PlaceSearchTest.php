@@ -257,6 +257,27 @@ describe('PlaceSearch main query', function () {
         expect($search->isInvalid())->toBeTrue();
     });
 
+    it('checks the facet terms in the current language when the plugin translates the taxonomy', function () {
+        $GLOBALS['pll_stub_languages'] = ['fr' => 'Français', 'en' => 'English'];
+        $GLOBALS['pll_stub_current'] = 'en';
+        $search = placeSearch();
+        $search->parse('place_type=agency');
+
+        expect($search->isInvalid())->toBeFalse();
+        expect($GLOBALS['wp_stub_terms_args']['lang'])->toBe('en');
+    });
+
+    it('checks the facet terms in every language when the plugin does not translate the taxonomy', function () {
+        $GLOBALS['pll_stub_languages'] = ['fr' => 'Français', 'en' => 'English'];
+        $GLOBALS['pll_stub_current'] = 'en';
+        $GLOBALS['pll_stub_untranslated_taxonomies'] = ['place_type'];
+        $search = placeSearch();
+        $search->parse('place_type=agency');
+
+        expect($search->isInvalid())->toBeFalse();
+        expect($GLOBALS['wp_stub_terms_args'])->not->toHaveKey('lang');
+    });
+
     it('counts each facet with the position scope and without its own group only', function () {
         $term = static function (int $id, string $slug, string $taxonomy): WP_Term {
             $term = new WP_Term();

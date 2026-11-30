@@ -12,7 +12,8 @@ declare(strict_types=1);
  * admin), `pll_stub_post_translations` and `pll_stub_term_translations` map an id to
  * its translations (code => id), the object itself included, which also gives its
  * language. Every post type is translated, except those in
- * `pll_stub_untranslated_post_types`. `wp_stub_reset()` empties them all.
+ * `pll_stub_untranslated_post_types`, and every taxonomy, except those in
+ * `pll_stub_untranslated_taxonomies`. `wp_stub_reset()` empties them all.
  */
 
 if (!function_exists('pll_languages_list')) {
@@ -48,6 +49,13 @@ if (!function_exists('pll_is_translated_post_type')) {
     function pll_is_translated_post_type(string $post_type): bool
     {
         return !in_array($post_type, $GLOBALS['pll_stub_untranslated_post_types'] ?? [], true);
+    }
+}
+
+if (!function_exists('pll_is_translated_taxonomy')) {
+    function pll_is_translated_taxonomy(string $taxonomy): bool
+    {
+        return !in_array($taxonomy, $GLOBALS['pll_stub_untranslated_taxonomies'] ?? [], true);
     }
 }
 

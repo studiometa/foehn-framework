@@ -66,6 +66,13 @@ describe('Polylang', function () {
         expect($this->polylang->isTranslatedPostType('place'))->toBeFalse();
     });
 
+    it('tells whether Polylang translates a taxonomy', function () {
+        $GLOBALS['pll_stub_untranslated_taxonomies'] = ['place_type'];
+
+        expect($this->polylang->isTranslatedTaxonomy('category'))->toBeTrue();
+        expect($this->polylang->isTranslatedTaxonomy('place_type'))->toBeFalse();
+    });
+
     it('gives the language of a post or a term, whatever its status', function () {
         $draft = new WP_Post();
         $draft->ID = 13;
