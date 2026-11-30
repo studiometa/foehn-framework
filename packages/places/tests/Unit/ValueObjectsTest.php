@@ -54,6 +54,17 @@ describe('BoundingBox', function () {
         expect($box?->contains(PlaceCoordinates::from(0, 0)))->toBeFalse();
     });
 
+    it('rejects latitudes out of range, and a south that is not below the north', function (array $bounds) {
+        expect(BoundingBox::fromBounds(...$bounds))->toBeNull();
+    })->with([
+        'both above 90' => [[0, 100, 10, 110]],
+        'both below -90' => [[0, -110, 10, -100]],
+        'north above 90' => [[0, 80, 10, 91]],
+        'south below -90' => [[0, -91, 10, -80]],
+        'south equal to north' => [[0, 10, 10, 10]],
+        'south above north' => [[0, 20, 10, 10]],
+    ]);
+
     it('drops the longitude constraint for a span of 360 or more', function () {
         $box = BoundingBox::fromBounds(-400, -20, 100, 20);
 

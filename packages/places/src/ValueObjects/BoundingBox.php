@@ -27,6 +27,8 @@ final readonly class BoundingBox
      */
     public static function fromBounds(float $west, float $south, float $east, float $north): ?self
     {
+        // Two latitude bounds are enough: with south below north, a south above 90 has
+        // a north above 90 too, and a north below -90 has a south below -90 too.
         if ($south < -90 || $north > 90 || $south >= $north || $east <= ($west - 360)) {
             return null;
         }
