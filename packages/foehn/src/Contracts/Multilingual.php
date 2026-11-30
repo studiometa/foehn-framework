@@ -42,6 +42,18 @@ interface Multilingual
     public function languages(): array;
 
     /**
+     * Whether the posts of a post type have a language and translations. The posts of
+     * a post type that is not translated have no language, and show in every language.
+     */
+    public function isTranslatedPostType(string $postType): bool;
+
+    /**
+     * Whether the terms of a taxonomy have a language and translations. The terms of a
+     * taxonomy that is not translated have no language, and show in every language.
+     */
+    public function isTranslatedTaxonomy(string $taxonomy): bool;
+
+    /**
      * The code of the language of a post or a term, whatever its status, or null when
      * it has none.
      */
