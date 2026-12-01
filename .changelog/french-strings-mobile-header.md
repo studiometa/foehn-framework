@@ -6,6 +6,8 @@
 
 ### Changed
 
+- The templates of the starter print English texts with the `starter-theme` text domain, and the starter ships their French translation in `theme/languages/fr_FR.mo`. `ThemeHooks` loads it with `load_theme_textdomain()`. Before, the templates printed French texts in each language. `theme/languages/update.sh` writes `starter-theme.pot` and updates the `.po` and `.mo` files.
+
 - The lazy section placeholder uses the `foehn` text domain for "Loading…" and "Unable to load this section.".
 - The place count of `Summary.twig` uses `_n()` with `%d place` and `%d places`. A project that translated `1 place` or `%d places` must translate the new strings.
 - `PlacesView::distance()` translates its units and uses the decimal separator of the locale: `2,4 km` in French.

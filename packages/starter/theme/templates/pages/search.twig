@@ -3,11 +3,13 @@
 {% block content %}
   <div class="search-results container">
     <header class="search-results__header">
-      <h1>Recherche : « {{ search_query }} »</h1>
+      <h1>{{ __('Search: “%s”', 'starter-theme')|format(search_query) }}</h1>
       <p>
-        {{ found_posts }} résultat{{ found_posts > 1 ? 's' : '' }} trouvé{{ found_posts > 1
-          ? 's'
-          : '' }}.
+        {{
+          _n('%d result found.', '%d results found.', found_posts, 'starter-theme')|format(
+            found_posts
+          )
+        }}
       </p>
     </header>
 
@@ -23,7 +25,7 @@
       {% include 'components/pagination.twig' %}
     {% else %}
       <p>
-        Aucun résultat pour votre recherche.
+        {{ __('No results for your search.', 'starter-theme') }}
       </p>
     {% endif %}
   </div>

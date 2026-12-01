@@ -12,6 +12,10 @@ final class ThemeHooks
     #[AsAction('after_setup_theme')]
     public function setupTheme(): void
     {
+        // The strings of the templates and classes, in `languages/<locale>.mo`. With
+        // Polylang, the locale is the language of the page.
+        load_theme_textdomain('starter-theme', get_template_directory() . '/languages');
+
         add_theme_support('post-thumbnails');
         add_theme_support('title-tag');
         add_theme_support('html5', [

@@ -8,7 +8,7 @@
   <body class="{{ body_class }}">
     {{ function('wp_body_open') }}
 
-    <a class="skip-link screen-reader-text" href="#main">Aller au contenu</a>
+    <a class="skip-link screen-reader-text" href="#main">{{ __('Skip to content', 'starter-theme') }}</a>
 
     {% block header %}
       {% include 'components/header.twig' %}

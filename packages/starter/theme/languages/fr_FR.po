@@ -1,0 +1,125 @@
+# French translation of the Føhn starter theme.
+msgid ""
+msgstr ""
+"Project-Id-Version: Starter Theme 1.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/theme/theme\n"
+"POT-Creation-Date: 2026-12-01T11:10:08+01:00\n"
+"PO-Revision-Date: 2026-12-01 12:00+0100\n"
+"Last-Translator: Studio Meta\n"
+"Language-Team: French\n"
+"Language: fr_FR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Domain: starter-theme\n"
+
+#. Theme Name of the theme
+#: style.css
+msgid "Starter Theme"
+msgstr "Thème de départ"
+
+#. Theme URI of the theme
+#: style.css
+msgid "https://github.com/studiometa/foehn"
+msgstr "https://github.com/studiometa/foehn"
+
+#. Description of the theme
+#: style.css
+msgid "A modern WordPress theme powered by Foehn"
+msgstr "Un thème WordPress moderne, propulsé par Foehn"
+
+#. Author of the theme
+#: style.css
+msgid "Studio Meta"
+msgstr "Studio Meta"
+
+#. Author URI of the theme
+#: style.css
+msgid "https://www.studiometa.fr"
+msgstr "https://www.studiometa.fr"
+
+#: index.php:17
+msgid "Page not found"
+msgstr "Page introuvable"
+
+#: index.php:18
+msgid "No template controller matched this request."
+msgstr "Aucun contrôleur de gabarit ne correspond à cette requête."
+
+#: templates/components/footer.twig
+msgid "Footer navigation"
+msgstr "Navigation footer"
+
+#: templates/components/footer.twig
+msgid "All rights reserved."
+msgstr "Tous droits réservés."
+
+#: templates/components/footer.twig
+msgid "Legal notices"
+msgstr "Mentions légales"
+
+#: templates/components/header.twig
+msgid "Main navigation"
+msgstr "Navigation principale"
+
+#: templates/components/header.twig
+msgid "Languages"
+msgstr "Langues"
+
+#: templates/components/pagination.twig
+msgid "Pagination"
+msgstr "Pagination"
+
+#: templates/components/pagination.twig
+msgid "Previous page"
+msgstr "Page précédente"
+
+#: templates/components/pagination.twig
+msgid "Previous"
+msgstr "Précédent"
+
+#: templates/components/pagination.twig
+msgid "Next page"
+msgstr "Page suivante"
+
+#: templates/components/pagination.twig
+msgid "Next"
+msgstr "Suivant"
+
+#: templates/layouts/base.twig
+msgid "Skip to content"
+msgstr "Aller au contenu"
+
+#: templates/pages/404.twig
+msgid "The page you are looking for does not exist or has moved."
+msgstr "La page que vous cherchez n'existe pas ou a été déplacée."
+
+#: templates/pages/404.twig
+msgid "Back to the home page"
+msgstr "Retour à l'accueil"
+
+#: templates/pages/search.twig
+#, python-format
+msgid "Search: “%s”"
+msgstr "Recherche : « %s »"
+
+#: templates/pages/search.twig
+#, python-format
+msgid "%d result found."
+msgid_plural "%d results found."
+msgstr[0] "%d résultat trouvé."
+msgstr[1] "%d résultats trouvés."
+
+#: templates/pages/search.twig
+msgid "No results for your search."
+msgstr "Aucun résultat pour votre recherche."
+
+#: templates/pages/single.twig
+#, python-format
+msgid "by %s"
+msgstr "par %s"
+
+#: templates/sections/posts.twig
+msgid "No posts found."
+msgstr "Aucun article trouvé."

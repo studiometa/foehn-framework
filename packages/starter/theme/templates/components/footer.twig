@@ -1,7 +1,7 @@
 <footer class="site-footer">
   <div class="container">
     {% if menus.footer %}
-      <nav class="site-footer__nav" aria-label="Navigation footer">
+      <nav class="site-footer__nav" aria-label="{{ __('Footer navigation', 'starter-theme') }}">
         <ul>
           {% for item in menus.footer.items %}
             <li><a href="{{ item.link }}">{{ item.title }}</a></li>
@@ -11,11 +11,11 @@
     {% endif %}
 
     <p class="site-footer__copy">
-      &copy; {{ current_year }} {{ site.name }}. Tous droits réservés.
+      &copy; {{ current_year }} {{ site.name }}. {{ __('All rights reserved.', 'starter-theme') }}
     </p>
 
     {% if menus.legal %}
-      <nav class="site-footer__legal" aria-label="Mentions légales">
+      <nav class="site-footer__legal" aria-label="{{ __('Legal notices', 'starter-theme') }}">
         <ul>
           {% for item in menus.legal.items %}
             <li><a href="{{ item.link }}">{{ item.title }}</a></li>

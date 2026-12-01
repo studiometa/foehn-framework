@@ -1,8 +1,8 @@
 {% if pagination %}
-  <nav class="pagination" aria-label="Pagination">
+  <nav class="pagination" aria-label="{{ __('Pagination', 'starter-theme') }}">
     {% if pagination.prev %}
-      <a href="{{ pagination.prev.link }}" class="pagination__prev" aria-label="Page précédente">
-        {{ icon('arrow-left', { size: 16 }) }} Précédent
+      <a href="{{ pagination.prev.link }}" class="pagination__prev" aria-label="{{ __('Previous page', 'starter-theme') }}">
+        {{ icon('arrow-left', { size: 16 }) }} {{ __('Previous', 'starter-theme') }}
       </a>
     {% endif %}
 
@@ -21,8 +21,8 @@
     </ul>
 
     {% if pagination.next %}
-      <a href="{{ pagination.next.link }}" class="pagination__next" aria-label="Page suivante">
-        Suivant {{ icon('arrow-right', { size: 16 }) }}
+      <a href="{{ pagination.next.link }}" class="pagination__next" aria-label="{{ __('Next page', 'starter-theme') }}">
+        {{ __('Next', 'starter-theme') }} {{ icon('arrow-right', { size: 16 }) }}
       </a>
     {% endif %}
   </nav>
