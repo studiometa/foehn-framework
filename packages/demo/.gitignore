@@ -38,10 +38,9 @@ composer.lock
 # debug from a CI log.
 /.ddev/*
 !/.ddev/config.yaml
-# WP-CLI without the PHP 8.5 deprecations: see web-build/prepend.Dockerfile.wp-cli.
+# WP-CLI 3 in place of ddev's own: see web-build/Dockerfile.wp-cli.
 !/.ddev/web-build/
 /.ddev/web-build/*
-!/.ddev/web-build/prepend.Dockerfile.wp-cli
 !/.ddev/web-build/Dockerfile.wp-cli
 !/.ddev/docker-compose.minio.yaml
 !/.ddev/nginx/
