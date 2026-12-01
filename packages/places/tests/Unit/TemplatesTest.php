@@ -35,6 +35,10 @@ function placesTwig(array $locations = []): Environment
 
     $twig = new Environment($loader, ['autoescape' => false, 'strict_variables' => true]);
     $twig->addFunction(new TwigFunction('__', static fn(string $text): string => $text));
+    $twig->addFunction(new TwigFunction(
+        '_n',
+        static fn(string $single, string $plural, int $number): string => $number === 1 ? $single : $plural,
+    ));
 
     foreach (['esc_url', 'esc_html', 'esc_attr'] as $filter) {
         $twig->addFilter(new TwigFilter($filter, $filter));

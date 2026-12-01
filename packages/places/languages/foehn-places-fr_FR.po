@@ -1,0 +1,125 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: https://github.com/studiometa/foehn-framework/issues\n"
+"POT-Creation-Date: 2026-12-01T08:14:51+00:00\n"
+"PO-Revision-Date: 2026-12-01 09:00+0100\n"
+"Last-Translator: Studio Meta <agence@studiometa.fr>\n"
+"Language-Team: French\n"
+"Language: fr_FR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: foehn-places\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#. translators: %d: a distance in metres.
+#: src/View/PlacesView.php:139
+#, php-format
+msgid "%d m"
+msgstr "%d m"
+
+#. translators: %s: a distance in kilometres, with its decimal separator.
+#: src/View/PlacesView.php:145
+#, php-format
+msgid "%s km"
+msgstr "%s km"
+
+#: templates/Empty.twig
+msgid "This search cannot be read: a value is not valid."
+msgstr "Cette recherche ne peut pas être lue : une valeur n’est pas valide."
+
+#: templates/Empty.twig templates/Summary.twig
+msgid "Show every place"
+msgstr "Afficher tous les lieux"
+
+#: templates/Empty.twig
+msgid "No place matches this search."
+msgstr "Aucun lieu ne correspond à cette recherche."
+
+#: templates/Empty.twig
+msgid "Clear the search"
+msgstr "Effacer la recherche"
+
+#: templates/Filters.twig
+msgid "Loading places…"
+msgstr "Chargement des lieux…"
+
+#: templates/Filters.twig
+msgid "The places could not be loaded. The previous result is still shown."
+msgstr "Les lieux n’ont pas pu être chargés. Le résultat précédent reste affiché."
+
+#: templates/Filters.twig
+msgid "Search"
+msgstr "Rechercher"
+
+#: templates/Filters.twig
+msgid "Distance"
+msgstr "Distance"
+
+#: templates/Filters.twig
+#, python-format
+msgid "%d km"
+msgstr "%d km"
+
+#: templates/Filters.twig
+msgid "Clear position"
+msgstr "Effacer la position"
+
+#: templates/Geocoder.twig
+msgid "Search near an address"
+msgstr "Rechercher près d’une adresse"
+
+#: templates/Map.twig
+msgid "Search this area"
+msgstr "Rechercher dans cette zone"
+
+#: templates/Map.twig
+msgid "The map is not available. The places are listed below."
+msgstr "La carte n’est pas disponible. Les lieux sont listés ci-dessous."
+
+#: templates/Pagination.twig
+msgid "Pages"
+msgstr "Pages"
+
+#: templates/PlaceItem.twig
+msgid "Website"
+msgstr "Site web"
+
+#: templates/Results.twig
+#, python-format
+msgid "%d places match: more than a map shows. Refine the search to see them on the map."
+msgstr "%d lieux correspondent : plus qu’une carte ne peut en montrer. Précisez la recherche pour les voir sur la carte."
+
+#: templates/Summary.twig
+msgid "This search cannot be read."
+msgstr "Cette recherche ne peut pas être lue."
+
+#: templates/Summary.twig
+#, python-format
+msgid "%d place"
+msgid_plural "%d places"
+msgstr[0] "%d lieu"
+msgstr[1] "%d lieux"
+
+#: templates/Summary.twig
+#, python-format
+msgid "within %d km of the chosen address"
+msgstr "à moins de %d km de l’adresse choisie"
+
+#: templates/Summary.twig
+msgid "in the selected map area"
+msgstr "dans la zone choisie sur la carte"
+
+#: templates/ViewSwitch.twig
+msgid "Result view"
+msgstr "Affichage des résultats"
+
+#: templates/ViewSwitch.twig
+msgid "List"
+msgstr "Liste"
+
+#: templates/ViewSwitch.twig
+msgid "Map"
+msgstr "Carte"
