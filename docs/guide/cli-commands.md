@@ -52,6 +52,9 @@ wp foehn make:image-size HeroImage --width=1920 --height=0
 
 # Generate a seeder
 wp foehn make:seeder events --description="Sample events" --order=20
+
+# Generate a migration, named with the date of today
+wp foehn make:migration rename-event-date
 ```
 
 With [`studiometa/foehn-acf`](/guide/acf-blocks), the ACF commands go under `wp foehn-acf`:
@@ -94,7 +97,7 @@ A command that changes content or files does not run when `wp_get_environment_ty
 Error: `wp foehn seed` changes content or files, and wp_get_environment_type() is 'production', so it did not run. Run it on a local or staging copy, add --dry-run to see what it would do, or add --force to run it here.
 ```
 
-These commands are guarded: `seed`, every `make:` command (the `foehn-acf` ones included), `salts:generate` and `agents-md`. Each one also takes `--dry-run`, which writes nothing and runs in production without `--force`.
+These commands are guarded: `seed`, `migrate`, every `make:` command (the `foehn-acf` ones included), `salts:generate` and `agents-md`. Each one also takes `--dry-run`, which writes nothing and runs in production without `--force`.
 
 `--force` lets the command run. On a `make:` command it also overwrites a file that exists, and on `salts:generate` it also replaces keys that are set. So run it with `--dry-run` first, to see what it would write.
 
@@ -186,7 +189,7 @@ With no section, `inspect` prints a summary: each section with the names of its 
 
 | Section             | What it lists                                                                                                                                                                |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `problems`          | What will not register: the classes discovery skipped and the type links that point at nothing, with the fix                                                                 |
+| `problems`          | What will not register: the classes discovery skipped, the type links that point at nothing, and the migrations that share a name, with the fix                              |
 | `post-types`        | Post types: the Timber model class, the arguments of `#[AsPostType]`, the taxonomies and the `#[AsPostMeta]` fields                                                          |
 | `taxonomies`        | Taxonomies: the Timber model class, the arguments of `#[AsTaxonomy]`, the post types and the term meta fields                                                                |
 | `settings`          | `#[AsSettingsPage]` pages, `#[AsCustomizerSection]` sections, the admin screen of each, and the options they store: option name, type, label, control, default and sanitizer |
@@ -202,6 +205,7 @@ With no section, `inspect` prints a summary: each section with the names of its 
 | `rest-routes`       | `#[AsRestRoute]` routes: path, HTTP method, permission and handler method                                                                                                    |
 | `cli-commands`      | Every WP-CLI command that discovery registered, with the full line that runs it: `wp app <name>`, `wp foehn <name>`, `wp foehn-acf <name>`                                   |
 | `seeders`           | `#[AsSeeder]` seeders, in the order `wp foehn seed` runs them: class, order and description                                                                                  |
+| `migrations`        | Migrations, in the order `wp foehn migrate` runs them: name, class, and `run` with the time it ran on this site, or `pending`                                                |
 | `plugins`           | Active, network-activated and must-use plugins, with their versions                                                                                                          |
 | `theme-supports`    | Every `add_theme_support()` feature, with its arguments                                                                                                                      |
 | `vite`              | The entry points of the theme build (`dist/.vite/manifest.json`), and the dev server URL while `npm run dev` runs                                                            |
@@ -413,6 +417,24 @@ wp foehn seed --dry-run
 ```
 
 `seed` runs the classes with `#[AsSeeder]`, which write the sample content of the site. It stops with exit status 1 at the first seeder that throws an exception. A project with no seeder prints how to create one and exits with status 0. In production, it runs only with `--force` or `--dry-run` (see [Production Environment](#production-environment)). See [Seeders](/guide/seeders).
+
+### Migrations
+
+```bash
+# Run the migrations that have not run on this site, in order
+wp foehn migrate
+
+# In the release step of a production deploy
+wp foehn migrate --force
+
+# List the pending migrations, in order, and run nothing
+wp foehn migrate --dry-run
+
+# Each migration, run (with the time) or pending
+wp foehn migrate:status
+```
+
+`migrate` runs the classes that implement `MigratesUp`, in natural order of their name, and records each one in the `foehn_migrations` option after it succeeds. It stops with exit status 1 at the first migration that throws an exception, when two migrations have the same name, and when another run holds the lock. In production, it runs only with `--force` or `--dry-run` (see [Production Environment](#production-environment)). `migrate:status` changes nothing. See [Migrations](/guide/migrations).
 
 ### Discovery Commands
 

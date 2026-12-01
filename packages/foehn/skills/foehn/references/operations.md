@@ -57,7 +57,7 @@ Indexing protection is not opt-in: outside `production`, Føhn always adds `noin
 
 ## Project model
 
-- `wp foehn inspect` reports what the project declares, from the discovery items, in these sections: `problems`, `post-types`, `taxonomies`, `settings`, `blocks`, `patterns`, `bindings`, `templates`, `views`, `context-providers`, `menus`, `image-sizes`, `rewrite-rules`, `rest-routes`, `cli-commands`, `seeders`, `plugins`, `theme-supports`, `vite`. It registers and writes nothing.
+- `wp foehn inspect` reports what the project declares, from the discovery items, in these sections: `problems`, `post-types`, `taxonomies`, `settings`, `blocks`, `patterns`, `bindings`, `templates`, `views`, `context-providers`, `menus`, `image-sizes`, `rewrite-rules`, `rest-routes`, `cli-commands`, `seeders`, `migrations`, `plugins`, `theme-supports`, `vite`. It registers and writes nothing.
 - With no section, `wp foehn inspect --format=json` prints a summary, short enough to read whole: `{"summary": {"<section>": ["<row name>", …]}, "commands": {…}}`. Read it first, then read the sections you need in full in one call: `wp foehn inspect post-types templates menus --format=json`. `--all` prints every section; do not read it when a few sections answer the question.
 - JSON is printed on one line. The full report keeps each section name as its key. An unknown section is an error that lists the valid names.
 - `post-types` gives each type's Timber model class, its `#[AsPostMeta]` fields and its taxonomies, from either side of the link. A type Føhn does not register, such as `post` or a plugin's post type, is listed when a `#[AsTimberModel]` maps it or a `#[AsPostMeta]` names it, with `declared: false` (and `model: null` without a Timber model). A field with no subtype is listed on every type.
@@ -82,11 +82,19 @@ Indexing protection is not opt-in: outside `production`, Føhn always adds `noin
 - `make:post-type <name> --rewrite-slug=<slug> --meta=<key>[:<type>],…` writes the model with `#[AsPostType]`, one `#[AsPostMeta]` per field and a typed accessor for each (`start_date` gives `startDate(): ?string`). Types: `string` (default), `integer`, `number`, `boolean`. Store dates as `Y-m-d` strings. With `--meta`, `supports` includes `custom-fields`, so the block editor reads and saves the fields. The class extends `Studiometa\Foehn\Models\Post` unless the project's post types share another parent. No accessor is written for a key whose method the parent has (`date`, `link`, `title`…, see [content.md](content.md#method-names-a-model-must-not-reuse)): read it with `post.meta('<key>')`.
 - The `make:post-type` notes give, for `single-<name>` and `archive-<name>`, the controller that claims it and the Twig file to create, next to the theme's views of the same kind (`templates/pages/single-<name>.twig` in the starter). The controller picks the view at runtime: check its `render()`/`renderFirst()` call.
 
+## Migrations
+
+- A change to the data that sites already have (a renamed meta key, a moved option, an index to build again) goes in a class that implements `Studiometa\Foehn\Contracts\MigratesUp`: `public string $name` and `up(): void`. There is no attribute. Never make the change with a command run by hand on a server.
+- `wp foehn make:migration <name> --dry-run --format=json`, then without `--dry-run`, writes `app/Migrations/<Name>.php`. The name is `Y-m-d_snake_name` with the date of today. Migrations run in natural order of the name. Do not change the name of a migration that ran: the history records the name.
+- `up()` must be idempotent: a site built by `wp foehn seed` runs every old migration on data that is already current. Find the old data first, and do nothing when there is none. Throw an exception to stop the run.
+- `wp foehn migrate` runs the pending migrations and records each one in the `foehn_migrations` option after it succeeds. It stops with exit status 1 at the first exception (the migration is not recorded), when two migrations have the same name, and when the `foehn_migrate_lock` option is set and less than one hour old. `--dry-run` lists the pending migrations. `wp foehn migrate:status` lists each one as `run`, `pending` or `missing` (recorded, with no class).
+- The release step runs `wp foehn migrate --force`, then `wp foehn verify --profile=production`, whose `migrations-pending` check fails while a migration has not run. The runtime image does not run migrations at boot.
+
 ## Production environment
 
 Check the environment before you run a command that writes on a server: `wp eval 'echo wp_get_environment_type();'`.
 
-- When it is `production`, these commands refuse to run: `seed`, every `make:*` (with the `foehn-acf` ones), `salts:generate` and `agents-md`. The error says why and how, and the exit status is 1. Nothing is written.
+- When it is `production`, these commands refuse to run: `seed`, `migrate`, every `make:*` (with the `foehn-acf` ones), `salts:generate` and `agents-md`. The error says why and how, and the exit status is 1. Nothing is written.
 - `--dry-run` writes nothing and runs in production. Use it to see what the command would do.
 - `--force` runs the command. On `make:*` it also overwrites a file that exists, and on `salts:generate` it also replaces keys that are set. Use it in production only when the user asks for that change on that site.
 - Not guarded: the commands that only read (`db:export`, `inspect`, `errors`, `log`, `trace`, `verify`, `skill`, `discovery:list`, `discovery:status`, `cache:status`) and the deploy steps (`cache:clear`, `cache:config --write`, `cache:warm`, `discovery:clear`, `discovery:generate`, `rewrite:flush`).

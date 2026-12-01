@@ -54,6 +54,7 @@ export default defineConfig({
             { text: "Taxonomies", link: "/guide/taxonomies" },
             { text: "Menus", link: "/guide/menus" },
             { text: "Seeders", link: "/guide/seeders" },
+            { text: "Migrations", link: "/guide/migrations" },
           ],
         },
         {

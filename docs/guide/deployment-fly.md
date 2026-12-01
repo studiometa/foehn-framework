@@ -99,7 +99,7 @@ The fix is one variable:
 
 ```toml
 [env]
-  S3_UPLOADS_CHECKSUMS = 'false'
+S3_UPLOADS_CHECKSUMS = 'false'
 ```
 
 It is read by [`Studiometa\Foehn\Hooks\S3UploadsEndpoint`](./uploads#anything-that-is-not-aws), which the demo opts into from `theme/app/foehn.config.php`. MinIO rejects the headers too, which is why `packages/demo/.env.example` already carried the same line for the ddev environment — the deployment simply met the same wall on a different provider. **AWS itself needs the checksums left on**, so this is not a setting to turn off everywhere.
@@ -132,11 +132,12 @@ The ordering is the interesting part. `packages/demo/Dockerfile` builds `FROM gh
 fly deploy --ha=false
 ```
 
-After the deploy, the workflow runs three commands on the machine over `fly ssh console`, as the `application` user:
+After the deploy, the workflow runs four commands on the machine over `fly ssh console`, as the `application` user:
 
 1. `wp cron event run --due-now`, one pass of the real cron. The image runs it every 15 minutes, so a machine that started a minute ago may not have run it yet. The pass records the heartbeat that the `cron-heartbeat` check reads.
-2. `wp foehn cache:warm --sync`. The page cache is on the machine's disk, and a deploy replaces the disk.
-3. `wp foehn verify --profile=production`. A failed check fails the job. See [Verification](./verification).
+2. `wp foehn migrate --force`, the migrations of the release that the site has not run. A failed migration fails the job. The image does not run migrations at boot. See [Migrations](./migrations).
+3. `wp foehn cache:warm --sync`. The page cache is on the machine's disk, and a deploy replaces the disk.
+4. `wp foehn verify --profile=production`. A failed check fails the job, also a pending migration. See [Verification](./verification).
 
 The deploy token must allow `fly ssh console` on the app.
 

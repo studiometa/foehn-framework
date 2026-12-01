@@ -4,6 +4,8 @@ A seeder is a class that writes the sample content of a site: posts, pages, phot
 
 Sample content goes in a seeder, never only in the database. Content created with one-off `wp post create`, `wp menu` or `wp option update` commands is lost when the database is emptied or replaced by another dump.
 
+A seeder writes the content of a new site. A change to the data that existing sites have, such as a renamed meta key, goes in a [migration](/guide/migrations), which runs once on each site in the release step.
+
 ## Create a seeder
 
 ```bash
@@ -101,6 +103,7 @@ wp foehn seed --class=MenusSeeder
 ## See Also
 
 - [`#[AsSeeder]`](/api/as-seeder)
+- [Migrations](/guide/migrations)
 - [CLI Commands](/guide/cli-commands)
 - [AI Agents](/guide/ai-agents)
 - [Demo Project](/guide/demo)
