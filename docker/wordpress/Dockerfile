@@ -50,7 +50,9 @@ FROM webdevops/php-nginx:${PHP_VERSION}-alpine AS base
 ARG WP_CLI_VERSION=3.0.0
 ARG WP_CLI_SHA512=52bf45fa89a98f67573a182cad2752a70c116611ea23bc8b086cc34897cf2479f487146ddb211431980f09a9b3df79bb4e32715abed53f5a6b77b1957729f9c2
 
-RUN curl -fsSL -o /usr/local/bin/wp \
+# `--retry-all-errors`: GitHub release downloads sometimes answer HTTP 618 for a
+# moment, and without a retry that one answer fails the whole image build.
+RUN curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o /usr/local/bin/wp \
         "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar" \
     && echo "${WP_CLI_SHA512}  /usr/local/bin/wp" | sha512sum -c - \
     && chmod 755 /usr/local/bin/wp \
