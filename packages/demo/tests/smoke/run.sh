@@ -831,3 +831,18 @@ after="$(content_counts)"
   after:  $after"
 
 printf '✓ wp foehn seed runs again and duplicates nothing\n'
+
+# The release step of the deploy runs the migrations of theme/app/Migrations. A
+# second run finds nothing to do, and migrate:status then lists none as pending.
+migrate_output="$(ddev exec 'cd /var/www/html && wp foehn migrate && wp foehn migrate' 2>&1)" ||
+	fail "wp foehn migrate failed
+$(printf '%s\n' "$migrate_output" | grep -v Deprecated | tail -12)"
+grep -q 'Nothing to migrate' <<<"$migrate_output" || fail "a second wp foehn migrate did not find every migration run
+$(printf '%s\n' "$migrate_output" | grep -v Deprecated | tail -12)"
+migrate_status="$(ddev exec 'cd /var/www/html && wp foehn migrate:status' 2>/dev/null | tr -d '\r' || true)"
+if ! grep -qE '^run +[^ ]+ +2026-12-01_rebuild_search_index ' <<<"$migrate_status" ||
+	! grep -qE ', 0 pending,' <<<"$migrate_status"; then
+	fail "wp foehn migrate:status lists a pending migration after wp foehn migrate
+$migrate_status"
+fi
+printf '✓ wp foehn migrate runs the demo migrations once, and none is pending\n'
