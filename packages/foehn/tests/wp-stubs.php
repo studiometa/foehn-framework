@@ -2135,6 +2135,15 @@ if (!function_exists('load_textdomain')) {
     }
 }
 
+if (!function_exists('load_theme_textdomain')) {
+    function load_theme_textdomain(string $domain, string|false $path = false): bool
+    {
+        wp_stub_record('load_theme_textdomain', compact('domain', 'path'));
+
+        return true;
+    }
+}
+
 if (!function_exists('number_format_i18n')) {
     function number_format_i18n(float $number, int $decimals = 0): string
     {

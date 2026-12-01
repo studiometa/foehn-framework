@@ -15,6 +15,8 @@ if (!function_exists('add_theme_support')) {
 }
 
 beforeEach(function () {
+    wp_stub_reset();
+
     global $testThemeSupports;
     $testThemeSupports = [];
 });
@@ -39,5 +41,14 @@ describe('Starter ThemeHooks', function () {
         expect($testThemeSupports)->toContain('responsive-embeds');
         expect($testThemeSupports)->toContain('wp-block-styles');
         expect($testThemeSupports)->toContain('editor-styles');
+    });
+
+    it('loads the starter-theme text domain on setupTheme', function () {
+        new ThemeHooks()->setupTheme();
+
+        expect(wp_stub_get_calls('load_theme_textdomain')[0]['args'] ?? null)->toBe([
+            'domain' => 'starter-theme',
+            'path' => get_template_directory() . '/languages',
+        ]);
     });
 });
