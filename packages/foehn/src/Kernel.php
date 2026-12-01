@@ -58,6 +58,7 @@ use Studiometa\Foehn\PageCache\Warmer;
 use Studiometa\Foehn\Trace\RequestTrace;
 use Studiometa\Foehn\Trace\RequestTracer;
 use Studiometa\Foehn\Trace\TraceStore;
+use Studiometa\Foehn\Translations\TextDomain;
 use Studiometa\Foehn\Verification\Updates\DiagnosticsCollector;
 use Studiometa\Foehn\Views\ContextProviderRegistry;
 use Studiometa\Foehn\Views\Sections\SectionCollector;
@@ -613,6 +614,10 @@ final class Kernel
         $schedule = new BlockSchedule($this->foehnConfig);
         $this->container->singleton(BlockSchedule::class, $schedule);
         $schedule->register();
+
+        // Not opt-in: the strings of the framework, such as the placeholder of a lazy
+        // section, in the language of the page. See TextDomain.
+        new TextDomain('foehn', dirname(__DIR__) . '/languages')->register();
 
         // Not opt-in: a theme that has `assets/icons/` has asked for its icons. See ThemeIcons.
         $this->container->get(ThemeIcons::class)->register();

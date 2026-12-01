@@ -1,0 +1,170 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: https://github.com/studiometa/foehn-framework/issues\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-01T08:14:51+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: foehn\n"
+
+#: src/Admin/AdminBar.php:60
+msgid "Føhn Cache"
+msgstr ""
+
+#: src/Admin/AdminBar.php:156
+msgid "Clear whole cache"
+msgstr ""
+
+#: src/Admin/AdminBar.php:157
+msgid "Clear section cache"
+msgstr ""
+
+#: src/Admin/AdminBar.php:161
+msgid "Clear this page"
+msgstr ""
+
+#: src/Admin/CacheActions.php:301
+msgid "You are not allowed to clear this cache."
+msgstr ""
+
+#: src/Admin/Dashboard.php:59 src/Admin/Dashboard.php:60
+#: src/Admin/Dashboard.php:86
+msgid "Føhn"
+msgstr ""
+
+#: src/Admin/Dashboard.php:90
+msgid "Environment"
+msgstr ""
+
+#: src/Admin/Dashboard.php:98
+msgid "Page cache"
+msgstr ""
+
+#: src/Admin/Dashboard.php:100
+msgid "Configured"
+msgstr ""
+
+#: src/Admin/Dashboard.php:101
+msgid "Effective"
+msgstr ""
+
+#: src/Admin/Dashboard.php:102
+msgid "Cache path"
+msgstr ""
+
+#: src/Admin/Dashboard.php:103
+msgid "TTL"
+msgstr ""
+
+#: src/Admin/Dashboard.php:104
+msgid "Cached responses"
+msgstr ""
+
+#: src/Admin/Dashboard.php:105
+msgid "Section responses"
+msgstr ""
+
+#: src/Admin/Dashboard.php:106
+msgid "Total size"
+msgstr ""
+
+#: src/Admin/Dashboard.php:107
+msgid "Last full purge"
+msgstr ""
+
+#: src/Admin/Dashboard.php:110
+msgid "WP-Cron"
+msgstr ""
+
+#: src/Admin/Dashboard.php:114
+msgid "Last real run"
+msgstr ""
+
+#: src/Admin/Dashboard.php:131
+msgid "Clear"
+msgstr ""
+
+#: src/Admin/Dashboard.php:134
+msgid "Clearing works even while the page cache is switched off, so files an earlier release left behind can still be removed."
+msgstr ""
+
+#: src/Admin/Dashboard.php:141
+msgid "Clear the whole page cache"
+msgstr ""
+
+#: src/Admin/Dashboard.php:142
+msgid "Clear the section cache only"
+msgstr ""
+
+#. translators: %d is a number of cached responses.
+#: src/Admin/Dashboard.php:178
+#, php-format
+msgid "%d cached response removed."
+msgid_plural "%d cached responses removed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/Dashboard.php:190
+msgid "Nothing was cleared: that page has no address this cache can key."
+msgstr ""
+
+#: src/Admin/Dashboard.php:212
+msgid "Disabled"
+msgstr ""
+
+#. translators: 1: environment name, 2: comma-separated list of environments.
+#: src/Admin/Dashboard.php:218
+#, php-format
+msgid "Enabled, but unavailable in %1$s — allowed: %2$s"
+msgstr ""
+
+#: src/Admin/Dashboard.php:224
+msgid "Active"
+msgstr ""
+
+#: src/Admin/Dashboard.php:230
+#, php-format
+msgid "%d seconds"
+msgstr ""
+
+#: src/Admin/Dashboard.php:231
+msgid "None — purge-driven"
+msgstr ""
+
+#: src/Admin/Dashboard.php:250
+msgid "Never"
+msgstr ""
+
+#: src/Admin/Dashboard.php:256
+msgid "Just now"
+msgstr ""
+
+#: src/Admin/Dashboard.php:257
+#, php-format
+msgid "%s ago"
+msgstr ""
+
+#: src/Admin/Dashboard.php:276
+msgid "Yes"
+msgstr ""
+
+#: src/Admin/Dashboard.php:276
+msgid "No"
+msgstr ""
+
+#: src/Hooks/Security/GenericLoginErrors.php:24
+msgid "The credentials you entered are incorrect."
+msgstr ""
+
+#: src/Views/Twig/SectionExtension.php:160
+msgid "Unable to load this section."
+msgstr ""
+
+#: src/Views/Twig/SectionExtension.php:161
+msgid "Loading…"
+msgstr ""

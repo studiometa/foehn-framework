@@ -2115,6 +2115,29 @@ if (!function_exists('get_locale')) {
     }
 }
 
+if (!function_exists('determine_locale')) {
+    function determine_locale(): string
+    {
+        return get_locale();
+    }
+}
+
+if (!function_exists('load_textdomain')) {
+    function load_textdomain(string $domain, string $mofile, ?string $locale = null): bool
+    {
+        wp_stub_record('load_textdomain', compact('domain', 'mofile', 'locale'));
+
+        return true;
+    }
+}
+
+if (!function_exists('number_format_i18n')) {
+    function number_format_i18n(float $number, int $decimals = 0): string
+    {
+        return number_format($number, $decimals);
+    }
+}
+
 if (!function_exists('__')) {
     function __(string $text, string $domain = 'default'): string
     {
