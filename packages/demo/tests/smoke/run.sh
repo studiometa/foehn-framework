@@ -272,6 +272,27 @@ propos_switcher="$(switcher /fr/a-propos/)"
 grep -qF "href=\"$url/about/\" hreflang=\"en\"" <<<"$propos_switcher" ||
 	fail "the switcher of the French About page does not link the English one
 $propos_switcher"
+
+# The switcher stays on the same page in the other language on the pages that are not a
+# post: the post type archives and the posts page. Every published page of the demo has
+# a French translation, so the hidden link of an untranslated page is tested in the
+# framework smoke suite of the starter, not here.
+expect_switcher() {
+	local links
+	links="$(switcher "$1")"
+	grep -qF "href=\"$url$2\" hreflang=\"$3\"" <<<"$links" ||
+		fail "the switcher of $1 does not link $2 in $3
+$links"
+	printf '✓ %s\n' "the language switcher of $1 links $2"
+}
+expect_switcher /projects/ /fr/projects/ fr
+expect_switcher /fr/projects/ /projects/ en
+expect_switcher /venues/ /fr/venues/ fr
+expect_switcher /fr/venues/ /venues/ en
+expect_switcher /journal/ /fr/carnet/ fr
+expect_switcher /projects/corridors/ /fr/projects/couloirs/ fr
+expect_switcher /fr/projects/couloirs/ /projects/corridors/ en
+
 check_page "/fr/a-propos/" 'class="hero hero--small' "the French About page opens with the hero block"
 check_page "/fr/a-propos/" 'Commander une série' "the French About page holds the commission pattern in French"
 
