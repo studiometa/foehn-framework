@@ -386,6 +386,19 @@ check_page "/?s=grille" '<span class="index-row__title">Objects</span>' "a searc
 # ... and its location: "Basel" is in no title, excerpt or content.
 check_page "/?s=basel" '<span class="index-row__title">Corridors</span>' "a search finds a project by its location"
 
+# PlaceDocument puts the venues in the index. A typo finds the galleries, through the
+# title and the venue type, and the page shows them in a group of their own.
+check_page "/?s=galery" '<span class="index-row__title">Galerie du Jour</span>' "a search with a typo finds a venue"
+check_page "/?s=galery" 'id="search-group-place"' "the search page groups the venues"
+check_page "/?s=galery" 'search-group__all" href="[^"]*post_type=place' "the venue group links to all the venues found"
+# Each language searches its own venues: only the French venue in Berlin has the
+# country "Allemagne".
+check_page "/fr/?s=allemagne" 'href="[^"]*/fotobuch-berlin-fr/"' "the French search finds the French venue by its country"
+if curl -sk "$url/?s=allemagne" | grep -q '<span class="index-row__title">Fotobuch Berlin</span>'; then
+	fail "the English search finds a venue by its French country"
+fi
+printf '✓ %s\n' "the English search does not find a venue by its French country"
+
 # PageDocument keeps the Home and Journal listings out of the index, and only them:
 # About mentions Water Journal, so it is still found.
 pages="$(curl -sk "$url/?s=journal&post_type=page")"
