@@ -16,6 +16,7 @@ use Studiometa\Foehn\Console\Commands\MakeControllerCommand;
 use Studiometa\Foehn\Console\Commands\MakeHooksCommand;
 use Studiometa\Foehn\Console\Commands\MakeImageSizeCommand;
 use Studiometa\Foehn\Console\Commands\MakeMenuCommand;
+use Studiometa\Foehn\Console\Commands\MakeMigrationCommand;
 use Studiometa\Foehn\Console\Commands\MakeModelCommand;
 use Studiometa\Foehn\Console\Commands\MakePostTypeCommand;
 use Studiometa\Foehn\Console\Commands\MakeSeederCommand;
@@ -72,7 +73,7 @@ afterEach(function () {
 
 describe('make:post-type', function () {
     it('generates a post type carrying the requested configuration', function () {
-        (new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions))(['product'], [
+        new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions)(['product'], [
             'class' => 'MakeProductPost',
         ]);
 
@@ -88,7 +89,7 @@ describe('make:post-type', function () {
     });
 
     it('honours explicit singular and plural', function () {
-        (new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions))(['person'], [
+        new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions)(['person'], [
             'class' => 'MakePersonPost',
             'singular' => 'Person',
             'plural' => 'People',
@@ -101,14 +102,14 @@ describe('make:post-type', function () {
     });
 
     it('reports the missing name instead of generating', function () {
-        (new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions))([], []);
+        new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions)([], []);
 
         expect(wp_stub_get_calls('wp_cli_error'))->toHaveCount(1);
         expect(glob($this->appPath . '/Models/*.php'))->toBeEmpty();
     });
 
     it('writes nothing on a dry run', function () {
-        (new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions))(['product'], ['dry-run' => true]);
+        new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions)(['product'], ['dry-run' => true]);
 
         expect(glob($this->appPath . '/Models/*.php'))->toBeEmpty();
         expect(wp_stub_get_calls('wp_cli_log'))->not->toBeEmpty();
@@ -140,7 +141,7 @@ describe('make:post-type', function () {
     });
 
     it('names the class after the post type and extends the Føhn post model', function () {
-        (new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions))(['make-recital'], []);
+        new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions)(['make-recital'], []);
 
         $contents = file_get_contents(($this->path)('Models', 'MakeRecital'));
 
@@ -152,7 +153,7 @@ describe('make:post-type', function () {
     });
 
     it('declares each meta field with an accessor, and the rewrite slug', function () {
-        (new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions))(['event'], [
+        new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions)(['event'], [
             'class' => 'MakeEventPost',
             'rewrite-slug' => 'events',
             'meta' => 'start_date, venue,capacity:integer,price:number,sold_out:boolean',
@@ -189,7 +190,7 @@ describe('make:post-type', function () {
     });
 
     it('gives no accessor that would replace a method of the parent', function () {
-        (new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions))(['gig'], [
+        new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions)(['gig'], [
             'class' => 'MakeGigPost',
             'meta' => 'date,link,venue',
             'format' => 'json',
@@ -210,7 +211,7 @@ describe('make:post-type', function () {
     });
 
     it('rejects a meta type it cannot declare without a schema', function (string $meta) {
-        (new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions))(['concert'], ['meta' => $meta]);
+        new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions)(['concert'], ['meta' => $meta]);
 
         expect(wp_stub_get_calls('wp_cli_error'))->toHaveCount(1);
         expect(glob($this->appPath . '/Models/*.php'))->toBeEmpty();
@@ -218,7 +219,7 @@ describe('make:post-type', function () {
 
     it('rejects an option written without a value', function (string $option, string|bool $value) {
         // WP-CLI passes `true` for `--meta` written without `=<value>`.
-        (new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions))(['concert'], [$option => $value]);
+        new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions)(['concert'], [$option => $value]);
 
         expect(wp_stub_get_calls('wp_cli_error'))->toHaveCount(1);
         expect(wp_stub_get_calls('wp_cli_error')[0]['args']['message'])->toStartWith("Give --{$option} a value");
@@ -233,7 +234,7 @@ describe('make:post-type', function () {
     ]);
 
     it('gives one accessor to two keys with the same method name', function () {
-        (new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions))(['fair'], [
+        new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions)(['fair'], [
             'class' => 'MakeFairPost',
             'meta' => 'start_date,start-date,startdate',
             'format' => 'json',
@@ -252,7 +253,7 @@ describe('make:post-type', function () {
     });
 
     it('names the views the controllers render, and the next steps', function () {
-        (new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions))(['festival'], [
+        new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions)(['festival'], [
             'meta' => 'venue',
             'dry-run' => true,
             'format' => 'json',
@@ -290,7 +291,7 @@ describe('make:post-type', function () {
 
 describe('make:taxonomy', function () {
     it('generates a taxonomy with post types and hierarchy', function () {
-        (new MakeTaxonomyCommand($this->cli, $this->scaffolder))(['genre'], [
+        new MakeTaxonomyCommand($this->cli, $this->scaffolder)(['genre'], [
             'class' => 'MakeGenreTerm',
             'post-types' => 'book,film',
             'hierarchical' => true,
@@ -308,7 +309,7 @@ describe('make:taxonomy', function () {
     });
 
     it('defaults to the post type and a flat taxonomy', function () {
-        (new MakeTaxonomyCommand($this->cli, $this->scaffolder))(['mood'], ['class' => 'MakeMoodTerm']);
+        new MakeTaxonomyCommand($this->cli, $this->scaffolder)(['mood'], ['class' => 'MakeMoodTerm']);
 
         /** @var AsTaxonomy $attribute */
         $attribute = ($this->generatedAttribute)(($this->path)('Taxonomies', 'MakeMoodTerm'), AsTaxonomy::class);
@@ -319,7 +320,7 @@ describe('make:taxonomy', function () {
 
 describe('make:block', function () {
     it('generates a block with the namespaced name and category', function () {
-        (new MakeBlockCommand($this->cli, $this->scaffolder))(['hero'], [
+        new MakeBlockCommand($this->cli, $this->scaffolder)(['hero'], [
             'class' => 'MakeHeroBlock',
             'namespace' => 'my-theme',
             'category' => 'layout',
@@ -339,7 +340,7 @@ describe('make:block', function () {
     });
 
     it('generates an interactive block from the interactive stub', function () {
-        (new MakeBlockCommand($this->cli, $this->scaffolder))(['counter'], [
+        new MakeBlockCommand($this->cli, $this->scaffolder)(['counter'], [
             'class' => 'MakeCounterBlock',
             'interactive' => true,
         ]);
@@ -354,7 +355,7 @@ describe('make:block', function () {
     });
 
     it('points an interactive block to the view script BlockAssets loads', function () {
-        (new MakeBlockCommand($this->cli, $this->scaffolder))(['counter'], [
+        new MakeBlockCommand($this->cli, $this->scaffolder)(['counter'], [
             'class' => 'MakeCounterBlock',
             'interactive' => true,
             'dry-run' => true,
@@ -369,7 +370,7 @@ describe('make:block', function () {
 
 describe('make:model', function () {
     it('generates a plain Timber model by default', function () {
-        (new MakeModelCommand($this->cli, $this->scaffolder, $this->conventions))(['MakeWidget'], []);
+        new MakeModelCommand($this->cli, $this->scaffolder, $this->conventions)(['MakeWidget'], []);
 
         $path = ($this->path)('Models', 'MakeWidget');
         $contents = file_get_contents($path);
@@ -380,7 +381,7 @@ describe('make:model', function () {
     });
 
     it('registers a post type when asked for one', function () {
-        (new MakeModelCommand($this->cli, $this->scaffolder, $this->conventions))(['MakeDoohickey'], [
+        new MakeModelCommand($this->cli, $this->scaffolder, $this->conventions)(['MakeDoohickey'], [
             'post-type' => true,
             'singular' => 'Doohickey',
             'plural' => 'Doohickeys',
@@ -395,7 +396,7 @@ describe('make:model', function () {
     });
 
     it('honours an explicit post type slug', function () {
-        (new MakeModelCommand($this->cli, $this->scaffolder, $this->conventions))(['MakeThingamajig'], [
+        new MakeModelCommand($this->cli, $this->scaffolder, $this->conventions)(['MakeThingamajig'], [
             'post-type' => true,
             'slug' => 'thingy',
         ]);
@@ -409,7 +410,7 @@ describe('make:model', function () {
 
 describe('make:controller', function () {
     it('keeps a single template a string and renders it', function () {
-        (new MakeControllerCommand($this->cli, $this->scaffolder))(['MakeSingleProduct'], [
+        new MakeControllerCommand($this->cli, $this->scaffolder)(['MakeSingleProduct'], [
             'templates' => 'single-product',
         ]);
 
@@ -423,7 +424,7 @@ describe('make:controller', function () {
     });
 
     it('keeps several templates an array and renders the first', function () {
-        (new MakeControllerCommand($this->cli, $this->scaffolder))(['MakeArchives'], [
+        new MakeControllerCommand($this->cli, $this->scaffolder)(['MakeArchives'], [
             'templates' => 'archive-product,archive-service',
         ]);
 
@@ -439,7 +440,7 @@ describe('make:controller', function () {
 
 describe('make:context-provider', function () {
     it('generates a provider for the requested templates', function () {
-        (new MakeContextProviderCommand($this->cli, $this->scaffolder))(['MakeGlobal'], [
+        new MakeContextProviderCommand($this->cli, $this->scaffolder)(['MakeGlobal'], [
             'templates' => 'single,archive-*',
         ]);
 
@@ -455,7 +456,7 @@ describe('make:context-provider', function () {
 
 describe('make:image-size', function () {
     it('generates an image size with dimensions and crop', function () {
-        (new MakeImageSizeCommand($this->cli, $this->scaffolder))(['MakeHeroWide'], [
+        new MakeImageSizeCommand($this->cli, $this->scaffolder)(['MakeHeroWide'], [
             'width' => '1600',
             'height' => '900',
             'crop' => true,
@@ -473,7 +474,7 @@ describe('make:image-size', function () {
     });
 
     it('gives a Twig hint that is valid Twig', function () {
-        (new MakeImageSizeCommand($this->cli, $this->scaffolder))(['MakeHeroWide'], [
+        new MakeImageSizeCommand($this->cli, $this->scaffolder)(['MakeHeroWide'], [
             'dry-run' => true,
             'format' => 'json',
         ]);
@@ -489,7 +490,7 @@ describe('make:image-size', function () {
 
 describe('make:menu and make:shortcode and make:hooks', function () {
     it('generates a menu whose helper reads the new location', function () {
-        (new MakeMenuCommand($this->cli, $this->scaffolder))(['FooterMenu'], ['location' => 'footer']);
+        new MakeMenuCommand($this->cli, $this->scaffolder)(['FooterMenu'], ['location' => 'footer']);
 
         $contents = file_get_contents(($this->path)('Menus', 'FooterMenu'));
 
@@ -499,7 +500,7 @@ describe('make:menu and make:shortcode and make:hooks', function () {
     });
 
     it('points to the menus context key in its Twig hint', function () {
-        (new MakeMenuCommand($this->cli, $this->scaffolder))(['MainNav'], [
+        new MakeMenuCommand($this->cli, $this->scaffolder)(['MainNav'], [
             'location' => 'main-nav',
             'dry-run' => true,
             'format' => 'json',
@@ -512,7 +513,7 @@ describe('make:menu and make:shortcode and make:hooks', function () {
     });
 
     it('generates a shortcode with the tag everywhere the stub named it', function () {
-        (new MakeShortcodeCommand($this->cli, $this->scaffolder))(['gallery'], ['class' => 'MakeGalleryShortcode']);
+        new MakeShortcodeCommand($this->cli, $this->scaffolder)(['gallery'], ['class' => 'MakeGalleryShortcode']);
 
         $contents = file_get_contents(($this->path)('Shortcodes', 'MakeGalleryShortcode'));
 
@@ -521,7 +522,7 @@ describe('make:menu and make:shortcode and make:hooks', function () {
     });
 
     it('generates a hooks class named after the request', function () {
-        (new MakeHooksCommand($this->cli, $this->scaffolder))(['Theme'], []);
+        new MakeHooksCommand($this->cli, $this->scaffolder)(['Theme'], []);
 
         $contents = file_get_contents(($this->path)('Hooks', 'ThemeHooks'));
 
@@ -532,7 +533,7 @@ describe('make:menu and make:shortcode and make:hooks', function () {
 
 describe('make:seeder', function () {
     it('generates a seeder with its order, description and a post named after it', function () {
-        (new MakeSeederCommand($this->cli, $this->scaffolder))(['sample-events'], [
+        new MakeSeederCommand($this->cli, $this->scaffolder)(['sample-events'], [
             'order' => '30',
             'description' => 'Sample events',
         ]);
@@ -547,7 +548,7 @@ describe('make:seeder', function () {
     });
 
     it('does not add Seeder twice, and describes the content by its name', function () {
-        (new MakeSeederCommand($this->cli, $this->scaffolder))(['MenuSeeder'], []);
+        new MakeSeederCommand($this->cli, $this->scaffolder)(['MenuSeeder'], []);
 
         $contents = file_get_contents(($this->path)('Seeders', 'MenuSeeder'));
 
@@ -556,7 +557,7 @@ describe('make:seeder', function () {
     });
 
     it('says how to run the seeder', function () {
-        (new MakeSeederCommand($this->cli, $this->scaffolder))(['events'], ['dry-run' => true, 'format' => 'json']);
+        new MakeSeederCommand($this->cli, $this->scaffolder)(['events'], ['dry-run' => true, 'format' => 'json']);
 
         $report = json_decode(wp_stub_get_calls('wp_cli_line')[0]['args']['message'], true, flags: JSON_THROW_ON_ERROR);
 
@@ -564,23 +565,52 @@ describe('make:seeder', function () {
     });
 });
 
+describe('make:migration', function () {
+    it('generates a migration named with the date of today and the snake case of its name', function () {
+        new MakeMigrationCommand($this->cli, $this->scaffolder)(['rename-event-date'], []);
+
+        $contents = file_get_contents(($this->path)('Migrations', 'RenameEventDate'));
+
+        expect($contents)->toContain('final class RenameEventDate implements MigratesUp');
+        expect($contents)->toContain(sprintf("public string \$name = '%s_rename_event_date';", gmdate('Y-m-d')));
+        expect($contents)->toContain('public function up(): void');
+        expect($contents)->not->toContain('SkipDiscovery');
+        expect($contents)->not->toContain('0000-00-00');
+    });
+
+    it('takes a name in PascalCase', function () {
+        new MakeMigrationCommand($this->cli, $this->scaffolder)(['RebuildSearchIndex'], []);
+
+        expect(file_get_contents(($this->path)('Migrations', 'RebuildSearchIndex')))
+            ->toContain(sprintf("'%s_rebuild_search_index'", gmdate('Y-m-d')));
+    });
+
+    it('says how to run the migration', function () {
+        new MakeMigrationCommand($this->cli, $this->scaffolder)(['events'], ['dry-run' => true, 'format' => 'json']);
+
+        $report = json_decode(wp_stub_get_calls('wp_cli_line')[0]['args']['message'], true, flags: JSON_THROW_ON_ERROR);
+
+        expect($report['notes'])->toContain('Run it: wp foehn migrate');
+    });
+});
+
 describe('generated files', function () {
     it('are valid PHP for every make command', function () {
-        (new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions))(['lint-product'], [
+        new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions)(['lint-product'], [
             'class' => 'LintPost',
         ]);
-        (new MakeTaxonomyCommand($this->cli, $this->scaffolder))(['lint-genre'], ['class' => 'LintTerm']);
-        (new MakeBlockCommand($this->cli, $this->scaffolder))(['lint-hero'], ['class' => 'LintBlock']);
-        (new MakeBlockCommand($this->cli, $this->scaffolder))(['lint-counter'], [
+        new MakeTaxonomyCommand($this->cli, $this->scaffolder)(['lint-genre'], ['class' => 'LintTerm']);
+        new MakeBlockCommand($this->cli, $this->scaffolder)(['lint-hero'], ['class' => 'LintBlock']);
+        new MakeBlockCommand($this->cli, $this->scaffolder)(['lint-counter'], [
             'class' => 'LintInteractiveBlock',
             'interactive' => true,
         ]);
-        (new MakeControllerCommand($this->cli, $this->scaffolder))(['LintController'], ['templates' => 'single,page']);
-        (new MakeContextProviderCommand($this->cli, $this->scaffolder))(['LintProvider'], ['templates' => 'single']);
-        (new MakeImageSizeCommand($this->cli, $this->scaffolder))(['LintImageSize'], []);
-        (new MakeMenuCommand($this->cli, $this->scaffolder))(['LintMenu'], []);
-        (new MakeShortcodeCommand($this->cli, $this->scaffolder))(['lint-tag'], ['class' => 'LintShortcode']);
-        (new MakeHooksCommand($this->cli, $this->scaffolder))(['Lint'], []);
+        new MakeControllerCommand($this->cli, $this->scaffolder)(['LintController'], ['templates' => 'single,page']);
+        new MakeContextProviderCommand($this->cli, $this->scaffolder)(['LintProvider'], ['templates' => 'single']);
+        new MakeImageSizeCommand($this->cli, $this->scaffolder)(['LintImageSize'], []);
+        new MakeMenuCommand($this->cli, $this->scaffolder)(['LintMenu'], []);
+        new MakeShortcodeCommand($this->cli, $this->scaffolder)(['lint-tag'], ['class' => 'LintShortcode']);
+        new MakeHooksCommand($this->cli, $this->scaffolder)(['Lint'], []);
 
         $generated = [];
         $directory = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->appPath));
@@ -604,14 +634,14 @@ describe('generated files', function () {
     });
 
     it('leave no dummy placeholder behind', function () {
-        (new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions))(['clean-product'], [
+        new MakePostTypeCommand($this->cli, $this->scaffolder, $this->conventions)(['clean-product'], [
             'class' => 'CleanPost',
         ]);
-        (new MakeTaxonomyCommand($this->cli, $this->scaffolder))(['clean-genre'], ['class' => 'CleanTerm']);
-        (new MakeBlockCommand($this->cli, $this->scaffolder))(['clean-hero'], ['class' => 'CleanBlock']);
-        (new MakeMenuCommand($this->cli, $this->scaffolder))(['CleanMenu'], []);
-        (new MakeShortcodeCommand($this->cli, $this->scaffolder))(['clean-tag'], ['class' => 'CleanShortcode']);
-        (new MakeHooksCommand($this->cli, $this->scaffolder))(['Clean'], []);
+        new MakeTaxonomyCommand($this->cli, $this->scaffolder)(['clean-genre'], ['class' => 'CleanTerm']);
+        new MakeBlockCommand($this->cli, $this->scaffolder)(['clean-hero'], ['class' => 'CleanBlock']);
+        new MakeMenuCommand($this->cli, $this->scaffolder)(['CleanMenu'], []);
+        new MakeShortcodeCommand($this->cli, $this->scaffolder)(['clean-tag'], ['class' => 'CleanShortcode']);
+        new MakeHooksCommand($this->cli, $this->scaffolder)(['Clean'], []);
 
         $directory = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->appPath));
 

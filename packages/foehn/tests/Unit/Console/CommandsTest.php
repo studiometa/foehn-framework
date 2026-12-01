@@ -18,6 +18,7 @@ use Studiometa\Foehn\Console\Commands\MakeControllerCommand;
 use Studiometa\Foehn\Console\Commands\MakeHooksCommand;
 use Studiometa\Foehn\Console\Commands\MakeImageSizeCommand;
 use Studiometa\Foehn\Console\Commands\MakeMenuCommand;
+use Studiometa\Foehn\Console\Commands\MakeMigrationCommand;
 use Studiometa\Foehn\Console\Commands\MakeModelCommand;
 use Studiometa\Foehn\Console\Commands\MakePatternCommand;
 use Studiometa\Foehn\Console\Commands\MakePostTypeCommand;
@@ -32,6 +33,8 @@ use Studiometa\Foehn\Console\Commands\RewriteFlushCommand;
 use Studiometa\Foehn\DatabaseExport\DbExportCommand;
 use Studiometa\Foehn\DebugLog\LogCommand;
 use Studiometa\Foehn\Errors\ErrorsCommand;
+use Studiometa\Foehn\Migrations\MigrateCommand;
+use Studiometa\Foehn\Migrations\MigrateStatusCommand;
 use Studiometa\Foehn\Trace\TraceCommand;
 use Studiometa\Foehn\Verification\VerifyCommand;
 
@@ -53,6 +56,9 @@ describe('Commands', function (): void {
         'MakeMenuCommand' => ['class' => MakeMenuCommand::class, 'name' => 'make:menu'],
         'MakeImageSizeCommand' => ['class' => MakeImageSizeCommand::class, 'name' => 'make:image-size'],
         'MakeSeederCommand' => ['class' => MakeSeederCommand::class, 'name' => 'make:seeder'],
+        'MakeMigrationCommand' => ['class' => MakeMigrationCommand::class, 'name' => 'make:migration'],
+        'MigrateCommand' => ['class' => MigrateCommand::class, 'name' => 'migrate'],
+        'MigrateStatusCommand' => ['class' => MigrateStatusCommand::class, 'name' => 'migrate:status'],
         'DiscoveryClearCommand' => ['class' => DiscoveryClearCommand::class, 'name' => 'discovery:clear'],
         'DiscoveryGenerateCommand' => ['class' => DiscoveryGenerateCommand::class, 'name' => 'discovery:generate'],
         'DiscoveryStatusCommand' => ['class' => DiscoveryStatusCommand::class, 'name' => 'discovery:status'],

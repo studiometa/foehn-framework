@@ -11,6 +11,7 @@ use Studiometa\Foehn\Console\Commands\MakeControllerCommand;
 use Studiometa\Foehn\Console\Commands\MakeHooksCommand;
 use Studiometa\Foehn\Console\Commands\MakeImageSizeCommand;
 use Studiometa\Foehn\Console\Commands\MakeMenuCommand;
+use Studiometa\Foehn\Console\Commands\MakeMigrationCommand;
 use Studiometa\Foehn\Console\Commands\MakeModelCommand;
 use Studiometa\Foehn\Console\Commands\MakePatternCommand;
 use Studiometa\Foehn\Console\Commands\MakePostTypeCommand;
@@ -71,6 +72,11 @@ function makeCommandContracts(): array
         'make:menu' => ['class' => MakeMenuCommand::class, 'args' => ['SocialMenu'], 'path' => 'Menus/SocialMenu'],
         'make:model' => ['class' => MakeModelCommand::class, 'args' => ['Gizmo'], 'path' => 'Models/Gizmo'],
         'make:seeder' => ['class' => MakeSeederCommand::class, 'args' => ['events'], 'path' => 'Seeders/EventsSeeder'],
+        'make:migration' => [
+            'class' => MakeMigrationCommand::class,
+            'args' => ['rename-colour'],
+            'path' => 'Migrations/RenameColour',
+        ],
         'make:shortcode' => [
             'class' => MakeShortcodeCommand::class,
             'args' => ['embed'],
