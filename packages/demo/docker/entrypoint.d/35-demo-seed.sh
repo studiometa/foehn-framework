@@ -10,6 +10,11 @@
 # anyone to click through: a machine with an empty volume becomes the site by
 # itself, and a machine whose volume already holds it does nothing at all.
 #
+# A volume built by an earlier release gets the content of a new one through
+# migrations, not through this script: `theme/app/Migrations/` holds them, and the
+# deploy runs `wp foehn migrate --force` after the machine boots. A seed runs once
+# per volume, and a migration runs once per site.
+#
 # The content steps are `database/restore.sh`'s, in its order and for its
 # reasons, with one of them dropped. Seeding rather than importing
 # `demo.sql.gz`, because a dump remembers the host it was taken on —
@@ -93,13 +98,6 @@ foehn_demo_seed() {
         su -s /bin/sh "${APPLICATION_USER:-application}" -c "cd /app && $1"
     }
 
-    # The revision of the content the seeders write and of the plugins this script
-    # activates. Bump it when they write something new or a plugin is added: a
-    # volume seeded at an older revision runs them again, which the seeders allow
-    # because they find what they wrote by slug or by meta. A deploy that adds a page
-    # then reaches the volume already serving the site.
-    foehn_demo_revision=7
-
     # The marker, and not `wp core is-installed`. The two answer different
     # questions, and the difference is a state this script reached on its first
     # real deployment: `wp core install` succeeds, a later step fails, the machine
@@ -109,10 +107,13 @@ foehn_demo_seed() {
     # over a site that never got its portfolio. The marker is written after the
     # last step and nowhere else, so it means what this script needs to ask:
     # not "is there a WordPress" but "did this finish".
-    foehn_demo_seeded="$(foehn_demo_run 'wp option get foehn_demo_seeded' 2>/dev/null | tail -n1)"
-
-    if [ "$foehn_demo_seeded" = "$foehn_demo_revision" ]; then
-        echo "ℹ️ NOTICE ($script_name): the volume already holds the portfolio, seeding nothing."
+    #
+    # A marked volume is left alone, whatever the value of the marker. A release that
+    # changes the content of a site already built ships a migration in
+    # `theme/app/Migrations/`, and the deploy runs `wp foehn migrate --force` once the
+    # machine serves the release. This script only builds a site that does not exist.
+    if foehn_demo_run 'wp option get foehn_demo_seeded' >/dev/null 2>&1; then
+        echo "ℹ️ NOTICE ($script_name): the volume already holds the portfolio, seeding nothing. The migrations of the deploy bring it to this release."
         return 0
     fi
 
@@ -121,7 +122,7 @@ foehn_demo_seed() {
     # their Unsplash id — so the way out is to run them again rather than to demand a
     # clean volume from somebody who cannot easily produce one.
     if foehn_demo_run 'wp core is-installed' >/dev/null 2>&1; then
-        echo "ℹ️ NOTICE ($script_name): WordPress is installed but the portfolio is not at revision $foehn_demo_revision: an earlier boot stopped part way, or the seeders write more since. Seeding again."
+        echo "ℹ️ NOTICE ($script_name): WordPress is installed but the portfolio is not marked as built: an earlier boot stopped part way. Seeding again."
     else
         # No password, no site. Inventing one would put an admin account with a
         # guessable password on a public demo, and defaulting to something printed
@@ -223,9 +224,10 @@ foehn_demo_seed() {
     fi
 
     # Last, and only here: everything above has to have succeeded for this to mean
-    # what the guard at the top reads it as. `--autoload=no` because nothing on a
-    # front-end request asks for it.
-    if ! foehn_demo_run "wp option update foehn_demo_seeded $foehn_demo_revision --autoload=no"; then
+    # what the guard at the top reads it as. Its value is not read: the option is
+    # there or it is not. `--autoload=no` because nothing on a front-end request
+    # asks for it.
+    if ! foehn_demo_run 'wp option update foehn_demo_seeded 1 --autoload=no'; then
         echo "🛑 ERROR ($script_name): the portfolio was built but could not be marked as built, so the next boot would build it again. The container will not start." >&2
         return 1
     fi

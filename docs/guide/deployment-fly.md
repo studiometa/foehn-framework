@@ -13,7 +13,7 @@ It is the worked example rather than a template. Everything below is in the repo
 | One bucket      | `foehn-demo-media` on Tigris, public read               | `web/wp-content/uploads/` is the one directory a generated web root cannot rebuild |
 | Sixteen secrets | database, admin, bucket credentials, the eight WP salts | Everything a leak would matter for. Everything else is `[env]` in `fly.toml`       |
 
-The machine builds the site itself. A boot that finds an empty volume installs WordPress, activates the theme and the ACF and Action Scheduler plugins (and `s3-uploads` when a bucket is set), runs `wp foehn seed --force` (the machine sets no `WP_ENVIRONMENT_TYPE`, so the site is `production`, where `seed` needs `--force`), restores the thirty photographs and flushes the rewrite rules. A boot that finds a volume seeded at the current content revision does nothing. A volume seeded at an older revision runs these steps again. There is no import step, no first-run wizard and no state anybody has to carry from one deploy to the next.
+The machine builds the site itself. A boot that finds an empty volume installs WordPress, activates the theme and the ACF, Action Scheduler and Polylang plugins (and `s3-uploads` when a bucket is set), runs `wp foehn seed --force` (the machine sets no `WP_ENVIRONMENT_TYPE`, so the site is `production`, where `seed` needs `--force`), restores the thirty photographs and flushes the rewrite rules. A boot that finds a volume with a completed seed does nothing. A release that changes the content brings that volume to the new content with a [migration](./migrations), which the deploy runs (see [Redeploying](#redeploying)). There is no import step, no first-run wizard and no state anybody has to carry from one deploy to the next.
 
 ## Creating it
 
@@ -108,14 +108,14 @@ It is read by [`Studiometa\Foehn\Hooks\S3UploadsEndpoint`](./uploads#anything-th
 
 The seeding script first asked `wp core is-installed` before deciding whether to build the portfolio. That is the wrong question, and the difference is a state the first real deployment reached: `wp core install` succeeded, a later step failed, the machine restarted — and `core is-installed` was now true on a site with no content. Every boot after that skipped the content steps. The container came up healthy, `/healthcheck` answered, and Fly reported a successful deploy of a portfolio site with no portfolio.
 
-The guard is now a marker option, written after the **last** step and nowhere else. Its value is the content revision, `foehn_demo_revision` in the script:
+The guard is now a marker option, written after the **last** step and nowhere else:
 
 ```sh
 wp option get foehn_demo_seeded          # "did this finish", not "is there a WordPress"
-wp option update foehn_demo_seeded "$foehn_demo_revision" --autoload=no
+wp option update foehn_demo_seeded 1 --autoload=no
 ```
 
-The script seeds when the stored value is not the current revision. Increase `foehn_demo_revision` when the seeders write new content or the script activates a new plugin: the next deploy then seeds the volume again.
+The script reads only if the option exists, not its value. A volume with the marker is left alone at boot, also when a release changes the content. That release adds a migration in `theme/app/Migrations/`, and the deploy runs it once on the site. For example, `2026-12-01_add_french_translation` activates Polylang if it is not active, runs the seeders again and deletes the rewrite rules, so the next request builds them with the rules of `/fr/`. The seeders are idempotent, so the migration also runs safely on a volume that the script seeded with the current content.
 
 Installed-but-unmarked is treated as the interrupted case it is, and the steps run again — they are idempotent, finding their posts by slug and their photographs by Unsplash id, so recovering costs a boot rather than a clean volume somebody has to produce by hand.
 
@@ -135,7 +135,7 @@ fly deploy --ha=false
 After the deploy, the workflow runs four commands on the machine over `fly ssh console`, as the `application` user:
 
 1. `wp cron event run --due-now`, one pass of the real cron. The image runs it every 15 minutes, so a machine that started a minute ago may not have run it yet. The pass records the heartbeat that the `cron-heartbeat` check reads.
-2. `wp foehn migrate --force`, the migrations of the release that the site has not run. A failed migration fails the job. The image does not run migrations at boot. See [Migrations](./migrations).
+2. `wp foehn migrate --force`, the migrations of the release that the site has not run. They bring the content of the volume to this release. A failed migration fails the job. The image does not run migrations at boot. See [Migrations](./migrations).
 3. `wp foehn cache:warm --sync`. The page cache is on the machine's disk, and a deploy replaces the disk.
 4. `wp foehn verify --profile=production`. A failed check fails the job, also a pending migration. See [Verification](./verification).
 

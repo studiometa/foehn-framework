@@ -6,4 +6,4 @@
 - `wp foehn make:migration <name>` writes `app/Migrations/<Name>.php`, with the date of today in the name.
 - `wp foehn verify --profile=production` has a `migrations-pending` check, which fails while a migration has not run on the site.
 - `wp foehn inspect migrations` lists the migrations with their state, and `wp foehn inspect problems` reports two migrations with the same name.
-- The starter has an empty `theme/app/Migrations/` directory, and its README gives the release step. The demo rebuilds its search index in the migration `2026-12-01_rebuild_search_index`, and its deploy runs `wp foehn migrate --force`.
+- The starter has an empty `theme/app/Migrations/` directory, and its README gives the release step. The demo brings a site seeded by an earlier release to its French translation in the migration `2026-12-01_add_french_translation`, and its deploy runs `wp foehn migrate --force`. The Fly entrypoint of the demo seeds only an empty volume, and no longer seeds a volume again when the seeders change.
