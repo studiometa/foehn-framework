@@ -13,18 +13,21 @@
 {% block content %}
   <section class="shell masthead">
     <p class="label label--ink">
-      Where to see the work
+      {{ __('Where to see the work', 'demo-theme') }}
     </p>
-    <h1 class="title" style="margin-top: 0.75rem">Venues</h1>
-    {{
-      foehn_section(
-        'place-summary',
-        {
-          result,
-          places
-        }
-      )
-    }}
+    <h1 class="title" style="margin-top: 0.75rem">{{ __('Venues', 'demo-theme') }}</h1>
+
+    <div class="masthead__meta">
+      {{
+        foehn_section(
+          'place-summary',
+          {
+            result,
+            places
+          }
+        )
+      }}
+    </div>
   </section>
 
   <div class="shell places places--{{ result.request.view|e }}">

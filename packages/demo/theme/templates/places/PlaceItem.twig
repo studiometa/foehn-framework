@@ -1,11 +1,64 @@
 {#
-  A theme override of the package `PlaceItem.twig`: the package item, then the opening
-  hours of the `Venue` subclass. `@places-pkg` reaches the package template, so the
-  override adds to it without copying it.
+  A theme override of the package `PlaceItem.twig`, in the shape of a row of the projects
+  index: the title at display size, its type as a label under it, the address on one
+  line, and the opening hours of the `Venue` subclass flush right. The map sidebar
+  renders the same item, set smaller by the stylesheet.
+
+  The strings of the package keep the `foehn-places` domain.
+
+  Context: `place` (Venue), `result` (PlaceSearchResult), `places` (PlacesView).
 #}
-{% include '@places-pkg/PlaceItem.twig' %}
-{% if place.openingHours is defined and place.openingHours() %}
-  <p class="places-item__hours label">
-    {{ place.openingHours()|e }}
-  </p>
-{% endif %}
+{% set distance = result.distance(place) %}
+{% set types = place.types()|map(type => type.name)|join(', ') %}
+{% set details = [types, place.country()]|filter(part => part)|join(' · ') %}
+{% set locality = [place.postalCode(), place.city()]|filter(part => part)|join(' ') %}
+{% set address = [place.street(), locality]|filter(part => part)|join(', ') %}
+{% set hours = place.openingHours is defined ? place.openingHours() : null %}
+<article class="places-item">
+  <div class="places-item__main">
+    <h2 class="places-item__title">
+      <a href="{{ place.link()|esc_url }}">{{ place.title()|esc_html }}</a>
+    </h2>
+    {% if details %}
+      <p class="places-item__types label">
+        {{ details|esc_html }}
+      </p>
+    {% endif %}
+    {% if address %}
+      <address class="places-item__address">
+        {{ address|esc_html }}
+      </address>
+    {% endif %}
+    {% if place.phone() or place.email() or place.website() %}
+      <ul class="places-item__contact label label--ink">
+        {% if place.phoneUri() %}
+          <li><a href="{{ place.phoneUri()|esc_url }}">{{ place.phone()|esc_html }}</a></li>
+        {% endif %}
+        {% if place.email() %}
+          <li><a href="mailto:{{ place.email()|e }}">{{ place.email()|esc_html }}</a></li>
+        {% endif %}
+        {% if place.website() %}
+          <li>
+            <a href="{{ place.website()|esc_url }}" rel="noopener">
+              {{ __('Website', 'foehn-places')|esc_html }}
+            </a>
+          </li>
+        {% endif %}
+      </ul>
+    {% endif %}
+  </div>
+  {% if distance is not null or hours %}
+    <div class="places-item__aside">
+      {% if distance is not null %}
+        <p class="places-item__distance label label--ink index-number">
+          {{ places.distance(distance)|esc_html }}
+        </p>
+      {% endif %}
+      {% if hours %}
+        <p class="places-item__hours label">
+          {{ hours|e }}
+        </p>
+      {% endif %}
+    </div>
+  {% endif %}
+</article>

@@ -1,3 +1,7 @@
 <p class="edition label label--ink">
-  Edition of {{ size }}, on {{ paper }} paper{% if format %}, {{ format }}{% endif %}, numbered and signed.
+  {% if format %}
+    {{ __('Edition of %1$d, on %2$s paper, %3$s, numbered and signed.', 'demo-theme')|format(size, paper, format) }}
+  {% else %}
+    {{ __('Edition of %1$d, on %2$s paper, numbered and signed.', 'demo-theme')|format(size, paper) }}
+  {% endif %}
 </p>

@@ -19,6 +19,17 @@ describe('ThemeHooks', function () {
         expect($attrs[0]->newInstance()->hook)->toBe('after_setup_theme');
     });
 
+    it('titles the 404 page in the theme text domain, and leaves the other titles', function () {
+        $hooks = new ThemeHooks();
+        $parts = ['title' => 'About', 'site' => 'Føhn'];
+
+        expect($hooks->documentTitle($parts))->toBe($parts);
+
+        $GLOBALS['wp_stub_template'] = '404';
+
+        expect($hooks->documentTitle($parts))->toBe(['title' => 'Page not found', 'site' => 'Føhn']);
+    });
+
     it('has AsFilter on excerptLength for excerpt_length', function () {
         $ref = new ReflectionMethod(ThemeHooks::class, 'excerptLength');
         $attrs = $ref->getAttributes(AsFilter::class);

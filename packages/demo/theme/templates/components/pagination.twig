@@ -16,18 +16,18 @@
   `[id]` — there is no `#main` in a fragment to match by accident.
 #}
 {% if pagination %}
-  <nav class="pagination" aria-label="Pagination">
+  <nav class="pagination" aria-label="{{ __('Pagination', 'demo-theme') }}">
     {% if pagination.prev %}
       <a
         href="{{ pagination.prev.link }}"
         class="pagination__prev"
-        aria-label="Previous page"
+        aria-label="{{ __('Previous page', 'demo-theme') }}"
         {% if pagination_sections is defined %}
           data-component="Fetch"
           data-option-history
           data-option-src="{{ foehn_section_url(pagination_sections, pagination.prev.link) }}"
         {% endif %}>
-        &larr; Previous
+        &larr; {{ __('Previous', 'demo-theme') }}
       </a>
     {% endif %}
 
@@ -56,13 +56,13 @@
       <a
         href="{{ pagination.next.link }}"
         class="pagination__next"
-        aria-label="Next page"
+        aria-label="{{ __('Next page', 'demo-theme') }}"
         {% if pagination_sections is defined %}
           data-component="Fetch"
           data-option-history
           data-option-src="{{ foehn_section_url(pagination_sections, pagination.next.link) }}"
         {% endif %}>
-        Next &rarr;
+        {{ __('Next', 'demo-theme') }} &rarr;
       </a>
     {% endif %}
   </nav>

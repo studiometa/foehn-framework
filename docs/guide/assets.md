@@ -122,6 +122,8 @@ That registers the `@ui` and `@svg` Twig namespaces on Timber's loader, which is
 
 The markup arrives carrying `data-component="Accordion"`, so the Twig half and the JavaScript half meet without either importing the other.
 
+Install the same release line of the two halves: `studiometa/ui` 1.x with `@studiometa/ui` 1.x, or 2.0 with 2.0. Nothing checks it, and a mismatch fails without an error: the 2.0 JavaScript has no `Accordion` (its `Disclosure` takes the place), so the 1.x template renders markup that no component mounts. The demo uses 2.0 and renders its FAQ with `@ui/Disclosure/Disclosure.twig`.
+
 It is a hook class rather than automatic registration because framework hook classes are opt-in by design — one registering itself because it happens to sit in a scanned package would let a `composer update` change what a site does.
 
 Nothing breaks when the package is absent: the hook checks for it and returns the environment untouched. `studiometa/ui` is a `suggest`, so the framework itself gains no dependency.

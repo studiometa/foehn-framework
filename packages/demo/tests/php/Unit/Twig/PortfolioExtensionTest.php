@@ -19,9 +19,9 @@ describe('PortfolioExtension', function () {
     it('puts a count with its noun', function () {
         $extension = new PortfolioExtension();
 
-        expect($extension->plural(1, 'image'))->toBe('1 image');
-        expect($extension->plural(5, 'image'))->toBe('5 images');
-        expect($extension->plural('6', 'series', 'series'))->toBe('6 series');
-        expect($extension->plural(0, 'result'))->toBe('0 results');
+        expect($extension->plural(1, '%d image', '%d images'))->toBe('1 image');
+        expect($extension->plural(5, '%d image', '%d images'))->toBe('5 images');
+        expect($extension->plural('6', '%d series', '%d series'))->toBe('6 series');
+        expect($extension->plural(0, '%d result', '%d results'))->toBe('0 results');
     });
 });

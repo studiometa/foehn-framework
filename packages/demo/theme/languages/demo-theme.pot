@@ -1,0 +1,448 @@
+# Copyright (C) 2026 Studio Meta
+# This file is distributed under the MIT.
+msgid ""
+msgstr ""
+"Project-Id-Version: Demo Theme 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/studiometa/foehn-framework/issues\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-01T09:00:36+01:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: demo-theme\n"
+
+#. Theme Name of the theme
+#: style.css
+msgid "Demo Theme"
+msgstr ""
+
+#. Theme URI of the theme
+#: style.css
+msgid "https://github.com/studiometa/foehn"
+msgstr ""
+
+#. Description of the theme
+#: style.css
+msgid "Every feature Foehn ships, in a working theme"
+msgstr ""
+
+#. Author of the theme
+#: style.css
+msgid "Studio Meta"
+msgstr ""
+
+#. Author URI of the theme
+#: style.css
+msgid "https://www.studiometa.fr"
+msgstr ""
+
+#. translators: %d: number of minutes.
+#: app/Bindings/ReadingTime.php:51
+#, php-format
+msgid "%d minute read"
+msgid_plural "%d minutes read"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/Blocks/ContactSheetBlock.php:72
+msgid "Close"
+msgstr ""
+
+#: app/Blocks/ContactSheetBlock.php:73
+msgid "Previous photograph"
+msgstr ""
+
+#: app/Blocks/ContactSheetBlock.php:74
+msgid "Next photograph"
+msgstr ""
+
+#: app/Hooks/LabelHooks.php:22
+msgid "Posts"
+msgstr ""
+
+#: app/Hooks/LabelHooks.php:22
+msgid "Post"
+msgstr ""
+
+#: app/Hooks/LabelHooks.php:28
+msgid "Pages"
+msgstr ""
+
+#: app/Hooks/LabelHooks.php:28
+msgid "Page"
+msgstr ""
+
+#: app/Hooks/LabelHooks.php:34
+msgid "Projects"
+msgstr ""
+
+#: app/Hooks/LabelHooks.php:34
+msgid "Project"
+msgstr ""
+
+#: app/Hooks/LabelHooks.php:40
+msgid "Venues"
+msgstr ""
+
+#: app/Hooks/LabelHooks.php:40
+msgid "Venue"
+msgstr ""
+
+#: app/Hooks/LabelHooks.php:46
+msgid "Series"
+msgstr ""
+
+#: app/Hooks/LabelHooks.php:52
+msgid "Venue types"
+msgstr ""
+
+#: app/Hooks/LabelHooks.php:52
+msgid "Venue type"
+msgstr ""
+
+#: app/Hooks/LabelHooks.php:58
+msgid "Regions"
+msgstr ""
+
+#: app/Hooks/LabelHooks.php:58
+msgid "Region"
+msgstr ""
+
+#. translators: %s: the search query.
+#: app/Hooks/ThemeHooks.php:93
+#, php-format
+msgid "Search results for “%s”"
+msgstr ""
+
+#: app/Hooks/ThemeHooks.php:99 index.php:17
+msgid "Page not found"
+msgstr ""
+
+#: app/Models/Project.php:147
+msgid "35 mm film"
+msgstr ""
+
+#: app/Models/Project.php:148
+msgid "Medium format film"
+msgstr ""
+
+#: app/Models/Project.php:149
+msgid "Digital"
+msgstr ""
+
+#: app/Models/Project.php:246
+msgid "Client"
+msgstr ""
+
+#: app/Models/Project.php:247
+msgid "Year"
+msgstr ""
+
+#: app/Models/Project.php:248
+msgid "Location"
+msgstr ""
+
+#: app/Models/Project.php:249
+msgid "Shot on"
+msgstr ""
+
+#: app/Models/Project.php:250
+msgid "Format"
+msgstr ""
+
+#: index.php:18
+msgid "No template controller matched this request."
+msgstr ""
+
+#: templates/blocks/callout.twig
+msgid "Dismiss"
+msgstr ""
+
+#: templates/blocks/faq.twig
+msgid "Questions"
+msgstr ""
+
+#: templates/blocks/related-projects.twig
+msgid "Related projects"
+msgstr ""
+
+#: templates/components/card-project.twig
+#, python-format
+msgid "%d image"
+msgid_plural "%d images"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/components/footer.twig
+msgid "Studio"
+msgstr ""
+
+#: templates/components/footer.twig
+msgid "Contact"
+msgstr ""
+
+#: templates/components/footer.twig
+msgid "Footer navigation"
+msgstr ""
+
+#: templates/components/footer.twig
+msgid "Navigation"
+msgstr ""
+
+#: templates/components/footer.twig templates/pages/single-project.twig
+msgid "Credits"
+msgstr ""
+
+#: templates/components/footer.twig
+msgid "the Minimal BW collection"
+msgstr ""
+
+#: templates/components/footer.twig
+#, python-format
+msgid "Photographs: %s on Unsplash. Every photograph is credited to its author."
+msgstr ""
+
+#: templates/components/footer.twig
+msgid "Legal"
+msgstr ""
+
+#: templates/components/footer.twig
+#, python-format
+msgid "Environment: %s"
+msgstr ""
+
+#: templates/components/footer.twig
+#, python-format
+msgid "Built with %s"
+msgstr ""
+
+#: templates/components/header.twig
+msgid "Primary navigation"
+msgstr ""
+
+#: templates/components/header.twig
+msgid "Languages"
+msgstr ""
+
+#: templates/components/pagination.twig
+msgid "Pagination"
+msgstr ""
+
+#: templates/components/pagination.twig templates/places/Pagination.twig
+msgid "Previous page"
+msgstr ""
+
+#: templates/components/pagination.twig templates/places/Pagination.twig
+msgid "Previous"
+msgstr ""
+
+#: templates/components/pagination.twig templates/places/Pagination.twig
+msgid "Next page"
+msgstr ""
+
+#: templates/components/pagination.twig templates/places/Pagination.twig
+msgid "Next"
+msgstr ""
+
+#: templates/components/search-form.twig templates/pages/search.twig
+msgid "Search"
+msgstr ""
+
+#: templates/layouts/base.twig
+msgid "Skip to content"
+msgstr ""
+
+#: templates/pages/404.twig
+msgid "Not found"
+msgstr ""
+
+#: templates/pages/404.twig
+msgid "This page does not exist, or no longer goes by that name."
+msgstr ""
+
+#: templates/pages/404.twig
+msgid "Back home"
+msgstr ""
+
+#: templates/pages/archive-place.twig
+msgid "Where to see the work"
+msgstr ""
+
+#: templates/pages/archive-project.twig templates/pages/archive.twig
+msgid "Index"
+msgstr ""
+
+#: templates/pages/archive.twig
+msgid "Nothing to show here."
+msgstr ""
+
+#: templates/pages/front-page.twig
+msgid "Based in"
+msgstr ""
+
+#: templates/pages/front-page.twig
+msgid "Strasbourg, France"
+msgstr ""
+
+#: templates/pages/front-page.twig
+msgid "Available"
+msgstr ""
+
+#: templates/pages/front-page.twig
+#, python-format
+msgid "Commissions &amp; editions, %s"
+msgstr ""
+
+#: templates/pages/front-page.twig
+msgid "Selection"
+msgstr ""
+
+#: templates/pages/front-page.twig
+msgid "All %1$s, %2$s →"
+msgstr ""
+
+#: templates/pages/front-page.twig templates/sections/project-count.twig
+#, python-format
+msgid "%d series"
+msgid_plural "%d series"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/pages/front-page.twig
+#, python-format
+msgid "%d photograph"
+msgid_plural "%d photographs"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/pages/front-page.twig templates/sections/project-index.twig
+msgid "No projects published yet."
+msgstr ""
+
+#: templates/pages/password.twig
+msgid "This content is protected by a password. Enter it to read the content."
+msgstr ""
+
+#: templates/pages/password.twig
+msgid "Password"
+msgstr ""
+
+#: templates/pages/password.twig
+msgid "Enter"
+msgstr ""
+
+#: templates/pages/search.twig
+#, python-format
+msgid "%d result"
+msgid_plural "%d results"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/pages/search.twig
+msgid "Search again"
+msgstr ""
+
+#: templates/pages/search.twig
+msgid "All types"
+msgstr ""
+
+#: templates/pages/search.twig
+msgid "No results."
+msgstr ""
+
+#: templates/pages/search.twig
+#, python-format
+msgid "See all %s"
+msgstr ""
+
+#: templates/pages/single-project.twig
+msgid "Prints"
+msgstr ""
+
+#: templates/pages/single-project.twig
+msgid "%1$s — film on %2$s"
+msgstr ""
+
+#: templates/pages/single-project.twig
+msgid "Link copied"
+msgstr ""
+
+#: templates/pages/single-project.twig
+msgid "Copy link"
+msgstr ""
+
+#: templates/patterns/commission.twig
+msgid "Commission a series"
+msgstr ""
+
+#: templates/patterns/commission.twig
+msgid "A series starts with a conversation about a place, a subject or a book. Tell me what you have in mind, and I will answer with a first idea of the pictures and of the days it takes."
+msgstr ""
+
+#: templates/patterns/commission.twig
+msgid "Write to the studio"
+msgstr ""
+
+#: templates/patterns/commission.twig
+#, python-format
+msgid "Answers within two working days. %s"
+msgstr ""
+
+#: templates/sections/project-filters.twig
+msgid "Sort by"
+msgstr ""
+
+#: templates/sections/project-filters.twig
+msgid "Date"
+msgstr ""
+
+#: templates/sections/project-filters.twig
+msgid "Title"
+msgstr ""
+
+#: templates/sections/project-filters.twig
+msgid "Order"
+msgstr ""
+
+#: templates/sections/project-filters.twig
+msgid "Descending"
+msgstr ""
+
+#: templates/sections/project-filters.twig
+msgid "Ascending"
+msgstr ""
+
+#: templates/sections/project-filters.twig
+msgid "Per page"
+msgstr ""
+
+#: templates/sections/project-filters.twig
+msgid "Active:"
+msgstr ""
+
+#: templates/sections/project-filters.twig
+msgid "Filter"
+msgstr ""
+
+#: templates/sections/project-filters.twig
+msgid "Reset"
+msgstr ""
+
+#: templates/sections/testimonials.twig
+msgid "Words"
+msgstr ""
+
+#: templates/sections/testimonials.twig
+msgid "Rated %1$d out of %2$d"
+msgstr ""
+
+#: templates/shortcodes/edition.twig
+msgid "Edition of %1$d, on %2$s paper, %3$s, numbered and signed."
+msgstr ""
+
+#: templates/shortcodes/edition.twig
+msgid "Edition of %1$d, on %2$s paper, numbered and signed."
+msgstr ""

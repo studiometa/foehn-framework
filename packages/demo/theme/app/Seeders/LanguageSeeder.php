@@ -7,17 +7,15 @@ namespace Demo\Seeders;
 use RuntimeException;
 use Studiometa\Foehn\Attributes\AsSeeder;
 use Studiometa\Foehn\Contracts\SeederInterface;
-use Studiometa\Foehn\Seeders\Upsert;
 
 /**
- * English and French with Polylang, and the French home page.
+ * English and French with Polylang, and the content types Polylang translates.
  *
- * Runs last: the content the other seeders wrote has no language yet, and gets
- * English, the default language. The French home page "Accueil" is the translation
- * of Home, so the language switcher links the two front pages. The other pages are
- * in English only, and their switcher links French to the French home page.
+ * Runs first: the other seeders write each post and term in English and in French,
+ * and link the two, so the languages must exist before them. Content an earlier
+ * seed wrote without a language gets English, the default language.
  */
-#[AsSeeder(order: 70, description: 'English and French with Polylang, and the French home page')]
+#[AsSeeder(order: 5, description: 'English and French with Polylang')]
 final class LanguageSeeder implements SeederInterface
 {
     /** Code, locale and name of each language, the default one first. */
@@ -25,6 +23,14 @@ final class LanguageSeeder implements SeederInterface
         ['slug' => 'en', 'locale' => 'en_US', 'name' => 'English'],
         ['slug' => 'fr', 'locale' => 'fr_FR', 'name' => 'Français'],
     ];
+
+    /**
+     * The post types and taxonomies of the theme and of foehn-places that have one
+     * post or term for each language. Posts, pages, categories and tags always do.
+     */
+    private const array POST_TYPES = ['project', 'testimonial', 'place'];
+
+    private const array TAXONOMIES = ['project_category', 'project_tag', 'place_type', 'venue_region'];
 
     public function run(): void
     {
@@ -40,32 +46,15 @@ final class LanguageSeeder implements SeederInterface
             }
         }
 
-        $model->set_language_in_mass();
+        // Polylang saves its options at shutdown.
+        $model->options->set('post_types', self::POST_TYPES);
+        $model->options->set('taxonomies', self::TAXONOMIES);
         // The French home page is /fr/, not /fr/accueil/.
         $model->options->set('redirect_lang', true);
-
-        $home = get_page_by_path('home');
-
-        if ($home === null) {
-            throw new RuntimeException('the Home page does not exist. Run PageSeeder first.');
-        }
-
-        $accueil = Upsert::post('page', 'accueil', ['post_title' => 'Accueil', 'post_content' => '']);
-        // Set again, so Polylang does not read the language from a cache made before the mass update.
-        pll_set_post_language($home->ID, 'en');
-        pll_set_post_language($accueil, 'fr');
-        pll_save_post_translations(['en' => $home->ID, 'fr' => $accueil]);
-        // The cached languages hold the front page of each language, which is new.
+        // Polylang caches the list of translated types for the request, before the
+        // options above changed it.
         $model->languages->clean_cache();
 
-        // The French pages show the same menus. Polylang saves its options at shutdown.
-        $theme = (string) get_option('stylesheet');
-        $menus = $model->options->get('nav_menus');
-
-        foreach (get_theme_mod('nav_menu_locations') ?: [] as $location => $menu) {
-            $menus[$theme][$location] = ['en' => $menu, 'fr' => $menu];
-        }
-
-        $model->options->set('nav_menus', $menus);
+        $model->set_language_in_mass();
     }
 }

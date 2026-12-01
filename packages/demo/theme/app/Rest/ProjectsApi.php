@@ -9,6 +9,8 @@ use Studiometa\Foehn\Attributes\AsRestRoute;
 use WP_REST_Request;
 use WP_REST_Response;
 
+use function Studiometa\Foehn\multilingual;
+
 /**
  * The projects as JSON, under /wp-json/demo/v1/.
  *
@@ -18,13 +20,24 @@ use WP_REST_Response;
  */
 final readonly class ProjectsApi
 {
-    /** Every published project, in the curated order of the index. */
+    /**
+     * Every published project in one language, in the curated order of the index.
+     *
+     * The language is `?lang=fr`, or the default language, as on the routes of
+     * WordPress with Polylang. A REST request has no language of its own.
+     */
     #[AsRestRoute('demo/v1', '/projects', permission: 'public')]
     public function index(WP_REST_Request $request): WP_REST_Response
     {
-        $projects = Project::query()->orderBy('menu_order', 'ASC')->limit(100)->get();
+        $query = Project::query()->orderBy('menu_order', 'ASC')->limit(100);
+        $language = $request->get_param('lang');
+        $language = is_string($language) && $language !== '' ? $language : multilingual()?->defaultLanguage();
 
-        return new WP_REST_Response(array_map(self::summary(...), $projects));
+        if ($language !== null) {
+            $query = $query->set('lang', $language);
+        }
+
+        return new WP_REST_Response(array_map(self::summary(...), $query->get()));
     }
 
     /** Projects still in draft, for the people who write them. */

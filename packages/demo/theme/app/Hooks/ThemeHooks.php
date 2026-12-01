@@ -14,6 +14,10 @@ final class ThemeHooks
     #[AsAction('after_setup_theme')]
     public function setupTheme(): void
     {
+        // The strings of the templates and classes, in `languages/<locale>.mo`. With
+        // Polylang, the locale is the language of the page.
+        load_theme_textdomain('demo-theme', get_template_directory() . '/languages');
+
         add_theme_support('post-thumbnails');
         add_theme_support('title-tag');
         add_theme_support('html5', [
@@ -70,6 +74,32 @@ final class ThemeHooks
                 ThemeSettings::sanitizePostsPerArchive(Settings::get('demo_posts_per_archive')),
             );
         }
+    }
+
+    /**
+     * The title of the search page and of the 404 page in the language of the page.
+     *
+     * WordPress writes both in its own text domain, which is English until a
+     * language pack of WordPress is installed. The theme has the two strings.
+     *
+     * @param array<string, string> $parts
+     * @return array<string, string>
+     */
+    #[AsFilter('document_title_parts')]
+    public function documentTitle(array $parts): array
+    {
+        if (is_search()) {
+            /* translators: %s: the search query. */
+            $parts['title'] = sprintf(__('Search results for “%s”', 'demo-theme'), get_search_query());
+
+            return $parts;
+        }
+
+        if (is_404()) {
+            $parts['title'] = __('Page not found', 'demo-theme');
+        }
+
+        return $parts;
     }
 
     #[AsFilter('excerpt_length')]

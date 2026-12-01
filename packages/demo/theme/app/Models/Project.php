@@ -83,7 +83,7 @@ use Timber\Timber;
 )]
 final class Project extends Post implements ConfiguresPostType
 {
-    /** The values of the `capture_format` select, as value => label. */
+    /** The values of the `capture_format` select, as value => label. captureFormat() translates them. */
     public const array FORMATS = [
         '35mm' => '35 mm film',
         'medium' => 'Medium format film',
@@ -137,15 +137,18 @@ final class Project extends Post implements ConfiguresPostType
     }
 
     /**
-     * The format of the series, as the label the select shows.
+     * The format of the series, as the label the select shows, in the language of the page.
      *
      * Not `format()`: Timber\Post::format() is the WordPress post format.
      */
     public function captureFormat(): ?string
     {
-        $format = $this->meta('capture_format');
-
-        return is_string($format) ? self::FORMATS[$format] ?? null : null;
+        return match ($this->meta('capture_format')) {
+            '35mm' => __('35 mm film', 'demo-theme'),
+            'medium' => __('Medium format film', 'demo-theme'),
+            'digital' => __('Digital', 'demo-theme'),
+            default => null,
+        };
     }
 
     /**
@@ -233,18 +236,18 @@ final class Project extends Post implements ConfiguresPostType
      * The facts listed beside the title, in the order the page prints them.
      *
      * Built here rather than in the template so the single page and the card agree
-     * on what a project's metadata is.
+     * on what a project's metadata is. The labels are in the language of the page.
      *
      * @return array<string, string>
      */
     public function facts(): array
     {
         $facts = [
-            'Client' => $this->client(),
-            'Year' => $this->year() !== null ? (string) $this->year() : null,
-            'Location' => $this->location(),
-            'Shot on' => $this->camera(),
-            'Format' => $this->captureFormat(),
+            __('Client', 'demo-theme') => $this->client(),
+            __('Year', 'demo-theme') => $this->year() !== null ? (string) $this->year() : null,
+            __('Location', 'demo-theme') => $this->location(),
+            __('Shot on', 'demo-theme') => $this->camera(),
+            __('Format', 'demo-theme') => $this->captureFormat(),
         ];
 
         return array_filter($facts, static fn(?string $value): bool => $value !== null);

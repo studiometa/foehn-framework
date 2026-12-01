@@ -1,5 +1,5 @@
 <section class="shell" style="margin-top: clamp(4rem, 10vw, 8rem)" aria-labelledby="retours">
-  <h2 class="label label--ink" id="retours">Words</h2>
+  <h2 class="label label--ink" id="retours">{{ __('Words', 'demo-theme') }}</h2>
   <hr class="rule rule--ink" style="margin-top: 0.75rem" />
 
   <div class="grid" style="margin-top: clamp(1.5rem, 4vw, 2.5rem)">
@@ -16,7 +16,7 @@
           </footer>
           {% if testimonial.rating is not null %}
             {% set max = constant('Demo\\Models\\Testimonial::MAX_RATING') %}
-            <p class="quote__rating label" aria-label="Rated {{ testimonial.rating }} out of {{ max }}">
+            <p class="quote__rating label" aria-label="{{ __('Rated %1$d out of %2$d', 'demo-theme')|format(testimonial.rating, max) }}">
               {%- for star in 1..max -%}{{ star <= testimonial.rating ? '★' : '☆' }}{%- endfor -%}
             </p>
           {% endif %}

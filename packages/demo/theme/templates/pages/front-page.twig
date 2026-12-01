@@ -12,21 +12,28 @@
       <p class="lead col-6">{{ site.description }}</p>
 
       <div class="at-7-3">
-        <p class="label label--ink">Based in</p>
-        <p style="margin-top: 0.5rem">Strasbourg, France</p>
+        <p class="label label--ink">{{ __('Based in', 'demo-theme') }}</p>
+        <p style="margin-top: 0.5rem">{{ __('Strasbourg, France', 'demo-theme') }}</p>
       </div>
 
       <div class="at-10-3">
-        <p class="label label--ink">Available</p>
-        <p style="margin-top: 0.5rem">Commissions &amp; editions, {{ current_year }}</p>
+        <p class="label label--ink">{{ __('Available', 'demo-theme') }}</p>
+        <p style="margin-top: 0.5rem">{{ __('Commissions &amp; editions, %s', 'demo-theme')|format(current_year) }}</p>
       </div>
     </div>
   </section>
 
   <section class="shell" aria-labelledby="selection">
     <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 1rem">
-      <h2 class="label label--ink" id="selection">Selection</h2>
-      <a class="label label--ink" href="{{ site.url }}/projects/">All {{ stats.series|plural('series', 'series') }}, {{ stats.photographs|plural('photograph') }} →</a>
+      <h2 class="label label--ink" id="selection">{{ __('Selection', 'demo-theme') }}</h2>
+      <a class="label label--ink" href="{{ fn('get_post_type_archive_link', 'project') }}">
+        {{-
+          __('All %1$s, %2$s →', 'demo-theme')|format(
+            stats.series|plural('%d series', '%d series'),
+            stats.photographs|plural('%d photograph', '%d photographs')
+          )
+        -}}
+      </a>
     </div>
 
     <hr class="rule rule--ink" style="margin-top: 0.75rem" />
@@ -37,7 +44,7 @@
           {% include 'components/card-project.twig' with { project: project } %}
         </div>
       {% else %}
-        <p class="col-8">No projects published yet.</p>
+        <p class="col-8">{{ __('No projects published yet.', 'demo-theme') }}</p>
       {% endfor %}
     </div>
   </section>

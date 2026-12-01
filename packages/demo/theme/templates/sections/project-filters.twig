@@ -70,7 +70,7 @@
     could never pick a second one — see Studiometa\Foehn\Query\Facets.
   #}
   <fieldset class="filters__group">
-    <legend class="label label--ink">Series</legend>
+    <legend class="label label--ink">{{ __('Series', 'demo-theme') }}</legend>
 
     {#
       Checkboxes, and several may be ticked at once: `project_category[]` reaches
@@ -105,20 +105,20 @@
     for, `ThemeHooks` orders the archive by the curated sequence.
   #}
   <label class="filters__group">
-    <span class="label label--ink">Sort by</span>
+    <span class="label label--ink">{{ __('Sort by', 'demo-theme') }}</span>
     <select name="orderby">
-      <option value="date" {{ query_get('orderby', 'date') == 'date' ? 'selected' }}>Date</option>
-      <option value="title" {{ query_get('orderby') == 'title' ? 'selected' }}>Title</option>
+      <option value="date" {{ query_get('orderby', 'date') == 'date' ? 'selected' }}>{{ __('Date', 'demo-theme') }}</option>
+      <option value="title" {{ query_get('orderby') == 'title' ? 'selected' }}>{{ __('Title', 'demo-theme') }}</option>
     </select>
   </label>
 
   {# Lowercase, because the page cache keys the value and `DESC` would be a second
      spelling of the same page. WordPress reads either. #}
   <label class="filters__group">
-    <span class="label label--ink">Order</span>
+    <span class="label label--ink">{{ __('Order', 'demo-theme') }}</span>
     <select name="order">
-      <option value="desc" {{ query_get('order', 'desc')|lower == 'desc' ? 'selected' }}>Descending</option>
-      <option value="asc" {{ query_get('order')|lower == 'asc' ? 'selected' }}>Ascending</option>
+      <option value="desc" {{ query_get('order', 'desc')|lower == 'desc' ? 'selected' }}>{{ __('Descending', 'demo-theme') }}</option>
+      <option value="asc" {{ query_get('order')|lower == 'asc' ? 'selected' }}>{{ __('Ascending', 'demo-theme') }}</option>
     </select>
   </label>
 
@@ -130,7 +130,7 @@
     clamped.
   #}
   <label class="filters__group">
-    <span class="label label--ink">Per page</span>
+    <span class="label label--ink">{{ __('Per page', 'demo-theme') }}</span>
     <select name="posts_per_page">
       {% for size in [3, 6, 12] %}
         <option value="{{ size }}" {{ query_get('posts_per_page', posts_per_archive) == size ? 'selected' }}>{{ size }}</option>
@@ -157,7 +157,7 @@
   #}
   {% if query_has('project_category') %}
     <p class="filters__active label">
-      Active:
+      {{ __('Active:', 'demo-theme') }}
       {% for option in facet('project_category') %}
         {% if query_contains('project_category', option.term.slug) %}
           <a class="filters__chip" href="{{ query_url_toggle('project_category', option.term.slug) }}">
@@ -169,7 +169,7 @@
   {% endif %}
 
   <div class="filters__actions">
-    <button type="submit">Filter</button>
+    <button type="submit">{{ __('Filter', 'demo-theme') }}</button>
     {% if query_all() is not empty %}
       <a
         href="{{ query_url_clear() }}"
@@ -177,7 +177,7 @@
         data-option-history
         data-option-mode="morph"
         data-option-src="{{ foehn_section_url(filter_sections, query_url_clear()) }}">
-        Reset
+        {{ __('Reset', 'demo-theme') }}
       </a>
     {% endif %}
   </div>

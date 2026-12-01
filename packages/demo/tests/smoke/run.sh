@@ -87,11 +87,6 @@ $(ddev exec 'cd /var/www/html && wp media import tests/smoke/fixtures/uploads-pr
 
 printf '✓ an image imported into the media library (attachment %s)\n' "$attachment"
 
-# The venues of the place locator are not in the database dump: seed them, and flush
-# the rules of the /venues/ archive that the place post type adds.
-ddev exec 'cd /var/www/html && wp foehn seed --class=PlaceSeeder && wp foehn rewrite:flush' >/dev/null ||
-	fail 'could not seed the venues of the place locator'
-
 ddev exec "cd /var/www/html && wp eval-file tests/smoke/assertions.php $attachment" ||
 	fail 'integration assertions failed'
 
@@ -266,12 +261,30 @@ grep -qF "href=\"$url/\" hreflang=\"en\"" <<<"$french_switcher" ||
 $french_switcher"
 printf '✓ %s\n' "the language switcher of /fr/ links the English homepage"
 
-# The About page has no French translation, so French links to the French home page.
+# Every page has a French translation, which the switcher links: À propos for About.
 about_switcher="$(switcher /about/)"
-grep -qF "href=\"$url/fr/\" hreflang=\"fr\"" <<<"$about_switcher" ||
-	fail "the switcher of a page without a translation does not link the French home page
+grep -qF "href=\"$url/fr/a-propos/\" hreflang=\"fr\"" <<<"$about_switcher" ||
+	fail "the switcher of the About page does not link its French translation
 $about_switcher"
-printf '✓ %s\n' "a page without a translation links French to the French home page"
+printf '✓ %s\n' "the language switcher of the About page links its French translation"
+
+propos_switcher="$(switcher /fr/a-propos/)"
+grep -qF "href=\"$url/about/\" hreflang=\"en\"" <<<"$propos_switcher" ||
+	fail "the switcher of the French About page does not link the English one
+$propos_switcher"
+check_page "/fr/a-propos/" 'class="hero hero--small' "the French About page opens with the hero block"
+check_page "/fr/a-propos/" 'Commander une série' "the French About page holds the commission pattern in French"
+
+# The French menus, with French labels and French URLs, and the theme strings in French.
+check_page "/fr/" '>Projets<' "the French header menu has French labels"
+check_page "/fr/" "href=\"$url/fr/venues/\"" "the French menu links the venue locator under /fr/"
+check_page "/fr/" '>Lieux<' "the French menu labels the venue locator Lieux"
+check_page "/fr/" 'Les 6 séries, ' "/fr/ prints the theme strings in French"
+check_page "/fr/" 'Photographie d’architecture' "/fr/ shows the French tagline"
+check_page "/fr/projects/couloirs/" 'Photographié avec' "a French project prints its facts in French"
+check_page "/fr/projects/couloirs/" 'Lire la critique' "a French project shows its French press quote"
+check_page "/fr/venues/" 'Du mardi au samedi' "the French venue locator lists the French venues"
+check_page "/fr/carnet/" 'Notes sur Couloirs' "the French posts page lists the French journal"
 
 # The banner text is a translatable setting: demo_banner_text_fr on /fr/.
 check_page "/" 'A demonstration of the Føhn framework' "the homepage shows the English banner text"
@@ -310,6 +323,7 @@ check_page "/legal/" "Unsplash licence" "the legal page the footer links to exis
 
 # The venue locator. Without JavaScript the archive is a searchable, filterable list:
 # a GET form, the facets, and the server-rendered result.
+check_page "/" "href=\"$url/venues/\"" "the header menu links the venue locator"
 check_page "/venues/" 'id="place-search"' "the venue locator renders its search form"
 check_page "/venues/" 'name="place_type\[\]"' "the venue locator renders the place_type facet"
 check_page "/venues/" 'name="venue_region\[\]"' "the venue locator renders the project facet"
@@ -433,6 +447,12 @@ projects_json="$(curl -sk "$url/wp-json/demo/v1/projects")"
 [ "$(grep -o '"id":' <<<"$projects_json" | wc -l | tr -d ' ')" = "6" ] ||
 	fail "GET /wp-json/demo/v1/projects did not list the six projects
 $(head -c 400 <<<"$projects_json")"
+# One language at a time: the default one, or the one of ?lang=.
+grep -q '"title":"Couloirs"' <<<"$projects_json" && fail "the projects route lists French projects without ?lang=fr"
+french_json="$(curl -sk "$url/wp-json/demo/v1/projects?lang=fr")"
+[ "$(grep -o '"id":' <<<"$french_json" | wc -l | tr -d ' ')" = "6" ] && grep -q '"title":"Couloirs"' <<<"$french_json" ||
+	fail "GET /wp-json/demo/v1/projects?lang=fr did not list the six French projects
+$(head -c 400 <<<"$french_json")"
 grep -q '"year":2024' <<<"$projects_json" || fail "the projects route does not give each project its year"
 drafts_status="$(curl -sk -o /dev/null -w '%{http_code}' "$url/wp-json/demo/v1/projects/drafts")"
 [ "$drafts_status" = "401" ] || fail "the drafts route answered a visitor with HTTP $drafts_status, not 401"
@@ -612,7 +632,7 @@ printf '✓ a parameter outside the allowlist reaches nothing\n'
 # resolved, which only happens when StudiometaUi is opted in and the package is
 # installed — the framework's own unit test for that path is skipped, because there
 # the package is a `suggest` and absent.
-check_page "/about/" 'data-component="Accordion"' "an @ui component renders through the Twig namespace"
+check_page "/about/" 'data-component="DisclosureGroup"' "an @ui component renders through the Twig namespace"
 
 # #[AsJsonLd] and JsonLd::add(), read as a visitor gets them: each script must be
 # valid JSON, and each node where Føhn prints it. A project page gets the node of
