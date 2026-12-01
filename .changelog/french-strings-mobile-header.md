@@ -9,3 +9,7 @@
 - The lazy section placeholder uses the `foehn` text domain for "Loading…" and "Unable to load this section.".
 - The place count of `Summary.twig` uses `_n()` with `%d place` and `%d places`. A project that translated `1 place` or `%d places` must translate the new strings.
 - `PlacesView::distance()` translates its units and uses the decimal separator of the locale: `2,4 km` in French.
+
+### Fixed
+
+- The header of the demo fits a screen 320 to 430 px wide: the logo and the languages are on the first row, the menu wraps on the second, and the search takes the full width of the third. The rows of the projects index put the place and the year under the title on a small screen. The pages no longer scroll sideways.

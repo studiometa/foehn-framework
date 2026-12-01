@@ -133,6 +133,53 @@
   border-bottom-color: var(--color-ink);
 }
 
+/* On a narrow screen, one row is wider than the screen. The logo and the languages
+   share the first row, the menu wraps on the second, and the search takes the full
+   width of the third. The header does not stick: three rows would cover too much of
+   a small screen. */
+@media (max-width: 47.999rem) {
+  .site-header {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.875rem var(--gutter);
+    padding-block: 1rem;
+  }
+
+  .site-header__logo {
+    grid-row: 1;
+    grid-column: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .site-header__languages {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .site-header__nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .site-header__nav ul {
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+  }
+
+  .site-header .search-form {
+    flex-wrap: nowrap;
+    grid-row: 3;
+    grid-column: 1 / -1;
+  }
+
+  .site-header .search-form input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 /* ── Search ─────────────────────────────────────────────── */
 
 /* The field and its suggestions, in the header and on the search page. The list sits
@@ -263,6 +310,20 @@
   display: flex;
   gap: 1.5rem;
   align-items: baseline;
+}
+
+/* On a small screen, the place and the year go under the title: beside it, they
+   are wider than the screen. */
+@media (max-width: 35rem) {
+  .index-row {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+  }
+
+  .index-row__aside {
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    grid-column: 2;
+  }
 }
 
 /* ── Project card ───────────────────────────────────────── */
