@@ -1,4 +1,7 @@
-{# One row of the search page. `loop` is the loop of the list that includes it. #}
+{#
+  One row of the search page. `loop` is the loop of the list that includes it. The aside
+  is the city of a venue, and the year of any other post.
+#}
 <a class="index-row" href="{{ post.link }}">
   <span class="label index-number">{{ '%02d'|format(loop.index) }}</span>
   <span>
@@ -7,5 +10,9 @@
       {{ fn('get_post_type_object', post.post_type).labels.singular_name|default(post.post_type) }}
     </span>
   </span>
-  <span class="index-row__aside label index-number">{{ post.date('Y') }}</span>
+  {% if post.post_type == 'place' %}
+    <span class="index-row__aside label">{{ post.city() }}</span>
+  {% else %}
+    <span class="index-row__aside label index-number">{{ post.date('Y') }}</span>
+  {% endif %}
 </a>
