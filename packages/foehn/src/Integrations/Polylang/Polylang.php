@@ -96,18 +96,38 @@ final readonly class Polylang implements Multilingual
         );
     }
 
-    public function url(string $language, WP_Post|WP_Term|null $object = null): string
+    public function url(string $language): string
     {
-        $translation = $object === null ? null : $this->translations($object)[$language] ?? null;
+        return pll_home_url($language);
+    }
 
-        if ($translation !== null) {
-            $url = $object instanceof WP_Term ? get_term_link($translation) : get_permalink($translation);
+    /**
+     * The raw elements of the Polylang switcher. Polylang finds the same page in each
+     * language: a post, a page, a term, a post type archive, a date archive, the search,
+     * the front page and the posts page. `hide_if_empty` is off, so a language without
+     * posts is in the list too. A language without a translation has
+     * `no_translation` and the URL of its home page.
+     */
+    public function switcher(): array
+    {
+        $elements = pll_the_languages(['raw' => true, 'hide_if_empty' => false]);
 
-            if (is_string($url)) {
-                return $url;
-            }
+        if (!is_array($elements)) {
+            return [];
         }
 
-        return pll_home_url($language);
+        $items = [];
+
+        foreach ($elements as $element) {
+            $items[] = [
+                'code' => $element['slug'],
+                'name' => $element['name'],
+                'url' => $element['url'],
+                'current' => $element['current_lang'],
+                'translated' => !$element['no_translation'],
+            ];
+        }
+
+        return $items;
     }
 }

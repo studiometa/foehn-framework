@@ -6,11 +6,12 @@ declare(strict_types=1);
  * Polylang, set up and read for `PolylangTest`, through `wp eval-file`.
  *
  * - `setup`: English (default) and French, `hello-world` in English and its French
- *   translation `bonjour`. Prints the id of `hello-world`.
- * - `switcher <query>`: `languages()` on the page of the query vars, as JSON.
+ *   translation `bonjour`, `sample-page` in English only, and a `smoke_project` in
+ *   each language (the post type of `polylang-post-type.php`). Prints the id of
+ *   `hello-world`.
  * - `setting <lang> <translation>`: a translatable setting, `Hello` in English and
  *   the translation in French, read in a language.
- * - `teardown`: removes the French post and the languages.
+ * - `teardown`: removes the French post, the smoke projects and the languages.
  *
  * Prints one line, because `Site::wp()` hands back the last line.
  */
@@ -52,15 +53,19 @@ switch ($args[0] ?? '') {
         ]);
         pll_set_post_language($french, 'fr');
         pll_save_post_translations(['en' => $english->ID, 'fr' => $french]);
+        pll_set_post_language(get_page_by_path('sample-page')->ID, 'en');
+
+        foreach (['en' => 'smoke-project', 'fr' => 'projet-smoke'] as $language => $slug) {
+            $project = get_page_by_path($slug, OBJECT, 'smoke_project')?->ID ?? wp_insert_post([
+                'post_title' => $slug,
+                'post_name' => $slug,
+                'post_status' => 'publish',
+                'post_type' => 'smoke_project',
+            ]);
+            pll_set_post_language($project, $language);
+        }
 
         echo $english->ID;
-        break;
-
-    case 'switcher':
-        parse_str($args[1] ?? '', $vars);
-        wp($vars);
-
-        echo json_encode(\Studiometa\Foehn\languages());
         break;
 
     case 'setting':
@@ -81,6 +86,15 @@ switch ($args[0] ?? '') {
 
         if ($french !== null) {
             wp_delete_post($french->ID, true);
+        }
+
+        foreach (get_posts([
+            'post_type' => 'smoke_project',
+            'post_status' => 'any',
+            'numberposts' => -1,
+            'lang' => '',
+        ]) as $project) {
+            wp_delete_post($project->ID, true);
         }
 
         foreach ($model->languages->get_list() as $language) {

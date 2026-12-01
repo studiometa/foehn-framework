@@ -19,8 +19,8 @@ $multilingual?->isTranslatedPostType('post'); // true when the posts of the type
 $multilingual?->isTranslatedTaxonomy('category'); // true when the terms of the taxonomy have a language
 $multilingual?->language($post);            // 'fr', whatever the status of the post
 $multilingual?->translations($post);        // ['en' => 12, 'fr' => 13], published only
-$multilingual?->url('fr', $post);           // the URL of the French translation
 $multilingual?->url('fr');                  // the French home page
+$multilingual?->switcher();                 // the language switcher of the current request
 ```
 
 | Method                   | Returns                                                                                                                 |
@@ -33,7 +33,8 @@ $multilingual?->url('fr');                  // the French home page
 | `isTranslatedTaxonomy()` | Whether the terms of a taxonomy have a language. The terms of a taxonomy that is not translated show in every language. |
 | `language()`             | The code of the language of a `WP_Post` or a `WP_Term`, whatever its status, or `null` when it has none.                |
 | `translations()`         | The translations of a `WP_Post` or a `WP_Term`, the object included, as code => id. Posts: published only.              |
-| `url()`                  | The URL of the translation of an object in a language, or the home page of the language when it has none.               |
+| `url()`                  | The URL of the home page of a language.                                                                                 |
+| `switcher()`             | The language switcher of the current request. See [Language switcher](#language-switcher).                              |
 
 ## What Føhn does automatically
 
@@ -46,11 +47,11 @@ $multilingual?->url('fr');                  // the French home page
 
 ## Language switcher
 
-`languages()` gives one item for each language, in the order of Polylang. It exists in Twig and in PHP (`Studiometa\Foehn\languages()`). The theme writes its own markup:
+`languages()` gives one item for each language, in the order of Polylang. It exists in Twig and in PHP (`Studiometa\Foehn\languages()`). The theme writes its own markup. This switcher shows the current language and the languages that translate the page, and no switcher when only the current language is left:
 
 ```twig
-{% set items = languages() %}
-{% if items %}
+{% set items = languages()|filter(item => item.current or item.translated) %}
+{% if items|length > 1 %}
     <ul>
         {% for item in items %}
             <li>
@@ -63,15 +64,26 @@ $multilingual?->url('fr');                  // the French home page
 {% endif %}
 ```
 
-| Key          | Value                                                                             |
-| ------------ | --------------------------------------------------------------------------------- |
-| `code`       | The language code, such as `fr`.                                                  |
-| `name`       | The language name, such as `Français`.                                            |
-| `url`        | The URL of the translation of the current page, or the home page of the language. |
-| `current`    | Whether it is the language of the request.                                        |
-| `translated` | Whether the current page has a published translation in the language.             |
+| Key          | Value                                                            |
+| ------------ | ---------------------------------------------------------------- |
+| `code`       | The language code, such as `fr`.                                 |
+| `name`       | The language name, such as `Français`.                           |
+| `url`        | The same page in the language, or the home page of the language. |
+| `current`    | Whether it is the language of the request.                       |
+| `translated` | Whether the current page has a translation in the language.      |
 
-The current page is the queried post or term. On another page (an archive, a search), each language links to its home page, and `translated` is true only on the front page. The list is empty on a site with one language.
+The items come from the switcher of Polylang (`pll_the_languages()` with `raw`). Polylang finds the same page in each language:
+
+| Page                           | The URL in another language                                                        |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| A post or a page               | Its published translation.                                                         |
+| A category, a tag, a term      | Its translation, when the translated term has posts.                               |
+| A post type archive            | The archive in the language, when the post type is translated and has posts in it. |
+| A date or author archive       | The same archive in the language, when it has posts in it.                         |
+| The search                     | The same search in the language.                                                   |
+| The front page, the posts page | The front page or the posts page of the language.                                  |
+
+When Polylang finds no page, `translated` is false and `url` is the home page of the language. A language without posts is in the list too. Polylang finds the same page only in a front-end request. The list is empty on a site with one language.
 
 ## Page cache
 

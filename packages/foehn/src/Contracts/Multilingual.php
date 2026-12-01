@@ -68,8 +68,20 @@ interface Multilingual
     public function translations(WP_Post|WP_Term $object): array;
 
     /**
-     * The URL of the translation of an object in a language, or the home page of that
-     * language when the object has no translation in it or when there is no object.
+     * The URL of the home page of a language.
      */
-    public function url(string $language, WP_Post|WP_Term|null $object = null): string;
+    public function url(string $language): string;
+
+    /**
+     * The language switcher of the current request on the front end: one item for each
+     * language, in the order of the plugin.
+     *
+     * The `url` of a language is the same page in that language: the translation of a
+     * post or a term, the archive, the search or the front page of that language. When
+     * the page has no translation in it, `translated` is false and `url` is the home
+     * page of the language.
+     *
+     * @return list<array{code: string, name: string, url: string, current: bool, translated: bool}>
+     */
+    public function switcher(): array;
 }

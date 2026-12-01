@@ -13,7 +13,9 @@ declare(strict_types=1);
  * its translations (code => id), the object itself included, which also gives its
  * language. Every post type is translated, except those in
  * `pll_stub_untranslated_post_types`, and every taxonomy, except those in
- * `pll_stub_untranslated_taxonomies`. `wp_stub_reset()` empties them all.
+ * `pll_stub_untranslated_taxonomies`. `pll_stub_switcher_urls` gives the URL of the
+ * current page in each language (code => URL) to `pll_the_languages()`: a language
+ * without one has no translation. `wp_stub_reset()` empties them all.
  */
 
 if (!function_exists('pll_languages_list')) {
@@ -94,6 +96,33 @@ if (!function_exists('pll_get_term_translations')) {
     function pll_get_term_translations(int $term_id): array
     {
         return $GLOBALS['pll_stub_term_translations'][$term_id] ?? [];
+    }
+}
+
+if (!function_exists('pll_the_languages')) {
+    /**
+     * The raw switcher of Polylang, with only the keys that Føhn reads.
+     *
+     * @param array{raw?: bool, hide_if_empty?: bool} $args
+     * @return array<string, array{slug: string, name: string, url: string, current_lang: bool, no_translation: bool}>
+     */
+    function pll_the_languages(array $args = []): array
+    {
+        $current = $GLOBALS['pll_stub_current'] ?? pll_default_language();
+        $urls = $GLOBALS['pll_stub_switcher_urls'] ?? [];
+        $elements = [];
+
+        foreach ($GLOBALS['pll_stub_languages'] ?? [] as $code => $name) {
+            $elements[$code] = [
+                'slug' => $code,
+                'name' => $name,
+                'url' => $urls[$code] ?? pll_home_url($code),
+                'current_lang' => $code === $current,
+                'no_translation' => !isset($urls[$code]),
+            ];
+        }
+
+        return $elements;
     }
 }
 

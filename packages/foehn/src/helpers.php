@@ -55,41 +55,18 @@ if (!function_exists('Studiometa\Foehn\languages')) {
     /**
      * The language switcher of the current request, for the theme to write its own markup.
      *
-     * One item for each language: its `code`, its `name`, the `url` of the translation
-     * of the current page, whether it is the `current` language and whether the page is
-     * `translated` in it. A language without a translation links to its home page. Empty
-     * on a site with one language.
+     * One item for each language: its `code`, its `name`, the `url` of the same page
+     * in that language, whether it is the `current` language and whether the page is
+     * `translated` in it. The same page is the translation of a post or a term, or the
+     * archive, the search or the front page of the language. A language without a
+     * translation has `translated` false and links to its home page. Empty on a site with
+     * one language.
      *
      * @return list<array{code: string, name: string, url: string, current: bool, translated: bool}>
      */
     function languages(): array
     {
-        $multilingual = multilingual();
-
-        if ($multilingual === null) {
-            return [];
-        }
-
-        $object = get_queried_object();
-        $object = $object instanceof \WP_Post || $object instanceof \WP_Term ? $object : null;
-        $translations = $object === null ? [] : $multilingual->translations($object);
-        $current = $multilingual->currentLanguage();
-        $items = [];
-
-        foreach ($multilingual->languages() as $code => $name) {
-            // Without an object, only the front page is the same page in every language.
-            $translated = $object === null ? is_front_page() : array_key_exists($code, $translations);
-
-            $items[] = [
-                'code' => $code,
-                'name' => $name,
-                'url' => $multilingual->url($code, $translated ? $object : null),
-                'current' => $code === $current,
-                'translated' => $translated,
-            ];
-        }
-
-        return $items;
+        return multilingual()?->switcher() ?? [];
     }
 }
 

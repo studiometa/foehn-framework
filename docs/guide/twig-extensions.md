@@ -355,10 +355,10 @@ The items come from Rank Math. The list is empty when Rank Math or its breadcrum
 
 ### LanguagesExtension
 
-`languages()` gives the language switcher of the current page: one item for each language, with its `code`, `name`, `url`, and whether it is `current` and `translated`. A language without a translation links to its home page. You write the markup:
+`languages()` gives the language switcher of the current page: one item for each language, with its `code`, `name`, `url`, and whether it is `current` and `translated`. The `url` is the same page in the language: the translation of a post or a term, or the archive, the search or the front page of the language. A language without a translation has `translated` false and links to its home page. You write the markup. This one hides a language without a translation:
 
 ```twig
-{% for item in languages() %}
+{% for item in languages()|filter(item => item.current or item.translated) %}
     <a href="{{ item.url }}" hreflang="{{ item.code }}"{% if item.current %} aria-current="true"{% endif %}>{{ item.name }}</a>
 {% endfor %}
 ```

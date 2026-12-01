@@ -33,9 +33,9 @@
     value: search_query|default('')
   } %}
 
-  {# languages() is empty without Polylang. A page without a translation links to the home page of the language. #}
-  {% set languages = languages() %}
-  {% if languages %}
+  {# languages() is empty without Polylang. Show the current language and the languages that translate the page, and no switcher when only the current language is left. #}
+  {% set languages = languages()|filter(language => language.current or language.translated) %}
+  {% if languages|length > 1 %}
     <nav class="site-header__languages" aria-label="{{ __('Languages', 'demo-theme') }}">
       <ul>
         {% for language in languages %}

@@ -8,6 +8,9 @@ use Studiometa\Foehn\Smoke\Support\Site;
  * Føhn with Polylang active: the language switcher, the purge of the translations of a
  * post, and a translatable setting.
  *
+ * The switcher is read from the header of the starter, over HTTP: Polylang finds the
+ * same page in another language only in a front-end request, not in WP-CLI.
+ *
  * Polylang comes from Composer, not from the starter, which does not ship it. CI requires
  * it in the starter before the suite (see the integration-starter job). This file
  * activates it with smokeActivatePlugin() and uninstalls it afterwards. The URLs use the
@@ -16,14 +19,37 @@ use Studiometa\Foehn\Smoke\Support\Site;
 
 const POLYLANG = 'wp eval-file tests/framework-smoke/fixtures/polylang.php';
 
+const POLYLANG_POST_TYPE = 'web/wp-content/mu-plugins/smoke-polylang-post-type.php';
+
+/**
+ * The language switcher in the header of a page, as code => URL. Empty when the header
+ * has no switcher.
+ *
+ * @return array<string, string>
+ */
+function polylangSwitcher(string $path): array
+{
+    $body = smokeGet($path)->body;
+
+    if (!preg_match('#<nav class="site-header__languages".*?</nav>#s', $body, $nav)) {
+        return [];
+    }
+
+    preg_match_all('#href="([^"]*)"\s+hreflang="([^"]*)"#', $nav[0], $links, PREG_SET_ORDER);
+
+    return array_column($links, 1, 2);
+}
+
 beforeAll(function () {
     if (!Site::isRunning()) {
         return;
     }
 
     smokeActivatePlugin('polylang');
+    copy(__DIR__ . '/fixtures/polylang-post-type.php', Site::path(POLYLANG_POST_TYPE));
     Site::wp(POLYLANG . ' setup');
-    Site::wp('wp rewrite flush');
+    // The paths below are those of this structure. It also flushes the rewrite rules.
+    Site::wp("wp rewrite structure '/%postname%/' --hard");
     Site::enableCache();
 });
 
@@ -33,6 +59,10 @@ afterAll(function () {
     }
 
     Site::wp(POLYLANG . ' teardown');
+    if (is_file(Site::path(POLYLANG_POST_TYPE))) {
+        unlink(Site::path(POLYLANG_POST_TYPE));
+    }
+
     smokeUninstallPlugin('polylang');
     Site::wp('wp rewrite flush');
     Site::disableCache();
@@ -45,20 +75,27 @@ beforeEach(function () {
     Site::clearCache();
 });
 
-it('gives each language with the URL of the translation of the page', function () {
-    $switcher = json_decode((string) Site::wp(POLYLANG . ' switcher name=hello-world'), true);
+it('links each language to the translation of a post', function () {
+    $switcher = polylangSwitcher('/hello-world/');
 
-    expect(array_column($switcher ?? [], 'code'))->toBe(['en', 'fr']);
-    expect($switcher[0]['url'])->toEndWith('/hello-world/');
-    expect($switcher[1]['url'])->toEndWith('/fr/bonjour/');
-    expect(array_column($switcher, 'translated'))->toBe([true, true]);
+    expect(array_keys($switcher))->toBe(['en', 'fr']);
+    expect($switcher['en'])->toEndWith('/hello-world/');
+    expect($switcher['fr'])->toEndWith('/fr/bonjour/');
 });
 
-it('links a language without a translation to its home page', function () {
-    $switcher = json_decode((string) Site::wp(POLYLANG . ' switcher pagename=sample-page'), true);
+it('links each language to the same post type archive', function () {
+    $english = polylangSwitcher('/smoke-projects/');
+    $french = polylangSwitcher('/fr/smoke-projects/');
 
-    expect($switcher[1]['url'] ?? null)->toEndWith('/fr/');
-    expect($switcher[1]['translated'] ?? null)->toBeFalse();
+    expect($english['fr'] ?? null)->toEndWith('/fr/smoke-projects/');
+    expect($french['en'] ?? null)->toEndWith('/smoke-projects/')->not->toEndWith('/fr/smoke-projects/');
+});
+
+it('shows no switcher on a page without a translation', function () {
+    $body = smokeGet('/sample-page/')->body;
+
+    expect($body)->toContain('class="site-header"');
+    expect(polylangSwitcher('/sample-page/'))->toBe([]);
 });
 
 it('purges the translations of a saved post', function () {

@@ -26,5 +26,25 @@
         </ul>
       </nav>
     {% endif %}
+
+    {# languages() is empty without Polylang. Show the current language and the languages that translate the page, and no switcher when only the current language is left. #}
+    {% set languages = languages()|filter(language => language.current or language.translated) %}
+    {% if languages|length > 1 %}
+      <nav class="site-header__languages" aria-label="Langues">
+        <ul>
+          {% for language in languages %}
+            <li>
+              <a
+                href="{{ language.url }}"
+                hreflang="{{ language.code }}"
+                lang="{{ language.code }}"
+                {% if language.current %}aria-current="true"{% endif %}>
+                {{ language.code|upper }}
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </nav>
+    {% endif %}
   </div>
 </header>
