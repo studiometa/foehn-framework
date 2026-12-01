@@ -106,7 +106,13 @@ The shape follows `MigratesUp` of `tempest/database`: a name with the date first
 
 ## The demo
 
-The [demo](/guide/demo) has one migration, `Demo\Migrations\RebuildSearchIndex` (`2026-12-01_rebuild_search_index`). It builds the [search](/guide/search) indexes again with `Indexer::rebuild()`, as `wp foehn-search reindex` does, so the venues saved before `PlaceDocument` existed are in the index.
+The [demo](/guide/demo) has one migration, `Demo\Migrations\AddFrenchTranslation` (`2026-12-01_add_french_translation`). It brings a site seeded by an earlier release to the French translation of the demo:
+
+1. It activates Polylang, if it is not active.
+2. It runs every seeder again, in the order of `wp foehn seed`. It gets them from `SeederCatalog` and builds each one through the container. The seeders find their content by slug or by meta, so they update the English content and add the French content and menus.
+3. It deletes the `rewrite_rules` option. Polylang reads the post types it translates at `init`, before the seeders changed that list, so rules built in the same process have no `/fr/` for a single project. WordPress builds the rules again on the next request.
+
+On Fly, the entrypoint seeds only an empty volume. A volume that has the demo gets the content of a new release through the migrations of the deploy. See [Deployment on Fly](/guide/deployment-fly#a-green-deploy-over-a-site-that-never-finished-building-itself).
 
 ## See Also
 

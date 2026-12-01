@@ -840,7 +840,7 @@ $(printf '%s\n' "$migrate_output" | grep -v Deprecated | tail -12)"
 grep -q 'Nothing to migrate' <<<"$migrate_output" || fail "a second wp foehn migrate did not find every migration run
 $(printf '%s\n' "$migrate_output" | grep -v Deprecated | tail -12)"
 migrate_status="$(ddev exec 'cd /var/www/html && wp foehn migrate:status' 2>/dev/null | tr -d '\r' || true)"
-if ! grep -qE '^run +[^ ]+ +2026-12-01_rebuild_search_index ' <<<"$migrate_status" ||
+if ! grep -qE '^run +[^ ]+ +2026-12-01_add_french_translation ' <<<"$migrate_status" ||
 	! grep -qE ', 0 pending,' <<<"$migrate_status"; then
 	fail "wp foehn migrate:status lists a pending migration after wp foehn migrate
 $migrate_status"
