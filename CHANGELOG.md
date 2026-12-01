@@ -5,6 +5,53 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.11.6 - 2026-12-01
+
+### Added
+
+- The demo is in French as well as in English: every page, project, journal post, testimonial and venue, and the series, tags, types and regions, have a French translation under `/fr/` that Polylang links to the English one. Each language has its own header, footer and legal menus. ([#367])
+- The theme strings of the demo use the `demo-theme` text domain, with a French translation in `theme/languages/`. `theme/languages/update.sh` extracts the strings of the PHP classes and of the Twig templates. ([#367])
+- The site search of the demo finds the venues. `Demo\Search\PlaceDocument` indexes each venue with its address, city, country and opening hours, so a search with a typo such as "galery" finds the galleries, in English and in French. The search page shows the venues in a group of their own, and a venue row shows its city. ([#375])
+- `studiometa/foehn` and `studiometa/foehn-places` ship a French translation of their strings, in `languages/`, and load it in the locale of the request. With Polylang, a French page shows the lazy section placeholder, the login error and the place locator in French. A project that translated these strings with the `gettext` filter can remove that code. ([#374])
+- `Studiometa\Foehn\Translations\TextDomain` loads the `.mo` file of a Composer package with `load_textdomain()`, on `init` and again on `change_locale`. A project can replace this file: when `WP_LANG_DIR/plugins/<domain>-<locale>.mo` is readable, `TextDomain` loads it, and not the file of the package. ([#374])
+- `scripts/translations.sh` writes the `.pot` file of each package from its PHP classes and Twig templates, and updates its `.po` and `.mo` files. It runs in Docker. ([#374])
+- Release migrations. A class that implements `Studiometa\Foehn\Contracts\MigratesUp` has a `$name` (`Y-m-d_snake_name`) and `up()`, and changes the data of a site once: a renamed meta key, a moved option, an index to build again. Discovery finds it in `app/Migrations/` with no attribute. `up()` must be idempotent. ([#379])
+- `wp foehn migrate` runs the migrations that have not run on the site, in natural order of their name, and records each one in the `foehn_migrations` option. It stops with exit status 1 at the first migration that fails, when two migrations have the same name, and while another run holds the lock. `--dry-run` lists the pending migrations. In production, it needs `--force`. Add `wp foehn migrate --force` to the release step of each deploy, before `wp foehn verify --profile=production`: the runtime image does not run migrations when a container starts. ([#379])
+- `wp foehn migrate:status` lists each migration as run, with the time, or pending, and the recorded names that no class has. ([#379])
+- `wp foehn make:migration <name>` writes `app/Migrations/<Name>.php`, with the date of today in the name. ([#379])
+- `wp foehn verify --profile=production` has a `migrations-pending` check, which fails while a migration has not run on the site. ([#379])
+- `wp foehn inspect migrations` lists the migrations with their state, and `wp foehn inspect problems` reports two migrations with the same name. ([#379])
+- The starter has an empty `theme/app/Migrations/` directory, and its README gives the release step. The demo brings a site seeded by an earlier release to its French translation in the migration `2026-12-01_add_french_translation`, and its deploy runs `wp foehn migrate --force`. The Fly entrypoint of the demo seeds only an empty volume, and no longer seeds a volume again when the seeders change. ([#379])
+- The text search (`q`) of the place archive uses the Loupe index of `studiometa/foehn-search` when the package is installed and `place` has a search document. A typo still finds a place, and the places come in order of relevance, or nearest first with `near`. Without the package, or without a search document for `place`, the substring match stays. `foehn-places` suggests `foehn-search` and does not require it. ([#376])
+- `SearchQuery::idsOf()` of `studiometa/foehn-search` gives the ids of the posts of one post type that match a search, in the index of the current language, the most relevant first. `SearchIndex::ids()` takes an optional post type. ([#376])
+- The venue locator of the demo uses the search index: `/venues/?q=galery` finds the galleries. ([#376])
+
+### Changed
+
+- The venue locator of the demo has the design of the projects index: the count and the list and map switch in the masthead, the filters of the projects index, one row per venue, the pagination of the theme, and a full-width map. ([#367])
+- The demo route `/wp-json/demo/v1/projects` and `wp app projects:stats` list the projects of one language: the default language, or the one of `?lang=` for the route. ([#367])
+- The `Multilingual` contract has `switcher()`, which gives the language switcher of the current request. `languages()` gives its items. Polylang implements it with `pll_the_languages()`. ([#372])
+- `Multilingual::url()` takes only a language and gives its home page. A project that called `url($language, $object)` must use `translations()` and the permalink of the translation. ([#372])
+- The headers of the demo and of the starter show the current language and the languages that translate the page. They show no switcher when only the current language is left. ([#372])
+- The templates of the starter print English texts with the `starter-theme` text domain, and the starter ships their French translation in `theme/languages/fr_FR.mo`. `ThemeHooks` loads it with `load_theme_textdomain()`. Before, the templates printed French texts in each language. `theme/languages/update.sh` writes `starter-theme.pot` and updates the `.po` and `.mo` files. ([#374])
+- The menu locations of the starter have English descriptions: "Primary menu", "Footer menu" and "Legal menu". ([#374])
+- The lazy section placeholder uses the `foehn` text domain for "Loading…" and "Unable to load this section.". ([#374])
+- The place count of `Summary.twig` uses `_n()` with `%d place` and `%d places`. A project that translated `1 place` or `%d places` must translate the new strings. ([#374])
+- `PlacesView::distance()` translates its units and uses the decimal separator of the locale: `2,4 km` in French. ([#374])
+
+### Fixed
+
+- The FAQ of the demo opens again: the demo renders it with the `Disclosure` template of `studiometa/ui` 2.0, the release of its JavaScript. A project that uses `@studiometa/ui` 2.0 in JavaScript must also require `studiometa/ui` 2.0 in Composer. ([#367])
+- `languages()` links each language to the same page in that language on the pages that are not a post or a term: a post type archive, a date or author archive, the search and the posts page. Before, these pages linked to the home page of the language. ([#372])
+- The header of the demo fits a screen 320 to 430 px wide: the logo and the languages are on the first row, the menu wraps on the second, and the search takes the full width of the third. The rows of the projects index put the place and the year under the title on a small screen. The pages no longer scroll sideways. ([#374])
+
+[#367]: https://github.com/studiometa/foehn-framework/pull/367
+[#372]: https://github.com/studiometa/foehn-framework/pull/372
+[#374]: https://github.com/studiometa/foehn-framework/pull/374
+[#375]: https://github.com/studiometa/foehn-framework/pull/375
+[#376]: https://github.com/studiometa/foehn-framework/pull/376
+[#379]: https://github.com/studiometa/foehn-framework/pull/379
+
 ## 0.11.5 - 2026-11-30
 
 ### Added
