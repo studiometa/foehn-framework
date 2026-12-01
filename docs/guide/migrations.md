@@ -69,9 +69,9 @@ In production, `wp foehn migrate` runs only with `--force` or `--dry-run`: it ch
 
 ### The lock
 
-A lock stops a second `wp foehn migrate` while one runs, for example when two deploys start at the same time. The lock is the `foehn_migrate_lock` option, with the time the run took it. The second run stops with exit status 1. The run releases the lock when it ends, also when a migration fails.
+A lock stops a second `wp foehn migrate` while one runs, for example when two deploys start at the same time. The lock is the `foehn_migrate_lock` option. Its value is a token: the time the run took it and a random part. The second run stops with exit status 1. The run releases the lock when it ends, also when a migration fails.
 
-A lock older than one hour is stale: the run that took it was stopped before it could release it. The next run takes it over. To remove a lock by hand, run `wp option delete foehn_migrate_lock`.
+A lock older than one hour is stale: the run that took it was stopped before it could release it, or is too slow. The next run takes it over. A run releases the lock only when the option still holds its own token, so a slow run does not release the lock of the run that took it over. To remove a lock by hand, run `wp option delete foehn_migrate_lock`.
 
 The lock is written with SQL (`INSERT IGNORE`), not with `add_option()`. `add_option()` reads the option first, then writes it, so two runs that read at the same time both get the lock.
 

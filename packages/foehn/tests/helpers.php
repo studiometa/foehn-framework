@@ -935,7 +935,8 @@ function pageCacheSchedule(
  * It answers the three queries of the lock as MariaDB does. `INSERT IGNORE` adds the
  * option and returns 1, or returns 0 when it exists. `get_var()` returns the value, or
  * null. The `UPDATE` changes the value only when it is still the old one, and returns
- * the number of rows it changed.
+ * the number of rows it changed. The `DELETE` removes the option only when it holds the
+ * given value.
  */
 function migrationLockDatabase(): wpdb
 {
@@ -980,6 +981,22 @@ function migrationLockDatabase(): wpdb
                 }
 
                 $GLOBALS['wp_stub_options'][$name] = $value;
+
+                return 1;
+            }
+
+            if (preg_match(
+                "/^DELETE FROM .* WHERE option_name = {$quoted} AND option_value = {$quoted}$/",
+                $query,
+                $match,
+            )) {
+                [, $name, $value] = array_map(stripslashes(...), $match);
+
+                if (($GLOBALS['wp_stub_options'][$name] ?? null) !== $value) {
+                    return 0;
+                }
+
+                unset($GLOBALS['wp_stub_options'][$name]);
 
                 return 1;
             }

@@ -94,7 +94,9 @@ final readonly class MigrateCommand implements CliCommandInterface
             return;
         }
 
-        if (!$this->lock->acquire(time())) {
+        $token = $this->lock->acquire(time());
+
+        if ($token === null) {
             $this->cli->error(sprintf(
                 'Another `wp foehn migrate` is running: the %s option is set. A lock older than %d seconds is taken over.',
                 MigrationLock::OPTION,
@@ -109,7 +111,7 @@ final readonly class MigrateCommand implements CliCommandInterface
         try {
             [$count, $failure] = $this->run($migrations);
         } finally {
-            $this->lock->release();
+            $this->lock->release($token);
         }
 
         if ($failure !== null) {

@@ -15,9 +15,11 @@ afterEach(function () {
 });
 
 describe('MigrationLock', function () {
-    it('takes a free lock and writes the time', function () {
-        expect(new MigrationLock()->acquire(1000))->toBeTrue();
-        expect($GLOBALS['wp_stub_options']['foehn_migrate_lock'])->toBe('1000');
+    it('takes a free lock and writes a token that starts with the time', function () {
+        $token = new MigrationLock()->acquire(1000);
+
+        expect($token)->toMatch('/^1000:[0-9a-f]{16}$/');
+        expect($GLOBALS['wp_stub_options']['foehn_migrate_lock'])->toBe($token);
     });
 
     it('adds the option with INSERT IGNORE, so two runs cannot both add it', function () {
@@ -27,23 +29,31 @@ describe('MigrationLock', function () {
     });
 
     it('refuses a lock that another run holds', function () {
-        new MigrationLock()->acquire(1000);
+        $token = new MigrationLock()->acquire(1000);
 
-        expect(new MigrationLock()->acquire(1000 + MigrationLock::STALE_AFTER - 1))->toBeFalse();
-        expect($GLOBALS['wp_stub_options']['foehn_migrate_lock'])->toBe('1000');
+        expect(new MigrationLock()->acquire(1000 + MigrationLock::STALE_AFTER - 1))->toBeNull();
+        expect($GLOBALS['wp_stub_options']['foehn_migrate_lock'])->toBe($token);
     });
 
     it('takes over a lock older than one hour', function () {
         new MigrationLock()->acquire(1000);
 
-        expect(new MigrationLock()->acquire(1000 + MigrationLock::STALE_AFTER))->toBeTrue();
-        expect($GLOBALS['wp_stub_options']['foehn_migrate_lock'])->toBe((string) (1000 + MigrationLock::STALE_AFTER));
+        $token = new MigrationLock()->acquire(1000 + MigrationLock::STALE_AFTER);
+
+        expect($token)->toStartWith((1000 + MigrationLock::STALE_AFTER) . ':');
+        expect($GLOBALS['wp_stub_options']['foehn_migrate_lock'])->toBe($token);
     });
 
     it('takes over a lock that is not a time', function () {
         $GLOBALS['wp_stub_options']['foehn_migrate_lock'] = 'broken';
 
-        expect(new MigrationLock()->acquire(1000))->toBeTrue();
+        expect(new MigrationLock()->acquire(1000))->not->toBeNull();
+    });
+
+    it('reads the time of a lock that is only a time', function () {
+        $GLOBALS['wp_stub_options']['foehn_migrate_lock'] = '1000';
+
+        expect(new MigrationLock()->acquire(1001))->toBeNull();
     });
 
     it('does not take over a stale lock that another run took over first', function () {
@@ -75,16 +85,24 @@ describe('MigrationLock', function () {
             }
         };
 
-        expect(new MigrationLock()->acquire(5000))->toBeFalse();
+        expect(new MigrationLock()->acquire(5000))->toBeNull();
     });
 
     it('releases the lock', function () {
         $lock = new MigrationLock();
-        $lock->acquire(1000);
-        $lock->release();
+        $lock->release($lock->acquire(1000) ?? '');
 
         expect($GLOBALS['wp_stub_options'])->not->toHaveKey('foehn_migrate_lock');
-        expect(new MigrationLock()->acquire(1001))->toBeTrue();
+        expect(new MigrationLock()->acquire(1001))->not->toBeNull();
+    });
+
+    it('does not release a lock that another run took over', function () {
+        $stale = new MigrationLock()->acquire(1000) ?? '';
+        $current = new MigrationLock()->acquire(1000 + MigrationLock::STALE_AFTER);
+
+        new MigrationLock()->release($stale);
+
+        expect($GLOBALS['wp_stub_options']['foehn_migrate_lock'])->toBe($current);
     });
 
     it('removes the option from the options cache after a write', function () {

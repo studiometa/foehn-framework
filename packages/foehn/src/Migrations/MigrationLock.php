@@ -9,9 +9,14 @@ use Studiometa\Foehn\Helpers\WP;
 /**
  * Stops a second `wp foehn migrate` while one runs.
  *
- * The lock is the `foehn_migrate_lock` option, with the time the run took it. A lock
- * older than {@see self::STALE_AFTER} seconds is stale: the run that took it was killed
- * before it could release it, and the next run takes it over.
+ * The lock is the `foehn_migrate_lock` option. Its value is a token: the time the run
+ * took it and a random part, `<time>:<random>`. A lock older than
+ * {@see self::STALE_AFTER} seconds is stale: the run that took it was killed, or is still
+ * running and is too slow. The next run takes it over.
+ *
+ * A run releases the lock only while the option still holds its own token. A run that
+ * lost its lock to a takeover must not delete the lock of the run that took it over:
+ * a third run could then start beside that run.
  *
  * The lock is written with SQL, and not with `add_option()`. `add_option()` reads the
  * option, then writes it with `INSERT … ON DUPLICATE KEY UPDATE`, so two runs that read
@@ -28,22 +33,23 @@ final readonly class MigrationLock
     public const int STALE_AFTER = 3600;
 
     /**
-     * Take the lock. False when another run holds it and it is not stale.
+     * Take the lock. The token to release it with, or null when another run holds it and it is not stale.
      */
-    public function acquire(int $now): bool
+    public function acquire(int $now): ?string
     {
         $wpdb = WP::db();
+        $token = $now . ':' . bin2hex(random_bytes(8));
 
         $added = $wpdb->query($wpdb->prepare(
             "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'off')",
             self::OPTION,
-            (string) $now,
+            $token,
         ));
 
         if ($added === 1) {
             self::forget();
 
-            return true;
+            return $token;
         }
 
         $held = $wpdb->get_var($wpdb->prepare(
@@ -53,31 +59,41 @@ final readonly class MigrationLock
 
         // Released between the two queries: the other run finished, so try again later.
         if (!is_string($held)) {
-            return false;
+            return null;
         }
 
-        if (is_numeric($held) && ($now - (int) $held) < self::STALE_AFTER) {
-            return false;
+        $since = explode(':', $held, 2)[0];
+
+        if (is_numeric($since) && ($now - (int) $since) < self::STALE_AFTER) {
+            return null;
         }
 
         $taken = $wpdb->query($wpdb->prepare(
             "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s",
-            (string) $now,
+            $token,
             self::OPTION,
             $held,
         ));
 
         self::forget();
 
-        return $taken === 1;
+        return $taken === 1 ? $token : null;
     }
 
     /**
-     * Release the lock.
+     * Release the lock, when it still holds the token of this run.
      */
-    public function release(): void
+    public function release(#[\SensitiveParameter] string $token): void
     {
-        delete_option(self::OPTION);
+        $wpdb = WP::db();
+
+        $wpdb->query($wpdb->prepare(
+            "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s",
+            self::OPTION,
+            $token,
+        ));
+
+        self::forget();
     }
 
     /**
