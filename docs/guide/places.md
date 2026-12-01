@@ -284,6 +284,42 @@ The geocoder and the map shell are never inside a section: a Fetch update morphs
 
 The templates escape every value. The theme owns the layout, the map height and the CSS.
 
+### Map markers
+
+`MapboxCluster` draws the markers of `Map.twig` as Mapbox layers, so CSS cannot style them. Give `Map.twig` a `cluster` value to set the options of `MapboxCluster`. The keys are the option names in camelCase. Each key becomes a `data-option-<kebab-name>` attribute: an array is written as JSON, a scalar as it is.
+
+```twig
+{% set cluster = {
+  clustersPaint: {
+    'circle-color': '#ffffff',
+    'circle-stroke-color': '#222222',
+    'circle-stroke-width': 1,
+    'circle-radius': ['step', ['get', 'point_count'], 14, 5, 18, 10, 22]
+  },
+  clusterCountLayout: {
+    'text-field': ['get', 'point_count_abbreviated'],
+    'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+    'text-size': 11
+  },
+  clusterCountPaint: { 'text-color': '#222222' },
+  unclusteredPointPaint: { 'circle-color': '#222222', 'circle-radius': 4 }
+} %}
+
+{% embed '@places/Map.twig' with { result, places, cluster } only %}
+  {% block items %}{{ foehn_section('place-results', { result, places }) }}{% endblock %}
+{% endembed %}
+```
+
+| Option                                                | Sets                                         |
+| ----------------------------------------------------- | -------------------------------------------- |
+| `clustersPaint`, `clustersLayout`                     | The `circle` layer of a cluster              |
+| `clusterCountPaint`, `clusterCountLayout`             | The `symbol` layer of the count of a cluster |
+| `unclusteredPointPaint`, `unclusteredPointLayout`     | The layer of one place                       |
+| `unclusteredPointLayerType`                           | The type of that layer, `circle` by default  |
+| `clusterRadius`, `clusterMaxZoom`, `clusterMinPoints` | The clustering of the GeoJSON source         |
+
+A value replaces the package default of its option. It does not merge with it: a `clusterCountLayout` without `text-field` shows no count. Without `cluster`, the defaults of `@studiometa/ui-mapbox` apply. A `text-font` must be a font of the glyphs of the map style: the Mapbox `light-v11` style has `DIN Pro` and `Arial Unicode MS`.
+
 ### Overrides
 
 `PlacesHooks` registers two Twig namespaces on `timber/locations`:
