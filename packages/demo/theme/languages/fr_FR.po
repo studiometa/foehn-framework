@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Demo Theme 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/studiometa/foehn-framework/issues\n"
-"POT-Creation-Date: 2026-11-30T18:14:21+01:00\n"
+"POT-Creation-Date: 2026-12-01T09:00:36+01:00\n"
 "PO-Revision-Date: 2026-11-30 12:00+0100\n"
 "Last-Translator: Studio Meta\n"
 "Language-Team: French\n"
@@ -231,19 +231,19 @@ msgstr "Langues"
 msgid "Pagination"
 msgstr "Pagination"
 
-#: templates/components/pagination.twig
+#: templates/components/pagination.twig templates/places/Pagination.twig
 msgid "Previous page"
 msgstr "Page précédente"
 
-#: templates/components/pagination.twig
+#: templates/components/pagination.twig templates/places/Pagination.twig
 msgid "Previous"
 msgstr "Précédent"
 
-#: templates/components/pagination.twig
+#: templates/components/pagination.twig templates/places/Pagination.twig
 msgid "Next page"
 msgstr "Page suivante"
 
-#: templates/components/pagination.twig
+#: templates/components/pagination.twig templates/places/Pagination.twig
 msgid "Next"
 msgstr "Suivant"
 

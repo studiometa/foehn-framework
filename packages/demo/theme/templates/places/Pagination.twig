@@ -1,0 +1,60 @@
+{#
+  A theme override of the package `Pagination.twig`, in the markup of the theme
+  pagination (`components/pagination.twig`): the pages centred under an ink rule, with a
+  previous and a next link. Each link keeps the whole request, works without
+  JavaScript, and with it fetches the four place sections. Nothing renders in the map
+  view.
+
+  Context: `result` (PlaceSearchResult), `places` (PlacesView).
+#}
+{% macro fetch_attributes(places) %}
+  data-component="Fetch" data-option-history data-option-mode="morph"
+  data-option-selector="[data-foehn-section]" data-option-params="{{
+    {
+      foehn_sections: places.sections()
+    }
+      |json_encode
+      |e
+  }}"
+{% endmacro %}
+
+{% if not result.invalid and result.request.view == 'list' and result.pages > 1 %}
+  <nav class="pagination places-pagination" aria-label="{{ __('Pages', 'foehn-places')|e }}">
+    {% if result.page > 1 %}
+      <a
+        class="pagination__prev"
+        href="{{ places.url(result.request, {}, result.page - 1)|esc_url }}"
+        aria-label="{{ __('Previous page', 'demo-theme')|e }}"
+        {{ _self.fetch_attributes(places) }}>
+        &larr; {{ __('Previous', 'demo-theme')|esc_html }}
+      </a>
+    {% endif %}
+
+    <ul class="pagination__pages">
+      {% for page in 1..result.pages %}
+        <li>
+          {% if page == result.page %}
+            <span class="pagination__page" aria-current="page">{{ page }}</span>
+          {% else %}
+            <a
+              class="pagination__page"
+              href="{{ places.url(result.request, {}, page)|esc_url }}"
+              {{ _self.fetch_attributes(places) }}>
+              {{- page -}}
+            </a>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if result.page < result.pages %}
+      <a
+        class="pagination__next"
+        href="{{ places.url(result.request, {}, result.page + 1)|esc_url }}"
+        aria-label="{{ __('Next page', 'demo-theme')|e }}"
+        {{ _self.fetch_attributes(places) }}>
+        {{ __('Next', 'demo-theme')|esc_html }} &rarr;
+      </a>
+    {% endif %}
+  </nav>
+{% endif %}

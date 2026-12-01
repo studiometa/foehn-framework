@@ -5,6 +5,7 @@
 
 ### Changed
 
+- The venue locator of the demo has the design of the projects index: the count and the list and map switch in the masthead, the filters of the projects index, one row per venue, the pagination of the theme, and a full-width map.
 - The demo route `/wp-json/demo/v1/projects` and `wp app projects:stats` list the projects of one language: the default language, or the one of `?lang=` for the route.
 
 ### Fixed

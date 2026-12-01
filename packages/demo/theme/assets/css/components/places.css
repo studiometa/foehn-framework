@@ -1,111 +1,629 @@
 /*
- * The venue locator. The package renders the structure; the theme owns the layout,
- * the map height and the type.
+ * The venue locator, in the idiom of the projects index.
+ *
+ * The package renders the structure; the theme owns the layout and the type. The
+ * same tokens as `.filters` and `.index-row` in index.css: hairlines, labels set
+ * wide, square boxes, no radii and no shadows. The package classes cannot carry the
+ * theme utilities, so the label type is written out where a package element needs it.
  */
+
+/* ── Layout ─────────────────────────────────────────────── */
 
 .places {
   display: grid;
-  gap: var(--gutter);
-  padding-block: 2rem 4rem;
+  gap: 2rem var(--gutter);
 }
 
 @media (min-width: 64rem) {
-  .places {
-    grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+  .places--list {
+    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  /* The filters stay in view under the sticky header while the list scrolls. */
+  .places--list .places__filters {
+    position: sticky;
+    top: 6.5rem;
+    max-height: calc(100vh - 7.5rem);
+    overflow-y: auto;
   }
 }
 
-.places-filters,
-.places-geocoder {
-  display: grid;
-  gap: 1rem;
+/* ── Summary, in the masthead ───────────────────────────── */
+
+.places-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1rem 2rem;
 }
 
-.places-geocoder {
-  margin-bottom: 1.5rem;
+.places-summary__total,
+.places-summary__invalid,
+.places-view-switch__link {
+  font-size: var(--text-label);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+}
+
+.places-summary__total {
+  color: var(--color-mute);
+}
+
+.places-summary__invalid a {
+  margin-left: 0.5rem;
+  border-bottom: var(--rule-width) solid var(--color-ink);
+}
+
+.places-summary__status {
+  font-size: var(--text-small);
+  color: var(--color-mute);
+}
+
+.places-summary__status:empty {
+  display: none;
+}
+
+/* Two tabs: the current view has the hairline, the other one gets it on hover. */
+.places-view-switch {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.places-view-switch__link {
+  padding-bottom: 2px;
+  color: var(--color-mute);
+  border-bottom: var(--rule-width) solid transparent;
+}
+
+.places-view-switch__link:hover,
+.places-view-switch__link[aria-current='page'] {
+  color: var(--color-ink);
+  border-bottom-color: var(--color-ink);
+}
+
+/* ── Filters ────────────────────────────────────────────── */
+
+.places__filters {
+  display: grid;
+  gap: 1.5rem;
+  padding-top: 1.25rem;
+  font-size: var(--text-small);
+  border-top: var(--rule-width) solid var(--color-ink);
+}
+
+.places-filters {
+  display: grid;
+  gap: 1.5rem;
 }
 
 .places-filters[aria-busy='true'] {
   opacity: 0.6;
 }
 
+.places-geocoder,
+.places-filters__search,
+.places-filters__radius {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.places-geocoder__label,
+.places-filters__search label,
+.places-filters__radius label,
+.places-facet legend {
+  font-size: var(--text-label);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+}
+
+.places-filters__search input {
+  width: 100%;
+  padding: 0.25rem 0;
+  font: inherit;
+  color: inherit;
+  appearance: none;
+  background: none;
+  border: 0;
+  border-bottom: var(--rule-width) solid var(--color-ink);
+  border-radius: 0;
+}
+
+.places-filters__radius select {
+  justify-self: start;
+  padding: 0.25rem 1rem 0.25rem 0;
+  font: inherit;
+  color: inherit;
+  appearance: none;
+  background: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-ink) 50%),
+    linear-gradient(135deg, var(--color-ink) 50%, transparent 50%);
+  background-repeat: no-repeat;
+  background-position:
+    right 0.3125rem center,
+    right 0.0625rem center;
+  background-size:
+    4px 4px,
+    4px 4px;
+  border: 0;
+  border-bottom: var(--rule-width) solid var(--color-ink);
+  border-radius: 0;
+}
+
 .places-facet {
   display: grid;
-  padding: 0;
+  gap: 0.125rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1.25rem 0 0;
   border: 0;
-  gap: 0.25rem;
+  border-top: var(--rule-width) solid var(--color-rule);
+}
+
+/* A legend is not a grid item, so it is floated into the first row. */
+.places-facet legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0;
+}
+
+.places-facet__option {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+
+/* The same drawn box as the projects filters. */
+.places-facet__option input[type='checkbox'] {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  appearance: none;
+  border: var(--rule-width) solid currentColor;
+  border-radius: 0;
+}
+
+.places-facet__option input[type='checkbox']:checked {
+  background-color: currentColor;
+  box-shadow: inset 0 0 0 var(--rule-width) var(--color-paper);
+}
+
+/* Under the desktop sidebar the options run in rows, so the filters stay short above
+   the list. */
+@media (max-width: 63.999rem) {
+  .places-facet {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+  }
 }
 
 .places-facet__option--empty {
   color: var(--color-mute);
+  cursor: default;
 }
 
 .places-facet__count {
-  margin-left: 0.25rem;
   color: var(--color-mute);
+  font-variant-numeric: tabular-nums;
 }
 
-.places-filters__actions,
-.places-view-switch {
+.places-filters__actions {
   display: flex;
-  gap: 1rem;
-  align-items: center;
-}
-
-.places-view-switch__link[aria-current='page'] {
-  border-bottom: var(--rule-width) solid var(--color-ink);
-}
-
-.places-list,
-.places-map-items {
-  display: grid;
-  padding: 0;
-  list-style: none;
-  gap: 1rem;
-}
-
-.places-list__item,
-.places-map-items__item {
-  padding-top: 1rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1.25rem;
+  padding-top: 1.25rem;
   border-top: var(--rule-width) solid var(--color-rule);
 }
 
-.places-map-items__item[data-active] {
+.places-filters__actions button,
+.places-filters__actions a {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-bottom: var(--rule-width) solid var(--color-ink);
+  border-radius: 0;
+}
+
+/*
+ * The Mapbox geocoder, set as the search field above it: one hairline under the
+ * text, and the suggestions in a box drawn with the same hairline. Two classes, so
+ * the rules win over the geocoder stylesheet whatever order the bundles load in.
+ */
+.places-geocoder .mapboxgl-ctrl-geocoder {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  font: inherit;
+  line-height: 1.45;
+  background: none;
+  border-bottom: var(--rule-width) solid var(--color-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.places-geocoder .mapboxgl-ctrl-geocoder--input {
+  height: auto;
+  padding: 0.25rem 1.5rem 0.25rem 0;
+  font: inherit;
+  color: inherit;
+}
+
+.places-geocoder .mapboxgl-ctrl-geocoder--input::placeholder {
+  color: var(--color-mute);
+}
+
+.places-geocoder .mapboxgl-ctrl-geocoder--icon-search {
+  display: none;
+}
+
+.places-geocoder .mapboxgl-ctrl-geocoder--pin-right > * {
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+}
+
+.places-geocoder .mapboxgl-ctrl-geocoder .suggestions {
+  top: calc(100% + 0.5rem);
+  font-size: var(--text-small);
+  border: var(--rule-width) solid var(--color-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ── Notes: empty, invalid, map unavailable, too many ──── */
+
+.places-empty,
+.places-map__unavailable,
+.places-results__refine {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  font-size: var(--text-small);
+  border: var(--rule-width) solid var(--color-rule);
   border-top-color: var(--color-ink);
 }
 
-.places-item__title {
+.places-empty p {
   font-size: var(--text-lead);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.places-empty a {
+  font-size: var(--text-label);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  border-bottom: var(--rule-width) solid var(--color-ink);
+}
+
+.places-map__unavailable {
+  margin-bottom: 1.5rem;
+}
+
+.places-map-items .places-empty {
+  margin-top: 1rem;
+}
+
+/* ── List ───────────────────────────────────────────────── */
+
+/* One venue per row, as on the projects index: the title large, the type as a
+   label under it, the address on one line, the hours flush right. */
+.places-list__item {
+  padding-block: clamp(1.25rem, 2.5vw, 1.75rem);
+  border-top: var(--rule-width) solid var(--color-rule);
+}
+
+.places-list__item:first-child {
+  border-top-color: var(--color-ink);
+}
+
+.places-list__item:last-child {
+  border-bottom: var(--rule-width) solid var(--color-rule);
+}
+
+.places-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.75rem var(--gutter);
+}
+
+.places-item__main {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.places-item__title {
+  font-size: clamp(1.625rem, 3.4vw, 2.75rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.places-item__address {
+  font-size: var(--text-small);
+  font-style: normal;
+}
+
+.places-item__contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+/* Above the title link, which covers the row in the list. */
+.places-item__contact a {
+  z-index: 1;
+  position: relative;
+  border-bottom: var(--rule-width) solid var(--color-rule);
+}
+
+.places-item__contact a:hover {
+  border-bottom-color: var(--color-ink);
+}
+
+.places-item__aside {
+  display: grid;
+  justify-items: end;
+  gap: 0.5rem;
+  text-align: right;
+}
+
+/* In the list the whole row opens the venue. Not in the map sidebar, where a click
+   on the row selects the venue on the map. */
+.places-list .places-item__title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+@media (max-width: 47.999rem) {
+  .places-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .places-item__aside {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    text-align: left;
+  }
+}
+
+/* ── Map ────────────────────────────────────────────────── */
+
+/* The map takes the full width: the filters run above it as a bar. */
+@media (min-width: 64rem) {
+  .places--map .places__filters {
+    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+    align-items: start;
+    padding-bottom: 1.25rem;
+  }
+
+  .places--map .places-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.25rem var(--gutter);
+  }
+
+  .places--map .places-filters__search {
+    flex: 0 1 15rem;
+  }
+
+  .places--map .places-facet {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .places--map .places-facet__option {
+    display: inline-flex;
+    margin-right: 1rem;
+  }
+
+  .places--map .places-filters__actions {
+    margin-left: auto;
+    padding-top: 1.6rem;
+    border-top: 0;
+  }
 }
 
 .places-map__map {
+  position: relative;
   display: grid;
-  gap: var(--gutter);
+  grid-template-columns: minmax(0, 1fr);
+  border-top: var(--rule-width) solid var(--color-ink);
+  border-bottom: var(--rule-width) solid var(--color-rule);
+}
+
+.places-map__canvas {
+  order: -1;
+  min-height: 60vh;
+}
+
+.places-map__items {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+/* The button and the empty control element share the cell of the canvas. */
+.places-map__search-area,
+.places-map__map > [data-component='MapboxNavigationControl'] {
+  grid-row: 1;
+  grid-column: 1;
 }
 
 @media (min-width: 64rem) {
   .places-map__map {
-    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    height: 75vh;
+    min-height: 32rem;
+  }
+
+  .places-map__canvas {
+    grid-row: 1;
+    grid-column: 2;
+    order: 0;
+    min-height: 0;
+  }
+
+  .places-map__items {
+    grid-row: 1;
+    grid-column: 1;
+    max-height: none;
+    padding-right: 1.5rem;
+    border-right: var(--rule-width) solid var(--color-rule);
+  }
+
+  .places-map__search-area,
+  .places-map__map > [data-component='MapboxNavigationControl'] {
+    grid-column: 2;
   }
 }
 
-.places-map__items {
-  max-height: 70vh;
-  overflow-y: auto;
-}
-
-.places-map__canvas {
-  position: relative;
-  min-height: 70vh;
-}
-
 .places-map__search-area {
-  justify-self: start;
+  z-index: 2;
+  align-self: start;
+  justify-self: center;
+  margin-top: 1rem;
+  padding: 0.625rem 1rem;
+  font: inherit;
+  font-size: var(--text-label);
+  font-weight: 500;
+  color: var(--color-paper);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  cursor: pointer;
+  background: var(--color-ink);
+  border: 0;
+  border-radius: 0;
 }
 
-.places-pagination__pages {
+.places-map__search-area[hidden] {
+  display: none;
+}
+
+/* The sidebar: compact items, the selected one between two ink rules. */
+.places-map-items__item {
+  cursor: pointer;
+  border-top: var(--rule-width) solid var(--color-rule);
+  padding-block: 1rem;
+}
+
+.places-map-items__item:first-child {
+  border-top: 0;
+}
+
+.places-map-items__item[data-active],
+.places-map-items__item[data-active] + .places-map-items__item {
+  border-top: var(--rule-width) solid var(--color-ink);
+}
+
+.places-map-items .places-item {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.places-map-items .places-item__main {
+  gap: 0.375rem;
+}
+
+.places-map-items .places-item__title {
+  font-size: var(--text-lead);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.places-map-items .places-item__aside {
   display: flex;
-  padding: 0;
-  list-style: none;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  text-align: left;
+}
+
+/* The title is underlined on hover, and in the sidebar on the selected venue. */
+.places-item:hover .places-item__title,
+.places-map-items__item[data-active] .places-item__title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.12em;
+}
+
+/* The popup: a hairline box and no shadow, its tip in ink. */
+.places-map .mapboxgl-popup-content {
+  padding: 0.75rem 2rem 0.75rem 1rem;
+  font: inherit;
+  border: var(--rule-width) solid var(--color-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.places-map .mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip,
+.places-map .mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip,
+.places-map .mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip {
+  border-top-color: var(--color-ink);
+}
+
+.places-map .mapboxgl-popup-anchor-top .mapboxgl-popup-tip,
+.places-map .mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip,
+.places-map .mapboxgl-popup-anchor-top-right .mapboxgl-popup-tip {
+  border-bottom-color: var(--color-ink);
+}
+
+.places-map .mapboxgl-popup-anchor-left .mapboxgl-popup-tip {
+  border-right-color: var(--color-ink);
+}
+
+.places-map .mapboxgl-popup-anchor-right .mapboxgl-popup-tip {
+  border-left-color: var(--color-ink);
+}
+
+.places-map .mapboxgl-popup-close-button {
+  top: 0.25rem;
+  right: 0.25rem;
+  padding: 0 0.375rem;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.places-popup {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.places-popup__title {
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.places-popup__title a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.12em;
+}
+
+/* The popup takes the focus when it opens: a thinner ring, clear of the text. */
+.places-popup a:focus-visible {
+  outline-width: 1px;
+  outline-offset: 2px;
+}
+
+.places-popup__address {
+  font-size: var(--text-small);
+  color: var(--color-mute);
 }
