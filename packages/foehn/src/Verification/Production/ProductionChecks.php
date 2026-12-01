@@ -6,9 +6,12 @@ namespace Studiometa\Foehn\Verification\Production;
 
 use InvalidArgumentException;
 use Studiometa\Foehn\Config\PageCacheConfig;
+use Studiometa\Foehn\Contracts\MigratesUp;
 use Studiometa\Foehn\Cron\Heartbeat;
 use Studiometa\Foehn\Helpers\Env;
 use Studiometa\Foehn\Indexing\IndexingProtection;
+use Studiometa\Foehn\Migrations\MigrationCatalog;
+use Studiometa\Foehn\Migrations\MigrationHistory;
 use Studiometa\Foehn\PageCache\PageStore;
 use Studiometa\Foehn\PageCache\ServerConfig\InstalledSnippets;
 use Studiometa\Foehn\PageCache\ServerConfig\NginxSnippet;
@@ -25,7 +28,8 @@ use Studiometa\Foehn\Verification\VerificationReport;
  * so a check that read them itself could only be tested by spawning a subprocess per
  * fixture, and the specification asks for a fixture per failure. Every check therefore
  * takes plain values through its constructor, and every `defined()`, `getenv()` and
- * `get_option()` in the profile is in this file.
+ * `get_option()` in the profile is in this file, or in a class it is given, such as
+ * {@see MigrationHistory}.
  *
  * The profile owns which checks it runs. There is no flag to run a subset: a release
  * gate that can be narrowed is a release gate that will be narrowed on the day it fails.
@@ -60,6 +64,8 @@ final readonly class ProductionChecks
         private PageCacheConfig $config,
         private PageStore $store,
         private IndexingProtection $indexing,
+        private MigrationCatalog $migrations,
+        private MigrationHistory $history,
     ) {}
 
     public function run(): VerificationReport
@@ -78,6 +84,7 @@ final readonly class ProductionChecks
             new PageCacheCheck($this->config, $this->store),
             new PageCacheSnippetCheck($this->installedSnippets()),
             self::publicFiles(),
+            $this->migrationsCheck(),
         ];
 
         $results = [];
@@ -89,6 +96,20 @@ final readonly class ProductionChecks
         }
 
         return new VerificationReport(VerificationProfile::Production, $results);
+    }
+
+    /**
+     * The migrations that have not run on this site, from the `foehn_migrations` option.
+     */
+    private function migrationsCheck(): MigrationsCheck
+    {
+        $migrations = $this->migrations->all();
+        $pending = $this->history->pending($migrations);
+
+        return new MigrationsCheck(
+            array_map(static fn(MigratesUp $migration): string => $migration->name, $pending),
+            count($migrations),
+        );
     }
 
     /**

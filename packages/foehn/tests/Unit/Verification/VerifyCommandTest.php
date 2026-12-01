@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Studiometa\Foehn\Config\PageCacheConfig;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Indexing\IndexingProtection;
+use Studiometa\Foehn\Migrations\MigrationCatalog;
+use Studiometa\Foehn\Migrations\MigrationHistory;
 use Studiometa\Foehn\PageCache\Store;
 use Studiometa\Foehn\Verification\Production\ProductionChecks;
 use Studiometa\Foehn\Verification\ReportRenderer;
@@ -25,6 +27,16 @@ use Studiometa\Foehn\Verification\VerifyCommand;
 function verifyExitStatuses(): array
 {
     return array_column(array_column(wp_stub_get_calls('wp_cli_halt'), 'args'), 'status');
+}
+
+/**
+ * The migrations of an app with none.
+ */
+function verifyMigrations(): MigrationCatalog
+{
+    $container = bootTestContainer();
+
+    return new MigrationCatalog(testDiscoveryRunner($container, testAppPath()), $container);
 }
 
 /**
@@ -69,11 +81,18 @@ beforeEach(function () {
         new ReportWriter(),
         new ReportRenderer(new WpCli()),
         new UpdatesChecks(new RuntimeDiagnosticsCheck($this->collector)),
-        new ProductionChecks($this->pageCache, new Store($this->pageCache), new IndexingProtection()),
+        new ProductionChecks(
+            $this->pageCache,
+            new Store($this->pageCache),
+            new IndexingProtection(),
+            verifyMigrations(),
+            new MigrationHistory(),
+        ),
     );
 });
 
 afterEach(function () {
+    tearDownTestContainer();
     $this->collector->stop();
     restore_error_handler();
 
@@ -108,7 +127,7 @@ describe('verify: the arguments', function () {
     it('runs the production profile now that every check it promises exists', function () {
         // It used to be refused with "not available yet", because a gate that ran a
         // subset of the checks its name promises would report a pass nobody should
-        // trust. All ten are implemented, so the name resolves.
+        // trust. All eleven are implemented, so the name resolves.
         ($this->command)([], ['profile' => 'production', 'output' => $this->output]);
 
         $report = json_decode((string) file_get_contents($this->output), true, flags: JSON_THROW_ON_ERROR);
@@ -120,6 +139,7 @@ describe('verify: the arguments', function () {
             'debug',
             'environment',
             'indexing',
+            'migrations-pending',
             'page-cache-snippet',
             'page-cache-storage',
             'public-files',
@@ -245,13 +265,19 @@ describe('verify: a run with something to report', function () {
             try {
                 $collector->handleError(E_DEPRECATED, 'vendored', 'phar://wp/php/x.php', 1);
 
-                (new VerifyCommand(
+                new VerifyCommand(
                     new WpCli(),
                     new ReportWriter(),
                     new ReportRenderer(new WpCli()),
                     new UpdatesChecks(new RuntimeDiagnosticsCheck($collector)),
-                    new ProductionChecks($this->pageCache, new Store($this->pageCache), new IndexingProtection()),
-                ))([], ['profile' => 'updates', 'output' => $this->output]);
+                    new ProductionChecks(
+                        $this->pageCache,
+                        new Store($this->pageCache),
+                        new IndexingProtection(),
+                        verifyMigrations(),
+                        new MigrationHistory(),
+                    ),
+                )([], ['profile' => 'updates', 'output' => $this->output]);
             } finally {
                 $collector->stop();
             }
@@ -293,7 +319,13 @@ describe('verify: when the run itself cannot answer', function () {
             new ReportWriter(),
             new ReportRenderer(new WpCli()),
             new UpdatesChecks(new RuntimeDiagnosticsCheck(new DiagnosticsCollector())),
-            new ProductionChecks($this->pageCache, new Store($this->pageCache), new IndexingProtection()),
+            new ProductionChecks(
+                $this->pageCache,
+                new Store($this->pageCache),
+                new IndexingProtection(),
+                verifyMigrations(),
+                new MigrationHistory(),
+            ),
         );
 
         $command([], ['profile' => 'updates', 'output' => $this->output]);

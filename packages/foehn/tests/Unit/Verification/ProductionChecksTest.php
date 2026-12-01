@@ -13,6 +13,7 @@ use Studiometa\Foehn\Verification\Production\CronCheck;
 use Studiometa\Foehn\Verification\Production\DebugCheck;
 use Studiometa\Foehn\Verification\Production\EnvironmentCheck;
 use Studiometa\Foehn\Verification\Production\IndexingCheck;
+use Studiometa\Foehn\Verification\Production\MigrationsCheck;
 use Studiometa\Foehn\Verification\Production\PageCacheCheck;
 use Studiometa\Foehn\Verification\Production\PageCacheSnippetCheck;
 use Studiometa\Foehn\Verification\Production\PublicFilesCheck;
@@ -558,5 +559,31 @@ describe('the heartbeat option both halves read', function () {
         // Stated once, in Cron\Heartbeat, so the event and this profile cannot
         // drift onto two option names — which would make a healthy site fail the gate.
         expect(Heartbeat::OPTION)->toBe('foehn_cron_last_run');
+    });
+});
+
+describe('migrations-pending', function () {
+    it('passes when the project has no migration', function () {
+        $result = onlyResult(new MigrationsCheck([], 0));
+
+        expect($result->name)->toBe('migrations-pending');
+        expect($result->status)->toBe(VerificationStatus::Pass);
+        expect($result->summary)->toBe('The project has no migration.');
+    });
+
+    it('passes when every migration has run', function () {
+        $result = onlyResult(new MigrationsCheck([], 3));
+
+        expect($result->status)->toBe(VerificationStatus::Pass);
+        expect($result->details)->toBe(['migrations' => 3, 'pending' => []]);
+    });
+
+    it('fails and names each migration that has not run', function () {
+        $result = onlyResult(new MigrationsCheck(['2026-11-10_move_shop_option', '2026-11-20_rebuild_index'], 3));
+
+        expect($result->status)->toBe(VerificationStatus::Fail);
+        expect($result->summary)
+            ->toBe('2 migrations have not run. Run `wp foehn migrate --force` in the release step.');
+        expect($result->details['pending'])->toBe(['2026-11-10_move_shop_option', '2026-11-20_rebuild_index']);
     });
 });
