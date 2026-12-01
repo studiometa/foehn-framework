@@ -91,6 +91,11 @@ it('links each language to the same post type archive', function () {
     expect($french['en'] ?? null)->toEndWith('/smoke-projects/')->not->toEndWith('/fr/smoke-projects/');
 });
 
+it('prints the labels of the theme in the language of the page', function () {
+    expect(smokeGet('/hello-world/')->body)->toContain('>Skip to content<');
+    expect(smokeGet('/fr/bonjour/')->body)->toContain('>Aller au contenu<');
+});
+
 it('shows no switcher on a page without a translation', function () {
     $body = smokeGet('/sample-page/')->body;
 
