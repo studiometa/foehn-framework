@@ -127,7 +127,7 @@ $hit"
 printf '✓ a miss is stored in the bucket, and nginx serves the next request from it\n'
 printf '✓ a hit carries cacheControl and the responseHeaders\n'
 
-ddev exec "cd /var/www/html && wp foehn cache:clear --url=$url/about/" >/dev/null 2>&1 || fail 'cache:clear --url failed'
+ddev exec "cd /var/www/html && wp foehn cache:clear --page=$url/about/" >/dev/null 2>&1 || fail 'cache:clear --page failed'
 purged="$(headers "$url/about/")"
 [ "$(header "$purged" X-Foehn-Cache)" = "MISS" ] || fail "the page was still served after its purge
 $purged"

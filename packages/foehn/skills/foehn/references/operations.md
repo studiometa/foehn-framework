@@ -188,7 +188,7 @@ return new PageCacheConfig(
 
 - A query argument that is not ignored and not in `cacheQueryArgs` makes the request bypass the cache. A filter added in `query-filters.config.php` must also be named in `cacheQueryArgs`, or every filtered URL is uncached.
 - `foehn_sections` is always keyed. Do not add it.
-- Content changes purge the affected URLs. Template and code changes do not. A deploy that runs `composer install` clears the whole page cache. Otherwise run `wp foehn cache:clear` (or `--url=<url>` for one URL).
+- Content changes purge the affected URLs. Template and code changes do not. A deploy that runs `composer install` clears the whole page cache. Otherwise run `wp foehn cache:clear` (or `--page=<url>` for one URL).
 - Nonces in a cached page expire after 12 to 24 hours. Put pages with forms that post in `excludedPaths`, or use `excludeWhenBodyContains`.
 - Logged-in users, previews and password-protected posts are never cached. Search results are not cached unless `s` is in `cacheQueryArgs`.
 - `wp foehn cache:config --server=nginx|apache --write` writes the server config. Run it again after each change to `page-cache*.config.php`. `wp foehn cache:status` and `wp foehn verify --profile=production` report a stale snippet in `config/nginx/` or `.ddev/nginx/`, whatever its file name. `wp foehn cache:warm` fills the cache from the sitemap (`warmSitemap` names a plugin sitemap, `warmExclude` skips URLs). Without `warmSitemap`, it reads the sitemap index of Rank Math when its sitemap module is on, and the core sitemap otherwise. `warmAfterPurge: true` queues the warm-up of purged pages.

@@ -41,7 +41,7 @@ describe('cache:clear', function () {
         $this->store->put(CacheKey::create('example.com', '/'), '<html>home</html>');
         $this->store->put(CacheKey::create('example.com', '/blog/'), '<html>blog</html>');
 
-        (new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator))([], []);
+        new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator)([], []);
 
         expect($this->store->stats()['files'])->toBe(0);
         // Pages, not files. An entry is a body and usually a headers sidecar, so the
@@ -53,7 +53,7 @@ describe('cache:clear', function () {
         $config = new PageCacheConfig(enabled: true, path: $this->root, warmAfterPurge: true);
         $jobs = pageCacheJobs();
 
-        (new PageCacheClearCommand(new WpCli(), $config, new Invalidator($config, $this->store, $jobs)))([], []);
+        new PageCacheClearCommand(new WpCli(), $config, new Invalidator($config, $this->store, $jobs))([], []);
 
         expect($jobs->jobs)->toEqual([new WarmSitemap()]);
     });
@@ -63,8 +63,8 @@ describe('cache:clear', function () {
         $this->store->put(CacheKey::create('example.com', '/blog/page/2/'), '<html>blog 2</html>');
         $this->store->put(CacheKey::create('example.com', '/about/'), '<html>about</html>');
 
-        (new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator))([], [
-            'url' => 'https://example.com/blog/',
+        new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator)([], [
+            'page' => 'https://example.com/blog/',
         ]);
 
         expect($this->store->has(CacheKey::create('example.com', '/blog/')))->toBeFalse();
@@ -73,7 +73,7 @@ describe('cache:clear', function () {
     });
 
     it('refuses a URL it cannot turn into a cache key', function () {
-        (new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator))([], ['url' => '/blog/']);
+        new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator)([], ['page' => '/blog/']);
 
         expect(wp_stub_get_calls('wp_cli_error'))->toHaveCount(1);
         expect(wp_stub_get_calls('wp_cli_success'))->toBe([]);
@@ -83,8 +83,8 @@ describe('cache:clear', function () {
         // The distinction the null return exists for: a URL this cache would refuse to
         // key is an argument mistake, and a valid URL with no stored page is a clear
         // that had nothing to do.
-        (new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator))([], [
-            'url' => 'https://example.com/never-visited/',
+        new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator)([], [
+            'page' => 'https://example.com/never-visited/',
         ]);
 
         expect(wp_stub_get_calls('wp_cli_error'))->toBe([]);
@@ -98,11 +98,7 @@ describe('cache:clear', function () {
         $store = new Store($disabled);
         $store->put(CacheKey::create('example.com', '/'), '<html>home</html>');
 
-        (new PageCacheClearCommand(
-            new WpCli(),
-            $disabled,
-            new Invalidator($disabled, $store, pageCacheJobs()),
-        ))([], []);
+        new PageCacheClearCommand(new WpCli(), $disabled, new Invalidator($disabled, $store, pageCacheJobs()))([], []);
 
         expect($store->stats()['files'])->toBe(0);
         expect(wp_stub_get_calls('wp_cli_warning'))->toHaveCount(1);
@@ -117,7 +113,7 @@ describe('cache:config', function () {
     });
 
     it('prints the nginx snippet without writing anything', function () {
-        (new PageCacheConfigCommand(new WpCli(), $this->served))([], ['server' => 'nginx']);
+        new PageCacheConfigCommand(new WpCli(), $this->served)([], ['server' => 'nginx']);
 
         $printed = implode("\n", array_column(array_column(wp_stub_get_calls('wp_cli_line'), 'args'), 'message'));
 
@@ -130,7 +126,7 @@ describe('cache:config', function () {
         // has to survive the trip through WP-CLI and not only exist in the generator.
         $keyed = new PageCacheConfig(enabled: true, path: $this->served->path, cacheQueryArgs: ['genre']);
 
-        (new PageCacheConfigCommand(new WpCli(), $keyed))([], ['server' => 'nginx']);
+        new PageCacheConfigCommand(new WpCli(), $keyed)([], ['server' => 'nginx']);
 
         $printed = implode("\n", array_column(array_column(wp_stub_get_calls('wp_cli_line'), 'args'), 'message'));
 
@@ -141,7 +137,7 @@ describe('cache:config', function () {
     });
 
     it('prints the Apache block', function () {
-        (new PageCacheConfigCommand(new WpCli(), $this->served))([], ['server' => 'apache']);
+        new PageCacheConfigCommand(new WpCli(), $this->served)([], ['server' => 'apache']);
 
         $printed = implode("\n", array_column(array_column(wp_stub_get_calls('wp_cli_line'), 'args'), 'message'));
 
@@ -149,7 +145,7 @@ describe('cache:config', function () {
     });
 
     it('refuses a server it cannot generate for', function (array $assocArgs) {
-        (new PageCacheConfigCommand(new WpCli(), $this->config))([], $assocArgs);
+        new PageCacheConfigCommand(new WpCli(), $this->config)([], $assocArgs);
 
         expect(wp_stub_get_calls('wp_cli_error'))->toHaveCount(1);
     })->with([
@@ -164,7 +160,7 @@ describe('cache:config', function () {
             'X-Frame-Options' => 'SAMEORIGIN"; return 200 "owned',
         ]);
 
-        (new PageCacheConfigCommand(new WpCli(), $unsafe))([], ['server' => $server]);
+        new PageCacheConfigCommand(new WpCli(), $unsafe)([], ['server' => $server]);
 
         expect(wp_stub_get_calls('wp_cli_error')[0]['args']['message'])->toContain('responseHeaders: X-Frame-Options');
         expect(wp_stub_get_calls('wp_cli_line'))->toBe([]);
@@ -173,7 +169,7 @@ describe('cache:config', function () {
     it('refuses Apache in bucket storage, which only nginx serves', function () {
         $bucket = new PageCacheConfig(enabled: true, storage: PageCacheStorage::Bucket);
 
-        (new PageCacheConfigCommand(new WpCli(), $bucket))([], ['server' => 'apache']);
+        new PageCacheConfigCommand(new WpCli(), $bucket)([], ['server' => 'apache']);
 
         expect(wp_stub_get_calls('wp_cli_error')[0]['args']['message'])->toContain('nginx only');
         expect(wp_stub_get_calls('wp_cli_line'))->toBe([]);
@@ -183,7 +179,7 @@ describe('cache:config', function () {
         pageCacheBucketEnv(['S3_UPLOADS_BUCKET' => 'uploads', 'S3_UPLOADS_ENDPOINT' => 'https://s3.example.com']);
         $bucket = new PageCacheConfig(enabled: true, storage: PageCacheStorage::Bucket);
 
-        (new PageCacheConfigCommand(new WpCli(), $bucket))([], ['server' => 'nginx']);
+        new PageCacheConfigCommand(new WpCli(), $bucket)([], ['server' => 'nginx']);
         pageCacheBucketEnv();
 
         $printed = implode("\n", array_column(array_column(wp_stub_get_calls('wp_cli_line'), 'args'), 'message'));
@@ -195,7 +191,7 @@ describe('cache:config', function () {
         pageCacheBucketEnv();
         $bucket = new PageCacheConfig(enabled: true, storage: PageCacheStorage::Bucket);
 
-        (new PageCacheConfigCommand(new WpCli(), $bucket))([], ['server' => 'nginx']);
+        new PageCacheConfigCommand(new WpCli(), $bucket)([], ['server' => 'nginx']);
 
         expect(wp_stub_get_calls('wp_cli_error')[0]['args']['message'])->toContain('S3_UPLOADS_BUCKET');
         expect(wp_stub_get_calls('wp_cli_line'))->toBe([]);
@@ -206,7 +202,7 @@ describe('cache:config', function () {
         // drop-in still serves it, which is worth saying out loud.
         $outside = new PageCacheConfig(enabled: true, path: '/srv/elsewhere/pages');
 
-        (new PageCacheConfigCommand(new WpCli(), $outside))([], ['server' => 'nginx']);
+        new PageCacheConfigCommand(new WpCli(), $outside)([], ['server' => 'nginx']);
 
         expect(wp_stub_get_calls('wp_cli_error')[0]['args']['message'])->toContain('drop-in still serves it');
     });
@@ -216,7 +212,7 @@ describe('cache:status', function () {
     it('reports the path, the environment and what is stored', function () {
         $this->store->put(CacheKey::create('example.com', '/'), str_repeat('x', 2048));
 
-        (new PageCacheStatusCommand(new WpCli(), $this->config, $this->store))([], []);
+        new PageCacheStatusCommand(new WpCli(), $this->config, $this->store)([], []);
 
         expect(($this->logged)())
             ->toContain('Enabled: Yes')
@@ -229,7 +225,7 @@ describe('cache:status', function () {
     it('says the cache is off rather than claiming it is active', function () {
         $disabled = new PageCacheConfig(enabled: false, path: $this->root);
 
-        (new PageCacheStatusCommand(new WpCli(), $disabled, new Store($disabled)))([], []);
+        new PageCacheStatusCommand(new WpCli(), $disabled, new Store($disabled))([], []);
 
         expect(($this->logged)())->toContain('Enabled: No');
         expect(wp_stub_get_calls('wp_cli_success'))->toBe([]);
@@ -240,7 +236,7 @@ describe('cache:status', function () {
         // the one that otherwise reads as "it is broken".
         $GLOBALS['wp_stub_environment_type'] = 'local';
 
-        (new PageCacheStatusCommand(new WpCli(), $this->config, $this->store))([], []);
+        new PageCacheStatusCommand(new WpCli(), $this->config, $this->store)([], []);
 
         expect(wp_stub_get_calls('wp_cli_warning'))->toHaveCount(1);
     });
@@ -248,7 +244,7 @@ describe('cache:status', function () {
     it('warns rather than claiming it is active when the drop-in refuses a header of a hit', function () {
         $unsafe = new PageCacheConfig(enabled: true, path: $this->root, cacheControl: 'no-cache"');
 
-        (new PageCacheStatusCommand(new WpCli(), $unsafe, new Store($unsafe)))([], []);
+        new PageCacheStatusCommand(new WpCli(), $unsafe, new Store($unsafe))([], []);
 
         expect(wp_stub_get_calls('wp_cli_warning')[0]['args']['message'])->toContain('cacheControl');
         expect(wp_stub_get_calls('wp_cli_success'))->toBe([]);
@@ -259,7 +255,7 @@ describe('cache:status', function () {
         // cache is active would send somebody looking in the wrong place.
         $bucket = new PageCacheConfig(enabled: true, storage: PageCacheStorage::Bucket);
 
-        (new PageCacheStatusCommand(new WpCli(), $bucket, BucketStore::forUploads($bucket)))([], []);
+        new PageCacheStatusCommand(new WpCli(), $bucket, BucketStore::forUploads($bucket))([], []);
 
         expect(($this->logged)())
             ->toContain('Storage: bucket')
@@ -270,7 +266,7 @@ describe('cache:status', function () {
     });
 
     it('reports an empty cache without inventing an age for it', function () {
-        (new PageCacheStatusCommand(new WpCli(), $this->config, $this->store))([], []);
+        new PageCacheStatusCommand(new WpCli(), $this->config, $this->store)([], []);
 
         expect(($this->logged)())->toContain('Oldest entry: —');
     });
@@ -298,7 +294,7 @@ describe('cache:status', function () {
                 "# Foehn page cache\n# policy: " . new NginxSnippet($this->config)->hash() . "\n",
             );
 
-            (new PageCacheStatusCommand(new WpCli(), $this->config, $this->store))([], []);
+            new PageCacheStatusCommand(new WpCli(), $this->config, $this->store)([], []);
 
             expect(($this->logged)())
                 ->toContain('✓ nginx (' . $this->include . ')')
@@ -315,7 +311,7 @@ describe('cache:status', function () {
             );
 
             try {
-                (new PageCacheStatusCommand(new WpCli(), $this->config, $this->store))([], []);
+                new PageCacheStatusCommand(new WpCli(), $this->config, $this->store)([], []);
             } finally {
                 unlink($renamed);
             }
@@ -347,7 +343,7 @@ describe('cache:status', function () {
             );
             file_put_contents($this->include, "# Foehn page cache\n# policy: {$older}\n");
 
-            (new PageCacheStatusCommand(new WpCli(), $this->config, $this->store))([], []);
+            new PageCacheStatusCommand(new WpCli(), $this->config, $this->store)([], []);
 
             expect(($this->logged)())
                 ->toContain(

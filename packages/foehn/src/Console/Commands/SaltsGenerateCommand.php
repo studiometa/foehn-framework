@@ -31,7 +31,7 @@ use Studiometa\Foehn\Security\Salts;
 
     ## OPTIONS
 
-    [--path=<path>]
+    [--file=<path>]
     : Write to this file instead of .env. A path ending in .php is written as a PHP
     file of define() calls, the shape wp-config.php requires.
 
@@ -54,7 +54,7 @@ use Studiometa\Foehn\Security\Salts;
         wp foehn salts:generate --force
 
         # Write a PHP file instead
-        wp foehn salts:generate --path=config/wordpress-salts.config.php
+        wp foehn salts:generate --file=config/wordpress-salts.config.php
 
         # See where the keys would go
         wp foehn salts:generate --dry-run
@@ -75,7 +75,7 @@ final readonly class SaltsGenerateCommand implements CliCommandInterface
         $path = $this->resolvePath($assocArgs, $root);
 
         if ($path === null) {
-            $this->cli->error('Could not work out where to write the keys. Pass --path=<path>.');
+            $this->cli->error('Could not work out where to write the keys. Pass --file=<path>.');
 
             return;
         }
@@ -244,7 +244,7 @@ final readonly class SaltsGenerateCommand implements CliCommandInterface
 
         $this->cli->warning(
             'config/wordpress-salts.config.php exists and is read first, so these keys will not be used. '
-            . 'Delete it, or rotate it with --path=config/wordpress-salts.config.php.',
+            . 'Delete it, or rotate it with --file=config/wordpress-salts.config.php.',
         );
     }
 
@@ -269,9 +269,11 @@ final readonly class SaltsGenerateCommand implements CliCommandInterface
      */
     private function resolvePath(array $assocArgs, ?string $root): ?string
     {
-        // An empty --path is a caller that meant to pass one and did not; it falls
-        // back rather than writing to the current directory.
-        $path = $assocArgs['path'] ?? '';
+        // An empty --file is a caller that meant to pass one and did not; it falls
+        // back rather than writing to the current directory. `--file` and not
+        // `--path`: `--path` is a global argument of WP-CLI, which keeps it and
+        // never passes it to the command.
+        $path = $assocArgs['file'] ?? '';
 
         if ($path !== '') {
             // A relative path is relative to the project, not to wherever wp ran.

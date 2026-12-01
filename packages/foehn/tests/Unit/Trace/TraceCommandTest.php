@@ -207,7 +207,7 @@ describe('wp foehn trace', function () {
         'page cache' => [
             ['X-Foehn-Cache' => 'HIT'],
             true,
-            'The page cache served https://site.test/about/, so no code ran. Run wp foehn cache:clear --url=https://site.test/about/ and try again.',
+            'The page cache served https://site.test/about/, so no code ran. Run wp foehn cache:clear --page=https://site.test/about/ and try again.',
         ],
         'no header' => [
             [],

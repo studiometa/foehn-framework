@@ -13,7 +13,7 @@ use Studiometa\Foehn\PageCache\Invalidator;
 #[AsCliCommand(name: 'cache:clear', description: 'Clear the static page cache', longDescription: <<<'DOC'
     ## OPTIONS
 
-    [--url=<url>]
+    [--page=<url>]
     : Clear one URL instead of the whole cache. Its `page/**` subtree goes with it.
 
     ## DESCRIPTION
@@ -32,7 +32,7 @@ use Studiometa\Foehn\PageCache\Invalidator;
         wp foehn cache:clear
 
         # Drop one page
-        wp foehn cache:clear --url=https://example.com/blog/
+        wp foehn cache:clear --page=https://example.com/blog/
     DOC)]
 final class PageCacheClearCommand implements CliCommandInterface
 {
@@ -54,7 +54,9 @@ final class PageCacheClearCommand implements CliCommandInterface
             $this->cli->warning('The page cache is disabled — clearing what an earlier release left behind.');
         }
 
-        $url = $assocArgs['url'] ?? null;
+        // `--page` and not `--url`: `--url` is a global argument of WP-CLI, which
+        // keeps it and never passes it to the command.
+        $url = $assocArgs['page'] ?? null;
 
         if ($url !== null) {
             $this->clearUrl($url);

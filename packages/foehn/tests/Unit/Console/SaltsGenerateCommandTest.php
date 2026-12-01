@@ -89,7 +89,7 @@ describe('salts:generate', function () {
     });
 
     it('writes a PHP file when the path asks for one', function () {
-        ($this->command)([], ['path' => 'config/wordpress-salts.config.php']);
+        ($this->command)([], ['file' => 'config/wordpress-salts.config.php']);
 
         expect($this->php)->toBeFile();
         expect(file_get_contents($this->php))->toContain("define('AUTH_KEY',");
@@ -97,19 +97,19 @@ describe('salts:generate', function () {
     });
 
     it('replaces a PHP file when forced', function () {
-        ($this->command)([], ['path' => 'config/wordpress-salts.config.php']);
+        ($this->command)([], ['file' => 'config/wordpress-salts.config.php']);
         $first = file_get_contents($this->php);
 
-        ($this->command)([], ['path' => 'config/wordpress-salts.config.php', 'force' => true, 'yes' => true]);
+        ($this->command)([], ['file' => 'config/wordpress-salts.config.php', 'force' => true, 'yes' => true]);
 
         expect(file_get_contents($this->php))->not->toBe($first);
     });
 
     it('refuses to replace a PHP file without being told twice', function () {
-        ($this->command)([], ['path' => 'config/wordpress-salts.config.php']);
+        ($this->command)([], ['file' => 'config/wordpress-salts.config.php']);
         $first = file_get_contents($this->php);
 
-        ($this->command)([], ['path' => 'config/wordpress-salts.config.php']);
+        ($this->command)([], ['file' => 'config/wordpress-salts.config.php']);
 
         expect(file_get_contents($this->php))->toBe($first);
         expect(wp_stub_get_calls('wp_cli_error'))->toHaveCount(1);
@@ -136,7 +136,7 @@ describe('salts:generate', function () {
     });
 
     it('takes a relative path as relative to the project', function () {
-        ($this->command)([], ['path' => 'my.env']);
+        ($this->command)([], ['file' => 'my.env']);
 
         expect($this->root . '/my.env')->toBeFile();
 
@@ -164,7 +164,7 @@ describe('salts:generate', function () {
     });
 
     it('falls back to the default when handed an empty path', function () {
-        ($this->command)([], ['path' => '']);
+        ($this->command)([], ['file' => '']);
 
         expect($this->env)->toBeFile();
     });
@@ -191,7 +191,7 @@ describe('salts:generate', function () {
     });
 
     it('writes no PHP file on a dry run', function () {
-        ($this->command)([], ['dry-run' => true, 'path' => 'config/wordpress-salts.config.php']);
+        ($this->command)([], ['dry-run' => true, 'file' => 'config/wordpress-salts.config.php']);
 
         expect($this->php)->not->toBeFile();
         expect(wp_stub_get_calls('wp_cli_log')[0]['args']['message'])

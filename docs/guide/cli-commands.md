@@ -487,7 +487,7 @@ wp foehn cache:config --server=apache --write
 
 # Clear the whole cache, or one URL and its page/** subtree
 wp foehn cache:clear
-wp foehn cache:clear --url=https://example.com/blog/
+wp foehn cache:clear --page=https://example.com/blog/
 
 # Say if the cache is on, where it stores pages, and what it holds
 wp foehn cache:status
@@ -598,7 +598,7 @@ Because the environment is read, nothing has to end up in a file at all: export 
 If you would rather keep them in a PHP file, write one and it takes precedence:
 
 ```bash
-wp foehn salts:generate --path=config/wordpress-salts.config.php
+wp foehn salts:generate --file=config/wordpress-salts.config.php
 ```
 
 The command warns when that file exists and you rotate `.env`, since the file is what WordPress would still read.
