@@ -15,7 +15,8 @@ use Studiometa\Foehn\Console\WpCli;
     taxonomies and Timber model classes, taxonomies, settings pages with their
     options, blocks with their attributes, patterns, block bindings, templates,
     Twig views, context providers, menus, image sizes, rewrite rules, REST routes,
-    WP-CLI commands (`wp app`, `wp foehn` and those of packages), seeders, active
+    WP-CLI commands (`wp app`, `wp foehn` and those of packages), seeders,
+    migrations with the time each one ran on this site, active
     plugins, theme supports and the Vite entry points.
 
     `templates` gives the controller that renders each WordPress template, and a
@@ -37,8 +38,9 @@ use Studiometa\Foehn\Console\WpCli;
     `problems` lists what the project declares and WordPress will not register:
     a class discovery skipped because it breaks the contract of its attribute
     (#[AsPostType] on a class that does not extend Timber\Post, a command that
-    does not implement its interface…), and a post type or taxonomy that names a
-    taxonomy or post type nobody registers. Each row gives the reason and, when
+    does not implement its interface…), a post type or taxonomy that names a
+    taxonomy or post type nobody registers, and two migrations with the same
+    name, which `wp foehn migrate` refuses to run. Each row gives the reason and, when
     the cause is known, the fix. The summary names them first.
 
     The report is built from what discovery found, so it reads the attributes the
@@ -57,7 +59,7 @@ use Studiometa\Foehn\Console\WpCli;
     : The sections to print in full. Any of problems, post-types, taxonomies,
       settings, blocks, patterns, bindings, templates, views, context-providers,
       menus, image-sizes, rewrite-rules, rest-routes, cli-commands, seeders,
-      plugins, theme-supports, vite.
+      migrations, plugins, theme-supports, vite.
 
     [--all]
     : Print every section in full.
@@ -107,6 +109,7 @@ final readonly class InspectCommand implements CliCommandInterface
         'rest-routes' => ['method', 'path', 'handler'],
         'cli-commands' => ['command', 'description'],
         'seeders' => ['class', 'order', 'description'],
+        'migrations' => ['name', 'status', 'ranAt', 'class'],
         'plugins' => ['name', 'version', 'file'],
         'theme-supports' => ['feature', 'value'],
         'vite' => ['entry', 'file', 'css'],

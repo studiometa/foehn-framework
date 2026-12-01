@@ -12,6 +12,9 @@ use Studiometa\Foehn\Views\TemplateContext;
 use Symfony\Component\Cache\Adapter\PhpFilesAdapter;
 use Tempest\Discovery\DiscoveryCache;
 use Tempest\Discovery\DiscoveryCacheStrategy;
+use Tests\Fixtures\DuplicateMigrations\FirstSameName;
+use Tests\Fixtures\DuplicateMigrations\SecondSameName;
+use Tests\Fixtures\InspectApp\AddProductSku;
 use Tests\Fixtures\InspectApp\Article;
 use Tests\Fixtures\InspectApp\Brand;
 use Tests\Fixtures\InspectApp\BrandController;
@@ -43,7 +46,17 @@ use Timber\Timber;
  */
 function inspector(): ProjectInspector
 {
-    return new ProjectInspector(testDiscoveryRunner(bootTestContainer(), testFixturePath('InspectApp')));
+    return inspectorOf('InspectApp');
+}
+
+/**
+ * An inspector over a fixture directory.
+ */
+function inspectorOf(string $app): ProjectInspector
+{
+    $container = bootTestContainer();
+
+    return new ProjectInspector(testDiscoveryRunner($container, testFixturePath($app)), $container);
 }
 
 /**
@@ -90,6 +103,7 @@ describe('ProjectInspector', function () {
         expect($summary['templates'])->toContain('single-product');
         expect($summary['cli-commands'])->toContain('wp foehn inspect');
         expect($summary['seeders'])->toBe([SampleProductsSeeder::class]);
+        expect($summary['migrations'])->toBe(['2026-11-30_add_product_sku']);
     });
 
     it('reports the same model from a warm discovery cache', function () {
@@ -97,19 +111,20 @@ describe('ProjectInspector', function () {
         $pool = new PhpFilesAdapter(directory: $directory);
         $cache = new DiscoveryCache(DiscoveryCacheStrategy::FULL, $pool);
         $locations = new DiscoveryLocations(testFixturePath('InspectApp'));
-        $runner = static function () use ($cache, $pool, $locations): DiscoveryRunner {
+        $inspect = static function () use ($cache, $pool, $locations): array {
             $container = bootTestContainer();
             $container->singleton(DiscoveryLocations::class, fn() => $locations);
+            $runner = new DiscoveryRunner($container, $cache, $pool, $locations);
 
-            return new DiscoveryRunner($container, $cache, $pool, $locations);
+            return [new ProjectInspector($runner, $container), $runner];
         };
 
         try {
             // The first runner scans and writes the cache; the second restores from it,
             // through the same var_export() files production reads.
-            $cold = new ProjectInspector($runner())->all();
-            $warmRunner = $runner();
-            $warm = new ProjectInspector($warmRunner)->all();
+            $cold = $inspect()[0]->all();
+            [$warmInspector, $warmRunner] = $inspect();
+            $warm = $warmInspector->all();
             $restored = $warmRunner->wasRestoredFromCache($locations->app());
         } finally {
             removeTestDirectory($directory);
@@ -125,10 +140,7 @@ describe('ProjectInspector', function () {
     });
 
     it('reports a skipped class, then the links that point at nothing', function () {
-        $problems = new ProjectInspector(testDiscoveryRunner(
-            bootTestContainer(),
-            testFixturePath('ProblemApp'),
-        ))->section('problems');
+        $problems = inspectorOf('ProblemApp')->section('problems');
 
         expect(array_column($problems, 'class'))->toBe([
             ProblemGallery::class,
@@ -154,10 +166,7 @@ describe('ProjectInspector', function () {
         $GLOBALS['wp_stub_taxonomies'] = ['genre'];
         $GLOBALS['wp_stub_post_types'] = ['book'];
 
-        $problems = new ProjectInspector(testDiscoveryRunner(
-            bootTestContainer(),
-            testFixturePath('ProblemApp'),
-        ))->section('problems');
+        $problems = inspectorOf('ProblemApp')->section('problems');
 
         expect(array_column($problems, 'class'))->toBe([ProblemGallery::class]);
     });
@@ -564,6 +573,40 @@ describe('ProjectInspector', function () {
         expect($commands)->not->toContain('wp foehn shop:sync');
         expect(inspectedRow(inspector()->section('cli-commands'), 'command', 'wp app shop:sync')['class'])
             ->toBe(SyncCommand::class);
+    });
+
+    it('reports the migrations, with the time each one ran or as pending', function () {
+        expect(inspector()->section('migrations'))->toBe([
+            [
+                'name' => '2026-11-30_add_product_sku',
+                'class' => AddProductSku::class,
+                'status' => 'pending',
+                'ranAt' => null,
+            ],
+        ]);
+
+        $GLOBALS['wp_stub_options']['foehn_migrations'] = ['2026-11-30_add_product_sku' => '2026-12-01T10:00:00+00:00'];
+
+        expect(inspector()->section('migrations')[0])->toMatchArray([
+            'status' => 'run',
+            'ranAt' => '2026-12-01T10:00:00+00:00',
+        ]);
+    });
+
+    it('reports each migration that shares its name with another one', function () {
+        $problems = inspectorOf('DuplicateMigrations')->section('problems');
+
+        expect(array_column($problems, 'class'))->toBe([FirstSameName::class, SecondSameName::class]);
+        expect($problems[0])->toBe([
+            'class' => FirstSameName::class,
+            'attribute' => 'MigratesUp',
+            'reason' =>
+                FirstSameName::class
+                    . " has the migration name '2026-11-02_same_name', as "
+                    . SecondSameName::class
+                    . ', so `wp foehn migrate` runs no migration.',
+            'fix' => 'Give ' . FirstSameName::class . " a name of its own: today's date and what it does.",
+        ]);
     });
 
     it('reports the seeders in the order wp foehn seed runs them', function () {
