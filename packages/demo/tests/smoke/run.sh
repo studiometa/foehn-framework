@@ -398,6 +398,8 @@ if curl -sk "$url/?s=allemagne" | grep -q '<span class="index-row__title">Fotobu
 	fail "the English search finds a venue by its French country"
 fi
 printf '✓ %s\n' "the English search does not find a venue by its French country"
+# The text search of the venue locator reads the same index: a typo finds the galleries.
+check_page "/venues/?q=galery" 'Galerie du Jour' "a text search of the venue locator with a typo finds the venue"
 
 # PageDocument keeps the Home and Journal listings out of the index, and only them:
 # About mentions Water Journal, so it is still found.
