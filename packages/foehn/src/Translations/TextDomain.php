@@ -7,6 +7,9 @@ namespace Studiometa\Foehn\Translations;
 /**
  * The translations of a Composer package, in `<directory>/<domain>-<locale>.mo`.
  *
+ * A project can replace them: when `WP_LANG_DIR/plugins/<domain>-<locale>.mo` is
+ * readable, the package loads that file and not its own.
+ *
  * `load_plugin_textdomain()` does not fit a package: it reads a path relative to the
  * plugins directory, and a package is in `vendor/`. So the package loads its `.mo` file
  * with `load_textdomain()`, for the locale of the request.
@@ -39,7 +42,11 @@ final readonly class TextDomain
     public function load(?string $locale = null): bool
     {
         $locale ??= determine_locale();
-        $file = $this->file($locale);
+        $file = $this->projectFile($locale);
+
+        if (!is_readable($file)) {
+            $file = $this->file($locale);
+        }
 
         if (!is_readable($file)) {
             return false;
@@ -49,10 +56,18 @@ final readonly class TextDomain
     }
 
     /**
-     * The `.mo` file of a locale.
+     * The `.mo` file of a locale, in the package.
      */
     public function file(string $locale): string
     {
         return sprintf('%s/%s-%s.mo', rtrim($this->directory, '/'), $this->domain, $locale);
+    }
+
+    /**
+     * The `.mo` file of a locale that a project puts in the languages directory of WordPress.
+     */
+    public function projectFile(string $locale): string
+    {
+        return sprintf('%s/plugins/%s-%s.mo', WP_LANG_DIR, $this->domain, $locale);
     }
 }

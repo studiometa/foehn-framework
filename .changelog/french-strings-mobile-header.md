@@ -1,7 +1,7 @@
 ### Added
 
 - `studiometa/foehn` and `studiometa/foehn-places` ship a French translation of their strings, in `languages/`, and load it in the locale of the request. With Polylang, a French page shows the lazy section placeholder, the login error and the place locator in French. A project that translated these strings with the `gettext` filter can remove that code.
-- `Studiometa\Foehn\Translations\TextDomain` loads the `.mo` file of a Composer package with `load_textdomain()`, on `init` and again on `change_locale`.
+- `Studiometa\Foehn\Translations\TextDomain` loads the `.mo` file of a Composer package with `load_textdomain()`, on `init` and again on `change_locale`. A project can replace this file: when `WP_LANG_DIR/plugins/<domain>-<locale>.mo` is readable, `TextDomain` loads it, and not the file of the package.
 - `scripts/translations.sh` writes the `.pot` file of each package from its PHP classes and Twig templates, and updates its `.po` and `.mo` files. It runs in Docker.
 
 ### Changed

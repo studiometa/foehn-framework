@@ -265,7 +265,7 @@ A file in `templates/places/` replaces the package template of the same name. To
 
 ### Translations
 
-The strings of the templates use the `foehn-places` text domain. The package ships its French translation in `languages/foehn-places-fr_FR.mo`. `PlacesHooks` loads the file of the locale of the request on `init`, and loads it again on `change_locale`. With Polylang, the locale is the language of the page, so `/fr/` pages show "8 lieux", "Liste" and "Carte". A locale without a file keeps the English strings.
+The strings of the templates use the `foehn-places` text domain. The package ships its French translation in `languages/foehn-places-fr_FR.mo`. `PlacesHooks` loads the file of the locale of the request on `init`, and loads it again on `change_locale`. When `WP_LANG_DIR/plugins/foehn-places-<locale>.mo` is readable, it loads this file of the project, and not the file of the package. With Polylang, the locale is the language of the page, so `/fr/` pages show "8 lieux", "Liste" and "Carte". A locale without a file keeps the English strings.
 
 To change a string for one project, use the `gettext` filter, or override the template. An override keeps the `foehn-places` domain for the package strings, so they stay translated.
 

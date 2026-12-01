@@ -165,6 +165,10 @@ if (!defined('WP_CONTENT_DIR')) {
     define('WP_CONTENT_DIR', sys_get_temp_dir() . '/foehn-tests/web/wp-content');
 }
 
+if (!defined('WP_LANG_DIR')) {
+    define('WP_LANG_DIR', WP_CONTENT_DIR . '/languages');
+}
+
 if (!defined('WP_CONTENT_URL')) {
     define('WP_CONTENT_URL', 'http://example.com/wp-content');
 }

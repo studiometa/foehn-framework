@@ -202,9 +202,9 @@ Each package that prints text to visitors ships its translations in its `languag
 | `studiometa/foehn`        | `foehn`        | The lazy section placeholder, the login error, the admin pages |
 | `studiometa/foehn-places` | `foehn-places` | The templates of the place locator, the distances              |
 
-`load_plugin_textdomain()` reads a path in the plugins directory, and a Composer package is in `vendor/`. So `Studiometa\Foehn\Translations\TextDomain` loads the file with `load_textdomain()`, for the locale of the request, on `init`. It loads it again on `change_locale`, because `switch_to_locale()` unloads every text domain. The framework registers the `foehn` domain. `PlacesHooks` registers `foehn-places`.
+`load_plugin_textdomain()` reads a path in the plugins directory, and a Composer package is in `vendor/`. So `Studiometa\Foehn\Translations\TextDomain` loads a `.mo` file with `load_textdomain()`, for the locale of the request, on `init`. It loads one file: `WP_LANG_DIR/plugins/<domain>-<locale>.mo` (`wp-content/languages/plugins/` by default) when this file is readable, and otherwise the file of the package. It loads it again on `change_locale`, because `switch_to_locale()` unloads every text domain. The framework registers the `foehn` domain. `PlacesHooks` registers `foehn-places`.
 
-To change a string for one project, use the `gettext` filter. To translate a package into a language it does not ship, put a `<domain>-<locale>.mo` file in `wp-content/languages/plugins/`: WordPress loads it when the package has no file for the locale.
+To change a string for one project, use the `gettext` filter. To translate a package into a language it does not ship, or to replace its translation, put a `<domain>-<locale>.mo` file in `WP_LANG_DIR/plugins/`. The package then loads this file, and not its own file. A string that this file does not translate stays in English.
 
 In the monorepo, `scripts/translations.sh` writes the `.pot` file of each package and updates its `.po` and `.mo` files. It runs in Docker, so the host needs neither WP-CLI nor gettext:
 

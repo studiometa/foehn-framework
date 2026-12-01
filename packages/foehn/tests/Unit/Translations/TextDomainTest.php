@@ -68,6 +68,32 @@ describe('TextDomain', function () {
         expect(wp_stub_get_calls('load_textdomain')[0]['args']['locale'] ?? null)->toBe('fr_FR');
     });
 
+    it('loads the file of the project in place of the file of the package', function () {
+        $file = WP_LANG_DIR . '/plugins/foehn-fr_FR.mo';
+        is_dir(dirname($file)) || mkdir(dirname($file), 0o777, true);
+        file_put_contents($file, '');
+
+        try {
+            expect(new TextDomain('foehn', dirname(__DIR__, 3) . '/languages')->load('fr_FR'))->toBeTrue();
+            expect(wp_stub_get_calls('load_textdomain')[0]['args']['mofile'] ?? null)->toBe($file);
+        } finally {
+            unlink($file);
+        }
+    });
+
+    it('loads the file of the project for a locale the package does not ship', function () {
+        $file = WP_LANG_DIR . '/plugins/foehn-de_DE.mo';
+        is_dir(dirname($file)) || mkdir(dirname($file), 0o777, true);
+        file_put_contents($file, '');
+
+        try {
+            expect(new TextDomain('foehn', dirname(__DIR__, 3) . '/languages')->load('de_DE'))->toBeTrue();
+            expect(wp_stub_get_calls('load_textdomain')[0]['args']['mofile'] ?? null)->toBe($file);
+        } finally {
+            unlink($file);
+        }
+    });
+
     it('loads nothing for a locale without a file', function () {
         expect(new TextDomain('foehn', dirname(__DIR__, 3) . '/languages')->load('de_DE'))->toBeFalse();
         expect(wp_stub_get_calls('load_textdomain'))->toBe([]);
@@ -89,7 +115,8 @@ describe('The French translation of the framework', function () {
 
             foreach ($entry['translations'] as $translation) {
                 expect($translation)->not->toBe('', "\"{$id}\" has no translation");
-                expect(str_contains($mo, $translation))->toBeTrue("\"{$id}\" is not in the .mo file: run scripts/translations.sh");
+                expect(str_contains($mo, $translation))
+                    ->toBeTrue("\"{$id}\" is not in the .mo file: run scripts/translations.sh");
             }
         }
     });
