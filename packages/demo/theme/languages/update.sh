@@ -7,7 +7,9 @@
 # WP-CLI reads the strings of the PHP classes, and not the Twig templates. xgettext
 # reads those: the expressions of a template, `{{ … }}` and `{% … %}`, are close
 # enough to Python for its Python parser, and the HTML around them is not, so only
-# the expressions go to it. Then fr_FR.po gets the new strings and is compiled.
+# the expressions go to it. An expression with a string of a Føhn package, such as
+# `'foehn-places'` in a template override, is left out: the package translates it.
+# Then fr_FR.po gets the new strings and is compiled.
 #
 # msgmerge adds a new string with an empty translation, or a guess marked `fuzzy`.
 # Translate them in fr_FR.po and run this again.
@@ -27,7 +29,7 @@ wp i18n make-pot .. "$work/php.pot" \
 
 while IFS= read -r template; do
 	mkdir -p "$work/$(dirname "$template")"
-	perl -0777 -ne 's/\{#.*?#\}//sg; print "$1\n" while /(\{\{.*?\}\}|\{%.*?%\})/sg' "../$template" >"$work/$template"
+	perl -0777 -ne 's/\{#.*?#\}//sg; while (/(\{\{.*?\}\}|\{%.*?%\})/sg) { print "$1\n" unless $1 =~ /'"'"'foehn-[a-z-]+'"'"'/ }' "../$template" >"$work/$template"
 done < <(cd .. && find templates -name '*.twig' | sort)
 
 (
