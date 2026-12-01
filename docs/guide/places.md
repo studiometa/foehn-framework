@@ -132,7 +132,7 @@ An empty value is absent. `near` and `bbox` together, a repeated parameter, an u
 
 `PlaceSearchRequest::toQueryArgs()` gives the request as query arguments, for a link that keeps it (pagination, the view switch). Each taxonomy is one comma-separated value (`place_type=a,b`), so `add_query_arg()` and `http_build_query()` write the form that the parser and the page cache read.
 
-With `near`, places within the radius come nearest first (Haversine distance). Without it, places come by title. On a multilingual site, a place of another language is never in the result or the facet counts.
+With `near`, places within the radius come nearest first (Haversine distance). Without it, places come by title, or in order of relevance when [foehn-search](#with-foehn-search) does the text match. On a multilingual site, a place of another language is never in the result or the facet counts.
 
 ```php
 use Studiometa\Foehn\Places\Search\PlaceSearch;
@@ -151,6 +151,46 @@ $result->bounds;       // [[west, south], [east, north]] to frame, or null
 ```
 
 Each facet is counted with the text and position scope and the other facet groups, and without its own group.
+
+## With foehn-search
+
+Without other packages, `q` is a substring match without case: "galery" does not find "Gallery". With [`studiometa/foehn-search`](/guide/search), the Loupe index does the text match. It has typo tolerance and stemming, and it gives the matches in order of relevance.
+
+`foehn-places` does not require `foehn-search`. Install it, and give `place` a search document:
+
+```bash
+composer require studiometa/foehn-search
+```
+
+```php
+use Studiometa\Foehn\Search\Attributes\AsSearchDocument;
+use Studiometa\Foehn\Search\Contracts\SearchDocumentInterface;
+use Studiometa\Foehn\Search\Document;
+use WP_Post;
+
+#[AsSearchDocument(postType: 'place')]
+final class PlaceDocument implements SearchDocumentInterface
+{
+    public function toDocument(WP_Post $post): ?array
+    {
+        return [
+            ...Document::fromPost($post),
+            'city' => (string) get_post_meta($post->ID, 'city', true),
+            'country' => (string) get_post_meta($post->ID, 'country', true),
+        ];
+    }
+}
+```
+
+Add the fields of the document to `searchableAttributes` of the `SearchConfig`, then run `wp foehn-search reindex`. The places are then also in the site search (`?s=`).
+
+The search then works as follows:
+
+- The index of the current language gives the ids of the places that match `q`. The search then applies `bbox`, `near` and the facets to these ids, as without the index.
+- Without `near`, the places come in order of relevance. With `near`, they come nearest first.
+- A place matches only through the fields of its document. A field that is not in the document is not searched.
+
+Without the `foehn-search` classes, or when no search document has `place` as its post type, the substring match stays.
 
 ## Archive page
 
@@ -325,7 +365,7 @@ Add one entry per facet taxonomy. Pagination is a path and needs no entry. An em
 
 ## Limits
 
-- The search loads the places of the current language in PHP. It targets about 250 places. Above that, or for typo-tolerant search, move the search to `studiometa/foehn-search`.
+- The search loads the places of the current language in PHP. It targets about 250 places. For typo tolerance, use [foehn-search](#with-foehn-search).
 - The map shows at most `mapResultLimit` places, one DOM node each. Above it, the map asks to refine the search.
 - The list is paginated with `listPageSize`, without upper limit.
 - Facets are taxonomies. An address field is not a facet: a project that filters by country uses a taxonomy.

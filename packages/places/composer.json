@@ -28,6 +28,9 @@
         "studiometa/foehn": "0.11.5",
         "timber/timber": "^2.5"
     },
+    "suggest": {
+        "studiometa/foehn-search": "Typo tolerance and relevance order for the text search of the place archive"
+    },
     "autoload": {
         "psr-4": {
             "Studiometa\\Foehn\\Places\\": "src/"
