@@ -263,6 +263,16 @@ A file in `templates/places/` replaces the package template of the same name. To
 {% endif %}
 ```
 
+### Translations
+
+The strings of the templates use the `foehn-places` text domain. The package ships its French translation in `languages/foehn-places-fr_FR.mo`. `PlacesHooks` loads the file of the locale of the request on `init`, and loads it again on `change_locale`. With Polylang, the locale is the language of the page, so `/fr/` pages show "8 lieux", "Liste" and "Carte". A locale without a file keeps the English strings.
+
+To change a string for one project, use the `gettext` filter, or override the template. An override keeps the `foehn-places` domain for the package strings, so they stay translated.
+
+The distance of a place uses the decimal separator of the locale: `2.4 km` in English, `2,4 km` in French.
+
+To add a language to the package, or after a change to a string, see [Package translations](/guide/section-rendering#package-translations).
+
 ## Browser integration
 
 The package ships no front-end script. The templates emit declarative markup for `@studiometa/ui` and `@studiometa/ui-mapbox`, on the `next` release line:
