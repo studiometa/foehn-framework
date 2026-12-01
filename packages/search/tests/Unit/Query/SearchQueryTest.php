@@ -135,3 +135,20 @@ it('takes the LIKE search of WordPress off a query the index matched, and its co
     expect($this->hook->withoutLikeSearch(' AND (post_title LIKE ...)', new WP_Query(['s' => 'x'])))
         ->toBe(' AND (post_title LIKE ...)');
 });
+
+it('gives the ids of one post type in the index of the current language, the most relevant first', function () {
+    $this->index->save('en', ['id' => 6, 'post_type' => 'event', 'title' => 'Sourdough workshop']);
+
+    expect($this->hook->idsOf('event', 'sourdouh'))->toBe([6]);
+    expect($this->hook->idsOf('post', 'sourdouh'))->toBe([2, 1]);
+
+    $GLOBALS['pll_stub_languages'] = ['en' => 'English', 'fr' => 'Français'];
+    $GLOBALS['pll_stub_current'] = 'fr';
+
+    expect($this->hook->idsOf('post', 'levain'))->toBe([3]);
+    expect($this->hook->idsOf('post', 'sourdough'))->toBe([]);
+});
+
+it('gives no ids for a post type without a search document', function () {
+    expect($this->hook->idsOf('page', 'sourdough'))->toBeNull();
+});

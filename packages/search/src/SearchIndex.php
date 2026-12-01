@@ -82,11 +82,12 @@ final class SearchIndex
      * The ids of every post that matches a query, the most relevant first.
      *
      * Every page of the result, not the first one: WordPress pages and filters the ids
-     * itself. An empty query matches nothing.
+     * itself. An empty query matches nothing. With a post type, only the posts of that
+     * post type.
      *
      * @return list<int>
      */
-    public function ids(string $language, string $query): array
+    public function ids(string $language, string $query, ?string $postType = null): array
     {
         $query = trim($query);
 
@@ -94,17 +95,20 @@ final class SearchIndex
             return [];
         }
 
+        $parameters = SearchParameters::create()
+            ->withQuery($query)
+            ->withAttributesToRetrieve(['id'])
+            ->withHitsPerPage(self::PAGE_SIZE);
+
+        if ($postType !== null) {
+            $parameters = $parameters->withFilter('post_type = ' . SearchParameters::escapeFilterValue($postType));
+        }
+
         $ids = [];
         $page = 1;
 
         do {
-            $result = $this->index($language)->search(
-                SearchParameters::create()
-                    ->withQuery($query)
-                    ->withAttributesToRetrieve(['id'])
-                    ->withHitsPerPage(self::PAGE_SIZE)
-                    ->withPage($page),
-            );
+            $result = $this->index($language)->search($parameters->withPage($page));
 
             foreach ($result->getHits() as $hit) {
                 $ids[] = (int) $hit['id'];

@@ -11,7 +11,8 @@ use WP_Post;
 
 /**
  * A venue in the search index: the default fields, and its address, city, country and
- * opening hours. A search for "Lyon" or "Allemagne" finds the venues there.
+ * opening hours. A search for "Lyon" or "Allemagne" finds the venues there, and the
+ * venue locator reads the same index for its text search.
  *
  * `search.config.php` names the four fields in `searchableAttributes`.
  */

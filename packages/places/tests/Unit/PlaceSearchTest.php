@@ -7,8 +7,15 @@ use Studiometa\Foehn\Places\Config\PlacesConfig;
 use Studiometa\Foehn\Places\Search\PlaceSearch;
 use Studiometa\Foehn\Places\Search\PlaceSearchRequest;
 use Studiometa\Foehn\Places\Search\PlaceSearchResult;
+use Studiometa\Foehn\Places\Tests\Fixtures\OptionalSearchFixture;
 use Studiometa\Foehn\Places\Tests\Fixtures\TestPlace;
 use Studiometa\Foehn\Query\Facets;
+use Studiometa\Foehn\Search\Config\SearchConfig;
+use Studiometa\Foehn\Search\Languages;
+use Studiometa\Foehn\Search\Query\SearchQuery;
+use Studiometa\Foehn\Search\SearchDocuments;
+use Studiometa\Foehn\Search\SearchIndex;
+use Studiometa\Foehn\Search\Tests\Fixtures\PostDocumentFixture;
 
 /**
  * @param array<int, array{title: string, lat: mixed, lng: mixed, city?: string, content?: string}> $places
@@ -38,9 +45,26 @@ function seedPlaces(array $places): void
     }
 }
 
-function placeSearch(?PlacesConfig $config = null): PlaceSearch
+function placeSearch(?PlacesConfig $config = null, ?SearchQuery $search = null): PlaceSearch
 {
-    return new PlaceSearch($config ?? new PlacesConfig(), new FoehnConfig(), new Facets());
+    return new PlaceSearch($config ?? new PlacesConfig(), new FoehnConfig(), new Facets(), $search);
+}
+
+/**
+ * The search of studiometa/foehn-search over an index in a new temporary directory, with
+ * the documents of the post types it is given.
+ *
+ * @param list<string> $postTypes
+ */
+function placesSearchQuery(string $directory, array $postTypes): SearchQuery
+{
+    $documents = new SearchDocuments();
+
+    foreach ($postTypes as $postType) {
+        $documents->register($postType, PostDocumentFixture::class);
+    }
+
+    return new SearchQuery(new SearchIndex(new SearchConfig(directory: $directory)), new Languages(), $documents);
 }
 
 beforeEach(function () {
@@ -162,6 +186,88 @@ describe('PlaceSearch eligible places', function () {
 
         expect(placeSearch()->eligibleIds(new PlaceSearchRequest()))->toBe([1, 2, 3, 5]);
         expect($GLOBALS['places_stub_candidate_vars'])->not->toHaveKey('lang');
+    });
+});
+
+describe('PlaceSearch text match with studiometa/foehn-search', function () {
+    beforeEach(function () {
+        if (!extension_loaded('pdo_sqlite')) {
+            $this->markTestSkipped('Loupe needs the pdo_sqlite extension.');
+        }
+
+        $this->directory = sys_get_temp_dir() . '/foehn-places-search-' . bin2hex(random_bytes(6));
+        new SearchIndex(new SearchConfig(directory: $this->directory))->saveMany('en', [
+            ['id' => 1, 'post_type' => 'place', 'title' => 'Lyon Part-Dieu', 'city' => 'Lyon'],
+            ['id' => 2, 'post_type' => 'place', 'title' => 'Villeurbanne', 'content' => 'Near the Lyon campus'],
+            ['id' => 3, 'post_type' => 'place', 'title' => 'Paris Bercy', 'city' => 'Paris'],
+            ['id' => 6, 'post_type' => 'post', 'title' => 'Villeurbanne news'],
+        ]);
+    });
+
+    afterEach(function () {
+        if (isset($this->directory) && is_dir($this->directory)) {
+            exec('rm -rf ' . escapeshellarg($this->directory));
+        }
+    });
+
+    it('finds places with a typo, in order of relevance', function () {
+        $search = placeSearch(search: placesSearchQuery($this->directory, ['place']));
+
+        expect($search->eligibleIds(new PlaceSearchRequest(q: 'vileurbanne')))->toBe([2]);
+        expect($search->eligibleIds(new PlaceSearchRequest(q: 'lyon')))->toBe([1, 2]);
+    });
+
+    it('orders the main query by relevance', function () {
+        $search = placeSearch(search: placesSearchQuery($this->directory, ['place']));
+        $search->parse('q=lyon');
+        $query = new WP_Query();
+        $search->narrow($query);
+
+        expect($query->query_vars)->toMatchArray(['post__in' => [1, 2], 'orderby' => 'post__in']);
+    });
+
+    it('applies the position filters to the matches, nearest first with near', function () {
+        $search = placeSearch(search: placesSearchQuery($this->directory, ['place']));
+        $search->parse('q=lyon&near=45.7719,4.8902&radius=10');
+        $query = new WP_Query();
+        $search->narrow($query);
+
+        expect($query->query_vars)->toMatchArray(['post__in' => [2, 1], 'orderby' => 'post__in']);
+        expect($search->eligibleIds(PlaceSearchRequest::fromQueryString(
+            'q=lyon&bbox=4.85,45.7,4.87,45.8',
+            new PlacesConfig(),
+        )))->toBe([1]);
+    });
+
+    it('keeps the substring match when place has no search document', function () {
+        $search = placeSearch(search: placesSearchQuery($this->directory, ['post']));
+
+        expect($search->eligibleIds(new PlaceSearchRequest(q: 'vileurbanne')))->toBe([]);
+        expect($search->eligibleIds(new PlaceSearchRequest(q: 'campus')))->toBe([2]);
+
+        $search->parse('q=lyon');
+        $query = new WP_Query();
+        $search->narrow($query);
+
+        expect($query->query_vars)->toMatchArray(['post__in' => [1, 2], 'orderby' => 'title']);
+    });
+
+    it('gets the search of studiometa/foehn-search from the container, and none without the package', function () {
+        $container = bootTestContainer();
+
+        try {
+            $search = new ReflectionProperty(PlaceSearch::class, 'search')->getValue($container->get(PlaceSearch::class));
+            $missing = $container->get(OptionalSearchFixture::class)->search;
+        } finally {
+            tearDownTestContainer();
+        }
+
+        expect($search)->toBeInstanceOf(SearchQuery::class)->and($missing)->toBeNull();
+    });
+
+    it('keeps the substring match without studiometa/foehn-search', function () {
+        expect(placeSearch()->eligibleIds(new PlaceSearchRequest(q: 'vileurbanne')))->toBe([]);
+        expect(placeSearch()->eligibleIds(new PlaceSearchRequest(q: 'villeurbanne')))->toBe([2]);
     });
 });
 

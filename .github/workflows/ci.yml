@@ -393,18 +393,19 @@ jobs:
           tools: composer:v2
 
       # Each path repository says it is the version the starter pins, as for the demo:
-      # foehn-search requires the exact framework version. The search package is added
-      # for the framework end-to-end suite only; the starter does not ship it.
+      # foehn-search and foehn-places require the exact framework version. The two
+      # packages are added for the framework end-to-end suite only; the starter does not
+      # ship them.
       - name: Point the starter at this checkout of the packages
         working-directory: packages/starter
         run: |
           version="$(node -p 'require("../../package.json").version')"
-          for package in foehn:foehn foehn-installer:installer foehn-search:search; do
+          for package in foehn:foehn foehn-installer:installer foehn-search:search foehn-places:places; do
             name="${package%%:*}"
             directory="${package##*:}"
             composer config "repositories.$name" "{\"type\":\"path\",\"url\":\"../$directory\",\"options\":{\"symlink\":false,\"versions\":{\"studiometa/$name\":\"$version\"}}}"
           done
-          composer require --no-update "studiometa/foehn-search:$version"
+          composer require --no-update "studiometa/foehn-search:$version" "studiometa/foehn-places:$version"
 
       # The plugins the framework end-to-end suite tests Føhn with, installed with
       # Composer at a fixed version. They stay out of the starter's own composer.json,

@@ -10,6 +10,7 @@ use Studiometa\Foehn\Places\Config\PlacesConfig;
 use Studiometa\Foehn\Places\Models\Place;
 use Studiometa\Foehn\Places\ValueObjects\PlaceCoordinates;
 use Studiometa\Foehn\Query\Facets;
+use Studiometa\Foehn\Search\Query\SearchQuery;
 use Tempest\Container\Singleton;
 use Timber\Timber;
 use WP_Post;
@@ -26,6 +27,11 @@ use function Tempest\Container\get;
  * current language once, filters them in PHP by text and position, and hands the
  * eligible ids to the main query as `post__in`. WordPress applies the facet taxonomy
  * query vars itself, so native pagination and Føhn Facets work on the narrowed query.
+ *
+ * The text match is a substring match, without case. When studiometa/foehn-search is
+ * installed and `place` has a search document, the Loupe index of the current language
+ * does it: with typo tolerance, and in order of relevance. The package does not require
+ * foehn-search: without its classes, the container gives no `SearchQuery`.
  */
 #[Singleton]
 final class PlaceSearch
@@ -39,10 +45,17 @@ final class PlaceSearch
 
     private ?PlaceSearchResult $result = null;
 
+    /** Whether the index did the text match: the eligible ids are in order of relevance. */
+    private bool $ranked = false;
+
+    /**
+     * @param SearchQuery|null $search The search of studiometa/foehn-search, when it is installed
+     */
     public function __construct(
         private readonly PlacesConfig $config,
         private readonly FoehnConfig $foehn,
         private readonly Facets $facets,
+        private readonly ?SearchQuery $search = null,
     ) {}
 
     /**
@@ -120,7 +133,10 @@ final class PlaceSearch
     }
 
     /**
-     * The eligible place ids, nearest first with `near`, and their distances.
+     * The eligible place ids, and their distances.
+     *
+     * Nearest first with `near`. Else, in order of relevance when the index did the text
+     * match, and in no specific order without it: the main query orders them by title.
      *
      * An empty list means no place: the caller must turn it into `post__in = [0]`,
      * because WordPress reads an empty `post__in` as no restriction.
@@ -131,10 +147,11 @@ final class PlaceSearch
     {
         $ids = [];
         $this->distances = [];
-        $q = $request->q === null ? null : mb_strtolower($request->q);
+        $match = PlaceTextMatch::for($request->q, $this->search);
+        $this->ranked = $match->isRanked();
 
         foreach ($this->candidates() as $candidate) {
-            if ($q !== null && !str_contains($candidate['text'], $q)) {
+            if (!$match->matches($candidate['id'], $candidate['text'])) {
                 continue;
             }
 
@@ -157,9 +174,11 @@ final class PlaceSearch
             $ids[] = $candidate['id'];
         }
 
-        if ($request->near !== null) {
-            usort($ids, fn(int $a, int $b): int => $this->distances[$a] <=> $this->distances[$b]);
+        if ($request->near === null) {
+            return $match->sort($ids);
         }
+
+        usort($ids, fn(int $a, int $b): int => $this->distances[$a] <=> $this->distances[$b]);
 
         return $ids;
     }
@@ -183,7 +202,7 @@ final class PlaceSearch
             'posts_per_page',
             $request->view === 'map' ? $this->config->mapResultLimit : $this->config->listPageSize,
         );
-        $query->set('orderby', $request->near !== null ? 'post__in' : 'title');
+        $query->set('orderby', $request->near !== null || $this->ranked ? 'post__in' : 'title');
         $query->set('order', 'ASC');
 
         foreach ($request->terms as $taxonomy => $slugs) {
