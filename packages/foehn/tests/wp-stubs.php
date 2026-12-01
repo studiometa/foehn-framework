@@ -18,6 +18,7 @@ $GLOBALS['wp_stub_filters'] = [];
 function wp_stub_reset(): void
 {
     $GLOBALS['wp_stub_calls'] = [];
+    $GLOBALS['wp_stub_failing_options'] = [];
     // A status a test set stays set for the rest of the PHP process, as the status of a
     // request does: start each test from the status a request starts with.
     if (!headers_sent()) {
@@ -1881,6 +1882,12 @@ if (!function_exists('update_option')) {
     function update_option(string $option, mixed $value, string|bool|null $autoload = null): bool
     {
         wp_stub_record('update_option', compact('option', 'value', 'autoload'));
+
+        // A failed database write: WordPress returns false and keeps the old value.
+        if (in_array($option, $GLOBALS['wp_stub_failing_options'] ?? [], true)) {
+            return false;
+        }
+
         $GLOBALS['wp_stub_options'][$option] = $value;
 
         return true;

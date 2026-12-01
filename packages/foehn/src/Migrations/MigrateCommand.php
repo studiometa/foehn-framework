@@ -145,7 +145,20 @@ final readonly class MigrateCommand implements CliCommandInterface
                 return [$count, sprintf('%s (%s) failed: %s', $migration->name, $migration::class, $e->getMessage())];
             }
 
-            $this->history->record($migration->name, time());
+            try {
+                $this->history->record($migration->name, time());
+            } catch (Throwable $e) {
+                return [
+                    $count,
+                    sprintf(
+                        '%s (%s) ran, but it was not recorded, so the next run runs it again: %s',
+                        $migration->name,
+                        $migration::class,
+                        $e->getMessage(),
+                    ),
+                ];
+            }
+
             $count++;
         }
 

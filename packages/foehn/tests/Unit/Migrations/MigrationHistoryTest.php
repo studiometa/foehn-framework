@@ -48,4 +48,11 @@ describe('MigrationHistory', function () {
 
         expect(new MigrationHistory()->pending($migrations))->toBe([$migrations[0], $migrations[2]]);
     });
+
+    it('throws when the history cannot be written', function () {
+        $GLOBALS['wp_stub_failing_options'] = ['foehn_migrations'];
+
+        expect(fn() => new MigrationHistory()->record('2026-11-10_move_shop_option', 1000))
+            ->toThrow(RuntimeException::class, 'The foehn_migrations option could not be written.');
+    });
 });

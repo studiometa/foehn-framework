@@ -122,6 +122,21 @@ describe('wp foehn migrate', function () {
         expect($GLOBALS['wp_stub_options'])->not->toHaveKey(MigrationLock::OPTION);
     });
 
+    it('stops when a migration ran but its history cannot be written', function () {
+        $GLOBALS['wp_stub_failing_options'] = ['foehn_migrations'];
+
+        migrateCommand()([], []);
+
+        expect(migratedNames())->toBe(['2026-11-2_rename_colour_meta']);
+        expect(migrateMessages('wp_cli_error'))->toBe([
+            '2026-11-2_rename_colour_meta ('
+                . RenameColourMeta::class
+                . ') ran, but it was not recorded, so the next run runs it again: The foehn_migrations option could not be written.',
+        ]);
+        expect(wp_stub_get_calls('wp_cli_success'))->toBe([]);
+        expect($GLOBALS['wp_stub_options'])->not->toHaveKey(MigrationLock::OPTION);
+    });
+
     it('runs the failed migration again on the next run', function () {
         $GLOBALS['migration_failure'] = 'the index could not be written';
         migrateCommand()([], []);

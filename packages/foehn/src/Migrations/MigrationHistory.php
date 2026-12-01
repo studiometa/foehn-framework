@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Migrations;
 
+use RuntimeException;
 use Studiometa\Foehn\Contracts\MigratesUp;
 
 /**
@@ -61,9 +62,16 @@ final readonly class MigrationHistory
 
     /**
      * Record that a migration ran at this time.
+     *
+     * The value always changes, because it adds a name. So `false` from `update_option()`
+     * means that the database write failed.
+     *
+     * @throws RuntimeException When the history could not be written
      */
     public function record(string $name, int $time): void
     {
-        update_option(self::OPTION, [...$this->all(), $name => gmdate(DATE_ATOM, $time)], false);
+        if (!update_option(self::OPTION, [...$this->all(), $name => gmdate(DATE_ATOM, $time)], false)) {
+            throw new RuntimeException(sprintf('The %s option could not be written.', self::OPTION));
+        }
     }
 }
