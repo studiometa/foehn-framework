@@ -98,6 +98,25 @@ final readonly class SearchQuery
     }
 
     /**
+     * The ids of the posts of one post type that match a search, in the index of the
+     * current language, the most relevant first.
+     *
+     * For a search of one post type outside the search page, such as the text search of
+     * a locator. Null when the post type has no search document: the index does not
+     * hold its posts, and the caller keeps its own text match.
+     *
+     * @return list<int>|null
+     */
+    public function idsOf(string $postType, string $search): ?array
+    {
+        if (!$this->documents->has($postType)) {
+            return null;
+        }
+
+        return $this->index->ids($this->languages->current(), $search, $postType);
+    }
+
+    /**
      * No `LIKE` search of WordPress on top of the index: the ids are the match.
      */
     public function withoutLikeSearch(string $search, WP_Query $query): string

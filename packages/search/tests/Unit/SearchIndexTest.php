@@ -41,6 +41,17 @@ it('gives every matching id, past the 1,000 of one Loupe page', function () {
     expect($this->index->ids('en', 'bread'))->toHaveCount(1_050);
 });
 
+it('gives the ids of one post type only', function () {
+    $this->index->saveMany('en', [
+        ['id' => 1, 'post_type' => 'post', 'title' => 'Bread'],
+        ['id' => 2, 'post_type' => 'place', 'title' => "Bread and Co's bakery"],
+        ['id' => 3, 'post_type' => 'place', 'title' => 'Bread corner'],
+    ]);
+
+    expect($this->index->ids('en', 'bread', 'place'))->toEqualCanonicalizing([2, 3]);
+    expect($this->index->ids('en', 'bread', "place' OR post_type = 'post"))->toBe([]);
+});
+
 it('matches nothing for an empty query', function () {
     $this->index->save('en', ['id' => 1, 'post_type' => 'post', 'title' => 'Bread']);
 

@@ -105,6 +105,18 @@ $context['groups'] = get(SearchGroups::class)->for(perGroup: 3);
 {% endfor %}
 ```
 
+## One post type
+
+`SearchQuery::idsOf()` gives the ids of the posts of one post type that match a search, in the index of the current language, the most relevant first. It gives `null` when the post type has no search document. Use it for a search of one post type outside the search page, as the [place locator](/guide/places#with-foehn-search) does.
+
+```php
+use Studiometa\Foehn\Search\Query\SearchQuery;
+
+use function Tempest\Container\get;
+
+$ids = get(SearchQuery::class)->idsOf('product', 'sourdouhg'); // [12, 7], or null
+```
+
 ## Suggestions
 
 `GET /wp-json/foehn-search/v1/suggestions?q=brea` gives the best matches while a visitor types:
