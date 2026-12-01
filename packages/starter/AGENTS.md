@@ -53,6 +53,14 @@ Each line gives the command that prints the file. When WordPress cannot boot, re
   ddev wp foehn seed --class=EventsSeeder  # one seeder
   ```
 
+- Changes to the data that a release needs (a renamed meta key, a moved option, an index to build again): in a migration (`theme/app/Migrations/`), never in a command run by hand on the server. The release step runs `wp foehn migrate --force`. A migration is idempotent: a site built by `wp foehn seed` runs it on data that is already current.
+
+  ```bash
+  ddev wp foehn make:migration rename-event-date --dry-run --format=json
+  ddev wp foehn migrate             # the pending migrations, in order
+  ddev wp foehn migrate:status      # each migration, run or pending
+  ```
+
 - Editors: _how editors edit post meta: `custom-fields` support, ACF field groups or block bindings._
 - Checks: _the commands to run before a commit, in addition to the ones below._
 

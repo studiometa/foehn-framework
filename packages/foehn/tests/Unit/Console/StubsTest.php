@@ -24,6 +24,7 @@ use Studiometa\Foehn\Console\Stubs\HooksStub;
 use Studiometa\Foehn\Console\Stubs\ImageSizeStub;
 use Studiometa\Foehn\Console\Stubs\InteractiveBlockStub;
 use Studiometa\Foehn\Console\Stubs\MenuStub;
+use Studiometa\Foehn\Console\Stubs\MigrationStub;
 use Studiometa\Foehn\Console\Stubs\ModelStub;
 use Studiometa\Foehn\Console\Stubs\PostTypeStub;
 use Studiometa\Foehn\Console\Stubs\SeederStub;
@@ -34,6 +35,7 @@ use Studiometa\Foehn\Contracts\BlockInterface;
 use Studiometa\Foehn\Contracts\BlockPatternInterface;
 use Studiometa\Foehn\Contracts\ContextProviderInterface;
 use Studiometa\Foehn\Contracts\InteractiveBlockInterface;
+use Studiometa\Foehn\Contracts\MigratesUp;
 use Studiometa\Foehn\Contracts\SeederInterface;
 use Studiometa\Foehn\Contracts\TemplateControllerInterface;
 use Tempest\Discovery\SkipDiscovery;
@@ -197,5 +199,16 @@ describe('Stubs', function (): void {
         $attribute = $reflection->getAttributes(AsSeeder::class)[0]->newInstance();
         expect($attribute->order)->toBe(10);
         expect($attribute->description)->toBe('Dummy content');
+    });
+
+    it('MigrationStub skips discovery and implements MigratesUp', function (): void {
+        $reflection = new ReflectionClass(MigrationStub::class);
+
+        expect($reflection->getAttributes(SkipDiscovery::class))
+            ->toHaveCount(1)
+            ->and($reflection->implementsInterface(MigratesUp::class))
+            ->toBeTrue()
+            ->and(new MigrationStub()->name)
+            ->toBe('0000-00-00_dummy_migration');
     });
 });

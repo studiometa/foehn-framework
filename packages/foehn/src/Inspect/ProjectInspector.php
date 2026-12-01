@@ -5,17 +5,21 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Inspect;
 
 use InvalidArgumentException;
+use Studiometa\Foehn\Contracts\MigratesUp;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
+use Studiometa\Foehn\Migrations\MigrationCatalog;
+use Studiometa\Foehn\Migrations\MigrationHistory;
 use Studiometa\Foehn\Seeders\SeederCatalog;
+use Tempest\Container\Container;
 
 /**
  * The project model: what a Føhn project declares, as plain data.
  *
  * Built from the items discovery already collected, so it reads the attributes the
  * code declares, and it registers nothing. Only plugins, theme supports, the Twig
- * files and the Vite build come from WordPress or the filesystem, because no
- * attribute declares them, and the context keys a class adds are read from its
- * source (see ContextKeys).
+ * files, the Vite build and the migrations that ran come from WordPress or the
+ * filesystem, because no attribute declares them, and the context keys a class adds
+ * are read from its source (see ContextKeys).
  *
  * `wp foehn inspect` renders it. It holds no WP-CLI code so that another adapter can
  * hand the same model to a coding agent by other means.
@@ -40,6 +44,7 @@ final readonly class ProjectInspector
         'rest-routes',
         'cli-commands',
         'seeders',
+        'migrations',
         'plugins',
         'theme-supports',
         'vite',
@@ -55,8 +60,11 @@ final readonly class ProjectInspector
 
     private SeederCatalog $seeders;
 
+    private MigrationCatalog $migrations;
+
     public function __construct(
         private DiscoveryRunner $runner,
+        Container $container,
     ) {
         $items = new DiscoveredItems($runner);
 
@@ -65,6 +73,7 @@ final readonly class ProjectInspector
         $this->templates = new Templates($items);
         $this->environment = new Environment();
         $this->seeders = new SeederCatalog($runner);
+        $this->migrations = new MigrationCatalog($runner, $container);
     }
 
     /**
@@ -128,6 +137,7 @@ final readonly class ProjectInspector
             'rest-routes' => $this->registrations->restRoutes(),
             'cli-commands' => $this->registrations->cliCommands(),
             'seeders' => $this->seeders(),
+            'migrations' => $this->migrations(),
             'plugins' => $this->environment->plugins(),
             'theme-supports' => $this->environment->themeSupports(),
             'vite' => $this->environment->vite(),
@@ -191,7 +201,53 @@ final readonly class ProjectInspector
      */
     private function problems(): array
     {
-        return [...$this->runner->problems(), ...$this->contentTypes->problems()];
+        return [...$this->runner->problems(), ...$this->contentTypes->problems(), ...$this->migrationProblems()];
+    }
+
+    /**
+     * The migrations that share a name with another one: `wp foehn migrate` runs none.
+     *
+     * @return list<array{class: string, attribute: string, reason: string, fix: string|null}>
+     */
+    private function migrationProblems(): array
+    {
+        $problems = [];
+
+        foreach (MigrationCatalog::duplicates($this->migrations->all()) as $name => $classes) {
+            foreach ($classes as $class) {
+                $problems[] = [
+                    'class' => $class,
+                    'attribute' => 'MigratesUp',
+                    'reason' => sprintf(
+                        "%s has the migration name '%s', as %s, so `wp foehn migrate` runs no migration.",
+                        $class,
+                        $name,
+                        implode(' and ', array_values(array_diff($classes, [$class]))),
+                    ),
+                    'fix' => sprintf("Give %s a name of its own: today's date and what it does.", $class),
+                ];
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * The migrations, in the order `wp foehn migrate` runs them, with the time each one
+     * ran on this site, or null when it is pending.
+     *
+     * @return list<array{name: string, class: string, status: string, ranAt: string|null}>
+     */
+    private function migrations(): array
+    {
+        $ran = new MigrationHistory()->all();
+
+        return array_map(static fn(MigratesUp $migration): array => [
+            'name' => $migration->name,
+            'class' => $migration::class,
+            'status' => array_key_exists($migration->name, $ran) ? 'run' : 'pending',
+            'ranAt' => $ran[$migration->name] ?? null,
+        ], $this->migrations->all());
     }
 
     /**

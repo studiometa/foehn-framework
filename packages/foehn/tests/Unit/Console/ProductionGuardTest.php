@@ -15,6 +15,7 @@ use Studiometa\Foehn\Console\Commands\MakeControllerCommand;
 use Studiometa\Foehn\Console\Commands\MakeHooksCommand;
 use Studiometa\Foehn\Console\Commands\MakeImageSizeCommand;
 use Studiometa\Foehn\Console\Commands\MakeMenuCommand;
+use Studiometa\Foehn\Console\Commands\MakeMigrationCommand;
 use Studiometa\Foehn\Console\Commands\MakeModelCommand;
 use Studiometa\Foehn\Console\Commands\MakePatternCommand;
 use Studiometa\Foehn\Console\Commands\MakePostTypeCommand;
@@ -33,6 +34,8 @@ use Studiometa\Foehn\DatabaseExport\DbExportCommand;
 use Studiometa\Foehn\DebugLog\LogCommand;
 use Studiometa\Foehn\Errors\ErrorsCommand;
 use Studiometa\Foehn\Inspect\InspectCommand;
+use Studiometa\Foehn\Migrations\MigrateCommand;
+use Studiometa\Foehn\Migrations\MigrateStatusCommand;
 use Studiometa\Foehn\Seeders\SeedCommand;
 use Studiometa\Foehn\Skills\AgentsMdCommand;
 use Studiometa\Foehn\Skills\SkillCommand;
@@ -52,6 +55,8 @@ function foehnCommandsWrite(): array
 {
     return [
         SeedCommand::class => true,
+        MigrateCommand::class => true,
+        MakeMigrationCommand::class => true,
         MakeBlockCommand::class => true,
         MakeContextCommand::class => true,
         MakeContextProviderCommand::class => true,
@@ -83,6 +88,7 @@ function foehnCommandsWrite(): array
         InspectCommand::class => false,
         SkillCommand::class => false,
         VerifyCommand::class => false,
+        MigrateStatusCommand::class => false,
     ];
 }
 

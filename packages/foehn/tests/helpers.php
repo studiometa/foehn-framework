@@ -928,3 +928,89 @@ function pageCacheSchedule(
         new \Studiometa\Foehn\PageCache\ScheduleStore(),
     );
 }
+
+/**
+ * A `wpdb` over the stubbed options, for {@see \Studiometa\Foehn\Migrations\MigrationLock}.
+ *
+ * It answers the three queries of the lock as MariaDB does. `INSERT IGNORE` adds the
+ * option and returns 1, or returns 0 when it exists. `get_var()` returns the value, or
+ * null. The `UPDATE` changes the value only when it is still the old one, and returns
+ * the number of rows it changed. The `DELETE` removes the option only when it holds the
+ * given value.
+ */
+function migrationLockDatabase(): wpdb
+{
+    return new class extends wpdb {
+        public function prepare(string $query, mixed ...$args): string
+        {
+            return preg_replace_callback(
+                '/%s/',
+                static function () use (&$args): string {
+                    return "'" . addslashes((string) array_shift($args)) . "'";
+                },
+                $query,
+            );
+        }
+
+        public function query(string $query): int|bool
+        {
+            $this->queries[] = $query;
+            $quoted = "'((?:[^'\\\\]|\\\\.)*)'";
+
+            if (preg_match("/^INSERT IGNORE INTO .* VALUES \\({$quoted}, {$quoted}, 'off'\\)$/", $query, $match)) {
+                [, $name, $value] = array_map(stripslashes(...), $match);
+
+                if (array_key_exists($name, $GLOBALS['wp_stub_options'])) {
+                    return 0;
+                }
+
+                $GLOBALS['wp_stub_options'][$name] = $value;
+
+                return 1;
+            }
+
+            if (preg_match(
+                "/^UPDATE .* SET option_value = {$quoted} WHERE option_name = {$quoted} AND option_value = {$quoted}$/",
+                $query,
+                $match,
+            )) {
+                [, $value, $name, $old] = array_map(stripslashes(...), $match);
+
+                if (($GLOBALS['wp_stub_options'][$name] ?? null) !== $old) {
+                    return 0;
+                }
+
+                $GLOBALS['wp_stub_options'][$name] = $value;
+
+                return 1;
+            }
+
+            if (preg_match(
+                "/^DELETE FROM .* WHERE option_name = {$quoted} AND option_value = {$quoted}$/",
+                $query,
+                $match,
+            )) {
+                [, $name, $value] = array_map(stripslashes(...), $match);
+
+                if (($GLOBALS['wp_stub_options'][$name] ?? null) !== $value) {
+                    return 0;
+                }
+
+                unset($GLOBALS['wp_stub_options'][$name]);
+
+                return 1;
+            }
+
+            return false;
+        }
+
+        public function get_var(string $query): ?string
+        {
+            $this->queries[] = $query;
+            preg_match("/option_name = '(.*)'$/", $query, $match);
+            $value = $GLOBALS['wp_stub_options'][stripslashes($match[1] ?? '')] ?? null;
+
+            return $value === null ? null : (string) $value;
+        }
+    };
+}

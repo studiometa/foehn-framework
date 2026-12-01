@@ -15,9 +15,11 @@ use Timber\Timber;
 
 function inspectCommand(string $app = 'InspectApp'): InspectCommand
 {
+    $container = bootTestContainer();
+
     return new InspectCommand(
         new WpCli(),
-        new ProjectInspector(testDiscoveryRunner(bootTestContainer(), testFixturePath($app))),
+        new ProjectInspector(testDiscoveryRunner($container, testFixturePath($app)), $container),
     );
 }
 

@@ -48,6 +48,7 @@ my-project/
 │   │   ├── Hooks/                  # AssetHooks (Vite build), ThemeHooks (text domain, theme supports, excerpt)
 │   │   ├── JsonLd/                 # PostJsonLd — the schema.org BlogPosting node of a post
 │   │   ├── Menus/                  # header, footer, legal
+│   │   ├── Migrations/             # changes to the data, run once on each site by `wp foehn migrate` (empty)
 │   │   ├── Seeders/                # MenusSeeder — the three menus, for `wp foehn seed`
 │   │   ├── foehn.config.php        # discovery cache, opt-in cleanup and security hooks
 │   │   └── page-cache.config.php   # static page cache, production only
@@ -139,6 +140,17 @@ There is no JavaScript test setup here, because there is no JavaScript to test y
 ## Dependency updates
 
 `renovate.json` configures [Renovate](https://docs.renovatebot.com/). It extends the shared preset [`studiometa/renovate-config`](https://github.com/studiometa/renovate-config): an update waits 3 days after its release, merges automatically when all checks pass, and the dependency dashboard lists what is pending. Security updates do not wait. The Føhn packages (`studiometa/foehn*` and `@studiometa/foehn-*`) update together in one pull request, because each requires the others at the same exact version.
+
+## Deploy
+
+After the new code is on the server, run the release step on the site, in this order:
+
+```bash
+wp foehn migrate --force               # the migrations this site has not run; exit 1 when one fails
+wp foehn verify --profile=production   # exit 1 on unsafe configuration or on a pending migration
+```
+
+A change to the data that a release needs, such as a renamed meta key or a moved option, goes in a migration in `theme/app/Migrations/`, not in a command you run by hand on the server. `ddev wp foehn make:migration rename-event-date` writes one. See [Migrations](https://studiometa.github.io/foehn-framework/guide/migrations).
 
 ## Tests
 
