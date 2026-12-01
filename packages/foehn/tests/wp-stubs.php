@@ -165,6 +165,10 @@ if (!defined('WP_CONTENT_DIR')) {
     define('WP_CONTENT_DIR', sys_get_temp_dir() . '/foehn-tests/web/wp-content');
 }
 
+if (!defined('WP_LANG_DIR')) {
+    define('WP_LANG_DIR', WP_CONTENT_DIR . '/languages');
+}
+
 if (!defined('WP_CONTENT_URL')) {
     define('WP_CONTENT_URL', 'http://example.com/wp-content');
 }
@@ -2112,6 +2116,38 @@ if (!function_exists('get_locale')) {
     function get_locale(): string
     {
         return $GLOBALS['wp_stub_locale'] ?? 'en_US';
+    }
+}
+
+if (!function_exists('determine_locale')) {
+    function determine_locale(): string
+    {
+        return get_locale();
+    }
+}
+
+if (!function_exists('load_textdomain')) {
+    function load_textdomain(string $domain, string $mofile, ?string $locale = null): bool
+    {
+        wp_stub_record('load_textdomain', compact('domain', 'mofile', 'locale'));
+
+        return true;
+    }
+}
+
+if (!function_exists('load_theme_textdomain')) {
+    function load_theme_textdomain(string $domain, string|false $path = false): bool
+    {
+        wp_stub_record('load_theme_textdomain', compact('domain', 'path'));
+
+        return true;
+    }
+}
+
+if (!function_exists('number_format_i18n')) {
+    function number_format_i18n(float $number, int $decimals = 0): string
+    {
+        return number_format($number, $decimals);
     }
 }
 

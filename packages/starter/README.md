@@ -45,7 +45,7 @@ my-project/
 │   ├── app/
 │   │   ├── ContextProviders/       # GlobalContextProvider — data every template gets
 │   │   ├── Controllers/            # single, page, archive, search, 404, and the password form
-│   │   ├── Hooks/                  # AssetHooks (Vite build), ThemeHooks (theme supports, excerpt)
+│   │   ├── Hooks/                  # AssetHooks (Vite build), ThemeHooks (text domain, theme supports, excerpt)
 │   │   ├── JsonLd/                 # PostJsonLd — the schema.org BlogPosting node of a post
 │   │   ├── Menus/                  # header, footer, legal
 │   │   ├── Seeders/                # MenusSeeder — the three menus, for `wp foehn seed`
@@ -55,6 +55,7 @@ my-project/
 │   │   ├── css/app.css             # Tailwind entry point
 │   │   ├── icons/                  # SVG icons, printed with icon()
 │   │   └── js/app.js               # js-toolkit entry point
+│   ├── languages/                  # starter-theme.pot, fr_FR.po and fr_FR.mo, update.sh
 │   ├── templates/
 │   │   ├── layouts/base.twig
 │   │   ├── pages/                  # single, page, archive, search, 404, password
@@ -81,6 +82,18 @@ Every class here is one a theme needs before it renders anything: the controller
 `foehn.config.php` opts into the framework's own cleanup and security hooks — `CleanHeadTags`, `DisableEmoji`, `DisableFileEditor`, `DisableGlobalStyles`, `DisableOembed`, `DisableVersionDisclosure`, `DisableXmlRpc`, `GenericLoginErrors`, `StudiometaUi`, `YouTubeNoCookieHooks` — and turns the discovery cache on. `page-cache.config.php` turns the static page cache on in production.
 
 Put the files that must be at the document root, such as `robots.txt` or `.well-known/security.txt`, in `public/`. See [Public files](https://studiometa.github.io/foehn-framework/guide/public-files).
+
+## Translations
+
+The templates print their texts in English, with the `starter-theme` text domain: `{{ __('Skip to content', 'starter-theme') }}`. `ThemeHooks` loads `theme/languages/<locale>.mo`. The starter ships a French translation, `fr_FR.po` and `fr_FR.mo`. With Polylang, the locale is the language of the page.
+
+After you add or change a string, run the script below. It writes `starter-theme.pot` from the PHP classes (WP-CLI) and from the Twig templates (xgettext), merges the new strings into each `.po` file and compiles its `.mo` file. Translate the new strings in the `.po` file, then run it again. To add a language, copy `starter-theme.pot` to `<locale>.po`, set its `Language` and `Plural-Forms` headers, and translate it.
+
+```bash
+ddev exec theme/languages/update.sh
+```
+
+If you rename the text domain, change it in `style.css`, in `ThemeHooks`, in the templates and in `update.sh`.
 
 ## Adding to it
 

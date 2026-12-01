@@ -1,0 +1,123 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: https://github.com/studiometa/foehn-framework/issues\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-01T08:14:51+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: foehn-places\n"
+
+#. translators: %d: a distance in metres.
+#: src/View/PlacesView.php:139
+#, php-format
+msgid "%d m"
+msgstr ""
+
+#. translators: %s: a distance in kilometres, with its decimal separator.
+#: src/View/PlacesView.php:145
+#, php-format
+msgid "%s km"
+msgstr ""
+
+#: templates/Empty.twig
+msgid "This search cannot be read: a value is not valid."
+msgstr ""
+
+#: templates/Empty.twig templates/Summary.twig
+msgid "Show every place"
+msgstr ""
+
+#: templates/Empty.twig
+msgid "No place matches this search."
+msgstr ""
+
+#: templates/Empty.twig
+msgid "Clear the search"
+msgstr ""
+
+#: templates/Filters.twig
+msgid "Loading places…"
+msgstr ""
+
+#: templates/Filters.twig
+msgid "The places could not be loaded. The previous result is still shown."
+msgstr ""
+
+#: templates/Filters.twig
+msgid "Search"
+msgstr ""
+
+#: templates/Filters.twig
+msgid "Distance"
+msgstr ""
+
+#: templates/Filters.twig
+#, python-format
+msgid "%d km"
+msgstr ""
+
+#: templates/Filters.twig
+msgid "Clear position"
+msgstr ""
+
+#: templates/Geocoder.twig
+msgid "Search near an address"
+msgstr ""
+
+#: templates/Map.twig
+msgid "Search this area"
+msgstr ""
+
+#: templates/Map.twig
+msgid "The map is not available. The places are listed below."
+msgstr ""
+
+#: templates/Pagination.twig
+msgid "Pages"
+msgstr ""
+
+#: templates/PlaceItem.twig
+msgid "Website"
+msgstr ""
+
+#: templates/Results.twig
+#, python-format
+msgid "%d places match: more than a map shows. Refine the search to see them on the map."
+msgstr ""
+
+#: templates/Summary.twig
+msgid "This search cannot be read."
+msgstr ""
+
+#: templates/Summary.twig
+#, python-format
+msgid "%d place"
+msgid_plural "%d places"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/Summary.twig
+#, python-format
+msgid "within %d km of the chosen address"
+msgstr ""
+
+#: templates/Summary.twig
+msgid "in the selected map area"
+msgstr ""
+
+#: templates/ViewSwitch.twig
+msgid "Result view"
+msgstr ""
+
+#: templates/ViewSwitch.twig
+msgid "List"
+msgstr ""
+
+#: templates/ViewSwitch.twig
+msgid "Map"
+msgstr ""

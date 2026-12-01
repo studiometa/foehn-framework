@@ -1,0 +1,125 @@
+# Copyright (C) 2026 Studio Meta
+# This file is distributed under the MIT.
+msgid ""
+msgstr ""
+"Project-Id-Version: Starter Theme 1.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/theme/theme\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-01T11:21:10+01:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: starter-theme\n"
+
+#. Theme Name of the theme
+#: style.css
+msgid "Starter Theme"
+msgstr ""
+
+#. Theme URI of the theme
+#: style.css
+msgid "https://github.com/studiometa/foehn"
+msgstr ""
+
+#. Description of the theme
+#: style.css
+msgid "A modern WordPress theme powered by Foehn"
+msgstr ""
+
+#. Author of the theme
+#: style.css
+msgid "Studio Meta"
+msgstr ""
+
+#. Author URI of the theme
+#: style.css
+msgid "https://www.studiometa.fr"
+msgstr ""
+
+#: index.php:17
+msgid "Page not found"
+msgstr ""
+
+#: index.php:18
+msgid "No template controller matched this request."
+msgstr ""
+
+#: templates/components/footer.twig
+msgid "Footer navigation"
+msgstr ""
+
+#: templates/components/footer.twig
+msgid "All rights reserved."
+msgstr ""
+
+#: templates/components/footer.twig
+msgid "Legal notices"
+msgstr ""
+
+#: templates/components/header.twig
+msgid "Main navigation"
+msgstr ""
+
+#: templates/components/header.twig
+msgid "Languages"
+msgstr ""
+
+#: templates/components/pagination.twig
+msgid "Pagination"
+msgstr ""
+
+#: templates/components/pagination.twig
+msgid "Previous page"
+msgstr ""
+
+#: templates/components/pagination.twig
+msgid "Previous"
+msgstr ""
+
+#: templates/components/pagination.twig
+msgid "Next page"
+msgstr ""
+
+#: templates/components/pagination.twig
+msgid "Next"
+msgstr ""
+
+#: templates/layouts/base.twig
+msgid "Skip to content"
+msgstr ""
+
+#: templates/pages/404.twig
+msgid "The page you are looking for does not exist or has moved."
+msgstr ""
+
+#: templates/pages/404.twig
+msgid "Back to the home page"
+msgstr ""
+
+#: templates/pages/search.twig
+#, python-format
+msgid "Search: “%s”"
+msgstr ""
+
+#: templates/pages/search.twig
+#, python-format
+msgid "%d result found."
+msgid_plural "%d results found."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/pages/search.twig
+msgid "No results for your search."
+msgstr ""
+
+#: templates/pages/single.twig
+#, python-format
+msgid "by %s"
+msgstr ""
+
+#: templates/sections/posts.twig
+msgid "No posts found."
+msgstr ""

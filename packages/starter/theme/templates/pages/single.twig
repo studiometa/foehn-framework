@@ -9,7 +9,9 @@
         <div class="post__meta">
           <time datetime="{{ post.date('c') }}">{{ post.date('j F Y') }}</time>
           {% if post.author %}
-            <span class="post__author">par {{ post.author.name }}</span>
+            <span class="post__author">
+              {{ __('by %s', 'starter-theme')|format(post.author.name) }}
+            </span>
           {% endif %}
         </div>
       </div>

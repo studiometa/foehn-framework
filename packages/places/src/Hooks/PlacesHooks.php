@@ -10,6 +10,7 @@ use Studiometa\Foehn\Places\Admin\PlaceMetaBox;
 use Studiometa\Foehn\Places\Config\PlacesConfig;
 use Studiometa\Foehn\Places\Models\Place;
 use Studiometa\Foehn\Places\Search\PlaceSearch;
+use Studiometa\Foehn\Translations\TextDomain;
 use WP_Query;
 
 /**
@@ -20,11 +21,40 @@ final readonly class PlacesHooks
     /** The package templates. */
     public const string TEMPLATES = __DIR__ . '/../../templates';
 
+    /** The translations of the package strings, in the `foehn-places` text domain. */
+    public const string LANGUAGES = __DIR__ . '/../../languages';
+
     public function __construct(
         private PlacesConfig $config,
         private PlaceSearch $search,
         private PlaceMetaBox $metaBox,
     ) {}
+
+    /**
+     * The text domain of the package strings.
+     */
+    public static function textDomain(): TextDomain
+    {
+        return new TextDomain('foehn-places', self::LANGUAGES);
+    }
+
+    /**
+     * Load the translations of the package strings, in the locale of the request.
+     */
+    #[AsAction('init')]
+    public function loadTranslations(): void
+    {
+        self::textDomain()->load();
+    }
+
+    /**
+     * Load them again after `switch_to_locale()`, which unloads every text domain.
+     */
+    #[AsAction('change_locale')]
+    public function reloadTranslations(string $locale): void
+    {
+        self::textDomain()->load($locale);
+    }
 
     /**
      * Register the contact keys, when the configuration turns them on.

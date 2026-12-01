@@ -2,10 +2,12 @@
 
 {% block content %}
   <div class="error-404 container">
-    <h1>Page introuvable</h1>
+    <h1>{{ __('Page not found', 'starter-theme') }}</h1>
     <p>
-      La page que vous cherchez n'existe pas ou a été déplacée.
+      {{ __('The page you are looking for does not exist or has moved.', 'starter-theme') }}
     </p>
-    <a href="{{ site.url }}" class="btn btn--primary">Retour à l'accueil</a>
+    <a href="{{ site.url }}" class="btn btn--primary">
+      {{ __('Back to the home page', 'starter-theme') }}
+    </a>
   </div>
 {% endblock %}

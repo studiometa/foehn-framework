@@ -155,8 +155,10 @@ final class SectionExtension extends AbstractExtension
         $url = htmlspecialchars($this->url($name), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
         return sprintf(
-            '<div data-component="LazyInclude" data-foehn-lazy-section data-option-src="%s"><span data-ref="error" role="alert" style="display: none">Unable to load this section.</span><span data-ref="loading" role="status">Loading…</span></div>',
+            '<div data-component="LazyInclude" data-foehn-lazy-section data-option-src="%s"><span data-ref="error" role="alert" style="display: none">%s</span><span data-ref="loading" role="status">%s</span></div>',
             $url,
+            esc_html__('Unable to load this section.', 'foehn'),
+            esc_html__('Loading…', 'foehn'),
         );
     }
 }

@@ -14,11 +14,7 @@
     </p>
   {% else %}
     <p class="places-summary__total">
-      {% if result.total == 1 %}
-        {{ __('1 place', 'foehn-places')|esc_html }}
-      {% else %}
-        {{ __('%d places', 'foehn-places')|format(result.total)|esc_html }}
-      {% endif %}
+      {{ _n('%d place', '%d places', result.total, 'foehn-places')|format(result.total)|esc_html }}
       {% if request.near %}
         {{ __('within %d km of the chosen address', 'foehn-places')|format(request.radius)|esc_html }}
       {% elseif request.bbox %}

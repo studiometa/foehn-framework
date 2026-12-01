@@ -129,17 +129,20 @@ final readonly class PlacesView
     }
 
     /**
-     * A distance in metres, as a visitor reads it: `850 m`, `2.4 km`, `36 km`.
+     * A distance in metres, as a visitor reads it: `850 m`, `2.4 km`, `36 km`, with
+     * the decimal separator of the locale.
      */
     public function distance(float $metres): string
     {
         if ($metres < 1000) {
-            return sprintf('%d m', (int) (round($metres / 10) * 10));
+            /* translators: %d: a distance in metres. */
+            return sprintf(__('%d m', 'foehn-places'), (int) (round($metres / 10) * 10));
         }
 
         $kilometres = $metres / 1000;
 
-        return $kilometres < 10 ? sprintf('%.1f km', $kilometres) : sprintf('%d km', (int) round($kilometres));
+        /* translators: %s: a distance in kilometres, with its decimal separator. */
+        return sprintf(__('%s km', 'foehn-places'), number_format_i18n($kilometres, $kilometres < 10 ? 1 : 0));
     }
 
     private function pageUrl(int $page): string

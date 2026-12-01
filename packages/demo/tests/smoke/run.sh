@@ -305,6 +305,11 @@ check_page "/fr/" 'Photographie d’architecture' "/fr/ shows the French tagline
 check_page "/fr/projects/couloirs/" 'Photographié avec' "a French project prints its facts in French"
 check_page "/fr/projects/couloirs/" 'Lire la critique' "a French project shows its French press quote"
 check_page "/fr/venues/" 'Du mardi au samedi' "the French venue locator lists the French venues"
+# The strings of studiometa/foehn-places, in the French translation the package ships.
+check_page "/fr/venues/" '8 lieux' "the French venue locator counts the venues in French"
+check_page "/fr/venues/" '^ *Liste *$' "the French venue locator labels the list view Liste"
+check_page "/fr/venues/" '^ *Carte *$' "the French venue locator labels the map view Carte"
+check_page "/venues/" '8 places' "the English venue locator keeps the English strings"
 check_page "/fr/carnet/" 'Notes sur Couloirs' "the French posts page lists the French journal"
 
 # The banner text is a translatable setting: demo_banner_text_fr on /fr/.
