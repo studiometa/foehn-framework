@@ -39,3 +39,9 @@ function pll_get_post_translations(int $post_id): array {}
 function pll_get_term_translations(int $term_id): array {}
 
 function pll_home_url(string $lang = ''): string {}
+
+/**
+ * @param array{raw?: bool, hide_if_empty?: bool} $args
+ * @return string|array<string, array{slug: string, name: string, url: string, current_lang: bool, no_translation: bool}>|null
+ */
+function pll_the_languages(array $args = []): string|array|null {}

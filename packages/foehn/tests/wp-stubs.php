@@ -118,6 +118,7 @@ function wp_stub_reset(): void
     $GLOBALS['pll_stub_term_translations'] = [];
     $GLOBALS['pll_stub_untranslated_post_types'] = [];
     $GLOBALS['pll_stub_untranslated_taxonomies'] = [];
+    $GLOBALS['pll_stub_switcher_urls'] = [];
     $GLOBALS['wp_stub_current_time'] = '2026-11-16 10:00:00';
 
     // The admin controls read all four. A referer left behind would make a redirect land

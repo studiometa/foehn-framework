@@ -98,15 +98,30 @@ describe('Polylang', function () {
         expect($this->polylang->translations($term))->toBe(['en' => 5, 'fr' => 6]);
     });
 
-    it('gives the URL of a translation, and the home page of a language without one', function () {
-        $GLOBALS['pll_stub_post_translations'][10] = ['en' => 10, 'fr' => 11];
-        $GLOBALS['wp_stub_permalinks'][11] = 'http://example.com/fr/bonjour/';
-        $post = new WP_Post();
-        $post->ID = 10;
-
-        expect($this->polylang->url('fr', $post))->toBe('http://example.com/fr/bonjour/');
-        expect($this->polylang->url('de', $post))->toBe('http://example.com/de/');
+    it('gives the home page of a language', function () {
         expect($this->polylang->url('fr'))->toBe('http://example.com/fr/');
         expect($this->polylang->url('en'))->toBe('http://example.com/');
+    });
+
+    it('gives the switcher of Polylang, the home page for a language without a translation', function () {
+        $GLOBALS['pll_stub_current'] = 'fr';
+        $GLOBALS['pll_stub_switcher_urls'] = ['fr' => 'http://example.com/fr/projects/'];
+
+        expect($this->polylang->switcher())->toBe([
+            [
+                'code' => 'en',
+                'name' => 'English',
+                'url' => 'http://example.com/',
+                'current' => false,
+                'translated' => false,
+            ],
+            [
+                'code' => 'fr',
+                'name' => 'Français',
+                'url' => 'http://example.com/fr/projects/',
+                'current' => true,
+                'translated' => true,
+            ],
+        ]);
     });
 });
