@@ -40,6 +40,20 @@ final class Photograph extends Image
         return new LinkData(url: is_string($url) ? $url : '', title: $name);
     }
 
+    /** The post meta that Demo\Jobs\MeasurePlaceholderColorHandler writes. */
+    public const string PLACEHOLDER_COLOR = 'placeholder_color';
+
+    /**
+     * The average colour of the photograph, as `#rrggbb`, or null before the job has
+     * measured it. The lazy Figure shows it until the file loads.
+     */
+    public function placeholderColor(): ?string
+    {
+        $color = $this->meta(self::PLACEHOLDER_COLOR);
+
+        return is_string($color) && preg_match('/^#[0-9a-f]{6}$/', $color) === 1 ? $color : null;
+    }
+
     /**
      * The transform of the plate at a width: 3:4 standing, 3:2 lying down, in WebP.
      *

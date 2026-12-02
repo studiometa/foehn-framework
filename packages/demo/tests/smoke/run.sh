@@ -87,6 +87,21 @@ $(ddev exec 'cd /var/www/html && wp media import tests/smoke/fixtures/uploads-pr
 
 printf '✓ an image imported into the media library (attachment %s)\n' "$attachment"
 
+# The import queued a #[AsJob]: PlaceholderColorHooks dispatches MeasurePlaceholderColor
+# on add_attachment, and the real cron runs it. Run here by hand, it stores the average
+# colour of the image, which the lazy Figure shows before the file loads.
+# shellcheck disable=SC2016  # the container expands it, not this shell
+queued="$(ddev exec "cd /var/www/html && wp action-scheduler action list --hook=foehn/demo/jobs/measure_placeholder_color --status=pending --per_page=1000 --fields=args --format=json" 2>/dev/null | tr -d '\r' | tail -n1)"
+grep -q "\"attachmentId\":$attachment}" <<<"$queued" || fail "the import did not queue the MeasurePlaceholderColor job
+$queued"
+ddev exec 'cd /var/www/html && wp action-scheduler run --hooks=foehn/demo/jobs/measure_placeholder_color' >/dev/null 2>&1 ||
+	fail "the MeasurePlaceholderColor job did not run"
+[ "$(ddev exec 'cd /var/www/html && wp action-scheduler action list --hook=foehn/demo/jobs/measure_placeholder_color --status=failed --format=count' 2>/dev/null | tr -d '\r' | tail -n1)" = "0" ] ||
+	fail "a MeasurePlaceholderColor job failed: see Tools > Scheduled Actions"
+color="$(ddev exec "cd /var/www/html && wp post meta get $attachment placeholder_color" 2>/dev/null | tr -d '\r' | tail -n1)"
+grep -qxE '#[0-9a-f]{6}' <<<"$color" || fail "the MeasurePlaceholderColor job stored no colour for attachment $attachment: '$color'"
+printf '✓ %s\n' "an upload queues a job that measures its placeholder colour ($color), and the job runs"
+
 ddev exec "cd /var/www/html && wp eval-file tests/smoke/assertions.php $attachment" ||
 	fail 'integration assertions failed'
 

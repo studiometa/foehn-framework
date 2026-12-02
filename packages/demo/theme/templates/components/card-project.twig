@@ -14,6 +14,7 @@
         alt: project.thumbnail.alt ?: project.title,
         absolute: true,
         fit: 'cover',
+        placeholder_color: project.thumbnail.placeholderColor,
         attr: { class: 'figure-fill' }|merge(figure_glide_attr(project.thumbnail, { fit: 'crop', fm: 'webp' })),
         img_attr: { decoding: 'async' }
       } only %}

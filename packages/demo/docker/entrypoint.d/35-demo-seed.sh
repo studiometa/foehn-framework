@@ -172,7 +172,7 @@ foehn_demo_seed() {
     fi
 
     # Action Scheduler, which runs the theme's #[AsCron] and #[AsJob] classes and the
-    # warm-up of the page cache. Before the seeders: saving a project queues a job.
+    # warm-up of the page cache. Before the seeders: adding an image queues a job.
     if ! foehn_demo_run 'wp plugin activate action-scheduler'; then
         echo "🛑 ERROR ($script_name): the Action Scheduler plugin could not be activated. The container will not start." >&2
         return 1
