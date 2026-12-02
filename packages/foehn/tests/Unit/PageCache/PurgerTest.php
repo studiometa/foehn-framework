@@ -488,3 +488,193 @@ describe('Purger: warming after a purge', function () {
         expect($this->jobs->jobs)->toHaveCount($count);
     });
 });
+
+/**
+ * The registration of a hook: its callback and its number of arguments.
+ */
+function purgerHook(string $hook): array
+{
+    return array_values(array_filter(
+        array_column(wp_stub_get_calls('add_action'), 'args'),
+        static fn(array $call): bool => $call['hook'] === $hook,
+    ))[0];
+}
+
+describe('Purger: pausing during bulk writes', function () {
+    beforeEach(function () {
+        wp_stub_reset();
+        $this->root = sys_get_temp_dir() . '/foehn-tests/purger-' . uniqid('', true);
+        $this->config = new PageCacheConfig(enabled: true, path: $this->root);
+        $this->store = new Store($this->config);
+        $this->jobs = pageCacheJobs();
+        $this->purger = pageCachePurger($this->config, $this->jobs);
+        $this->key = CacheKey::create('example.com', '/elsewhere/');
+        $this->store->put($this->key, pageCacheBody());
+    });
+
+    it('records a post change, and queues nothing while paused', function () {
+        $this->purger->pause(function (): void {
+            $this->purger->purgePost(pageCachePost(12)->ID);
+
+            expect($this->purger->isPaused())->toBeTrue();
+            expect($this->purger->targets())->toBe([]);
+            expect($this->purger->isFlushQueued())->toBeFalse();
+            expect($this->store->get($this->key))->not->toBeNull();
+        });
+
+        expect($this->purger->isPaused())->toBeFalse();
+    });
+
+    it('empties the whole cache once after the callback, when something changed', function () {
+        $changed = $this->purger->pause(function (): void {
+            $this->purger->purgePost(pageCachePost(12)->ID);
+            $this->purger->purgePost(pageCachePost(13, 'post', 'another')->ID);
+        });
+
+        expect($changed)->toBeTrue();
+        expect($this->store->get($this->key))->toBeNull();
+        expect($this->purger->isFlushQueued())->toBeFalse();
+    });
+
+    it('empties nothing when nothing changed', function () {
+        $changed = $this->purger->pause(static function (): void {});
+
+        expect($changed)->toBeFalse();
+        expect($this->store->get($this->key))->not->toBeNull();
+    });
+
+    it('records a term change, a flush and the flushing options', function (string $hook, array $args) {
+        \Studiometa\Foehn\Settings\Settings::clear();
+        $this->purger->register();
+        $callback = purgerHook($hook)['callback'];
+
+        $changed = $this->purger->pause(static function () use ($callback, $args): void {
+            $callback(...$args);
+        }, commit: false);
+
+        expect($changed)->toBeTrue();
+        expect($this->purger->isFlushQueued())->toBeFalse();
+        expect($this->purger->targets())->toBe([]);
+    })->with([
+        'edited_term' => ['edited_term', [3, 3, 'category']],
+        'foehn/page_cache/flush' => ['foehn/page_cache/flush', []],
+        'updated_option' => ['updated_option', ['blogname']],
+        'acf/save_post' => ['acf/save_post', ['options']],
+    ]);
+
+    it('records the flush of a post with a long tail of terms', function () {
+        $GLOBALS['wp_stub_object_taxonomies']['post'] = ['post_tag'];
+        $GLOBALS['wp_stub_post_terms'][12] = [
+            'post_tag' => array_map(static fn(int $i) => pageCacheTerm($i, "tag-{$i}", 'post_tag'), range(1, 60)),
+        ];
+
+        $changed = $this->purger->pause(function (): void {
+            $this->purger->purgePost(pageCachePost(12)->ID);
+        }, commit: false);
+
+        expect($changed)->toBeTrue();
+        expect($this->purger->isFlushQueued())->toBeFalse();
+    });
+
+    it('records, and empties nothing, without a commit', function () {
+        $changed = $this->purger->pause(function (): void {
+            $this->purger->purgePost(pageCachePost(12)->ID);
+        }, commit: false);
+
+        expect($changed)->toBeTrue();
+        expect($this->store->get($this->key))->not->toBeNull();
+
+        // The next request starts with nothing recorded.
+        $this->purger->commit();
+        expect($this->store->get($this->key))->not->toBeNull();
+    });
+
+    it('empties the cache and throws again when the callback throws', function () {
+        expect(fn() => $this->purger->pause(function (): void {
+            $this->purger->purgePost(pageCachePost(12)->ID);
+
+            throw new RuntimeException('import failed');
+        }))
+            ->toThrow(RuntimeException::class, 'import failed');
+
+        expect($this->purger->isPaused())->toBeFalse();
+        expect($this->store->get($this->key))->toBeNull();
+    });
+
+    it('empties the cache only when the outermost pause ends', function () {
+        $inner = null;
+
+        $this->purger->pause(function () use (&$inner): void {
+            $inner = $this->purger->pause(function (): void {
+                $this->purger->purgePost(pageCachePost(12)->ID);
+            });
+
+            expect($this->purger->isPaused())->toBeTrue();
+            expect($this->store->get($this->key))->not->toBeNull();
+        });
+
+        expect($inner)->toBeTrue();
+        expect($this->store->get($this->key))->toBeNull();
+    });
+
+    it('tells an inner pause that wrote nothing that nothing changed', function () {
+        $this->purger->pause(function (): void {
+            $this->purger->purgePost(pageCachePost(12)->ID);
+
+            expect($this->purger->pause(static function (): void {}))->toBeFalse();
+        });
+
+        expect($this->store->get($this->key))->toBeNull();
+    });
+
+    it('queues one sitemap warm-up after the flush', function () {
+        $jobs = pageCacheJobs();
+        $purger = pageCachePurger(new PageCacheConfig(enabled: true, path: $this->root, warmAfterPurge: true), $jobs);
+
+        $purger->pause(static function () use ($purger): void {
+            $purger->purgePost(pageCachePost(12)->ID);
+            $purger->purgePost(pageCachePost(13, 'post', 'another')->ID);
+        });
+
+        expect($jobs->jobs)->toEqual([new WarmSitemap()]);
+    });
+
+    it('pauses and resumes through actions, with no argument', function () {
+        $this->purger->register();
+        $pause = purgerHook('foehn/page_cache/pause');
+        $resume = purgerHook('foehn/page_cache/resume');
+
+        expect($pause['acceptedArgs'])->toBe(0);
+        expect($resume['acceptedArgs'])->toBe(0);
+
+        $pause['callback']();
+        $this->purger->purgePost(pageCachePost(12)->ID);
+
+        expect($this->purger->isPaused())->toBeTrue();
+        expect($this->store->get($this->key))->not->toBeNull();
+
+        $resume['callback']();
+
+        expect($this->purger->isPaused())->toBeFalse();
+        expect($this->store->get($this->key))->toBeNull();
+    });
+
+    it('ignores a resume with no pause', function () {
+        $this->purger->register();
+        purgerHook('foehn/page_cache/resume')['callback']();
+
+        expect($this->purger->isPaused())->toBeFalse();
+        expect($this->store->get($this->key))->not->toBeNull();
+    });
+
+    it('empties the cache on shutdown when a pause was never resumed', function () {
+        $this->purger->register();
+        purgerHook('foehn/page_cache/pause')['callback']();
+        $this->purger->purgePost(pageCachePost(12)->ID);
+
+        $this->purger->commit();
+
+        expect($this->purger->isPaused())->toBeFalse();
+        expect($this->store->get($this->key))->toBeNull();
+    });
+});
