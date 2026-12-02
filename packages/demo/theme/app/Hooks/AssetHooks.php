@@ -19,12 +19,18 @@ use Studiometa\Foehn\Attributes\AsAction;
  */
 final class AssetHooks
 {
+    /**
+     * The stylesheet imports the latin subset of Inter, the variable font, so one file
+     * holds every weight. Its preload starts the download with the stylesheet, before
+     * the browser reads the `@font-face`.
+     */
     #[AsAction('wp_enqueue_scripts')]
     public function enqueue(): void
     {
         ViteManifest::fromTheme()
             ->enqueue('theme/assets/css/app.css', handle: 'demo-styles')
-            ->enqueue('theme/assets/js/app.js', handle: 'demo-app', inFooter: true);
+            ->enqueue('theme/assets/js/app.js', handle: 'demo-app', inFooter: true)
+            ->preloadFonts('theme/assets/css/app.css', only: ['inter-latin-wght-normal.woff2']);
     }
 
     /**

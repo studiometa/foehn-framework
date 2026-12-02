@@ -301,7 +301,7 @@ public function enqueue(): void
 }
 ```
 
-Entry names are the `input` paths from `vite.config.js`, relative to the project root. `ViteManifest` reads the dev server `hot` file or `theme/dist/.vite/manifest.json`. With neither, it enqueues nothing and does not fail.
+Entry names are the `input` paths from `vite.config.js`, relative to the project root. `ViteManifest` reads the dev server `hot` file or `theme/dist/.vite/manifest.json`. With neither, it enqueues nothing and does not fail. `->preloadFonts('theme/assets/css/app.css', only: ['inter-latin-400-*'])` preloads the web fonts of an entry in `wp_head`, before the stylesheets.
 
 ## CLI
 

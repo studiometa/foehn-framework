@@ -47,6 +47,24 @@ Entry names are the paths given to the plugin's `input` in `vite.config.js`, bec
 
 **A missing build.** No manifest and no hot file means nothing is enqueued, rather than a fatal error. `exists()` reports which case you are in, and `isDevServer()` whether the dev server is running.
 
+### Preloading the web fonts
+
+The browser finds the fonts of a stylesheet only after it has loaded and read the stylesheet. Until a font arrives, the text shows in a fallback font, then moves: Lighthouse reports a layout shift (CLS). A preload tells the browser to load the font with the stylesheet:
+
+```php
+ViteManifest::fromTheme()
+    ->enqueue('theme/assets/css/app.css', handle: 'theme-styles')
+    ->preloadFonts('theme/assets/css/app.css', only: ['inter-latin-400-*', 'inter-latin-700-*']);
+```
+
+`preloadFonts()` finds the hashed URL of each font of the entry in the manifest, and prints `<link rel="preload" as="font" type="font/woff2" crossorigin>` in `wp_head` before the stylesheets, through the `wp_preload_resources` filter of WordPress. The page cache stores and serves the same `<head>`.
+
+- `formats` gives the file extensions to preload, `['woff2']` by default. Every current browser reads WOFF2, so a `woff` fallback in `@font-face` does not need a preload.
+- `only` gives `fnmatch()` patterns of the source file names. Preload only the fonts of the text at the top of the page: each preload competes with the stylesheet and the images for the bandwidth of the first render. Without `only`, every font of the entry is preloaded.
+- While the dev server runs, nothing is preloaded.
+
+A font smaller than 4 KB is inlined in the stylesheet as a data URL by Vite, and has nothing to preload.
+
 ### Reading the build
 
 `devServer()` gives the URL of the dev server, or `null` when it does not run. `entries()` lists the entry points of the build: each item has the `entry` name that `enqueue()` takes, the built `file`, and the `css` files it imports. The list is empty when the project was never built.

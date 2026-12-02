@@ -90,6 +90,29 @@ describe("foehn build", () => {
         }
     });
 
+    it("lists the fonts of a CSS entry in the manifest", async () => {
+        // Over 4 KB, or Vite inlines it in the stylesheet as a data URL
+        mkdirSync(join(themeDir, "src/fonts"));
+        writeFileSync(join(themeDir, "src/fonts/body.woff2"), Buffer.alloc(8192, 1));
+        writeFileSync(
+            join(themeDir, "src/app.css"),
+            '@font-face { font-family: Body; src: url("./fonts/body.woff2") format("woff2"); }\n',
+        );
+
+        await build({
+            root: themeDir,
+            configFile: false,
+            logLevel: "silent",
+            plugins: [foehn({ input: "src/app.css", themeDir })],
+        });
+
+        const manifest = JSON.parse(
+            readFileSync(join(themeDir, "dist/.vite/manifest.json"), "utf8"),
+        );
+
+        expect(manifest["src/app.css"].assets).toEqual([manifest["src/fonts/body.woff2"].file]);
+    });
+
     it("keeps the public directory of a project that sets one", async () => {
         mkdirSync(join(themeDir, "static"));
         writeFileSync(join(themeDir, "static/font.txt"), "font\n");
