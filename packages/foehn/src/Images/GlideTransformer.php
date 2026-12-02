@@ -41,6 +41,11 @@ final readonly class GlideTransformer implements ImageTransformer
         private GlideConfig $config,
     ) {}
 
+    public function config(): GlideConfig
+    {
+        return $this->config;
+    }
+
     /**
      * JPEG, PNG and WebP, and AVIF when the driver can write it.
      *

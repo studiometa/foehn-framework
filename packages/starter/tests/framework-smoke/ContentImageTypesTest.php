@@ -30,6 +30,11 @@ it('gives a JPEG in content a srcset of transformer URLs', function () {
     expect(contentImageTypes()['photo.jpg'] ?? null)->toMatch('/srcset="[^"]*\/_image\/foehn-smoke\/photo\.jpg/');
 });
 
+// fit=max, so Glide never makes a file larger than the original.
+it('asks Glide for fit=max in the srcset of content images', function () {
+    expect(contentImageTypes()['photo.jpg'] ?? null)->toMatch('/photo\.jpg\?w=400&(amp;)?fit=max 400w/');
+});
+
 it('keeps the original src of a GIF and an SVG in content, with no srcset', function () {
     $tags = contentImageTypes();
 

@@ -7,3 +7,8 @@
 ### Added
 
 - `GlideTransformer` supports JPEG, PNG and WebP, and AVIF when the Glide driver can read and write it.
+- `GlideTransformer::config()` gives its `GlideConfig`.
+
+### Fixed
+
+- `ContentImageHooks` no longer makes a small image larger, and its `srcset` gives the real width of each file. Each URL now has `fit=max`, so Glide does not enlarge the original: a 320 px original was served as a 400 px file and advertised as `320w`. A width larger than the original is advertised once, at the width of the original. Each width is rounded up to the grid of `GlideConfig` before its descriptor is written.

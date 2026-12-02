@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Contracts\ImageTransformer;
 use Studiometa\Foehn\Images\ContentImageHooks;
+use Studiometa\Foehn\Images\GlideConfig;
+use Studiometa\Foehn\Images\GlideTransformer;
 use Studiometa\Foehn\Images\NullTransformer;
 
 /** A transformer that answers any width, so the ladder can be observed whole. */
@@ -95,15 +97,16 @@ describe('ContentImageHooks', function () {
         expect($attributes['srcset'])->not->toContain('-514x570');
     });
 
-    // An upscale is bytes spent on pixels that were never photographed.
-    it('never offers a width past the original', function () use ($source) {
+    // fit=max does not enlarge the original: a larger width is a file of the
+    // original width, advertised once at that width.
+    it('never advertises a width past the original', function () use ($source) {
         contentImageAttachment(7, $source, 900);
 
         $attributes = new ContentImageHooks(new SpyTransformer())->attributes(7);
 
-        expect($attributes['srcset'])->toContain('400w')->toContain('800w');
-        expect($attributes['srcset'])->not->toContain('1200w');
-        expect($attributes['sizes'])->toBe('(max-width: 800px) 100vw, 800px');
+        expect($attributes['srcset'])
+            ->toBe($source . '?w=400 400w, ' . $source . '?w=800 800w, ' . $source . '?w=1200 900w');
+        expect($attributes['sizes'])->toBe('(max-width: 900px) 100vw, 900px');
     });
 
     // An image narrower than the smallest rung still goes through the
@@ -113,7 +116,20 @@ describe('ContentImageHooks', function () {
 
         $attributes = new ContentImageHooks(new SpyTransformer())->attributes(7);
 
-        expect($attributes['srcset'])->toBe($source . '?w=320 320w');
+        expect($attributes['srcset'])->toBe($source . '?w=400 320w');
+        expect($attributes['sizes'])->toBe('(max-width: 320px) 100vw, 320px');
+    });
+
+    // With Glide, a 320px original gave a w=400 file, enlarged by the default
+    // fit and advertised as 320w. fit=max keeps it at 320px.
+    it('asks Glide for fit=max, so a small original is not enlarged', function () {
+        $source = 'http://example.com/wp-content/uploads/2016/06/logo.jpg';
+        contentImageAttachment(7, $source, 320);
+
+        $attributes = new ContentImageHooks(new GlideTransformer(new GlideConfig()))->attributes(7);
+
+        expect($attributes['srcset'])->toBe('http://example.com/_image/2016/06/logo.jpg?w=400&fit=max 320w');
+        expect($attributes['src'])->toBe('http://example.com/_image/2016/06/logo.jpg?w=400&fit=max');
     });
 
     // A candidate is only honest if the transformer will produce it. One that
