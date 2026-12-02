@@ -108,9 +108,9 @@ describe('image_sources()', function () {
 
         expect($sources['srcset'])
             ->toBe(
-                'http://example.com/_image/2016/06/photo.jpg?w=400&fm=webp 400w, http://example.com/_image/2016/06/photo.jpg?w=800&fm=webp 800w',
+                'http://example.com/_image/2016/06/photo.jpg?w=400&fit=max&fm=webp 400w, http://example.com/_image/2016/06/photo.jpg?w=800&fit=max&fm=webp 800w',
             );
-        expect($sources['src'])->toBe('http://example.com/_image/2016/06/photo.jpg?w=800&fm=webp');
+        expect($sources['src'])->toBe('http://example.com/_image/2016/06/photo.jpg?w=800&fit=max&fm=webp');
         expect($sources['sizes'])->toBe('50vw');
     });
 
@@ -121,18 +121,40 @@ describe('image_sources()', function () {
         expect($sources['sizes'])->toBe('100vw');
     });
 
-    // With fit=max the file is not enlarged, so a larger descriptor would be wrong.
-    it('drops the widths larger than the original when there is no crop', function () use ($uploads, $extension) {
+    // GlideConfig rounds 801 up to 900: the descriptor is the width of that file.
+    it('advertises the width on the grid, not the width asked for', function () use ($uploads, $extension) {
+        $sources = $extension->sources(['url' => $uploads . 'photo.jpg', 'width' => 3000, 'height' => 2000], [
+            'widths' => [801, 850, 400],
+        ]);
+
+        expect($sources['srcset'])
+            ->toBe(
+                'http://example.com/_image/2016/06/photo.jpg?w=400&fit=max 400w, http://example.com/_image/2016/06/photo.jpg?w=900&fit=max 900w',
+            );
+    });
+
+    it('drops a width larger than the largest size of the grid', function () use ($uploads, $extension) {
+        $sources = $extension->sources($uploads . 'photo.jpg', ['widths' => [800, 9000]]);
+
+        expect($sources['srcset'])->toBe('http://example.com/_image/2016/06/photo.jpg?w=800&fit=max 800w');
+    });
+
+    // fit=max does not enlarge the original: a larger width is a file of the
+    // original width, advertised once at that width.
+    it('advertises the width of the original for a larger width', function () use ($uploads, $extension) {
         $sources = $extension->sources(['url' => $uploads . 'photo.jpg', 'width' => 900, 'height' => 600]);
 
-        expect($sources['srcset'])->toContain(' 800w')->not->toContain(' 1200w');
-        expect($sources['src'])->toBe('http://example.com/_image/2016/06/photo.jpg?w=800');
+        expect($sources['srcset'])
+            ->toBe(
+                'http://example.com/_image/2016/06/photo.jpg?w=400&fit=max 400w, http://example.com/_image/2016/06/photo.jpg?w=800&fit=max 800w, http://example.com/_image/2016/06/photo.jpg?w=1200&fit=max 900w',
+            );
+        expect($sources['src'])->toBe('http://example.com/_image/2016/06/photo.jpg?w=1200&fit=max');
     });
 
     it('keeps the width of an original smaller than every width', function () use ($uploads, $extension) {
         $sources = $extension->sources(['url' => $uploads . 'logo.png', 'width' => 320, 'height' => 100]);
 
-        expect($sources['srcset'])->toBe('http://example.com/_image/2016/06/logo.png?w=400 320w');
+        expect($sources['srcset'])->toBe('http://example.com/_image/2016/06/logo.png?w=400&fit=max 320w');
     });
 
     it('crops each candidate to the ratio, at every width', function () use ($uploads, $extension) {
@@ -164,6 +186,20 @@ describe('image_sources()', function () {
         ]);
 
         expect($sources['sizes'])->toBe('100vw');
+    });
+
+    // fit=crop enlarges the original (Intervention cover()), so a cropped file has
+    // the width on the grid, even past the original.
+    it('advertises the width on the grid of a crop, past the original', function () use ($uploads, $extension) {
+        $sources = $extension->sources(['url' => $uploads . 'photo.jpg', 'width' => 900, 'height' => 600], [
+            'widths' => [801, 1600],
+            'crop' => 0.5,
+        ]);
+
+        expect($sources['srcset'])
+            ->toBe(
+                'http://example.com/_image/2016/06/photo.jpg?w=900&h=500&fit=crop 900w, http://example.com/_image/2016/06/photo.jpg?w=1600&h=800&fit=crop 1600w',
+            );
     });
 
     it('uses the ratio of the crop for a cover box', function () use ($uploads, $extension) {

@@ -84,10 +84,13 @@ final class ImageExtension extends AbstractExtension
      * - `cover`: width / height of an `object-fit: cover` box. When the image is
      *   wider than the box, each length of `sizes` grows by the ratio of the two.
      *
-     * Without `crop`, a width larger than the original is dropped: the file would
-     * not be larger. `src` is the largest candidate. For a type the transformer
-     * does not support, `src` is the original URL and `srcset` and `sizes` are
-     * `false`.
+     * Each width is first rounded up to the grid of the transformer, so its `w`
+     * descriptor is the width of the file the transformer produces. Without `crop`,
+     * the transform is `fit=max`, which never enlarges the original: a width larger
+     * than the original gives a file of the original width, and is advertised as
+     * that width, once. With `crop`, `fit=crop` produces the exact width, enlarged
+     * if necessary. `src` is the largest candidate. For a type the transformer does
+     * not support, `src` is the original URL and `srcset` and `sizes` are `false`.
      *
      * @param array{widths?: list<int>, sizes?: string, fm?: string, crop?: float|int, cover?: float|int} $options
      * @return array{src: string, srcset: string|false, sizes: string|false}
@@ -103,23 +106,25 @@ final class ImageExtension extends AbstractExtension
         }
 
         $crop = (float) ($options['crop'] ?? 0);
-        $widths = $options['widths'] ?? self::WIDTHS;
         $natural = $resolved['width'];
-
-        if ($crop <= 0 && $natural !== null) {
-            $widths = array_filter($widths, static fn(int $width): bool => $width <= $natural);
-            // An image narrower than every width keeps its own width.
-            $widths = $widths === [] ? [$natural] : $widths;
-        }
-
         $candidates = [];
 
-        foreach ($widths as $width) {
+        foreach ($this->grid($options['widths'] ?? self::WIDTHS) as $width) {
+            // The width of the file. fit=max does not enlarge the original, so an
+            // original narrower than every width is advertised at its own width.
+            $real = $crop <= 0 && $natural !== null ? min($width, $natural) : $width;
+
+            // The widths are ascending: the first request for a file width is the
+            // smallest one.
+            if (array_key_exists($real, $candidates)) {
+                continue;
+            }
+
             $transform = array_filter(
                 [
                     'w' => $width,
                     'h' => $crop > 0 ? (int) round($width * $crop) : null,
-                    'fit' => $crop > 0 ? 'crop' : null,
+                    'fit' => $crop > 0 ? 'crop' : 'max',
                     'fm' => $options['fm'] ?? null,
                 ],
                 static fn(mixed $value): bool => $value !== null,
@@ -129,7 +134,7 @@ final class ImageExtension extends AbstractExtension
 
             // A URL the transformer hands back unchanged is not that width.
             if ($url !== $src) {
-                $candidates[$width] = $url;
+                $candidates[$real] = $url;
             }
         }
 
@@ -190,6 +195,36 @@ final class ImageExtension extends AbstractExtension
             ],
             static fn(string|int $value): bool => $value !== '',
         );
+    }
+
+    /**
+     * The widths on the grid of the transformer, ascending and without duplicates.
+     *
+     * `GlideConfig::normalise()` rounds a width up to its `step` and refuses one
+     * larger than `maxSize`, which is the rule the route applies. Another
+     * transformer has no grid that Føhn knows, so its widths stay as they are.
+     *
+     * @param list<int> $widths
+     * @return list<int>
+     */
+    private function grid(array $widths): array
+    {
+        $grid = [];
+
+        foreach ($widths as $width) {
+            $snapped = $this->transformer instanceof GlideTransformer
+                ? $this->transformer->config()->normalise(['w' => $width])['w'] ?? null
+                : $width;
+
+            if ($snapped !== null) {
+                $grid[] = (int) $snapped;
+            }
+        }
+
+        $grid = array_unique($grid);
+        sort($grid);
+
+        return $grid;
     }
 
     /**

@@ -248,7 +248,9 @@ Use `fit: 'crop'` for an image in an `object-fit: cover` box (`fit: 'cover'` of 
 | `cover`  | none                                 | Width / height of an `object-fit: cover` box. When the image is wider than the box, each length of `sizes` grows by the ratio of the two formats |
 
 - `src` is the largest candidate.
-- Without `crop`, a width larger than the original is removed: Glide does not make the file larger, so the `w` descriptor would be wrong. An original smaller than every width has one candidate, at its own width.
+- Each width is rounded up to the grid of `GlideConfig` first, so the `w` descriptor is the width of the file that the route produces. For example, `801` gives a `w=900` file, advertised as `900w`. Two widths with the same result give one candidate.
+- Without `crop`, the transform is `fit=max`, which never makes the file larger than the original. A width larger than the original gives a file of the original width, advertised as that width, once. An original smaller than every width has one candidate, at its own width. A plain URL has no known width, so this limit does not apply to it.
+- With `crop`, the transform is `fit=crop`, which makes the file exactly the width on the grid, larger than the original if necessary.
 - With `crop`, the height rounds up to the grid of `GlideConfig`. Select widths where width × crop is a multiple of `step`, or show the image with `object-fit: cover`.
 - For a type that the transformer does not support, `src` is the original URL, and `srcset` and `sizes` are `false`. `Figure` then writes no `srcset` and no `sizes` attribute.
 
