@@ -28,6 +28,7 @@
             alt: image.alt,
             absolute: true,
             fit: 'cover',
+            placeholder_color: image.placeholderColor,
             attr: { class: 'contact-sheet__figure' }|merge(figure_glide_attr(image, { fit: 'crop', fm: 'webp' })),
             img_attr: { decoding: 'async' }
           } only %}
