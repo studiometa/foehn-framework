@@ -99,6 +99,24 @@ foehn_mariadb() {
     # real time on a large one for nothing.
     chown mysql:mysql "$datadir"
 
+    # The contents, but only when they belong to someone else. `mysql` is not a
+    # fixed id: Alpine gives the next free one when the package installs, so a
+    # change in the base image moves it. 0.12.0 did: its base adds a `klogd`
+    # user, and `mysql` went from uid 101 to 102. A volume written by the image
+    # before keeps the old owner, and the server cannot read its own files:
+    #
+    #     [ERROR] mariadbd: File './aria_log_control' not found (Errcode: 13 "Permission denied")
+    #     [ERROR] InnoDB: ./ibdata1 must be writable
+    #
+    # The system tables tell which case this is: `mariadb-install-db` and the
+    # server create them as `mysql`, so a different owner there means the
+    # whole directory came from another image. Then `-R`, once: the next boot
+    # finds them owned correctly and walks nothing.
+    if [ -d "$datadir/mysql" ] && [ "$(stat -c %u "$datadir/mysql")" != "$(id -u mysql)" ]; then
+        echo "ℹ️ NOTICE ($script_name): $datadir belongs to uid $(stat -c %u "$datadir/mysql"), not to mysql (uid $(id -u mysql)); giving it back."
+        chown -R mysql:mysql "$datadir"
+    fi
+
     # `mysql/` inside the data directory, not the directory itself: a Fly volume
     # arrives mounted and empty but very much existing, and `lost+found` can be
     # in it. The system tables are the thing whose absence means "never

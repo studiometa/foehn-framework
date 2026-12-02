@@ -556,6 +556,32 @@ jobs:
           test "$(docker exec variant mariadb --no-defaults -u wp -psecret -N -B -e 'SELECT id FROM persisted' wordpress)" = "42"
           test "$(docker exec variant stat -c '%U' /var/lib/mysql)" = "mysql"
 
+          # Alpine gives `mysql` the next free id when the package installs, so
+          # a new base image can move it. 0.12.0's base added a user, `mysql`
+          # went from uid 101 to 102, and every volume written before held files
+          # the server could not read:
+          #
+          #   [ERROR] mariadbd: File './aria_log_control' not found (Errcode: 13 "Permission denied")
+          #
+          # 4242 and not 101: an id no user of the image has, so the check
+          # cannot pass by chance when a later base moves `mysql` again.
+          echo "It takes back a data directory whose files belong to another uid"
+          docker stop -t 40 variant
+          docker run --rm -v ci-dbdata:/mnt alpine chown -R 4242:4242 /mnt
+          docker start variant
+
+          for _ in $(seq 1 60); do
+            if ready; then break; fi
+            sleep 2
+          done
+
+          test "$(docker exec variant mariadb --no-defaults -u wp -psecret -N -B -e 'SELECT id FROM persisted' wordpress)" = "42"
+          if docker exec variant find /var/lib/mysql ! -user mysql | grep . ; then
+            echo "::error::files in the data directory still belong to another user"
+            exit 1
+          fi
+          test "$(docker logs variant 2>&1 | grep -c 'not to mysql')" = "1"
+
           docker rm -f variant
           docker volume rm ci-dbdata
 
