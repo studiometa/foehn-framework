@@ -15,6 +15,9 @@ import {
     removeHotFile,
     appendBrowserEntry,
     browserEntry,
+    addCssEntryAssets,
+    type BundleFile,
+    type ManifestChunk,
     type ForwardConsolePayload,
     type SourcePosition,
 } from "./utils/index.js";
@@ -147,6 +150,28 @@ export function foehn(options: FoehnPluginOptions): Plugin[] {
                     process.off(signal, onSignal);
                 }
             });
+        },
+
+        generateBundle: {
+            // After `vite:manifest`, which adds the manifest to the bundle
+            order: "post",
+            handler(_options, bundle) {
+                const name =
+                    typeof config.build.manifest === "string"
+                        ? config.build.manifest
+                        : ".vite/manifest.json";
+                const file = bundle[name];
+
+                if (file?.type !== "asset" || typeof file.source !== "string") {
+                    return;
+                }
+
+                const manifest = JSON.parse(file.source) as Record<string, ManifestChunk>;
+
+                if (addCssEntryAssets(manifest, bundle as Record<string, BundleFile>)) {
+                    file.source = JSON.stringify(manifest, null, 2);
+                }
+            },
         },
 
         buildEnd() {

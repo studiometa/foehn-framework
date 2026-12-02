@@ -56,6 +56,16 @@ The plugin enables Vite's native manifest generation (`build.manifest: true`). T
 
 In a build, the plugin sets Vite's `base` to `'./'`, so the chunks of a dynamic `import()` and their `modulepreload` hints load from the URL of the bundle, under the theme. A `base` set in `vite.config.js` wins.
 
+### Font Assets
+
+Vite lists in the `assets` array of a manifest chunk the files it imported, such as the fonts of a stylesheet. Vite 6 and 7 write this array for a JavaScript entry only. The plugin also writes it for a CSS entry, from the `url()` references of the built stylesheet, when Vite did not. `ViteManifest::preloadFonts()` reads this array to preload the fonts of an entry:
+
+```php
+ViteManifest::fromTheme()
+    ->enqueue("src/css/app.css", handle: "theme-styles")
+    ->preloadFonts("src/css/app.css");
+```
+
 ### Hot Reload
 
 During development, the plugin writes a `hot` file inside `outDir` containing the dev server URL. It creates `outDir` when needed, so the dev server works before the first build. `ViteManifest::fromTheme()` reads the same file to detect dev mode and inject the Vite client script. If you change `hotFile`, pass the same name as the second argument of `fromTheme()`. The plugin removes the file when the dev server stops, also on Ctrl+C, and at the end of a build.
