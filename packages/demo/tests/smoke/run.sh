@@ -227,6 +227,22 @@ $home_headers"
 grep -qi '^permissions-policy: ' <<<"$home_headers" || fail "the homepage has no Permissions-Policy header from SecurityHeaders"
 printf '✓ %s\n' "SecurityHeaders sends its headers"
 
+# AssetHooks preloads the one font file of the stylesheet, Inter in its latin subset.
+# WordPress prints the preload in <head> before the stylesheet, so the browser starts
+# the download of the font with the stylesheet, not after it has read the @font-face.
+home_head="$(curl -sk "$url/")"
+home_head="${home_head%%</head>*}"
+font_preloads="$(grep -oE "<link rel='preload' [^>]*as='font'[^>]*>" <<<"$home_head" || true)"
+[ "$(grep -c . <<<"$font_preloads")" = "1" ] || fail "the homepage does not preload exactly one font
+$font_preloads"
+grep -qE "^<link rel='preload' href='[^']*/inter-latin-wght-normal-[^'/]*\.woff2' as='font' type='font/woff2' crossorigin='anonymous' />$" <<<"$font_preloads" ||
+	fail "the font preload of the homepage is not the woff2 of Inter, with crossorigin
+$font_preloads"
+stylesheet="id='demo-styles-style-css'"
+[[ "$home_head" == *"$stylesheet"* ]] || fail "the homepage has no demo-styles stylesheet in <head>"
+[[ "${home_head%%"$stylesheet"*}" == *"$font_preloads"* ]] || fail "the homepage preloads its font after the stylesheet"
+printf '✓ %s\n' "the homepage preloads its font in <head>, before the stylesheet"
+
 # RestApiAuth hides the user list from visitors, and only that list.
 users_status="$(curl -sk -o /dev/null -w '%{http_code}' "$url/wp-json/wp/v2/users")"
 [ "$users_status" = "404" ] || fail "GET /wp-json/wp/v2/users answered a visitor with HTTP $users_status, not 404"
