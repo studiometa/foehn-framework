@@ -99,39 +99,28 @@ final readonly class ContentImageHooks
             return null;
         }
 
+        // A type the transformer cannot read keeps the tag WordPress wrote: an
+        // SVG would get a URL that 404s, and an animated GIF would stop moving.
+        if (!$this->transformer->supports((string) get_post_mime_type($attachmentId))) {
+            return null;
+        }
+
         $source = wp_get_attachment_url($attachmentId);
 
         if (!is_string($source) || $source === '') {
             return null;
         }
 
-        $widths = $this->widths($attachmentId);
-        $candidates = [];
+        $candidates = Srcset::candidates($this->transformer, $source, self::WIDTHS, $this->naturalWidth($attachmentId));
 
-        foreach ($widths as $width) {
-            $url = $this->transformer->url($source, ['w' => $width]);
-
-            // A transformer that will not produce this size hands back the URL
-            // it was given. Advertising that as `{$width}w` would describe the
-            // original as something it is not, so the candidate is dropped —
-            // which is also what makes this inert under `NullTransformer`.
-            if ($url === $source) {
-                continue;
-            }
-
-            $candidates[$width] = $url;
-        }
-
+        // A transformer that will not produce a size hands back the URL it was
+        // given, and that candidate is dropped. With no candidate left — which is
+        // what happens under `NullTransformer` — the tag stays as it was.
         if ($candidates === []) {
             return null;
         }
 
         $widest = max(array_keys($candidates));
-        $srcset = [];
-
-        foreach ($candidates as $width => $url) {
-            $srcset[] = $url . ' ' . $width . 'w';
-        }
 
         return [
             // `src` is what a browser without `srcset` support uses, and what
@@ -141,22 +130,20 @@ final readonly class ContentImageHooks
             // Pointing it at a transform of the original is what makes a broken
             // image whole.
             'src' => $candidates[$widest],
-            'srcset' => implode(', ', $srcset),
+            'srcset' => Srcset::attribute($candidates),
             'sizes' => sprintf('(max-width: %1$dpx) 100vw, %1$dpx', $widest),
         ];
     }
 
     /**
-     * The widths worth offering for one attachment.
+     * The width of the original, or null when the metadata has none.
      *
-     * Never past the original: an upscale is bytes spent on pixels that were
-     * never photographed. An image smaller than every rung of the ladder keeps
-     * its own width as the only candidate, so a 320px logo is still served
-     * through the transformer — as one format, one file.
-     *
-     * @return list<int>
+     * The ladder is not cut at this width: `Srcset` asks for `fit=max`, which
+     * never enlarges the original, and advertises each file at its real width. An
+     * image smaller than every rung of the ladder is one candidate at its own
+     * width, so a 320px logo is still served through the transformer.
      */
-    private function widths(int $attachmentId): array
+    private function naturalWidth(int $attachmentId): ?int
     {
         $metadata = wp_get_attachment_metadata($attachmentId);
 
@@ -164,20 +151,11 @@ final readonly class ContentImageHooks
         // half holds: the function returns `false` for an attachment with no
         // metadata, and the array is missing `width` for anything that is not an
         // image. Both are ordinary, and both are why this is guarded.
-        //
-        // @mago-expect analysis:redundant-null-coalesce
         $natural = is_array($metadata) ? (int) ($metadata['width'] ?? 0) : 0;
 
-        if ($natural <= 0) {
-            // No metadata at all — which happens, and is not a reason to refuse
-            // to size the image. The ladder stands, and the transformer's own
-            // bounds are what stop it.
-            return self::WIDTHS;
-        }
-
-        $widths = array_values(array_filter(self::WIDTHS, static fn(int $width): bool => $width <= $natural));
-
-        return $widths === [] ? [$natural] : $widths;
+        // No metadata at all is not a reason to refuse to size the image: the
+        // ladder stands, and the transformer's own bounds are what stop it.
+        return $natural > 0 ? $natural : null;
     }
 
     /**

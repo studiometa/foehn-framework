@@ -95,6 +95,21 @@ final class GlideConfig
     }
 
     /**
+     * Whether the driver can read and write AVIF.
+     *
+     * GD has AVIF only when PHP was built with libavif, and Imagick only when
+     * ImageMagick was built with a HEIF delegate. Many builds have neither.
+     */
+    public function supportsAvif(): bool
+    {
+        if ($this->driver === 'imagick') {
+            return class_exists(\Imagick::class) && \Imagick::queryFormats('AVIF') !== [];
+        }
+
+        return function_exists('imagecreatefromavif') && function_exists('imageavif');
+    }
+
+    /**
      * A transform as it will be asked for, or null when it cannot be.
      *
      * Used on both sides and that is the point: `GlideTransformer` runs a

@@ -17,10 +17,36 @@ describe('NullTransformer', function () {
     it('implements the contract', function () {
         expect(new NullTransformer())->toBeInstanceOf(ImageTransformer::class);
     });
+
+    it('supports no type', function () {
+        expect(new NullTransformer()->supports('image/jpeg'))->toBeFalse();
+    });
 });
 
 describe('GlideTransformer', function () {
     $media = 'http://example.com/wp-content/uploads/2016/06/photo.jpg';
+
+    it('supports JPEG, PNG and WebP', function () {
+        $transformer = new GlideTransformer(new GlideConfig());
+
+        expect($transformer->supports('image/jpeg'))->toBeTrue();
+        expect($transformer->supports('image/png'))->toBeTrue();
+        expect($transformer->supports('image/webp'))->toBeTrue();
+    });
+
+    // Glide cannot read an SVG, and keeps only the first frame of a GIF.
+    it('does not support SVG, GIF or an unknown type', function () {
+        $transformer = new GlideTransformer(new GlideConfig());
+
+        expect($transformer->supports('image/svg+xml'))->toBeFalse();
+        expect($transformer->supports('image/gif'))->toBeFalse();
+        expect($transformer->supports(''))->toBeFalse();
+    });
+
+    it('supports AVIF only when the driver can write it', function () {
+        expect(new GlideTransformer(new GlideConfig())->supports('image/avif'))
+            ->toBe(function_exists('imagecreatefromavif') && function_exists('imageavif'));
+    });
 
     it('builds a URL for the route', function () use ($media) {
         $url = new GlideTransformer(new GlideConfig())->url($media, ['w' => 600, 'h' => 400, 'fit' => 'crop']);

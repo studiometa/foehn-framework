@@ -309,7 +309,7 @@ A YouTube URL must contain a video ID of 11 characters. Other URLs give `null`. 
 
 ### ImageExtension
 
-`image_url()` gives the URL of an image at a size, from the configured image transformer. With no transformer, it gives the source URL:
+`image_url()` gives the URL of an image at a size, from the configured image transformer. With no transformer, or for a type the transformer does not support (an SVG or a GIF, for example), it gives the source URL:
 
 ```twig
 <img src="{{ image_url(post.thumbnail, { w: 400, h: 267, fit: 'crop' }) }}" alt="" />
