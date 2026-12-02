@@ -10,6 +10,11 @@ use Studiometa\Foehn\Contracts\InteractiveBlockInterface;
 function createContactSheet(): ContactSheetBlock
 {
     $transformer = new class implements ImageTransformer {
+        public function supports(string $mimeType): bool
+        {
+            return true;
+        }
+
         public function url(string $src, array $transform): string
         {
             return $src . '?w=' . $transform['w'];

@@ -16,6 +16,14 @@ use Studiometa\Foehn\Contracts\ImageTransformer;
 final class NullTransformer implements ImageTransformer
 {
     /**
+     * Nothing: this driver transforms no image.
+     */
+    public function supports(string $mimeType): bool
+    {
+        return false;
+    }
+
+    /**
      * @param array<string, string|int> $transform
      */
     public function url(string $src, array $transform): string

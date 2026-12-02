@@ -99,6 +99,12 @@ final readonly class ContentImageHooks
             return null;
         }
 
+        // A type the transformer cannot read keeps the tag WordPress wrote: an
+        // SVG would get a URL that 404s, and an animated GIF would stop moving.
+        if (!$this->transformer->supports((string) get_post_mime_type($attachmentId))) {
+            return null;
+        }
+
         $source = wp_get_attachment_url($attachmentId);
 
         if (!is_string($source) || $source === '') {

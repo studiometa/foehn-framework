@@ -11,6 +11,11 @@ final class ForgetSpyTransformer implements ImageTransformer
     /** @var list<string> */
     public array $forgotten = [];
 
+    public function supports(string $mimeType): bool
+    {
+        return true;
+    }
+
     public function url(string $src, array $transform): string
     {
         return $src;

@@ -22,9 +22,21 @@ namespace Studiometa\Foehn\Contracts;
  *
  * A driver that cannot produce a transform returns the source URL. A missing
  * size is a slower page; a broken URL is a missing image.
+ *
+ * A driver also says which media types it can read. A caller asks before it
+ * builds a URL, because the driver cannot always tell the type of an image
+ * from its URL: an SVG or a GIF must keep its original URL.
  */
 interface ImageTransformer
 {
+    /**
+     * Whether this driver can transform an image of this media type.
+     *
+     * @param string $mimeType For example `image/jpeg`. An empty string is a
+     *                         type that is not known, and is not supported.
+     */
+    public function supports(string $mimeType): bool;
+
     /**
      * @param string $src The image URL, as WordPress reports it
      * @param array<string, string|int> $transform

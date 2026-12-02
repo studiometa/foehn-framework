@@ -9,6 +9,11 @@ use Studiometa\Foehn\Images\NullTransformer;
 /** A transformer that answers any width, so the ladder can be observed whole. */
 final class SpyTransformer implements ImageTransformer
 {
+    public function supports(string $mimeType): bool
+    {
+        return in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true);
+    }
+
     public function url(string $src, array $transform): string
     {
         return $src . '?w=' . ($transform['w'] ?? '');
@@ -27,6 +32,11 @@ final class BoundedTransformer implements ImageTransformer
         private int $max,
     ) {}
 
+    public function supports(string $mimeType): bool
+    {
+        return true;
+    }
+
     public function url(string $src, array $transform): string
     {
         $width = (int) ($transform['w'] ?? 0);
@@ -41,10 +51,11 @@ final class BoundedTransformer implements ImageTransformer
  * @param int|null $width The original's width, or null for an attachment whose
  *                        metadata carries none — which is ordinary.
  */
-function contentImageAttachment(int $id, string $url, ?int $width = null): void
+function contentImageAttachment(int $id, string $url, ?int $width = null, string $mime = 'image/jpeg'): void
 {
     $GLOBALS['wp_stub_attachments'][$id] = [
         'url' => $url,
+        'mime' => $mime,
         'meta' => $width === null ? false : ['width' => $width, 'height' => 100],
     ];
 }
@@ -135,6 +146,27 @@ describe('ContentImageHooks', function () {
         $attributes = new ContentImageHooks(new SpyTransformer())->attributes(7);
 
         expect($attributes['src'])->toBe($source . '?w=2400');
+    });
+
+    // Glide cannot read an SVG, and keeps only the first frame of a GIF: both keep
+    // the tag WordPress wrote.
+    it('leaves a type the transformer does not support alone', function () {
+        contentImageAttachment(7, 'http://example.com/wp-content/uploads/a/logo.svg', 300, 'image/svg+xml');
+        contentImageAttachment(8, 'http://example.com/wp-content/uploads/a/loop.gif', 900, 'image/gif');
+        $hooks = new ContentImageHooks(new SpyTransformer());
+        $tag = '<img src="http://example.com/wp-content/uploads/a/loop.gif" />';
+
+        expect($hooks->attributes(7))->toBeNull();
+        expect($hooks->attributes(8))->toBeNull();
+        expect($hooks->rewrite($tag, 'the_content', 8))->toBe($tag);
+    });
+
+    it('rewrites JPEG, PNG and WebP', function () use ($source) {
+        foreach (['image/jpeg', 'image/png', 'image/webp'] as $id => $mime) {
+            contentImageAttachment($id + 1, $source, 900, $mime);
+
+            expect(new ContentImageHooks(new SpyTransformer())->attributes($id + 1))->not->toBeNull();
+        }
     });
 
     // The ladder sits on the 100px grid `GlideConfig` snaps to, so a request

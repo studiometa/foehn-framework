@@ -42,6 +42,21 @@ final readonly class GlideTransformer implements ImageTransformer
     ) {}
 
     /**
+     * JPEG, PNG and WebP, and AVIF when the driver can write it.
+     *
+     * Not GIF: Glide keeps only the first frame, so an animated GIF stops moving.
+     * Not SVG: Glide cannot read it, and the route answers 404.
+     */
+    public function supports(string $mimeType): bool
+    {
+        return match ($mimeType) {
+            'image/jpeg', 'image/png', 'image/webp' => true,
+            'image/avif' => $this->config->supportsAvif(),
+            default => false,
+        };
+    }
+
+    /**
      * @param array<string, string|int> $transform
      */
     public function url(string $src, array $transform): string

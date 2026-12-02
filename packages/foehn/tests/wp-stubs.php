@@ -2029,6 +2029,41 @@ if (!function_exists('wp_get_attachment_metadata')) {
     }
 }
 
+if (!function_exists('get_post_mime_type')) {
+    function get_post_mime_type(int $post = 0): string|false
+    {
+        return $GLOBALS['wp_stub_attachments'][$post]['mime'] ?? false;
+    }
+}
+
+if (!function_exists('wp_check_filetype')) {
+    /**
+     * The image types WordPress allows for upload by default. SVG is not one, so
+     * WordPress, and this stub, answer `false` for it.
+     *
+     * @param array<string, string>|null $mimes
+     * @return array{ext: string|false, type: string|false}
+     */
+    function wp_check_filetype(string $filename, ?array $mimes = null): array
+    {
+        $types = [
+            'jpg|jpeg|jpe' => 'image/jpeg',
+            'gif' => 'image/gif',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            'avif' => 'image/avif',
+        ];
+
+        foreach ($mimes ?? $types as $extensions => $type) {
+            if (preg_match('!\.(' . $extensions . ')$!i', $filename, $match) === 1) {
+                return ['ext' => $match[1], 'type' => $type];
+            }
+        }
+
+        return ['ext' => false, 'type' => false];
+    }
+}
+
 if (!function_exists('get_post_meta')) {
     function get_post_meta(int $postId, string $key = '', bool $single = false): mixed
     {
