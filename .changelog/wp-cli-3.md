@@ -1,7 +1,0 @@
-### Changed
-
-- **Breaking:** `wp foehn cache:clear --url=<url>` is now `wp foehn cache:clear --page=<url>`. `--url` is a global argument of WP-CLI, so WP-CLI kept it and the command emptied the whole cache. Replace `--url=` with `--page=` in deploy scripts and cron jobs
-- **Breaking:** `wp foehn salts:generate --path=<path>` is now `wp foehn salts:generate --file=<path>`. `--path` is a global argument of WP-CLI, so WP-CLI looked for WordPress at that path and the command did not run. Replace `--path=` with `--file=`
-- The runtime image installs WP-CLI 3.0.0, the published phar with its SHA-512 sum pinned in the Dockerfile, in place of a 2.12 phar built from `wp-cli-bundle`. WP-CLI 3 runs `wp plugin` and `wp theme` commands in the admin context, and skips `wp cron event run --due-now` while the `doing_cron` lock is held. See the [WP-CLI 3.0.0 release notes](https://make.wordpress.org/cli/2026/12/01/wp-cli-v3-0-0-release-notes/)
-- The ddev configuration of the starter and the demo installs WP-CLI 3.0.0 with a pinned SHA-512 sum, in place of a 2.12 phar built in `prepend.Dockerfile.wp-cli`. A project created from the starter can replace its `.ddev/web-build/` files with the starter's, and delete `prepend.Dockerfile.wp-cli`
-- WP-CLI 3 catches an `Exception` that a WP-CLI command throws, a callback of `wp cron event run` included, and prints it as `Error: <class>: <message>`. `wp foehn errors` and `debug.log` then have no entry for it. Read the output of the command, or the container log for the cron of the runtime image

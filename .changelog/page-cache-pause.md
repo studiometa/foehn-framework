@@ -1,5 +1,0 @@
-### Added
-
-- `Purger::pause()` runs a bulk write with the page cache purges paused. While the callback runs, each purge hook (posts, terms, `foehn/page_cache/flush`, the flushing options, ACF options pages) records that something changed, and queues no URL and deletes no file. When the callback returns or throws, and something changed, the whole cache is emptied once. A nested pause empties the cache only when the outermost one ends. `pause()` returns whether something changed, and `pause($callback, commit: false)` records without emptying the cache, for a job that runs in batches over several requests and flushes itself at the end. `Purger::isPaused()` tells a warmer that listens to purges that it can skip its work.
-- The `foehn/page_cache/pause` and `foehn/page_cache/resume` actions pause and resume the purges from code with no `Purger` reference. `foehn/page_cache/resume` empties the cache as the end of `pause()` does. A pause that is still open on `shutdown` empties the cache as a resume would.
-- The demo migration `AddFrenchTranslation` runs the seeders in `Purger::pause()`.

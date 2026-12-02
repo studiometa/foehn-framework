@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.12.0 - 2026-12-02
+
+### Added
+
+- `@places/Map.twig` accepts a `cluster` value: the options of `MapboxCluster` (`clustersPaint`, `clusterCountLayout`, `unclusteredPointPaint`, `clusterRadius` and the others), written as `data-option-*` attributes. Without it, the map keeps the defaults of `@studiometa/ui-mapbox`. ([#380])
+- `Purger::pause()` runs a bulk write with the page cache purges paused. While the callback runs, each purge hook (posts, terms, `foehn/page_cache/flush`, the flushing options, ACF options pages) records that something changed, and queues no URL and deletes no file. When the callback returns or throws, and something changed, the whole cache is emptied once. A nested pause empties the cache only when the outermost one ends. `pause()` returns whether something changed, and `pause($callback, commit: false)` records without emptying the cache, for a job that runs in batches over several requests and flushes itself at the end. `Purger::isPaused()` tells a warmer that listens to purges that it can skip its work. ([#384])
+- The `foehn/page_cache/pause` and `foehn/page_cache/resume` actions pause and resume the purges from code with no `Purger` reference. `foehn/page_cache/resume` empties the cache as the end of `pause()` does. A pause that is still open on `shutdown` empties the cache as a resume would. ([#384])
+- The demo migration `AddFrenchTranslation` runs the seeders in `Purger::pause()`. ([#384])
+- `ViteManifest::preloadFonts($entry, formats: ['woff2'], only: [])` preloads the web fonts of a Vite entry. It prints `<link rel="preload" as="font" crossorigin>` with the hashed URL of each font in `wp_head`, before the stylesheets, through the `wp_preload_resources` filter, so the text does not move when the font arrives. `only` takes `fnmatch()` patterns of the source file names, to preload only the fonts of the top of the page. Nothing is preloaded while the dev server runs. Call it in `wp_enqueue_scripts`, after `enqueue()`. ([#385])
+- `@studiometa/foehn-vite-plugin` adds to each CSS entry of the manifest the `assets` array of the files its stylesheet references, such as fonts, when Vite does not write it (Vite 6 and 7). Build the theme again to preload the fonts of a CSS entry. ([#385])
+
+### Changed
+
+- Demo: the venue map draws its clusters and places in the style of the site, ink on white with a hairline edge, and not as large black discs. ([#380])
+- **Breaking:** `wp foehn cache:clear --url=<url>` is now `wp foehn cache:clear --page=<url>`. `--url` is a global argument of WP-CLI, so WP-CLI kept it and the command emptied the whole cache. Replace `--url=` with `--page=` in deploy scripts and cron jobs ([#381])
+- **Breaking:** `wp foehn salts:generate --path=<path>` is now `wp foehn salts:generate --file=<path>`. `--path` is a global argument of WP-CLI, so WP-CLI looked for WordPress at that path and the command did not run. Replace `--path=` with `--file=` ([#381])
+- The runtime image installs WP-CLI 3.0.0, the published phar with its SHA-512 sum pinned in the Dockerfile, in place of a 2.12 phar built from `wp-cli-bundle`. WP-CLI 3 runs `wp plugin` and `wp theme` commands in the admin context, and skips `wp cron event run --due-now` while the `doing_cron` lock is held. See the [WP-CLI 3.0.0 release notes](https://make.wordpress.org/cli/2026/12/01/wp-cli-v3-0-0-release-notes/) ([#381])
+- The ddev configuration of the starter and the demo installs WP-CLI 3.0.0 with a pinned SHA-512 sum, in place of a 2.12 phar built in `prepend.Dockerfile.wp-cli`. A project created from the starter can replace its `.ddev/web-build/` files with the starter's, and delete `prepend.Dockerfile.wp-cli` ([#381])
+- WP-CLI 3 catches an `Exception` that a WP-CLI command throws, a callback of `wp cron event run` included, and prints it as `Error: <class>: <message>`. `wp foehn errors` and `debug.log` then have no entry for it. Read the output of the command, or the container log for the cron of the runtime image ([#381])
+
+### Fixed
+
+- Demo: a project page no longer scrolls sideways on a 320 px screen. The gallery is one column below 48rem. ([#380])
+
+### Dependencies
+
+- The starter updates its devDependencies: `@studiometa/oxlint-config` 0.3.1, `oxlint` 1.95.0, `oxfmt` 0.80.0 and `vite` 8.4.0. `@studiometa/oxlint-config` 0.3.1 needs `oxlint` 1, so a project that updates the config alone must update `oxlint` too ([#386])
+- The admin geocoder of `studiometa/foehn-places` is built with `@studiometa/js-toolkit` 4.0.0-rc.3 and `@studiometa/ui-mapbox` 2.0.0-rc.3 ([#386])
+
+[#380]: https://github.com/studiometa/foehn-framework/pull/380
+[#381]: https://github.com/studiometa/foehn-framework/pull/381
+[#384]: https://github.com/studiometa/foehn-framework/pull/384
+[#385]: https://github.com/studiometa/foehn-framework/pull/385
+[#386]: https://github.com/studiometa/foehn-framework/pull/386
+
 ## 0.11.6 - 2026-12-01
 
 ### Added
