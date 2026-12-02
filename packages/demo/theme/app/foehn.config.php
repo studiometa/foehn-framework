@@ -39,8 +39,8 @@ return new FoehnConfig(
         CleanContent::class,
         CleanHeadTags::class,
         // Glide sizes the plates from the original, so of the core sizes WordPress
-        // writes only the thumbnail the media library shows. The card and hero
-        // sizes of Demo\ImageSizes stay.
+        // writes only the thumbnail the media library shows. The card size of
+        // Demo\ImageSizes stays.
         CleanImageSizes::class,
         DisableEmoji::class,
         // The theme ships no theme.json, so the inline global styles WordPress prints

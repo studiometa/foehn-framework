@@ -630,6 +630,24 @@ esac
 
 printf '✓ an image transform is produced and served\n'
 
+# The hero of the About page is the Figure of studiometa/ui, mounted as FigureGlide:
+# a Glide URL at a default size, which the component resizes on the grid of
+# GlideConfig. Both the URL of the template and a size the component asks for at
+# 375 px must be served.
+about="$(curl -sk "$url/about/")"
+grep -q 'data-component="FigureGlide" class="hero__background"' <<<"$about" ||
+	fail "the About hero is not a FigureGlide figure"
+hero="$(grep -oE '<img[^>]*class="figure__img[^>]*' <<<"$about" | grep -oE 'src="[^"]+/_image/[^"]+"' | head -n1 | sed -e 's/^src="//' -e 's/"$//' -e 's/&amp;/\&/g')"
+[ -n "$hero" ] || fail "the About hero has no Glide URL"
+for hero_url in "$hero" "$(sed -e 's/w=[0-9]*/w=400/' -e 's/h=[0-9]*/h=500/' <<<"$hero")"; do
+	served="$(curl -sk -o /dev/null -w '%{http_code} %{content_type}' "$hero_url")"
+	[ "$served" = "200 image/webp" ] || fail "a hero transform was not served
+
+    url:      $hero_url
+    response: $served"
+done
+printf '✓ %s\n' "the About hero is a FigureGlide figure whose transforms are served"
+
 # The point of caching a transform is that the second request never reaches PHP:
 # booting WordPress costs more than the transform saves. That only works because
 # the cache path spells the transform out — nginx assembles it from named

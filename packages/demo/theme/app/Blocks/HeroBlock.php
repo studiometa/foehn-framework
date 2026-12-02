@@ -122,9 +122,9 @@ final readonly class HeroBlock implements BlockInterface
         return new HeroContext(
             title: (string) ($attributes['title'] ?? ''),
             subtitle: $subtitle === '' ? null : $subtitle,
-            // The `hero` size HeroImageSize registers, 1920x1080 cropped. WordPress falls
-            // back to the original for a photograph too small to be cut to it.
-            background: ImageData::fromAttachmentId($attributes['backgroundId'] ?? null, 'hero'),
+            // The original: blocks/hero.twig hands it to the Glide transformer, and
+            // FigureGlide cuts it at the size the hero is shown.
+            background: ImageData::fromAttachmentId($attributes['backgroundId'] ?? null, 'full'),
             cta: self::cta($attributes),
             height: (string) ($attributes['height'] ?? 'medium'),
             headingLevel: ($attributes['headingLevel'] ?? 1) === 2 ? 'h2' : 'h1',

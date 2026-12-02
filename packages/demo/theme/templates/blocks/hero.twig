@@ -5,17 +5,37 @@
     id: anchor ?? null
   })
   }}>
+  {#
+    The Figure of studiometa/ui, mounted as FigureGlide (theme/assets/js/components/):
+    the template gives the Glide URL of a default size, and the component sets it to
+    the size the photograph is shown at. Not lazy, and fetched first: the hero is the
+    first thing on the page.
+  #}
   {% if background %}
-    <img
-      class="hero__background"
-      src="{{ background.src }}"
-      alt="{{ background.alt }}"
-      {{
-      html_attributes({
-        width: background.width ?? null,
-        height: background.height ?? null
-      })
-      }} />
+    {% include '@ui/Figure/Figure.twig' with {
+      src: image_url(
+        background.src,
+        {
+          w: 1200,
+          h: 800,
+          fit: 'crop',
+          fm: 'webp'
+        }
+      ),
+      width: background.width,
+      height: background.height,
+      alt: background.alt,
+      lazy: false,
+      absolute: true,
+      fit: 'cover',
+      attr: {
+        class: 'hero__background',
+        data_component: 'FigureGlide'
+      },
+      img_attr: {
+        fetchpriority: 'high'
+      }
+    } only %}
   {% endif %}
 
   <div class="hero__content">
