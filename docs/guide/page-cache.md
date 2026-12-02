@@ -284,6 +284,65 @@ do_action('foehn/page_cache/flush');
 
 These actions are also the seam for a CDN purge integration.
 
+### Pausing during bulk writes
+
+A job that writes many posts — an import from an external API, a migration, a batch of Action Scheduler or WP-CLI — purges the pages of each post, the front pages and the archives again for each write. When a warmer requests the purged URLs again, the same listing pages are rendered again for each batch. For such a job, one purge at the end is enough.
+
+`Purger::pause()` runs a callback with the purges paused:
+
+```php
+use Studiometa\Foehn\PageCache\Purger;
+
+final readonly class ImportProducts
+{
+    public function __construct(
+        private Purger $purger,
+    ) {}
+
+    public function __invoke(): void
+    {
+        $this->purger->pause(function (): void {
+            // Write many posts.
+        });
+    }
+}
+```
+
+- While the callback runs, each hook of the list above — posts, terms, `foehn/page_cache/flush`, the options and the ACF options pages — records that something changed. It queues no URL and deletes no file.
+- When the callback returns or throws, and something changed, the cache is emptied once. The exception of the callback is thrown again. With `warmAfterPurge` on, the flush queues one `WarmSitemap` job.
+- A `pause()` inside another one empties the cache only when the outermost one ends.
+- `pause()` returns `true` when something changed during its callback.
+- `isPaused()` tells a warmer of your own that listens to purges that it can skip its work.
+
+A job that runs in batches over several requests can pause each batch without a commit, and empty the cache itself when the last batch ends. An import with no change then empties nothing:
+
+```php
+$changed = $this->purger->pause($this->importBatch(...), commit: false);
+
+if ($changed) {
+    update_option('import_changed', true);
+}
+
+// After the last batch:
+if (get_option('import_changed')) {
+    do_action('foehn/page_cache/flush');
+}
+```
+
+Code with no `Purger` reference uses two actions. `foehn/page_cache/resume` empties the cache as the end of `pause()` does. Use `try`/`finally`, so a failure resumes too:
+
+```php
+do_action('foehn/page_cache/pause');
+
+try {
+    // Write many posts.
+} finally {
+    do_action('foehn/page_cache/resume');
+}
+```
+
+A pause that is still open on `shutdown` — a resume that never came, a fatal error — empties the cache as a resume would.
+
 ## What a stored entry holds
 
 A stored entry is a body, its status, and the headers the response set for itself:

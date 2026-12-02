@@ -38,6 +38,10 @@ use WP_Term;
  * do_action('foehn/page_cache/purge_post', $postId);
  * do_action('foehn/page_cache/flush');
  * ```
+ *
+ * A bulk job pauses it with {@see pause()}, or with the `foehn/page_cache/pause` and
+ * `foehn/page_cache/resume` actions. While paused, a change is recorded and nothing is
+ * queued; the end of the outermost pause empties the whole cache once.
  */
 final class Purger
 {
@@ -66,6 +70,16 @@ final class Purger
     private array $targets = [];
 
     private bool $flushQueued = false;
+
+    /**
+     * How many pauses are open: a pause can run inside another one.
+     */
+    private int $pauses = 0;
+
+    /**
+     * Whether a hook reported a change while paused.
+     */
+    private bool $changed = false;
 
     private PurgeTargets $resolver;
 
@@ -113,6 +127,9 @@ final class Purger
         // For everyone else.
         add_action('foehn/page_cache/purge_post', $this->purgePost(...), 10, 1);
         add_action('foehn/page_cache/flush', $this->queueFlush(...));
+        // No argument: `do_action()` without one passes '', which reads as false.
+        add_action('foehn/page_cache/pause', $this->hold(...), 10, 0);
+        add_action('foehn/page_cache/resume', $this->release(...), 10, 0);
 
         // Late, so a plugin that purges on `shutdown` too has already spoken.
         add_action('shutdown', $this->commit(...), 999);
@@ -195,10 +212,53 @@ final class Purger
     }
 
     /**
+     * Run a bulk write with the purges paused, and empty the whole cache once after it.
+     *
+     * While the callback runs, every purge hook records that something changed, and
+     * queues no URL and deletes no file. When the callback returns or throws, and
+     * something changed, the cache is emptied once — unless `$commit` is false, for a
+     * job split over several requests that flushes itself at the end. The exception
+     * of the callback is thrown again. Inside another pause, only the end of the
+     * outermost one empties the cache, with the `$commit` of that one.
+     *
+     * Returns whether something changed while the callback ran.
+     */
+    public function pause(callable $callback, bool $commit = true): bool
+    {
+        $outer = $this->changed;
+        $this->changed = false;
+        $this->hold();
+
+        try {
+            $callback();
+        } finally {
+            $changed = $this->changed;
+            $this->changed = $outer || $changed;
+            $this->release($commit);
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Whether a pause is open: a warmer that listens to purges can skip its work.
+     */
+    public function isPaused(): bool
+    {
+        return $this->pauses > 0;
+    }
+
+    /**
      * Replace every queued target with a full flush.
      */
     public function queueFlush(): void
     {
+        if ($this->isPaused()) {
+            $this->changed = true;
+
+            return;
+        }
+
         $this->flushQueued = true;
         $this->targets = [];
     }
@@ -229,6 +289,14 @@ final class Purger
      */
     public function commit(): void
     {
+        // A pause still open on `shutdown`: a resume that never came, or a fatal
+        // error inside the callback. Its changes are not left in the cache.
+        if ($this->isPaused()) {
+            $this->pauses = 0;
+            $this->flushQueued = $this->flushQueued || $this->changed;
+            $this->changed = false;
+        }
+
         if ($this->flushQueued) {
             // The invalidator queues the sitemap warm-up of a full flush itself.
             $this->flushQueued = false;
@@ -254,6 +322,39 @@ final class Purger
         // The URL alone: its `page/**` subtree fills again from traffic.
         foreach ($this->warmer->warmable(array_keys($targets)) as $url) {
             $this->dispatcher->dispatch(new WarmUrl($url));
+        }
+    }
+
+    /**
+     * Open a pause.
+     */
+    private function hold(): void
+    {
+        $this->pauses++;
+    }
+
+    /**
+     * Close a pause, and empty the cache when it was the outermost one and something
+     * changed.
+     */
+    private function release(bool $commit = true): void
+    {
+        if (!$this->isPaused()) {
+            return;
+        }
+
+        $this->pauses--;
+
+        if ($this->isPaused()) {
+            return;
+        }
+
+        $changed = $this->changed;
+        $this->changed = false;
+
+        if ($changed && $commit) {
+            $this->queueFlush();
+            $this->commit();
         }
     }
 
@@ -343,6 +444,12 @@ final class Purger
     private function target(?string $url, bool $paginated = true): void
     {
         if (!$this->config->enabled) {
+            return;
+        }
+
+        if ($this->isPaused()) {
+            $this->changed = $this->changed || $url !== null && $url !== '';
+
             return;
         }
 
