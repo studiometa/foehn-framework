@@ -184,6 +184,24 @@ return new FoehnConfig(
 
 With `NullTransformer`, the hook does nothing: every candidate would be the original URL, so it does not change the tag.
 
+The hook also keeps the tag that WordPress wrote for an attachment of a type the transformer does not support, such as an SVG or a GIF. See [Formats](#formats).
+
+## Formats
+
+A driver says which media types it can transform, with `supports(string $mimeType): bool`. For a type it does not support, Føhn keeps the original URL:
+
+- `image_url()` returns the original URL. For a Timber image, the media type comes from the attachment. For a plain URL, it comes from the file extension, through `wp_check_filetype()`. A URL with no known extension keeps its original URL.
+- `ContentImageHooks` keeps the tag that WordPress wrote.
+
+| Driver             | Supported types                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------- |
+| `NullTransformer`  | none                                                                                              |
+| `GlideTransformer` | `image/jpeg`, `image/png`, `image/webp`, and `image/avif` when the driver can read and write AVIF |
+
+Glide cannot read an SVG, so a transform URL of an SVG answers 404. Glide keeps only the first frame of a GIF, so an animated GIF stops moving. For these two types, the original file is the correct file.
+
+GD supports AVIF only when PHP has `imageavif()` and `imagecreatefromavif()`. Imagick supports AVIF only when ImageMagick lists the `AVIF` format.
+
 ## What a driver may not do
 
-Return a broken URL. A driver that cannot produce a transform — an unreadable original, an image hosted elsewhere, a missing extension — returns the source URL. A missing size is a slower page; a broken URL is a missing image.
+Return a broken URL. A driver must return `false` from `supports()` for a type it cannot read. A driver that cannot produce a transform — an unreadable original, an image hosted elsewhere, a missing extension — returns the source URL. A missing size is a slower page; a broken URL is a missing image.
