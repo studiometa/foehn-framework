@@ -8,6 +8,7 @@ use Studiometa\Foehn\Attributes\AsTwigExtension;
 use Studiometa\Foehn\Contracts\ImageTransformer;
 use Studiometa\Foehn\Data\ImageData;
 use Studiometa\Foehn\Images\GlideTransformer;
+use Studiometa\Foehn\Images\Srcset;
 use Timber\Image;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -106,52 +107,22 @@ final class ImageExtension extends AbstractExtension
         }
 
         $crop = (float) ($options['crop'] ?? 0);
-        $natural = $resolved['width'];
-        $candidates = [];
-
-        foreach ($this->grid($options['widths'] ?? self::WIDTHS) as $width) {
-            // The width of the file. fit=max does not enlarge the original, so an
-            // original narrower than every width is advertised at its own width.
-            $real = $crop <= 0 && $natural !== null ? min($width, $natural) : $width;
-
-            // The widths are ascending: the first request for a file width is the
-            // smallest one.
-            if (array_key_exists($real, $candidates)) {
-                continue;
-            }
-
-            $transform = array_filter(
-                [
-                    'w' => $width,
-                    'h' => $crop > 0 ? (int) round($width * $crop) : null,
-                    'fit' => $crop > 0 ? 'crop' : 'max',
-                    'fm' => $options['fm'] ?? null,
-                ],
-                static fn(mixed $value): bool => $value !== null,
-            );
-
-            $url = $this->transformer->url($src, $transform);
-
-            // A URL the transformer hands back unchanged is not that width.
-            if ($url !== $src) {
-                $candidates[$real] = $url;
-            }
-        }
+        $candidates = Srcset::candidates(
+            $this->transformer,
+            $src,
+            $options['widths'] ?? self::WIDTHS,
+            $resolved['width'],
+            $crop,
+            $options['fm'] ?? null,
+        );
 
         if ($candidates === []) {
             return $none;
         }
 
-        ksort($candidates);
-        $srcset = [];
-
-        foreach ($candidates as $width => $url) {
-            $srcset[] = $url . ' ' . $width . 'w';
-        }
-
         return [
             'src' => end($candidates),
-            'srcset' => implode(', ', $srcset),
+            'srcset' => Srcset::attribute($candidates),
             'sizes' => $this->coverSizes(
                 $options['sizes'] ?? '100vw',
                 (float) ($options['cover'] ?? 0),
@@ -195,36 +166,6 @@ final class ImageExtension extends AbstractExtension
             ],
             static fn(string|int $value): bool => $value !== '',
         );
-    }
-
-    /**
-     * The widths on the grid of the transformer, ascending and without duplicates.
-     *
-     * `GlideConfig::normalise()` rounds a width up to its `step` and refuses one
-     * larger than `maxSize`, which is the rule the route applies. Another
-     * transformer has no grid that Føhn knows, so its widths stay as they are.
-     *
-     * @param list<int> $widths
-     * @return list<int>
-     */
-    private function grid(array $widths): array
-    {
-        $grid = [];
-
-        foreach ($widths as $width) {
-            $snapped = $this->transformer instanceof GlideTransformer
-                ? $this->transformer->config()->normalise(['w' => $width])['w'] ?? null
-                : $width;
-
-            if ($snapped !== null) {
-                $grid[] = (int) $snapped;
-            }
-        }
-
-        $grid = array_unique($grid);
-        sort($grid);
-
-        return $grid;
     }
 
     /**
