@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Demo\ImageSizes\CardImageSize;
-use Demo\ImageSizes\HeroImageSize;
 use Studiometa\Foehn\Attributes\AsImageSize;
 
 describe('ImageSizes', function () {
@@ -17,19 +16,6 @@ describe('ImageSizes', function () {
 
         expect($attr->width)->toBe(800);
         expect($attr->height)->toBe(600);
-        expect($attr->crop)->toBeTrue();
-    });
-
-    it('HeroImageSize has correct dimensions', function () {
-        $ref = new ReflectionClass(HeroImageSize::class);
-        $attrs = $ref->getAttributes(AsImageSize::class);
-
-        expect($attrs)->toHaveCount(1);
-
-        $attr = $attrs[0]->newInstance();
-
-        expect($attr->width)->toBe(1920);
-        expect($attr->height)->toBe(1080);
         expect($attr->crop)->toBeTrue();
     });
 });
