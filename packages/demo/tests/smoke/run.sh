@@ -649,6 +649,20 @@ for hero_url in "$hero" "$hero_small"; do
 done
 printf '✓ %s\n' "the About hero has a srcset of transforms that are served"
 
+# The first plate of a project is eager, as the About hero: the srcset of image_sources(),
+# cropped to the plate, and no FigureGlide. Its smallest candidate must be served.
+first_plate="$(curl -sk "$url/projects/corridors/" | grep -oE '<img[^>]*class="figure__img[^>]*' | head -n1)"
+grep -q 'fetchpriority="high"' <<<"$first_plate" || fail "the first plate of a project is not eager
+$first_plate"
+plate_small="$(grep -oE 'srcset="[^" ]+' <<<"$first_plate" | sed -e 's/^srcset="//' -e 's/&amp;/\&/g')"
+grep -q 'fit=crop' <<<"$plate_small" || fail "the srcset of the first plate is not cropped: $plate_small"
+served="$(curl -sk -o /dev/null -w '%{http_code} %{content_type}' "$plate_small")"
+[ "$served" = "200 image/webp" ] || fail "the first candidate of the first plate was not served
+
+    url:      $plate_small
+    response: $served"
+printf '✓ %s\n' "the first plate of a project has a srcset of cropped transforms that are served"
+
 # Every other image is the Figure of studiometa/ui with FigureGlide: the browser sets
 # `w` and `h` of the template URL to the rendered size, on the grid of GlideConfig.
 # Each page must mount it with the grid of the route, and a size on that grid, as the

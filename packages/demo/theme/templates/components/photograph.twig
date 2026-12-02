@@ -12,26 +12,49 @@
   asked for through Glide, with `fit=crop`, and the transformer produces it. With no
   transformer configured the source URL comes back and the page still renders.
 
-  The Figure of studiometa/ui with `figure_glide_attr()` mounts FigureGlide: it
-  measures the plate and sets `w` and `h` of the URL to that size, on the grid of
-  GlideConfig. The template URL is the plate at 1200 px: the file of an eager plate
-  before the script runs, and the image without JavaScript. The plate has its ratio
-  in CSS, so the page does not move when the file loads.
+  A lazy plate is the Figure of studiometa/ui with `figure_glide_attr()`, which
+  mounts FigureGlide: it measures the plate and sets `w` and `h` of the URL to that
+  size, on the grid of GlideConfig. An eager plate (`loading: 'eager'`) is above the
+  fold, and the browser must select its file before any script runs: it gets the
+  `src`, `srcset` and `sizes` of `image_sources()`, cropped to the ratio of the
+  plate, and the browser downloads one file. The widths are multiples of 300, so the
+  height of each crop is on the grid. The plate has its ratio in CSS, so the page
+  does not move when the file loads.
 #}
 {# `image` is a Demo\Models\Photograph, the #[AsTimberModel] class of attachments. #}
 {% set orientation = image.orientation %}
 {% set credit = image.credit %}
 {% set plate = image.plate(1200) %}
+{% set eager = loading|default('lazy') == 'eager' %}
 
 <figure>
   <div class="plate plate--{{ orientation }}">
-    {% if image %}
+    {% if image and eager %}
+      {% set sources = image_sources(image, {
+        widths: [600, 1200, 1800, 2400],
+        sizes: sizes|default('100vw'),
+        crop: plate.h / plate.w,
+        fm: 'webp'
+      }) %}
+      {% include '@ui/Figure/Figure.twig' with {
+        src: sources.src,
+        srcset: sources.srcset,
+        sizes: sources.sizes,
+        width: plate.w,
+        height: plate.h,
+        alt: image.alt ?: caption|default(''),
+        lazy: false,
+        absolute: true,
+        fit: 'cover',
+        attr: { class: 'figure-fill' },
+        img_attr: { fetchpriority: 'high' }
+      } only %}
+    {% elseif image %}
       {% include '@ui/Figure/Figure.twig' with {
         src: image_url(image, plate),
         width: plate.w,
         height: plate.h,
         alt: image.alt ?: caption|default(''),
-        lazy: loading|default('lazy') != 'eager',
         absolute: true,
         fit: 'cover',
         attr: { class: 'figure-fill' }|merge(figure_glide_attr(image, { fit: 'crop', fm: 'webp' })),
