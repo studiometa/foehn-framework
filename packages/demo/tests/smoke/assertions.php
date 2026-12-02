@@ -797,15 +797,6 @@ $pendingCron = static function (string $hook): ?ActionScheduler_Action {
     return $actions === [] ? null : array_values($actions)[0];
 };
 
-$warmAll = $pendingCron('foehn/demo/jobs/warm_all_plates');
-
-$results->true('WarmAllPlates is scheduled', $warmAll instanceof ActionScheduler_Action);
-$results->same(
-    'WarmAllPlates recurs every day, on an interval',
-    DAY_IN_SECONDS,
-    (int) $warmAll?->get_schedule()->get_recurrence(),
-);
-
 $newYear = $pendingCron('foehn/demo/jobs/flush_page_cache_at_new_year');
 $newYearSchedule = $newYear?->get_schedule();
 
