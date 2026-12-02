@@ -14,14 +14,16 @@
   gap: 2rem var(--gutter);
 }
 
+/* The filters in a sidebar on the left, the list or the map in the main column: the
+   same layout in the two views, so the switch between them moves nothing. */
 @media (min-width: 64rem) {
-  .places--list {
+  .places {
     grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
     align-items: start;
   }
 
-  /* The filters stay in view under the sticky header while the list scrolls. */
-  .places--list .places__filters {
+  /* The filters stay in view under the sticky header while the page scrolls. */
+  .places__filters {
     position: sticky;
     top: 6.5rem;
     max-height: calc(100vh - 7.5rem);
@@ -406,42 +408,6 @@
 
 /* ── Map ────────────────────────────────────────────────── */
 
-/* The map takes the full width: the filters run above it as a bar. */
-@media (min-width: 64rem) {
-  .places--map .places__filters {
-    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
-    align-items: start;
-    padding-bottom: 1.25rem;
-  }
-
-  .places--map .places-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 1.25rem var(--gutter);
-  }
-
-  .places--map .places-filters__search {
-    flex: 0 1 15rem;
-  }
-
-  .places--map .places-facet {
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  .places--map .places-facet__option {
-    display: inline-flex;
-    margin-right: 1rem;
-  }
-
-  .places--map .places-filters__actions {
-    margin-left: auto;
-    padding-top: 1.6rem;
-    border-top: 0;
-  }
-}
-
 .places-map__map {
   position: relative;
   display: grid;
@@ -467,9 +433,12 @@
   grid-column: 1;
 }
 
-@media (min-width: 64rem) {
+/* The venues beside the canvas only when the main column is wide enough for both;
+   under 80rem they run below it. Mapbox follows the size of the canvas element, so
+   the map fills the cell in either layout. */
+@media (min-width: 80rem) {
   .places-map__map {
-    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
     height: 75vh;
     min-height: 32rem;
   }
