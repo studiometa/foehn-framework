@@ -6,22 +6,25 @@
   })
   }}>
   {#
-    The Figure of studiometa/ui, mounted as FigureGlide (theme/assets/js/components/):
-    the template gives the Glide URL of a default size, and the component sets it to
-    the size the photograph is shown at. Not lazy, and fetched first: the hero is the
-    first thing on the page.
+    The Figure of studiometa/ui, with a srcset of Glide URLs from image_sources(). Not
+    lazy, and fetched first: the hero is the first thing on the page, so the browser
+    must select a file before any script runs, which FigureGlide cannot do.
   #}
   {% if background %}
-    {% include '@ui/Figure/Figure.twig' with {
-      src: image_url(
-        background.src,
+    {% set sources =
+      image_sources(
+        background,
         {
-          w: 1200,
-          h: 800,
-          fit: 'crop',
+          widths: [800, 1200, 1600, 2000, 2400],
+          sizes: '100vw',
           fm: 'webp'
         }
-      ),
+      )
+    %}
+    {% include '@ui/Figure/Figure.twig' with {
+      src: sources.src,
+      srcset: sources.srcset,
+      sizes: sources.sizes,
       width: background.width,
       height: background.height,
       alt: background.alt,
@@ -29,8 +32,7 @@
       absolute: true,
       fit: 'cover',
       attr: {
-        class: 'hero__background',
-        data_component: 'FigureGlide'
+        class: 'hero__background'
       },
       img_attr: {
         fetchpriority: 'high'

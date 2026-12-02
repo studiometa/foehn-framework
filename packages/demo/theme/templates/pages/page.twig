@@ -24,11 +24,7 @@
       <div class="shell grid">
         {% if post.thumbnail %}
           <div class="col-5">
-            {% include 'components/photograph.twig' with {
-              image: post.thumbnail,
-              loading: 'eager',
-              sizes: '(min-width: 48rem) 40vw, 100vw'
-            } %}
+            {% include 'components/photograph.twig' with { image: post.thumbnail, loading: 'eager', sizes: '(min-width: 48rem) 40vw, 100vw' } %}
           </div>
         {% endif %}
 

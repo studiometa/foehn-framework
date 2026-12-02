@@ -122,8 +122,8 @@ final readonly class HeroBlock implements BlockInterface
         return new HeroContext(
             title: (string) ($attributes['title'] ?? ''),
             subtitle: $subtitle === '' ? null : $subtitle,
-            // The original: blocks/hero.twig hands it to the Glide transformer, and
-            // FigureGlide cuts it at the size the hero is shown.
+            // The original: blocks/hero.twig gives it to image_sources(), which
+            // builds the srcset of the hero from Glide URLs.
             background: ImageData::fromAttachmentId($attributes['backgroundId'] ?? null, 'full'),
             cta: self::cta($attributes),
             height: (string) ($attributes['height'] ?? 'medium'),

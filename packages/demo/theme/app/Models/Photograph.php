@@ -41,15 +41,10 @@ final class Photograph extends Image
     }
 
     /**
-     * The widths a plate is cut at: the `src` of photograph.twig and its wide `srcset` entry.
-     */
-    public const array PLATE_WIDTHS = [600, 1200];
-
-    /**
      * The transform of the plate at a width: 3:4 standing, 3:2 lying down, in WebP.
      *
-     * photograph.twig gives it to `image_url()`, and Demo\Jobs\WarmPlatesHandler requests
-     * the same URLs, so the transforms it caches are the ones the page asks for.
+     * photograph.twig gives it to `image_url()` for the URL of the template, which
+     * FigureGlide then sizes to the plate.
      *
      * @return array{w: int, h: int, fit: string, fm: string}
      */

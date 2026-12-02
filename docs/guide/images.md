@@ -186,6 +186,76 @@ With `NullTransformer`, the hook does nothing: every candidate would be the orig
 
 The hook also keeps the tag that WordPress wrote for an attachment of a type the transformer does not support, such as an SVG or a GIF. See [Formats](#formats).
 
+## Responsive images with Figure
+
+There are two ways to give the browser the correct size of an image. Use them with the [`Figure`](https://ui.studiometa.dev/reference/items/Figure/) component of `studiometa/ui`.
+
+| Image                                                     | Use               | Why                                                                                                                               |
+| --------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Lazy, below the fold                                      | `FigureGlide`     | It measures the rendered image and asks the Glide route for that size. It is more exact than a `srcset`, and it follows a resize. |
+| Eager, above the fold, the largest contentful paint (LCP) | `image_sources()` | The browser must select a file before JavaScript runs. Only `srcset` and `sizes` can tell it which file.                          |
+
+### Lazy images: `FigureGlide`
+
+`FigureGlide` is a component of `@studiometa/ui` (2.0.0-rc.4 or later). `@studiometa/ui/autoload` mounts it on `data-component="FigureGlide"`. It sets `w` and `h` of the URL of the image to the rendered size, multiplied by the device pixel ratio, on a grid of `step` pixels and not above `maxSize`.
+
+`figure_glide_attr(image, { fit, fm })` gives the attributes for the `attr` of `Figure`: `data-component="FigureGlide"`, and `data-option-step` and `data-option-max-size` from `GlideConfig`. Thus each URL that the component builds is a URL that the route accepts. `fit` and `fm` become `data-option-fit` and `data-option-fm`.
+
+```twig
+{% include '@ui/Figure/Figure.twig' with {
+  src: image_url(image, { w: 800 }),
+  width: image.width,
+  height: image.height,
+  alt: image.alt,
+  fit: 'cover',
+  attr: { class: 'card__image' }|merge(figure_glide_attr(image, { fit: 'crop', fm: 'webp' })),
+} only %}
+```
+
+For a type that the transformer does not support (an SVG or a GIF), or with another transformer than `GlideTransformer`, `figure_glide_attr()` gives an empty array. The `Figure` then loads the URL of `image_url()`, which is the original URL for such a type.
+
+Use `fit: 'crop'` for an image in an `object-fit: cover` box (`fit: 'cover'` of `Figure`). Glide then cuts the file to the ratio of the box, so the file has no pixels that the box hides. Without it, Glide uses `contain`: the file fits inside the box, and `object-fit: cover` enlarges it.
+
+### Eager images: `image_sources()`
+
+`image_sources(image, options)` gives `src`, `srcset` and `sizes`, with one candidate for each width:
+
+```twig
+{% set sources = image_sources(image, {
+  widths: [800, 1200, 1600, 2000, 2400],
+  sizes: '(min-width: 64rem) 50vw, 100vw',
+  fm: 'webp',
+}) %}
+
+{% include '@ui/Figure/Figure.twig' with {
+  src: sources.src,
+  srcset: sources.srcset,
+  sizes: sources.sizes,
+  width: image.width,
+  height: image.height,
+  alt: image.alt,
+  lazy: false,
+  img_attr: { fetchpriority: 'high' },
+} only %}
+```
+
+| Option   | Default                              | Description                                                                                                                                      |
+| -------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `widths` | `[400, 800, 1200, 1600, 2000, 2400]` | The widths of the candidates                                                                                                                     |
+| `sizes`  | `'100vw'`                            | The `sizes` attribute                                                                                                                            |
+| `fm`     | none                                 | The output format, for example `webp`                                                                                                            |
+| `crop`   | none                                 | Height / width. Each candidate is cut to this ratio, with `fit=crop`                                                                             |
+| `cover`  | none                                 | Width / height of an `object-fit: cover` box. When the image is wider than the box, each length of `sizes` grows by the ratio of the two formats |
+
+- `src` is the largest candidate.
+- Each width is rounded up to the grid of `GlideConfig` first, so the `w` descriptor is the width of the file that the route produces. For example, `801` gives a `w=900` file, advertised as `900w`. Two widths with the same result give one candidate.
+- Without `crop`, the transform is `fit=max`, which never makes the file larger than the original. A width larger than the original gives a file of the original width, advertised as that width, once. An original smaller than every width has one candidate, at its own width. A plain URL has no known width, so this limit does not apply to it.
+- With `crop`, the transform is `fit=crop`, which makes the file exactly the width on the grid, larger than the original if necessary.
+- With `crop`, the height rounds up to the grid of `GlideConfig`. Select widths where width × crop is a multiple of `step`, or show the image with `object-fit: cover`.
+- For a type that the transformer does not support, `src` is the original URL, and `srcset` and `sizes` are `false`. `Figure` then writes no `srcset` and no `sizes` attribute.
+
+An image is a Timber image, an `ImageData` (or its array in a block context), an ACF image array, or a URL. The media type comes from the attachment when there is one, else from the file extension. The width of the original comes from the image; a URL has no width, so no width is removed.
+
 ## Formats
 
 A driver says which media types it can transform, with `supports(string $mimeType): bool`. For a type it does not support, Føhn keeps the original URL:

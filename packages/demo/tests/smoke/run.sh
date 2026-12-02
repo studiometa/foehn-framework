@@ -630,23 +630,60 @@ esac
 
 printf '✓ an image transform is produced and served\n'
 
-# The hero of the About page is the Figure of studiometa/ui, mounted as FigureGlide:
-# a Glide URL at a default size, which the component resizes on the grid of
-# GlideConfig. Both the URL of the template and a size the component asks for at
-# 375 px must be served.
+# The hero of the About page is the Figure of studiometa/ui with the src, srcset and
+# sizes of image_sources(): eager, so the browser selects a file before any script
+# runs. The src and the smallest candidate of the srcset must be served.
 about="$(curl -sk "$url/about/")"
-grep -q 'data-component="FigureGlide" class="hero__background"' <<<"$about" ||
-	fail "the About hero is not a FigureGlide figure"
-hero="$(grep -oE '<img[^>]*class="figure__img[^>]*' <<<"$about" | grep -oE 'src="[^"]+/_image/[^"]+"' | head -n1 | sed -e 's/^src="//' -e 's/"$//' -e 's/&amp;/\&/g')"
+hero_img="$(grep -oE '<img[^>]*class="figure__img[^>]*' <<<"$about" | head -n1)"
+hero="$(grep -oE ' src="[^"]+/_image/[^"]+"' <<<"$hero_img" | sed -e 's/^ src="//' -e 's/"$//' -e 's/&amp;/\&/g')"
 [ -n "$hero" ] || fail "the About hero has no Glide URL"
-for hero_url in "$hero" "$(sed -e 's/w=[0-9]*/w=400/' -e 's/h=[0-9]*/h=500/' <<<"$hero")"; do
+grep -qE 'srcset="[^"]*/_image/[^" ]+ 800w' <<<"$hero_img" || fail "the About hero has no srcset of Glide URLs"
+grep -q 'sizes="100vw"' <<<"$hero_img" || fail "the About hero has no sizes"
+hero_small="$(grep -oE 'srcset="[^" ]+' <<<"$hero_img" | sed -e 's/^srcset="//' -e 's/&amp;/\&/g')"
+for hero_url in "$hero" "$hero_small"; do
 	served="$(curl -sk -o /dev/null -w '%{http_code} %{content_type}' "$hero_url")"
 	[ "$served" = "200 image/webp" ] || fail "a hero transform was not served
 
     url:      $hero_url
     response: $served"
 done
-printf '✓ %s\n' "the About hero is a FigureGlide figure whose transforms are served"
+printf '✓ %s\n' "the About hero has a srcset of transforms that are served"
+
+# The first plate of a project is eager, as the About hero: the srcset of image_sources(),
+# cropped to the plate, and no FigureGlide. Its smallest candidate must be served.
+first_plate="$(curl -sk "$url/projects/corridors/" | grep -oE '<img[^>]*class="figure__img[^>]*' | head -n1)"
+grep -q 'fetchpriority="high"' <<<"$first_plate" || fail "the first plate of a project is not eager
+$first_plate"
+plate_small="$(grep -oE 'srcset="[^" ]+' <<<"$first_plate" | sed -e 's/^srcset="//' -e 's/&amp;/\&/g')"
+grep -q 'fit=crop' <<<"$plate_small" || fail "the srcset of the first plate is not cropped: $plate_small"
+served="$(curl -sk -o /dev/null -w '%{http_code} %{content_type}' "$plate_small")"
+[ "$served" = "200 image/webp" ] || fail "the first candidate of the first plate was not served
+
+    url:      $plate_small
+    response: $served"
+printf '✓ %s\n' "the first plate of a project has a srcset of cropped transforms that are served"
+
+# Every other image is the Figure of studiometa/ui with FigureGlide: the browser sets
+# `w` and `h` of the template URL to the rendered size, on the grid of GlideConfig.
+# Each page must mount it with the grid of the route, and a size on that grid, as the
+# component asks for it, must be served: the cards of the homepage, the plates of a
+# project, the contact sheet of a journal entry.
+for page in "/" "/projects/corridors/" "/notes-on-corridors/"; do
+	html="$(curl -sk "$url$page")"
+	figure="$(grep -oE '<figure[^>]*data-component="FigureGlide"[^>]*>' <<<"$html" | head -n1)"
+	[ -n "$figure" ] || fail "$page has no image that mounts FigureGlide"
+	grep -q 'data-option-step="100"' <<<"$figure" && grep -q 'data-option-max-size="2600"' <<<"$figure" ||
+		fail "FigureGlide on $page does not have the grid of GlideConfig
+$figure"
+	glide="$(grep -A3 -F "$figure" <<<"$html" | grep -oE 'data-src="[^"]+/_image/[^"?]+' | head -n1 | sed 's/^data-src="//')"
+	[ -n "$glide" ] || fail "the first FigureGlide image of $page has no Glide URL"
+	served="$(curl -sk -o /dev/null -w '%{http_code} %{content_type}' "$glide?w=700&h=500&fit=crop&fm=webp")"
+	[ "$served" = "200 image/webp" ] || fail "a size on the grid of FigureGlide was not served
+
+    url:      $glide?w=700&h=500&fit=crop&fm=webp
+    response: $served"
+done
+printf '✓ %s\n' "the cards, the plates and the contact sheet mount FigureGlide on the grid, and its sizes are served"
 
 # The point of caching a transform is that the second request never reaches PHP:
 # booting WordPress costs more than the transform saves. That only works because
@@ -771,18 +808,6 @@ corridors_id="$(ddev exec "cd /var/www/html && wp eval 'echo get_page_by_path(\"
 ddev exec "cd /var/www/html && wp post update $corridors_id --menu_order=1" >/dev/null 2>&1
 [ "$(cached_stats)" = "no" ] || fail "saving a project did not flush the projects cache tag"
 printf '✓ %s\n' "a tagged cache entry is flushed when a project is saved"
-
-# The same save queued a #[AsJob]: dispatch() stores it in Action Scheduler, and the
-# real cron runs it. Run here by hand, it requests the plates of the project.
-# shellcheck disable=SC2016  # the container expands it, not this shell
-queued="$(ddev exec "cd /var/www/html && wp action-scheduler action list --hook=foehn/demo/jobs/warm_plates --status=pending --per_page=1000 --fields=args --format=json" 2>/dev/null | tr -d '\r' | tail -n1)"
-grep -q "\"projectId\":$corridors_id}" <<<"$queued" || fail "saving a project did not queue the WarmPlates job
-$queued"
-ddev exec 'cd /var/www/html && wp action-scheduler run --hooks=foehn/demo/jobs/warm_plates' >/dev/null 2>&1 ||
-	fail "the WarmPlates job did not run"
-[ "$(ddev exec 'cd /var/www/html && wp action-scheduler action list --hook=foehn/demo/jobs/warm_plates --status=failed --format=count' 2>/dev/null | tr -d '\r' | tail -n1)" = "0" ] ||
-	fail "a WarmPlates job failed: see Tools > Scheduled Actions"
-printf '✓ %s\n' "saving a project queues a job that warms its plates, and the job runs"
 
 # public/ is copied into web/ by the installer, and served from the site's root.
 check_page "/robots.txt" '^Sitemap: https://' "robots.txt from public/ names the sitemap"

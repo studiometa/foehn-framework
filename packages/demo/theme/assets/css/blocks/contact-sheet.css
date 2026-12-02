@@ -13,19 +13,31 @@
 }
 
 .contact-sheet__thumb {
+  position: relative;
   display: block;
   width: 100%;
   padding: 0;
   cursor: zoom-in;
   background: #f4f4f4;
   border: 0;
+  aspect-ratio: 1;
 }
 
-.contact-sheet__thumb img {
-  display: block;
+/* The Figure of studiometa/ui fills the square thumbnail. Written out rather than
+   left to the Tailwind classes of the Figure template, which the theme build does
+   not scan. */
+.contact-sheet__figure,
+.contact-sheet__figure .figure__inner,
+.contact-sheet__figure .figure__img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
-  aspect-ratio: 1;
+  height: 100%;
+  margin: 0;
+}
+
+.contact-sheet__figure .figure__img {
+  max-width: none;
   object-fit: cover;
 }
 

@@ -359,6 +359,29 @@
   aspect-ratio: 4 / 3;
 }
 
+/* The Figure of studiometa/ui with `absolute: true`, in a box that has its own size
+   or aspect-ratio and `position: relative`: a plate, the frame of a card. The image
+   takes no space of its own, so the page does not move when the file loads. Written
+   out rather than left to the Tailwind classes of the Figure template, which the
+   theme build does not scan. */
+.figure-fill,
+.figure-fill .figure__inner,
+.figure-fill .figure__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.figure-fill {
+  margin: 0;
+}
+
+.figure-fill .figure__img {
+  max-width: none;
+  object-fit: cover;
+}
+
 .card__frame img {
   width: 100%;
   height: 100%;
@@ -389,6 +412,7 @@
 /* ── Photograph, and its credit ─────────────────────────── */
 
 .plate {
+  position: relative;
   background: var(--color-tint);
 }
 
@@ -398,12 +422,6 @@
 
 .plate--landscape {
   aspect-ratio: 3 / 2;
-}
-
-.plate img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 /* Credit sits under the plate in the smallest size on the page. Unsplash asks for

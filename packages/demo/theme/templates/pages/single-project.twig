@@ -56,7 +56,7 @@
         {% include 'components/photograph.twig' with {
           image: image,
           loading: loop.first ? 'eager' : 'lazy',
-          sizes: loop.index0 % 3 == 0 ? '100vw' : '(min-width: 48rem) 58vw, 100vw'
+          sizes: '100vw'
         } %}
       {% endfor %}
     </div>

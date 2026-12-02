@@ -9,37 +9,57 @@
   The plate crops to a ratio — 3:4 standing, 3:2 lying down — and that is where
   `#[AsImageSize]` runs out. Two ratios cannot come from one registered size, and
   a size registered now would apply to nothing already uploaded. So the crop is
-  asked for here through `image_url()` and the transformer produces it. With no
+  asked for through Glide, with `fit=crop`, and the transformer produces it. With no
   transformer configured the source URL comes back and the page still renders.
 
-  It is also the difference between cropping and appearing to crop: `object-fit`
-  gives the right shape by downloading the whole photograph and discarding
-  whatever falls outside the ratio.
+  A lazy plate is the Figure of studiometa/ui with `figure_glide_attr()`, which
+  mounts FigureGlide: it measures the plate and sets `w` and `h` of the URL to that
+  size, on the grid of GlideConfig. An eager plate (`loading: 'eager'`) is above the
+  fold, and the browser must select its file before any script runs: it gets the
+  `src`, `srcset` and `sizes` of `image_sources()`, cropped to the ratio of the
+  plate, and the browser downloads one file. The widths are multiples of 300, so the
+  height of each crop is on the grid. The plate has its ratio in CSS, so the page
+  does not move when the file loads.
 #}
 {# `image` is a Demo\Models\Photograph, the #[AsTimberModel] class of attachments. #}
 {% set orientation = image.orientation %}
 {% set credit = image.credit %}
-
-{# The crop: 3:4 standing, 3:2 lying down, at two widths rather than 1x/2x. 1200
-   is the widest crop every original here can fill without being upscaled, which a
-   density descriptor would hide. Photograph::plate() builds it, so the job that
-   warms the plates of a project asks for the same URLs. #}
-{% set plate = image.plate(600) %}
-{% set src = image_url(image, plate) %}
-{% set src_wide = image_url(image, image.plate(1200)) %}
+{% set plate = image.plate(1200) %}
+{% set eager = loading|default('lazy') == 'eager' %}
 
 <figure>
   <div class="plate plate--{{ orientation }}">
-    {% if image %}
-      <img
-        src="{{ src }}"
-        srcset="{{ src }} 600w, {{ src_wide }} 1200w"
-        sizes="{{ sizes|default('(min-width: 48rem) 60vw, 100vw') }}"
-        width="600"
-        height="{{ plate.h }}"
-        alt="{{ image.alt ? : caption|default('') }}"
-        loading="{{ loading|default('lazy') }}"
-        decoding="async" />
+    {% if image and eager %}
+      {% set sources = image_sources(image, {
+        widths: [600, 1200, 1800, 2400],
+        sizes: sizes|default('100vw'),
+        crop: plate.h / plate.w,
+        fm: 'webp'
+      }) %}
+      {% include '@ui/Figure/Figure.twig' with {
+        src: sources.src,
+        srcset: sources.srcset,
+        sizes: sources.sizes,
+        width: plate.w,
+        height: plate.h,
+        alt: image.alt ?: caption|default(''),
+        lazy: false,
+        absolute: true,
+        fit: 'cover',
+        attr: { class: 'figure-fill' },
+        img_attr: { fetchpriority: 'high' }
+      } only %}
+    {% elseif image %}
+      {% include '@ui/Figure/Figure.twig' with {
+        src: image_url(image, plate),
+        width: plate.w,
+        height: plate.h,
+        alt: image.alt ?: caption|default(''),
+        absolute: true,
+        fit: 'cover',
+        attr: { class: 'figure-fill' }|merge(figure_glide_attr(image, { fit: 'crop', fm: 'webp' })),
+        img_attr: { decoding: 'async' }
+      } only %}
     {% endif %}
   </div>
 

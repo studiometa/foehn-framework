@@ -21,13 +21,16 @@
           data-index="{{ loop.index0 }}"
           {{ wp_on('click', 'actions.open') }}>
           {% set image = get_image(id) %}
-          <img
-            src="{{ image_url(image, { w: 400, h: 400, fit: 'crop', fm: 'webp' }) }}"
-            alt="{{ image.alt|esc_attr }}"
-            width="400"
-            height="400"
-            loading="lazy"
-            decoding="async" />
+          {% include '@ui/Figure/Figure.twig' with {
+            src: image_url(image, { w: 400, h: 400, fit: 'crop', fm: 'webp' }),
+            width: 400,
+            height: 400,
+            alt: image.alt,
+            absolute: true,
+            fit: 'cover',
+            attr: { class: 'contact-sheet__figure' }|merge(figure_glide_attr(image, { fit: 'crop', fm: 'webp' })),
+            img_attr: { decoding: 'async' }
+          } only %}
         </button>
       </li>
     {% endfor %}

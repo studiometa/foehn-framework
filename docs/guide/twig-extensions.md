@@ -315,7 +315,7 @@ A YouTube URL must contain a video ID of 11 characters. Other URLs give `null`. 
 <img src="{{ image_url(post.thumbnail, { w: 400, h: 267, fit: 'crop' }) }}" alt="" />
 ```
 
-See [Images](/guide/images).
+`image_sources()` gives `src`, `srcset` and `sizes` for an eager image, and `figure_glide_attr()` gives the attributes that mount `FigureGlide` of `@studiometa/ui` on a `Figure`. See [Responsive images with Figure](/guide/images#responsive-images-with-figure).
 
 ### IconExtension
 
