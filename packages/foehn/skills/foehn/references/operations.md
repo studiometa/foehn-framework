@@ -221,7 +221,7 @@ Add `QueryFiltersHook::class` to `FoehnConfig::hooks`. In Twig, build the filter
 <img src="{{ image_url(post.thumbnail, { w: 800, h: 600, fit: 'crop', fm: 'webp' }) }}" alt="{{ post.thumbnail.alt }}" />
 ```
 
-With no transformer, `image_url()` returns the source URL. To transform, `composer require league/glide` and set `imageTransformer: \Studiometa\Foehn\Images\GlideTransformer::class` in `FoehnConfig`. Add `ImageCacheHooks::class` to `hooks`. Sizes snap to a step (100 px by default, maximum 2600). The server config to serve cached transforms is in the images guide.
+With no transformer, `image_url()` returns the source URL. To transform, `composer require league/glide` and set `imageTransformer: \Studiometa\Foehn\Images\GlideTransformer::class` in `FoehnConfig`. Add `ImageCacheHooks::class` to `hooks`. Sizes snap to a step (100 px by default, maximum 2600). The server config to serve cached transforms is in the images guide. For a responsive image, use `figure_glide_attr()` with `@ui/Figure/Figure.twig` on a lazy image, and `image_sources()` (`src`, `srcset`, `sizes`) on an eager one.
 
 ## Object cache
 
