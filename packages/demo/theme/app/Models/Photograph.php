@@ -43,7 +43,8 @@ final class Photograph extends Image
     /**
      * The transform of the plate at a width: 3:4 standing, 3:2 lying down, in WebP.
      *
-     * photograph.twig gives it to `image_url()`.
+     * photograph.twig gives it to `image_url()` for the URL of the template, which
+     * FigureGlide then sizes to the plate.
      *
      * @return array{w: int, h: int, fit: string, fm: string}
      */

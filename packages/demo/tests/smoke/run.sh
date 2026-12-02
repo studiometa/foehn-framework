@@ -649,6 +649,28 @@ for hero_url in "$hero" "$hero_small"; do
 done
 printf '✓ %s\n' "the About hero has a srcset of transforms that are served"
 
+# Every other image is the Figure of studiometa/ui with FigureGlide: the browser sets
+# `w` and `h` of the template URL to the rendered size, on the grid of GlideConfig.
+# Each page must mount it with the grid of the route, and a size on that grid, as the
+# component asks for it, must be served: the cards of the homepage, the plates of a
+# project, the contact sheet of a journal entry.
+for page in "/" "/projects/corridors/" "/notes-on-corridors/"; do
+	html="$(curl -sk "$url$page")"
+	figure="$(grep -oE '<figure[^>]*data-component="FigureGlide"[^>]*>' <<<"$html" | head -n1)"
+	[ -n "$figure" ] || fail "$page has no image that mounts FigureGlide"
+	grep -q 'data-option-step="100"' <<<"$figure" && grep -q 'data-option-max-size="2600"' <<<"$figure" ||
+		fail "FigureGlide on $page does not have the grid of GlideConfig
+$figure"
+	glide="$(grep -A3 -F "$figure" <<<"$html" | grep -oE 'data-src="[^"]+/_image/[^"?]+' | head -n1 | sed 's/^data-src="//')"
+	[ -n "$glide" ] || fail "the first FigureGlide image of $page has no Glide URL"
+	served="$(curl -sk -o /dev/null -w '%{http_code} %{content_type}' "$glide?w=700&h=500&fit=crop&fm=webp")"
+	[ "$served" = "200 image/webp" ] || fail "a size on the grid of FigureGlide was not served
+
+    url:      $glide?w=700&h=500&fit=crop&fm=webp
+    response: $served"
+done
+printf '✓ %s\n' "the cards, the plates and the contact sheet mount FigureGlide on the grid, and its sizes are served"
+
 # The point of caching a transform is that the second request never reaches PHP:
 # booting WordPress costs more than the transform saves. That only works because
 # the cache path spells the transform out — nginx assembles it from named

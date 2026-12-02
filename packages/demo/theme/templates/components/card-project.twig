@@ -1,16 +1,22 @@
-{# A project as a card: cover, rule, title, year. Used on the homepage grid. #}
+{#
+  A project as a card: cover, rule, title, year. Used on the homepage grid.
+
+  The cover is the Figure of studiometa/ui with FigureGlide: the frame is 4:3 in CSS,
+  and Glide crops the file to the size of the frame.
+#}
 <a class="card" href="{{ project.link }}">
   <div class="card__frame">
     {% if project.thumbnail %}
-      <img
-        src="{{ project.thumbnail.src('card') }}"
-        srcset="{{ project.thumbnail.srcset('card') }}"
-        sizes="(min-width: 48rem) 33vw, 100vw"
-        width="{{ project.thumbnail.width }}"
-        height="{{ project.thumbnail.height }}"
-        alt="{{ project.thumbnail.alt ?: project.title }}"
-        loading="lazy"
-        decoding="async" />
+      {% include '@ui/Figure/Figure.twig' with {
+        src: image_url(project.thumbnail, { w: 800, h: 600, fit: 'crop', fm: 'webp' }),
+        width: 800,
+        height: 600,
+        alt: project.thumbnail.alt ?: project.title,
+        absolute: true,
+        fit: 'cover',
+        attr: { class: 'figure-fill' }|merge(figure_glide_attr(project.thumbnail, { fit: 'crop', fm: 'webp' })),
+        img_attr: { decoding: 'async' }
+      } only %}
     {% endif %}
   </div>
 

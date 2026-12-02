@@ -33,8 +33,29 @@
 }
 
 .callout__icon {
+  position: relative;
   flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
   border-radius: 0.25rem;
+}
+
+/* The Figure of studiometa/ui fills the 48 px box. Written out rather than left to
+   the Tailwind classes of the Figure template, which the theme build does not scan. */
+.callout__figure,
+.callout__figure .figure__inner,
+.callout__figure .figure__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.callout__figure .figure__img {
+  max-width: none;
+  object-fit: cover;
 }
 
 .callout__content {

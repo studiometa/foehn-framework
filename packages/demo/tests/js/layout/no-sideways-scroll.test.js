@@ -26,7 +26,11 @@ function photograph(orientation) {
   return `
     <figure>
       <div class="plate plate--${orientation}">
-        <img src='${src}' width="600" height="${height}" alt="" />
+        <figure class="figure w-full figure-fill" style="height: 100%">
+          <div class="figure__inner absolute inset-0">
+            <img class="figure__img" src='${src}' width="600" height="${height}" alt="" />
+          </div>
+        </figure>
       </div>
       <figcaption class="credit"><span>Photo : <a href="#">A photographer</a> / Unsplash</span></figcaption>
     </figure>`;

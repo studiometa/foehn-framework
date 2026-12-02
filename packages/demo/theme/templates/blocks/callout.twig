@@ -7,7 +7,17 @@
   })
   }}>
   {% if icon %}
-    <img class="callout__icon" src="{{ icon.src }}" alt="{{ icon.alt }}" width="48" height="48" />
+    <div class="callout__icon">
+      {% include '@ui/Figure/Figure.twig' with {
+        src: image_url(icon, { w: 100, h: 100, fit: 'crop', fm: 'webp' }),
+        width: 48,
+        height: 48,
+        alt: icon.alt,
+        absolute: true,
+        fit: 'cover',
+        attr: { class: 'callout__figure' }|merge(figure_glide_attr(icon, { fit: 'crop', fm: 'webp' }))
+      } only %}
+    </div>
   {% endif %}
 
   <div class="callout__content">
