@@ -131,7 +131,7 @@ final readonly class ContactSheetBlock implements InteractiveBlockInterface
 
             $photographs[] = [
                 'id' => (int) $id,
-                'src' => $this->transformer->url($src, ['w' => self::VIEWER_WIDTH, 'fm' => 'webp']),
+                'src' => $this->transformer->url($src, ['w' => self::VIEWER_WIDTH, 'fit' => 'max', 'fm' => 'webp']),
                 'alt' => (string) get_post_meta((int) $id, '_wp_attachment_image_alt', true),
             ];
         }

@@ -17,7 +17,7 @@ function createContactSheet(): ContactSheetBlock
 
         public function url(string $src, array $transform): string
         {
-            return $src . '?w=' . $transform['w'];
+            return $src . '?' . http_build_query($transform);
         }
 
         public function forget(string $src): void {}
@@ -54,8 +54,17 @@ describe('ContactSheetBlock', function () {
         expect($context['isOpen'])->toBeFalse();
         expect($context['current'])->toBe(0);
         expect($context['photographs'])->toBe([
-            ['id' => 7, 'src' => 'https://foehn.test/a.jpg?w=1600', 'alt' => 'A corridor'],
+            ['id' => 7, 'src' => 'https://foehn.test/a.jpg?w=1600&fit=max&fm=webp', 'alt' => 'A corridor'],
         ]);
+    });
+
+    // fit=max: Glide does not make an original narrower than the viewer larger.
+    it('asks for the viewer width with fit=max, in WebP', function () {
+        $GLOBALS['wp_stub_attachments'][7] = ['url' => 'https://foehn.test/a.jpg'];
+
+        $src = createContactSheet()->initialContext(['imageIds' => [7]])['photographs'][0]['src'];
+
+        expect($src)->toContain('fit=max')->toContain('fm=webp');
     });
 
     it('shares its labels across every sheet through the namespace state', function () {
