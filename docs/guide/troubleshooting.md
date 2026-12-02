@@ -114,7 +114,7 @@ Studiometa\Foehn\Views\ViewRenderingFailed: Rendering the view 'pages/404' faile
 
 A warning that `error_reporting()` leaves out is not recorded: a warning silenced with `@`, and a notice when `WP_DEBUG` is off, because WordPress then leaves notices out. Deprecations are not recorded: `wp foehn verify --profile=updates` reports them. One request writes each error once, and at most 20 entries.
 
-Recording starts when the theme boots Føhn. An error raised before, in WordPress core or in a plugin that loads first, is not recorded. An exception that code catches is not recorded.
+Recording starts when the theme boots Føhn. An error raised before, in WordPress core or in a plugin that loads first, is not recorded. An exception that code catches is not recorded. WP-CLI 3 catches each `Exception` that a command throws, the callbacks of `wp cron event run` included, and prints it as `Error: <class>: <message>` with exit status 1. So an `Exception` of a WP-CLI command is not recorded. An `Error`, such as a `TypeError`, stays uncaught and is recorded.
 
 ### The fields of an entry
 

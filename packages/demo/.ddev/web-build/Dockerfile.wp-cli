@@ -1,2 +1,20 @@
-# Replace ddev's WP-CLI with the one built in prepend.Dockerfile.wp-cli.
-COPY --from=wp-cli --chmod=755 /build/wp-cli.phar /usr/local/bin/wp-cli
+# Replace ddev's WP-CLI with the published WP-CLI 3.0.0 phar, as in the runtime
+# image (docker/wordpress/Dockerfile).
+#
+# ddev downloads the newest stable phar when it builds its image, so the version
+# depends on the build date: an image built before 2026-12-01 keeps 2.12.0, which
+# PHP 8.5 deprecates on every run. The notice goes to stdout ahead of the
+# command's own output, so `ddev wp foehn inspect --format=json | jq` fails, and
+# so does an agent that reads that JSON. A pinned version gives the same WP-CLI
+# on each machine and in CI.
+#
+# The SHA-512 sum is written here and is not downloaded with the phar. To update,
+# change the two values together, with the sum from the `.sha512` asset of the
+# GitHub release.
+ARG WP_CLI_VERSION=3.0.0
+ARG WP_CLI_SHA512=52bf45fa89a98f67573a182cad2752a70c116611ea23bc8b086cc34897cf2479f487146ddb211431980f09a9b3df79bb4e32715abed53f5a6b77b1957729f9c2
+
+RUN curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o /usr/local/bin/wp-cli \
+        "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar" \
+    && echo "${WP_CLI_SHA512}  /usr/local/bin/wp-cli" | sha512sum -c - \
+    && chmod 755 /usr/local/bin/wp-cli

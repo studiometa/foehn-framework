@@ -16,62 +16,6 @@
 ARG PHP_VERSION=8.5
 
 ###############################################################################
-# WP-CLI, built here rather than downloaded.
-#
-# The published `wp-cli.phar` is 2.12.0 from May 2025, and it carries two
-# dependencies that PHP 8.5 deprecates on every run: `php-cli-tools` 0.12.5
-# (`Colors.php:95`, "Using null as an array offset", once per colourised
-# fragment) and `react/promise` 2.11 (a `case x;`, once per process). Both are
-# fixed upstream — `php-cli-tools` 0.12.6 in September 2025, `react/promise`
-# 3.3.0 in August 2025 — and neither fix is in any stable phar, because there
-# has been no WP-CLI release since. Measured on one `wp foehn verify`: some 100
-# lines of `PHP Deprecated:` in a CI trace ahead of the eight lines that matter.
-#
-# So the same phar upstream would build, built with those two dependencies
-# moved forward inside the ranges WP-CLI already declares (`~0.12.4` and
-# `^2.2`). `utils/make-phar.php` is upstream's own build script and the version
-# it stamps is the one in `vendor/wp-cli/wp-cli/VERSION`, so `wp cli version`
-# still says 2.12.0 and means it.
-#
-# A phar and not a `vendor/` tree, on purpose: `wp foehn verify
-# --profile=updates` recognises WP-CLI's own diagnostics by the `phar://` scheme
-# of their file and keeps them out of the exit status. Installed as a directory,
-# WP-CLI's remaining deprecations — there will be more, PHP moves — would count
-# against the project being verified.
-#
-# The bundle pins `platform.php` to 5.6 so upstream's phar runs everywhere; it
-# also stops Composer from resolving anything newer, so it goes. `wp-cli-tests`
-# goes with it: a dev dependency whose PHPUnit 5 cannot be installed on this
-# PHP, and `--no-dev` does not exempt it from the solver.
-#
-# `E_DEPRECATED` is off for the build script only. The bundle's own
-# `symfony/finder` raises two on PHP 8.5; they are upstream's build tool's, not
-# the phar's, and a log that shows them is a log that hides the line that
-# failed.
-#
-# The stage runs on the PHP of the runtime, not on the `composer:2` image: that
-# image follows the newest PHP, and its PHP 8.6 build (2026-11-19) has no
-# `mbstring`, which Composer needs to edit the bundle.
-###############################################################################
-FROM php:8.5-cli-alpine AS wp-cli
-
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-
-RUN apk add --no-cache git unzip
-
-WORKDIR /build
-
-RUN composer create-project wp-cli/wp-cli-bundle:^2.12 . \
-        --no-install --no-scripts --no-interaction --no-progress \
-    && composer config --unset platform.php \
-    && composer remove --dev wp-cli/wp-cli-tests --no-install --no-interaction \
-    && composer update wp-cli/php-cli-tools composer/composer \
-        --with-all-dependencies --no-dev --no-interaction --no-progress \
-    && php -d phar.readonly=0 -d error_reporting='E_ALL & ~E_DEPRECATED' \
-        utils/make-phar.php wp-cli.phar --quiet \
-    && ./wp-cli.phar --allow-root cli version
-
-###############################################################################
 # The runtime.
 ###############################################################################
 
@@ -83,8 +27,36 @@ FROM webdevops/php-nginx:${PHP_VERSION}-alpine AS base
 
 # WP-CLI. Clearing a cache, rewriting a URL, flushing rewrite rules: none of it
 # has a URL, all of it is done over a shell, and it is the same binary on every
-# site. Built above; see there for why it is not the published phar.
-COPY --from=wp-cli --chmod=755 /build/wp-cli.phar /usr/local/bin/wp
+# site.
+#
+# The published phar of a release, pinned. The SHA-512 sum is written here and
+# is not downloaded with the phar: a sum from the same place as the file proves
+# only that the download is complete. To update, change the two values together,
+# with the sum from the `.sha512` asset of the GitHub release. A version without
+# its sum stops the build.
+#
+# 3.0.0 is the first release that runs on PHP 8.5 without deprecations. 2.12.0
+# raised some 100 `PHP Deprecated:` lines on one `wp foehn verify`, so until
+# then this image built its own phar from `wp-cli/wp-cli-bundle`.
+#
+# A phar and not a `vendor/` tree, on purpose: `wp foehn verify
+# --profile=updates` finds WP-CLI's own diagnostics by the `phar://` scheme of
+# their file and does not count them in the exit status. Installed as a
+# directory, a future WP-CLI deprecation (PHP changes) would count against the
+# project under verification.
+#
+# The CLI memory limit is the base image's 512M (`98-webdevops.ini`). WP-CLI 3
+# does not set an unlimited limit any more, and `wp cli info` warns below 512M.
+ARG WP_CLI_VERSION=3.0.0
+ARG WP_CLI_SHA512=52bf45fa89a98f67573a182cad2752a70c116611ea23bc8b086cc34897cf2479f487146ddb211431980f09a9b3df79bb4e32715abed53f5a6b77b1957729f9c2
+
+# `--retry-all-errors`: GitHub release downloads sometimes answer HTTP 618 for a
+# moment, and without a retry that one answer fails the whole image build.
+RUN curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o /usr/local/bin/wp \
+        "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar" \
+    && echo "${WP_CLI_SHA512}  /usr/local/bin/wp" | sha512sum -c - \
+    && chmod 755 /usr/local/bin/wp \
+    && wp --allow-root cli version | grep -Fx "WP-CLI ${WP_CLI_VERSION}"
 
 # The two halves of a database backup: something that reads the database and
 # something that stores what it read. Both belong in this image and not in a

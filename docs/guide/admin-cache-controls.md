@@ -70,7 +70,7 @@ Every control stays available while `enabled` is `false`, and the page says so. 
 
 | Where         | How                                                                                        |
 | ------------- | ------------------------------------------------------------------------------------------ |
-| WP-CLI        | `wp foehn cache:clear [--url=<url>]`, `wp foehn cache:status`                              |
+| WP-CLI        | `wp foehn cache:clear [--page=<url>]`, `wp foehn cache:status`                             |
 | Your own code | `do_action('foehn/page_cache/purge_post', $postId)`, `do_action('foehn/page_cache/flush')` |
 
 See [Page Cache](/guide/page-cache) for what is stored, how invalidation is triggered, and how to install the fast path.

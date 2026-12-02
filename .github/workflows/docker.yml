@@ -143,11 +143,13 @@ jobs:
           run 'wp --allow-root --version --skip-plugins --skip-themes 2>/dev/null' | grep 'WP-CLI' >/dev/null
 
           echo "WP-CLI raises no deprecation of its own on this PHP"
-          # The two the published 2.12.0 phar raises on PHP 8.5, and the reason
-          # the Dockerfile builds its own: one per colourised fragment from
-          # `php-cli-tools`, one per process from `react/promise`. `colorize()`
-          # exercises the first; any command at all exercises the second.
-          ! run 'wp --allow-root --skip-wordpress eval "echo WP_CLI::colorize(\"%Gok%n\");" 2>&1' | grep 'Deprecated' >/dev/null
+          # The published 2.12.0 phar raised two on PHP 8.5: one for each
+          # coloured fragment (`php-cli-tools`), one for each process
+          # (`react/promise`). `colorize()` runs the first code, and each command
+          # runs the second. 3.0.0 raises neither; this check stops a later pin
+          # that brings them back. `test -z` and not `! … | grep`: `set -e`
+          # ignores the status of a command inverted with `!`.
+          test -z "$(run 'wp --allow-root --skip-wordpress eval "echo WP_CLI::colorize(\"%Gok%n\");" 2>&1' | grep 'Deprecated' || true)"
 
           echo "The extensions a WordPress site needs are present"
           for ext in mysqli gd exif intl; do
@@ -206,6 +208,15 @@ jobs:
 
           echo "NGINX started without an emergency"
           ! docker logs check 2>&1 | grep 'emerg' >/dev/null
+
+          # WP-CLI 3 does not set an unlimited `memory_limit` any more, and
+          # `wp cli info` warns below 512M. The CLI limit is the base image's
+          # 512M; a change of the base image that lowers it fails here. Asked
+          # of the booted container, as the user cron runs WP-CLI as.
+          echo "WP-CLI has the memory it asks for"
+          info="$(docker exec -u application check wp cli info 2>&1)"
+          grep 'WP-CLI version' <<<"$info" >/dev/null
+          test -z "$(grep 'Warning' <<<"$info" || true)"
 
           docker rm -f check
 
@@ -363,11 +374,16 @@ jobs:
           echo "With no site in the container it is a silent no-op, not an error"
           test -z "$(docker exec cronsite run-parts /etc/periodic/15min)"
 
+          # `DISABLE_WP_CRON`, as the generated `wp-config.php` sets it. Without
+          # it, each `wp` command below spawns the pseudo-cron, which holds the
+          # `doing_cron` lock for a minute, and WP-CLI 3 skips a
+          # `--due-now` run while that lock is held.
           echo "Against a real WordPress, a due event actually executes"
           docker exec cronsite sh -c '
             mkdir -p /app/web
             wp core download --path=/app/web/wp --allow-root --quiet
             wp config create --path=/app/web/wp --dbname=wp --dbuser=wp --dbpass=secret --dbhost=crondb --allow-root --quiet
+            wp config set DISABLE_WP_CRON true --raw --path=/app/web/wp --allow-root --quiet
             wp core install --path=/app/web/wp --url=http://localhost --title=CI \
               --admin_user=a --admin_password=p --admin_email=a@b.test --allow-root --quiet
             chown -R application:application /app/web'

@@ -44,8 +44,12 @@ beforeEach(function () {
 
 afterEach(fn() => Site::run('wp foehn errors --clear'));
 
+// The tests throw an `Error`, not an `Exception`. WP-CLI 3 catches an `Exception` that a
+// command throws and prints it as `Error: <class>: <message>` with exit 1, so it is not
+// uncaught and the recorder does not see it. WP-CLI lets an `Error` through.
+
 it('records an uncaught exception, and PHP still ends the process with its fatal error', function () {
-    $result = Site::run("wp eval 'throw new RuntimeException(\"Errors smoke test\");'");
+    $result = Site::run("wp eval 'throw new Error(\"Errors smoke test\");'");
 
     expect($result['status'])->not->toBe(0, $result['output']);
     expect($result['output'])->toContain('Errors smoke test');
@@ -54,7 +58,7 @@ it('records an uncaught exception, and PHP still ends the process with its fatal
 
     expect($entries)->toHaveCount(1);
     expect($entries[0]['level'])->toBe('exception');
-    expect($entries[0]['class'])->toBe(RuntimeException::class);
+    expect($entries[0]['class'])->toBe(Error::class);
     expect($entries[0]['message'])->toBe('Errors smoke test');
     expect($entries[0]['method'])->toBe('CLI');
     expect($entries[0]['url'])->toContain('wp eval');
@@ -62,16 +66,16 @@ it('records an uncaught exception, and PHP still ends the process with its fatal
 });
 
 it('prints the last error in a few lines', function () {
-    Site::run("wp eval 'throw new LogicException(\"Errors smoke text\");'");
+    Site::run("wp eval 'throw new TypeError(\"Errors smoke text\");'");
 
     $output = Site::run('wp foehn errors')['output'];
 
-    expect($output)->toContain('LogicException: Errors smoke text');
+    expect($output)->toContain('TypeError: Errors smoke text');
     expect(substr_count(trim($output), "\n"))->toBeLessThan(15);
 });
 
 it('clears the log', function () {
-    Site::run("wp eval 'throw new RuntimeException(\"Errors smoke clear\");'");
+    Site::run("wp eval 'throw new Error(\"Errors smoke clear\");'");
     Site::run('wp foehn errors --clear');
 
     expect(recordedErrors())->toBe([]);

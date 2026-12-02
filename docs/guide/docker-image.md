@@ -47,7 +47,7 @@ The `vendor` stage runs `composer install`, which generates `web/`. When the pro
 | Scheduled events                  | WordPress's cron run from the container's crontab rather than from page loads     |
 | Database backups                  | Scheduled dumps to a Restic repository on object storage, off unless asked for    |
 | Health endpoint                   | `GET /healthcheck`, answered by PHP-FPM, so it fails when PHP is down             |
-| WP-CLI                            | `/usr/local/bin/wp` — 2.12, built with the dependency fixes PHP 8.5 needs         |
+| WP-CLI                            | `/usr/local/bin/wp` — the published 3.0.0 phar, with its SHA-512 sum checked      |
 | `mariadb-client`                  | `mysql` and `mysqldump`, which every `wp db` subcommand shells out to             |
 | MariaDB (the `-db` tag only)      | A database in the same container, supervised beside PHP                           |
 | Project rules from `config/nginx` | Included in the `server` block, after the image's own                             |
@@ -92,7 +92,13 @@ Cron cannot fire on a machine that is stopped, so a site using scale-to-zero get
 
 A cron job that stops working is silent by nature: nothing is due, nothing complains, and the site looks fine until somebody notices the newsletter has not gone out since March. Føhn's `foehn_cron_heartbeat` event is due on every tick, and it writes the time to the `foehn_cron_last_run` option. `wp foehn verify --profile=production` reads it and fails a deploy whose heartbeat is missing or older than the cadence allows. See [The real cron](./verification#the-real-cron).
 
-A tick that cannot reach WordPress or the database exits `0` and runs nothing, so the heartbeat stays where it was. A tick that finds the previous one still holding the overlap lock does the same. A tick whose events fail exits non-zero. A tick that ran only the heartbeat event logs nothing.
+A tick that cannot reach WordPress or the database exits `0` and runs nothing, so the heartbeat stays where it was. A tick that finds the previous one still holding the overlap lock does the same. So does a tick while WordPress holds its own `doing_cron` lock: WP-CLI 3 skips a `--due-now` run for up to a minute after the pseudo-cron or another run started. With `DISABLE_WP_CRON=true`, only another run sets that lock. A tick whose events fail exits non-zero. A tick that ran only the heartbeat event logs nothing.
+
+## WP-CLI
+
+The image installs the published WP-CLI phar of one release, pinned in the Dockerfile with its SHA-512 sum. WP-CLI 3 raises no PHP 8.5 deprecation.
+
+WP-CLI 3 does not set an unlimited `memory_limit` any more, and `wp cli info` warns below 512M. The CLI gets the base image's 512M. `PHP_MEMORY_LIMIT` changes the limit of PHP-FPM and of the CLI together, so a site that sets it below 512M gets that warning.
 
 ## Database backups
 
@@ -202,8 +208,8 @@ The MariaDB server is 187 MB installed. In the base image that is charged to eve
 
 ```toml
 [[mounts]]
-  source      = "data"
-  destination = "/var/lib/mysql"
+source = "data"
+destination = "/var/lib/mysql"
 
 # InnoDB has to finish flushing. Cut short, the next boot spends its time on
 # crash recovery instead — measured: a 1 s grace period produced "Starting crash
@@ -211,11 +217,11 @@ The MariaDB server is 187 MB installed. In the base image that is charged to eve
 kill_timeout = "30s"
 
 [http_service.checks]
-  # supervisord orders its programs but does not wait for one to be ready before
-  # starting the next, so PHP-FPM can answer before MariaDB has finished
-  # starting — a few seconds in which the site would serve "Error establishing a
-  # database connection". A grace period covers it.
-  grace_period = "15s"
+# supervisord orders its programs but does not wait for one to be ready before
+# starting the next, so PHP-FPM can answer before MariaDB has finished
+# starting — a few seconds in which the site would serve "Error establishing a
+# database connection". A grace period covers it.
+grace_period = "15s"
 ```
 
 Create the volume with a retention worth having. Fly keeps volume snapshots for five days by default, and volume snapshots are the physical backup layer here:

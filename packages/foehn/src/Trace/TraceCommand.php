@@ -229,7 +229,7 @@ final readonly class TraceCommand implements CliCommandInterface
 
         if (is_string($cache) && strtoupper($cache) === 'HIT') {
             return sprintf(
-                'The page cache served %s, so no code ran. Run wp foehn cache:clear --url=%s and try again.',
+                'The page cache served %s, so no code ran. Run wp foehn cache:clear --page=%s and try again.',
                 $url,
                 $url,
             );

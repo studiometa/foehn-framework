@@ -60,12 +60,14 @@ it('groups a repeated warning, and reads an error_log() message', function () {
 it('attaches the stack trace of an uncaught exception', function () {
     $marker = 'Log smoke ' . bin2hex(random_bytes(4));
 
-    Site::run(sprintf("wp eval 'throw new RuntimeException(\"%s\");'", $marker));
+    // An `Error`, not an `Exception`: WP-CLI 3 catches an `Exception` that a command throws
+    // and prints it as `Error: …`, so PHP never logs it as uncaught.
+    Site::run(sprintf("wp eval 'throw new Error(\"%s\");'", $marker));
 
     $groups = debugLogGroups(sprintf("--grep='%s' --level=fatal", $marker));
 
     expect($groups)->toHaveCount(1);
-    expect($groups[0]['message'])->toBe('Uncaught RuntimeException: ' . $marker);
+    expect($groups[0]['message'])->toBe('Uncaught Error: ' . $marker);
     expect($groups[0]['trace'])->not->toBe([]);
 });
 
