@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.12.2 - 2026-12-02
+
+### Added
+
+- `image_sources(image, { widths, sizes, fm, crop, cover })` gives `src`, `srcset` and `sizes` for an eager image, one candidate for each width, through the image transformer. Each width is rounded up to the grid of `GlideConfig`, and its `w` descriptor is the width of the file: without `crop`, the transform is `fit=max` and a width larger than the original is advertised at the original width. `cover` makes `sizes` larger for an image in an `object-fit: cover` box. For a type that the transformer does not support, `srcset` and `sizes` are `false` and `src` is the original URL. ([#394])
+- `figure_glide_attr(image, { fit, fm })` gives the `attr` of `@ui/Figure/Figure.twig` that mounts `FigureGlide` of `@studiometa/ui` 2.0.0-rc.4, with the `step` and `maxSize` of `GlideConfig`. It gives an empty array for a type that `GlideTransformer` does not support, or with another transformer. ([#394])
+- `GlideTransformer` supports JPEG, PNG and WebP, and AVIF when the Glide driver can read and write it. ([#393])
+- `GlideTransformer::config()` gives its `GlideConfig`. ([#393])
+
+### Changed
+
+- `image_url()` also accepts an `ImageData`, its array, and an ACF image array. ([#394])
+- `ImageTransformer` has a new method, `supports(string $mimeType): bool`. A class that implements `ImageTransformer` must add it, and return `true` only for the media types it can transform. ([#393])
+- `image_url()` returns the original URL of an image of a type that the transformer does not support, such as an SVG or a GIF. For a plain URL, the file extension gives the type. ([#393])
+- `ContentImageHooks` keeps the tag that WordPress wrote for an attachment of a type that the transformer does not support. An SVG in content no longer gets a transformer URL that answers 404, and an animated GIF keeps its animation. ([#393])
+
+### Fixed
+
+- `ContentImageHooks` no longer makes a small image larger, and its `srcset` gives the real width of each file. Each URL now has `fit=max`, so Glide does not enlarge the original: a 320 px original was served as a 400 px file and advertised as `320w`. A width larger than the original is advertised once, at the width of the original. Each width is rounded up to the grid of `GlideConfig` before its descriptor is written. ([#393])
+
+[#393]: https://github.com/studiometa/foehn-framework/pull/393
+[#394]: https://github.com/studiometa/foehn-framework/pull/394
+
 ## 0.12.1 - 2026-12-02
 
 ### Fixed
