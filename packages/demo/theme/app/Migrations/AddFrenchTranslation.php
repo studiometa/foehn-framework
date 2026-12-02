@@ -9,6 +9,7 @@ use Polylang;
 use RuntimeException;
 use Studiometa\Foehn\Contracts\MigratesUp;
 use Studiometa\Foehn\Contracts\SeederInterface;
+use Studiometa\Foehn\PageCache\Purger;
 use Studiometa\Foehn\Seeders\SeederCatalog;
 use Tempest\Container\Container;
 
@@ -29,7 +30,10 @@ use Tempest\Container\Container;
  *    on `plugins_loaded`, which has run before a migration runs. So when this step
  *    activates it, it also starts it. Production has Polylang active since the
  *    Polylang adapter (#349), so there this step does nothing.
- * 2. Run every seeder.
+ * 2. Run every seeder, with the page cache paused. The seeders write each page,
+ *    post, term and menu again, and each write purges pages. The pause turns those
+ *    purges into one flush of the whole cache when the seeders end, also when one
+ *    of them fails.
  * 3. Delete the rewrite rules, so the next request builds them again. Polylang adds
  *    the rules of /fr/.
  *
@@ -49,17 +53,14 @@ final class AddFrenchTranslation implements MigratesUp
     public function __construct(
         private readonly SeederCatalog $seeders,
         private readonly Container $container,
+        private readonly Purger $purger,
     ) {}
 
     public function up(): void
     {
         $this->activatePolylang();
 
-        foreach ($this->seeders->all() as $seeder) {
-            /** @var SeederInterface $instance */
-            $instance = $this->container->get($seeder['className']);
-            $instance->run();
-        }
+        $this->purger->pause($this->seed(...));
 
         // Not flush_rewrite_rules(). Polylang adds /fr/ to the rules of the post
         // types it translates, and it reads that list at `init`, before LanguageSeeder
@@ -67,6 +68,15 @@ final class AddFrenchTranslation implements MigratesUp
         // process have no /fr/ for a single project. Without the option, WordPress
         // builds the rules again on the next request, with the new list.
         delete_option('rewrite_rules');
+    }
+
+    private function seed(): void
+    {
+        foreach ($this->seeders->all() as $seeder) {
+            /** @var SeederInterface $instance */
+            $instance = $this->container->get($seeder['className']);
+            $instance->run();
+        }
     }
 
     private function activatePolylang(): void
