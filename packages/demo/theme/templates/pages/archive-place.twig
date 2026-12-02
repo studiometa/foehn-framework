@@ -9,6 +9,11 @@
 
   The list and the map are two pages of one URL: the view switch in the summary is a
   normal link, so the map scripts load on the map page only.
+
+  `cluster` gives the markers of the map the style of the page: ink on paper, a hairline
+  for the edge, and the count in the medium weight of DIN Pro, which the glyphs of the
+  Mapbox light style have. The count always shows, and hides a place name under it. The colours are --color-ink and --color-paper of
+  assets/css/base/index.css: a Mapbox layer cannot read a CSS variable.
 #}
 {% block content %}
   <section class="shell masthead">
@@ -49,10 +54,35 @@
 
     <div class="places__results">
       {% if result.request.view == 'map' and not result.invalid %}
+        {% set cluster = {
+          clustersPaint: {
+            'circle-color': '#ffffff',
+            'circle-stroke-color': '#222222',
+            'circle-stroke-width': 1,
+            'circle-radius': ['step', ['get', 'point_count'], 14, 5, 18, 10, 22]
+          },
+          clusterCountLayout: {
+            'text-field': ['get', 'point_count_abbreviated'],
+            'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+            'text-size': 11,
+            'text-letter-spacing': 0.14,
+            'text-allow-overlap': true
+          },
+          clusterCountPaint: {
+            'text-color': '#222222'
+          },
+          unclusteredPointPaint: {
+            'circle-color': '#222222',
+            'circle-radius': 4,
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': 2
+          }
+        } %}
         {% embed '@places/Map.twig'
           with {
             result,
-            places
+            places,
+            cluster
           } only
         %}
           {% block items %}

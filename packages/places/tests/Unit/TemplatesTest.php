@@ -35,10 +35,10 @@ function placesTwig(array $locations = []): Environment
 
     $twig = new Environment($loader, ['autoescape' => false, 'strict_variables' => true]);
     $twig->addFunction(new TwigFunction('__', static fn(string $text): string => $text));
-    $twig->addFunction(new TwigFunction(
-        '_n',
-        static fn(string $single, string $plural, int $number): string => $number === 1 ? $single : $plural,
-    ));
+    $twig->addFunction(new TwigFunction('_n', static fn(string $single, string $plural, int $number): string => $number
+        === 1
+            ? $single
+            : $plural));
 
     foreach (['esc_url', 'esc_html', 'esc_attr'] as $filter) {
         $twig->addFilter(new TwigFilter($filter, $filter));
@@ -402,6 +402,41 @@ describe('Map', function () {
         $html = renderPlaces('Map.twig', placesResult(config: $config), $config);
 
         expect($html)->not->toContain('place-search-area')->not->toContain('map-moveend');
+    });
+
+    it('keeps the MapboxCluster defaults without a cluster value', function () {
+        $config = new PlacesConfig(accessToken: 'pk.test');
+        $html = renderPlaces('Map.twig', placesResult(config: $config), $config);
+
+        expect($html)->toContain('data-component="MapboxCluster">')->not->toContain('data-option-cluster');
+    });
+
+    it('renders each cluster value as a MapboxCluster option', function () {
+        $config = new PlacesConfig(accessToken: 'pk.test');
+        $html = renderPlaces('Map.twig', placesResult(config: $config), $config, [
+            'cluster' => [
+                'clustersPaint' => [
+                    'circle-color' => '#fff',
+                    'circle-radius' => ['step', ['get', 'point_count'], 14, 5, 18],
+                ],
+                'clusterCountLayout' => [
+                    'text-field' => ['get', 'point_count_abbreviated'],
+                    'text-font' => ['DIN Pro Medium'],
+                ],
+                'clusterRadius' => 40,
+                'unclusteredPointLayerType' => 'circle',
+            ],
+        ]);
+
+        expect($html)
+            ->toContain(
+                'data-option-clusters-paint="{&quot;circle-color&quot;:&quot;#fff&quot;,&quot;circle-radius&quot;:[&quot;step&quot;,[&quot;get&quot;,&quot;point_count&quot;],14,5,18]}"',
+            )
+            ->toContain(
+                'data-option-cluster-count-layout="{&quot;text-field&quot;:[&quot;get&quot;,&quot;point_count_abbreviated&quot;],&quot;text-font&quot;:[&quot;DIN Pro Medium&quot;]}"',
+            )
+            ->toContain('data-option-cluster-radius="40"')
+            ->toContain('data-option-unclustered-point-layer-type="circle"');
     });
 
     it('renders an unavailable state without a token', function () {

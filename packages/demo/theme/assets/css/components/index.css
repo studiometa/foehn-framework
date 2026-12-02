@@ -411,11 +411,14 @@
 /* ── Gallery ────────────────────────────────────────────── */
 
 /* Alternating measure and offset, so a series reads as a sequence rather than as a
-   grid of equals — the closest thing the layout has to a rhythm. */
+   grid of equals — the closest thing the layout has to a rhythm.
+
+   On a narrow screen the series is one column with a row gap only. The 12 columns
+   and their gap start with the offset layout: at 320 px, 11 column gaps of 2rem are
+   wider than the content, and the page scrolls sideways. */
 .gallery {
   display: grid;
-  gap: clamp(2rem, 6vw, 5rem);
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  row-gap: clamp(2rem, 6vw, 5rem);
 }
 
 .gallery > * {
@@ -423,6 +426,11 @@
 }
 
 @media (min-width: 48rem) {
+  .gallery {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: clamp(2rem, 6vw, 5rem);
+  }
+
   .gallery > :nth-child(3n + 2) {
     grid-column: 1 / span 7;
   }

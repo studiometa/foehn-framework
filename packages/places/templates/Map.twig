@@ -16,7 +16,19 @@
 
   Without a token, the items render as a list after an unavailable notice.
 
-  Context: `result` (PlaceSearchResult), `places` (PlacesView).
+  `cluster` sets options of MapboxCluster from @studiometa/ui-mapbox: a map of option
+  names in camelCase (`clustersPaint`, `clusterCountLayout`, `unclusteredPointPaint`,
+  `clusterRadius`…) to values. Each one becomes a `data-option-<kebab-name>`
+  attribute: an array is written as JSON, a scalar as it is. A value replaces the
+  package default of its option, it does not merge with it. Without `cluster`, the
+  package defaults apply:
+
+    {% embed '@places/Map.twig' with { result, places, cluster: {
+      clustersPaint: { 'circle-color': '#fff', 'circle-radius': 16 },
+      clusterRadius: 40
+    } } only %}
+
+  Context: `result` (PlaceSearchResult), `places` (PlacesView), `cluster` (optional).
 #}
 {% set access_token = places.accessToken() %}
 <div class="places-map">
@@ -37,7 +49,13 @@
             }
           }"
         {% endif %}>
-        <div class="places-map__items" data-component="MapboxCluster">
+        <div
+          class="places-map__items"
+          data-component="MapboxCluster"
+          {%- for name, value in cluster|default({}) %}
+            {#- clustersPaint -> clusters-paint #}
+            data-option-{{ name|split('')|map(c => c matches '/^[A-Z]$/' ? '-' ~ c|lower : c)|join|e('html_attr') }}="{{ (value is iterable ? value|json_encode : value)|e }}"
+          {%- endfor %}>
           {% block items %}{% endblock %}
         </div>
         <div class="places-map__canvas" data-ref="container"></div>
