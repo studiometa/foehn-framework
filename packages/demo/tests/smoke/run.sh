@@ -517,6 +517,9 @@ printf '✓ %s\n' "the REST routes answer, the public one to everyone and the dr
 
 home="$(curl -sk "$url/")"
 grep -q 'data-foehn-lazy-section' <<<"$home" || fail "the homepage does not demonstrate a lazy section"
+# Defer is the component of @studiometa/ui 2.0 that loads the section; tests/js/components/LazySection.test.js
+# checks that it replaces this placeholder in a browser.
+grep -q 'data-component="Defer" data-foehn-lazy-section' <<<"$home" || fail "the lazy section placeholder does not mount Defer"
 grep -q 'data-option-src="/?foehn_sections=testimonials"' <<<"$home" || fail "the lazy testimonial section has no section request URL"
 
 testimonials_section="$(curl -sk "$url/?foehn_sections=testimonials")"

@@ -274,7 +274,25 @@
 
 /* ── Lazy sections ──────────────────────────────────────── */
 
-/* LazyInclude 1.10 shows its error ref but does not hide its loading ref. */
+/* The placeholder of a lazy section, until Defer replaces its content: the label and
+   the ink rule that open every section of the page, at the same distance from the
+   section above, and the height of a row of quotes, so the page does not jump when
+   the section arrives. */
+[data-foehn-lazy-section] > [data-ref='loading'],
+[data-foehn-lazy-section] > [data-ref='error'] {
+  display: block;
+  min-height: 14rem;
+  margin: clamp(4rem, 10vw, 8rem) var(--gutter) 0;
+  padding-top: 0.75rem;
+  font-size: var(--text-label);
+  font-weight: 500;
+  color: var(--color-mute);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  border-top: var(--rule-width) solid var(--color-ink);
+}
+
+/* Defer shows its error ref but does not hide its loading ref. */
 [data-foehn-lazy-section] > [data-ref='error'][style*='display: block'] + [data-ref='loading'] {
   display: none;
 }
