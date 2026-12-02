@@ -146,6 +146,143 @@ describe('ViteManifest', function () {
         expect(new ViteManifest($this->dist . '/absent', $this->uri)->entries())->toBe([]);
     });
 
+    describe('preloadFonts()', function () {
+        beforeEach(function () {
+            // The shape Vite writes for a CSS entry that imports fonts: the built files
+            // in `assets`, and one manifest key per font, its source path.
+            ($this->writeManifest)([
+                'assets/css/app.css' => [
+                    'file' => 'assets/app-abc123.css',
+                    'src' => 'assets/css/app.css',
+                    'isEntry' => true,
+                    'assets' => [
+                        'assets/din-regular-aaa111.woff2',
+                        'assets/din-regular-bbb222.woff',
+                        'assets/din-bold-ccc333.woff2',
+                        'assets/hero-ddd444.jpg',
+                    ],
+                ],
+                'assets/js/app.js' => [
+                    'file' => 'assets/app-def456.js',
+                    'src' => 'assets/js/app.js',
+                    'isEntry' => true,
+                    'imports' => ['_shared-eee555.js'],
+                ],
+                // A chunk that imports the entry back, as Vite chunks do.
+                '_shared-eee555.js' => [
+                    'file' => 'assets/shared-eee555.js',
+                    'imports' => ['assets/js/app.js'],
+                    'assets' => ['assets/din-italic-fff666.woff2'],
+                ],
+                'assets/fonts/din-regular.woff2' => [
+                    'file' => 'assets/din-regular-aaa111.woff2',
+                    'src' => 'assets/fonts/din-regular.woff2',
+                ],
+                'assets/fonts/din-regular.woff' => [
+                    'file' => 'assets/din-regular-bbb222.woff',
+                    'src' => 'assets/fonts/din-regular.woff',
+                ],
+                'assets/fonts/din-bold.woff2' => [
+                    'file' => 'assets/din-bold-ccc333.woff2',
+                    'src' => 'assets/fonts/din-bold.woff2',
+                ],
+                'assets/fonts/din-italic.woff2' => [
+                    'file' => 'assets/din-italic-fff666.woff2',
+                    'src' => 'assets/fonts/din-italic.woff2',
+                ],
+            ]);
+
+            $this->preloaded = fn(): array => apply_filters('wp_preload_resources', []);
+        });
+
+        it('preloads the woff2 fonts of an entry, with their hashed URL', function () {
+            ($this->manifest)()->preloadFonts('assets/css/app.css');
+
+            expect(($this->preloaded)())->toBe([
+                [
+                    'href' => $this->uri . '/assets/din-regular-aaa111.woff2',
+                    'as' => 'font',
+                    'type' => 'font/woff2',
+                    'crossorigin' => 'anonymous',
+                ],
+                [
+                    'href' => $this->uri . '/assets/din-bold-ccc333.woff2',
+                    'as' => 'font',
+                    'type' => 'font/woff2',
+                    'crossorigin' => 'anonymous',
+                ],
+            ]);
+        });
+
+        it('preloads the formats it is given', function () {
+            ($this->manifest)()->preloadFonts('assets/css/app.css', formats: ['woff']);
+
+            expect(array_column(($this->preloaded)(), 'href'))->toBe([$this->uri . '/assets/din-regular-bbb222.woff']);
+            expect(array_column(($this->preloaded)(), 'type'))->toBe(['font/woff']);
+        });
+
+        it('preloads only the fonts whose source file name matches a pattern', function () {
+            ($this->manifest)()->preloadFonts('assets/css/app.css', only: ['din-bold.*']);
+
+            expect(array_column(($this->preloaded)(), 'href'))->toBe([$this->uri . '/assets/din-bold-ccc333.woff2']);
+        });
+
+        it('preloads the fonts of the chunks an entry imports', function () {
+            ($this->manifest)()->preloadFonts('assets/js/app.js');
+
+            expect(array_column(($this->preloaded)(), 'href'))->toBe([$this->uri . '/assets/din-italic-fff666.woff2']);
+        });
+
+        it('keeps the resources other code preloads', function () {
+            ($this->manifest)()->preloadFonts('assets/css/app.css');
+
+            $resources = apply_filters('wp_preload_resources', [[
+                'href' => 'https://example.test/hero.jpg',
+                'as' => 'image',
+            ]]);
+
+            expect($resources)->toHaveCount(3);
+            expect($resources[0]['href'])->toBe('https://example.test/hero.jpg');
+        });
+
+        it('registers the filter once for several entries', function () {
+            ($this->manifest)()->preloadFonts('assets/css/app.css')->preloadFonts('assets/js/app.js');
+
+            $filters = array_filter(
+                ($this->calls)('add_filter'),
+                fn(array $call): bool => $call['args']['hook'] === 'wp_preload_resources',
+            );
+
+            expect($filters)->toHaveCount(1);
+            expect(($this->preloaded)())->toHaveCount(3);
+        });
+
+        it('preloads nothing for an entry without fonts or not in the build', function () {
+            ($this->manifest)()
+                ->preloadFonts('assets/fonts/din-bold.woff2', formats: ['jpg'])
+                ->preloadFonts('assets/css/missing.css');
+
+            expect(($this->calls)('add_filter'))->toHaveCount(0);
+        });
+
+        it('preloads nothing without a build', function () {
+            new ViteManifest($this->dist . '/absent', $this->uri)->preloadFonts('assets/css/app.css');
+
+            expect(($this->calls)('add_filter'))->toHaveCount(0);
+        });
+
+        it('preloads nothing while the dev server runs', function () {
+            // The dev server serves the fonts from their source path, which only the
+            // stylesheet knows: a hashed URL of an older build would load a stale font.
+            file_put_contents($this->dist . '/hot', "http://localhost:5173\n");
+
+            ($this->manifest)()->preloadFonts('assets/css/app.css');
+
+            expect(($this->calls)('add_filter'))->toHaveCount(0);
+            expect(($this->preloaded)())->toBe([]);
+        });
+    });
+
     describe('factories', function () {
         it('reads dist/ inside the active theme', function () {
             // The build has to live inside the theme: only the theme is served, so a

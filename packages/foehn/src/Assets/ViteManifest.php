@@ -51,6 +51,11 @@ final class ViteManifest
 
     private bool $filterRegistered = false;
 
+    /** @var list<array{href: string, as: string, type: string, crossorigin: string}> Fonts to preload */
+    private array $fonts = [];
+
+    private bool $preloadFilterRegistered = false;
+
     /**
      * @param string $distPath Absolute path to the build output directory
      * @param string $distUri  Public URI of that directory
@@ -172,6 +177,78 @@ final class ViteManifest
     }
 
     /**
+     * Preload the web fonts of an entry, so the browser loads them with the stylesheet
+     * rather than after it has read the stylesheet.
+     *
+     * A font that arrives late makes the text render first in a fallback font, then
+     * move: a layout shift. The fonts are the `assets` of the entry and of the chunks
+     * it imports, as `@studiometa/foehn-vite-plugin` writes them in the manifest. They
+     * go through `wp_preload_resources`, which prints the `<link rel="preload">` tags
+     * in `wp_head` before the stylesheets. Call it before `wp_head` runs, for example
+     * in `wp_enqueue_scripts`.
+     *
+     * Nothing is preloaded while the dev server runs: the dev server serves the fonts
+     * from their source path, which only the stylesheet knows.
+     *
+     * @param string   $entry   Entry name, as it appears in the manifest
+     * @param string[] $formats File extensions of the fonts to preload
+     * @param string[] $only    Patterns (`fnmatch()`) of the source file names to preload, such as `inter-latin-400-*.woff2`; all the fonts when empty
+     * @return self             Fluent interface
+     */
+    public function preloadFonts(string $entry, array $formats = ['woff2'], array $only = []): self
+    {
+        if ($this->devServer !== null) {
+            return $this;
+        }
+
+        // Each built file by the manifest key of its source
+        $sources = array_flip(array_filter(
+            array_map(static fn(array $chunk): mixed => $chunk['file'] ?? null, $this->manifest ?? []),
+            is_string(...),
+        ));
+
+        foreach ($this->assets($entry) as $file) {
+            $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+            $source = basename($sources[$file] ?? '');
+
+            if (
+                !in_array($extension, $formats, true)
+                || $only !== [] && !array_any($only, static fn(string $pattern): bool => fnmatch($pattern, $source))
+            ) {
+                continue;
+            }
+
+            // `crossorigin` even on the same origin: the browser fetches a font in CORS
+            // mode, and a preload without it is fetched twice.
+            $this->fonts[] = [
+                'href' => $this->baseUri . $file,
+                'as' => 'font',
+                'type' => 'font/' . $extension,
+                'crossorigin' => 'anonymous',
+            ];
+        }
+
+        if ($this->fonts !== [] && !$this->preloadFilterRegistered) {
+            add_filter('wp_preload_resources', $this->preloadResources(...));
+            $this->preloadFilterRegistered = true;
+        }
+
+        return $this;
+    }
+
+    /**
+     * Add the fonts to preload to the resources of `wp_preload_resources`. Public
+     * because it is a filter callback.
+     *
+     * @param array<array-key, mixed> $resources
+     * @return array<array-key, mixed>
+     */
+    public function preloadResources(array $resources): array
+    {
+        return [...$resources, ...$this->fonts];
+    }
+
+    /**
      * Whether anything was found to enqueue from — a build or a dev server.
      */
     public function exists(): bool
@@ -256,6 +333,42 @@ final class ViteManifest
         }
 
         return array_values(array_unique($hrefs));
+    }
+
+    /**
+     * The files an entry and the chunks it imports list in `assets`.
+     *
+     * @return list<string>
+     */
+    private function assets(string $entry): array
+    {
+        $assets = [];
+        $queue = [$entry];
+        $seen = [];
+
+        // Chunks can import each other, so each one is read once.
+        while (($name = array_shift($queue)) !== null) {
+            if (array_key_exists($name, $seen)) {
+                continue;
+            }
+
+            $seen[$name] = true;
+            $chunk = $this->manifest[$name] ?? [];
+            $assets = [...$assets, ...self::strings($chunk['assets'] ?? null)];
+            $queue = [...$queue, ...self::strings($chunk['imports'] ?? null)];
+        }
+
+        return array_values(array_unique($assets));
+    }
+
+    /**
+     * The strings of a manifest value that should be a list of strings.
+     *
+     * @return list<string>
+     */
+    private static function strings(mixed $value): array
+    {
+        return is_array($value) ? array_values(array_filter($value, is_string(...))) : [];
     }
 
     /**
