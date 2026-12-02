@@ -7,17 +7,17 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		throw n = [e], e;
 	}
 }, s = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), c = (e, n) => {
-	let r = {};
+	let r = Object.setPrototypeOf({}, null);
 	for (var i in e) t(r, i, {
 		get: e[i],
 		enumerable: !0
 	});
-	return n || t(r, Symbol.toStringTag, { value: "Module" }), r;
+	return n & 1 || t(r, Symbol.toStringTag, { value: "Module" }), n & 2 ? r : Object.preventExtensions(r);
 }, l = (e, i, o, s) => {
-	if (i && typeof i == "object" || typeof i == "function") for (var c = r(i), l = 0, u = c.length, d; l < u; l++) d = c[l], !a.call(e, d) && d !== o && t(e, d, {
-		get: ((e) => i[e]).bind(null, d),
-		enumerable: !(s = n(i, d)) || s.enumerable
-	});
+	if (i && typeof i == "object" || typeof i == "function") for (let c of r(i)) !a.call(e, c) && c !== o && (s = n(i, c), t(e, c, {
+		get: s && s.get && !s.configurable ? s.get : () => i[c],
+		enumerable: !s || s.enumerable
+	}));
 	return e;
 }, u = (n, r, o) => (o = n == null ? {} : e(i(n)), l(r || !n || !n.__esModule || !a.call(n, "default") ? t(o, "default", {
 	value: n,
@@ -59,59 +59,59 @@ function b(e) {
 }
 var x = /* @__PURE__ */ p(function(e) {
 	return ee(e, "-");
-}), S = "data-component", ne = "data-mount", C = "data-ref", re = "data-option-";
-function ie(e, t) {
+}), S = "data-component", ne = "data-mount", re = "data-ref", ie = "data-option-";
+function ae(e, t) {
 	return `${e}:${t}`;
 }
-function ae(e, t) {
+function oe(e, t) {
 	return t === e || t?.startsWith(`${e}:`) === !0;
 }
-function oe(e, t) {
+function se(e, t) {
 	let n = `${e}:`;
 	return t.startsWith(n) ? t.slice(n.length) : null;
 }
-var se = [
+var ce = [
 	S,
 	ne,
-	C
+	re
 ];
-function ce(e) {
-	return `${re}${x(e)}`;
-}
 function le(e) {
-	return `${re}no-${x(e)}`;
+	return `${ie}${x(e)}`;
 }
 function ue(e) {
-	return e?.startsWith(re) === !0;
+	return `${ie}no-${x(e)}`;
 }
 function de(e) {
-	return ae(S, e);
+	return e?.startsWith(ie) === !0;
 }
-function fe(e, t, n) {
+function fe(e) {
+	return oe(S, e);
+}
+function pe(e, t, n) {
 	e.has(t) || e.set(t, n);
 }
-function pe(e, t) {
+function me(e, t) {
 	return e !== t;
 }
 // node_modules/@studiometa/js-toolkit/dist/shared-runtime.js
-var me = Symbol.for("@studiometa/js-toolkit/runtime"), he = 1, ge = "[@studiometa/js-toolkit/runtime]";
-function _e(e) {
-	throw Error(`${ge} ${e}`);
-}
+var he = Symbol.for("@studiometa/js-toolkit/runtime"), ge = 1, _e = "[@studiometa/js-toolkit/runtime]";
 function ve(e) {
-	let t = e, n = t[me];
+	throw Error(`${_e} ${e}`);
+}
+function ye(e) {
+	let t = e, n = t[he];
 	if (n === void 0) {
 		let e = {
-			revision: he,
+			revision: ge,
 			slots: /* @__PURE__ */ new Map()
 		};
-		return t[me] = e, e;
+		return t[he] = e, e;
 	}
-	return typeof n != "object" || !n || n.revision !== he || !(n.slots instanceof Map) ? _e("An incompatible value already owns globalThis[Symbol.for('@studiometa/js-toolkit/runtime')].") : n;
+	return typeof n != "object" || !n || n.revision !== ge || !(n.slots instanceof Map) ? ve("An incompatible value already owns globalThis[Symbol.for('@studiometa/js-toolkit/runtime')].") : n;
 }
-function w(e, t, n, r = globalThis) {
-	let i = ve(r), a = i.slots.get(e);
-	if (a) return a.revision === t ? a.value : _e(`Shared slot "${e}" has revision ${a.revision}; revision ${t} is required.`);
+function C(e, t, n, r = globalThis) {
+	let i = ye(r), a = i.slots.get(e);
+	if (a) return a.revision === t ? a.value : ve(`Shared slot "${e}" has revision ${a.revision}; revision ${t} is required.`);
 	let o = n();
 	return i.slots.set(e, {
 		revision: t,
@@ -119,10 +119,10 @@ function w(e, t, n, r = globalThis) {
 	}), o;
 }
 // node_modules/@studiometa/js-toolkit/dist/diagnostics.js
-function ye() {
-	return w("diagnostics:warnings", 1, () => ({ owners: /* @__PURE__ */ new WeakMap() })).owners;
+function be() {
+	return C("diagnostics:warnings", 1, () => ({ owners: /* @__PURE__ */ new WeakMap() })).owners;
 }
-function be(e, t) {
+function xe(e, t) {
 	let n;
 	if (e.severity === "warning") {
 		let t = `[js-toolkit:${e.code}] ${e.message}`;
@@ -139,8 +139,8 @@ function be(e, t) {
 	});
 	return (t?.isConnected ? t : document).dispatchEvent(r), r.defaultPrevented || n(), r;
 }
-function T(e, t, n, { component: r, target: i } = {}) {
-	return be(r === void 0 ? {
+function w(e, t, n, { component: r, target: i } = {}) {
+	return xe(r === void 0 ? {
 		severity: "error",
 		code: e,
 		message: t,
@@ -153,15 +153,15 @@ function T(e, t, n, { component: r, target: i } = {}) {
 		error: n
 	}, i);
 }
-function xe(e, t, n) {
+function Se(e, t, n) {
 	try {
 		n();
 	} catch (n) {
-		T(e, t, n);
+		w(e, t, n);
 	}
 }
-function Se(e, t, { component: n, target: r } = {}) {
-	return be(n === void 0 ? {
+function Ce(e, t, { component: n, target: r } = {}) {
+	return xe(n === void 0 ? {
 		severity: "warning",
 		code: e,
 		message: t
@@ -172,24 +172,24 @@ function Se(e, t, { component: n, target: r } = {}) {
 		component: n
 	}, r);
 }
-function E(e, t, n, r, i) {
-	let a = ye(), o = a.get(e);
+function T(e, t, n, r, i) {
+	let a = be(), o = a.get(e);
 	o || (o = /* @__PURE__ */ new Set(), a.set(e, o));
 	let s = `${n}\0${t}`;
-	if (!o.has(s)) return o.add(s), Se(n, r, i);
+	if (!o.has(s)) return o.add(s), Ce(n, r, i);
 }
 // node_modules/@studiometa/js-toolkit/dist/scheduler.js
-var Ce = 5, we = 1, Te = 40, Ee = 1e3 / 60, De = ["read", "write"], Oe = [], D;
-function ke(e) {
-	D || (D = new MessageChannel(), D.port1.onmessage = () => Oe.shift()?.()), Oe.push(e), D.port2.postMessage(null);
-}
+var we = 5, Te = 1, Ee = 40, De = 1e3 / 60, Oe = ["read", "write"], ke = [], E;
 function Ae(e) {
+	E || (E = new MessageChannel(), E.port1.onmessage = () => ke.shift()?.()), ke.push(e), E.port2.postMessage(null);
+}
+function je(e) {
 	let t = globalThis.scheduler;
 	typeof t?.postTask == "function" ? t.postTask(e, { priority: "background" }).catch((t) => {
-		T("scheduler.background-post-failed", "The native scheduler rejected a background post.", t), ke(e);
-	}) : ke(e);
+		w("scheduler.background-post-failed", "The native scheduler rejected a background post.", t), Ae(e);
+	}) : Ae(e);
 }
-var je = class {
+var Me = class {
 	#e = {
 		read: [],
 		write: [],
@@ -246,12 +246,12 @@ var je = class {
 		this.#n || (this.#n = !0, requestAnimationFrame((e) => this.#f(e)));
 	}
 	#u() {
-		this.#r || (this.#r = !0, Ae(() => this.#d()));
+		this.#r || (this.#r = !0, je(() => this.#d()));
 	}
 	#d() {
 		this.#r = !1;
 		let e = performance.now(), t = this.#e.background;
-		for (this.#t = "background"; t.length > 0 && performance.now() - e < Ce;) this.#g(t.shift());
+		for (this.#t = "background"; t.length > 0 && performance.now() - e < we;) this.#g(t.shift());
 		this.#t = "idle", t.length > 0 && this.#u(), this.#h();
 	}
 	#f(e) {
@@ -266,10 +266,10 @@ var je = class {
 			for (let e of n) if (this.#a.has(e)) try {
 				e(t);
 			} catch (e) {
-				T("callback.scheduler-tick-failed", "A scheduler tick callback failed.", e);
+				w("callback.scheduler-tick-failed", "A scheduler tick callback failed.", e);
 			}
 		}
-		for (let e of De) {
+		for (let e of Oe) {
 			this.#t = e;
 			let t = this.#e[e];
 			this.#e[e] = [];
@@ -278,10 +278,10 @@ var je = class {
 		this.#t = "idle", (this.#p() || this.#a.size > 0) && this.#l(), this.#h();
 	}
 	#p() {
-		return De.some((e) => this.#e[e].length > 0);
+		return Oe.some((e) => this.#e[e].length > 0);
 	}
 	#m(e) {
-		return this.#o < 0 ? Ee : Math.min(Math.max(e - this.#o, we), Te);
+		return this.#o < 0 ? De : Math.min(Math.max(e - this.#o, Te), Ee);
 	}
 	#h() {
 		if (this.#i.length === 0 || !this.#s()) return;
@@ -294,11 +294,11 @@ var je = class {
 		else try {
 			e.resolve(e.fn());
 		} catch (t) {
-			T("callback.scheduled-task-failed", "A scheduled task failed.", t), e.reject(t);
+			w("callback.scheduled-task-failed", "A scheduled task failed.", t), e.reject(t);
 		}
 	}
-}, O = /* @__PURE__ */ w("scheduler:default", 1, () => new je()), k = /* @__PURE__ */ w("dom-mutations", 1, () => ({
-	observedAttributes: new Set(se),
+}, D = /* @__PURE__ */ C("scheduler:default", 1, () => new Me()), O = /* @__PURE__ */ C("dom-mutations", 1, () => ({
+	observedAttributes: new Set(ce),
 	attributeWatchers: /* @__PURE__ */ new Set(),
 	observer: null,
 	processor: null,
@@ -306,101 +306,101 @@ var je = class {
 	version: 0,
 	records: [],
 	lifecycleWork: /* @__PURE__ */ new Set()
-})), { observedAttributes: A, attributeWatchers: Me, lifecycleWork: Ne } = k;
-function Pe() {
-	return k.observer || (k.observer = new MutationObserver(j), Fe()), k.observer;
-}
+})), { observedAttributes: k, attributeWatchers: Ne, lifecycleWork: Pe } = O;
 function Fe() {
-	k.observer?.observe(document.documentElement, {
+	return O.observer || (O.observer = new MutationObserver(A), Ie()), O.observer;
+}
+function Ie() {
+	O.observer?.observe(document.documentElement, {
 		childList: !0,
 		subtree: !0,
 		attributes: !0,
 		attributeOldValue: !0,
-		attributeFilter: [...A]
+		attributeFilter: [...k]
 	});
 }
-function Ie(e) {
-	return e !== null && A.has(e);
+function Le(e) {
+	return e !== null && k.has(e);
 }
-function Le(e, t) {
+function Re(e, t) {
 	if (e.length !== 0 || t.length !== 0) {
-		j(k.observer?.takeRecords() ?? []);
-		for (let t of e) A.delete(t);
-		for (let e of t) A.add(e);
-		k.observer && Fe();
+		A(O.observer?.takeRecords() ?? []);
+		for (let t of e) k.delete(t);
+		for (let e of t) k.add(e);
+		O.observer && Ie();
 	}
 }
-function Re(e) {
-	Le([], [...e].filter((e) => !A.has(e)));
+function ze(e) {
+	Re([], [...e].filter((e) => !k.has(e)));
 }
-function ze(e, t) {
+function Be(e, t) {
 	let n = new Set(t);
-	Le([...e].filter((e) => !n.has(e) && A.has(e)), [...n].filter((e) => !A.has(e)));
-}
-function Be() {
-	for (let { pending: e } of Me) if (e.size > 0) return !0;
-	return !1;
+	Re([...e].filter((e) => !n.has(e) && k.has(e)), [...n].filter((e) => !k.has(e)));
 }
 function Ve() {
-	for (let e of Me) {
+	for (let { pending: e } of Ne) if (e.size > 0) return !0;
+	return !1;
+}
+function He() {
+	for (let e of Ne) {
 		if (e.pending.size === 0) continue;
 		let t = e.pending;
 		e.pending = /* @__PURE__ */ new Map();
 		for (let [n, r] of t) {
-			if (!Me.has(e)) break;
+			if (!Ne.has(e)) break;
 			let t = e.el.getAttribute(n);
-			if (pe(t, r)) try {
+			if (me(t, r)) try {
 				e.callback({
 					name: n,
 					value: t,
 					previousValue: r
 				});
 			} catch (t) {
-				T("callback.attribute-watcher-failed", `The attribute watcher callback for "${n}" failed.`, t, { target: e.el });
+				w("callback.attribute-watcher-failed", `The attribute watcher callback for "${n}" failed.`, t, { target: e.el });
 			}
 		}
 	}
 }
-function j(e) {
-	let t = e.filter(({ type: e, attributeName: t }) => e === "childList" || Ie(t));
-	t.length !== 0 && (t.some(({ type: e, attributeName: t }) => e === "childList" || de(t) || t === "data-ref") && (k.version += 1), k.processor && (k.records.push(...t.map((e) => {
+function A(e) {
+	let t = e.filter(({ type: e, attributeName: t }) => e === "childList" || Le(t));
+	t.length !== 0 && (t.some(({ type: e, attributeName: t }) => e === "childList" || fe(t) || t === "data-ref") && (O.version += 1), O.processor && (O.records.push(...t.map((e) => {
 		let t = /* @__PURE__ */ new Map();
 		if (e.type === "childList") for (let n of e.removedNodes) n instanceof Element && t.set(n, [n, ...n.querySelectorAll("*")]);
 		return {
 			record: e,
 			removedSubtrees: t
 		};
-	})), He()));
+	})), Ue()));
 }
-function He() {
-	if (k.processTask || !(k.processor && k.records.length > 0) && !Be()) return;
-	k.processTask = O.background(() => {
-		let e = k.records;
-		k.records = [], k.processor?.(e), Ve();
+function Ue() {
+	if (O.processTask || !(O.processor && O.records.length > 0) && !Ve()) return;
+	O.processTask = D.background(() => {
+		let e = O.records;
+		O.records = [], O.processor?.(e), He();
 	});
 	let e = () => {
-		k.processTask = null, He();
+		O.processTask = null, Ue();
 	};
-	k.processTask.promise.then(e, e);
+	O.processTask.promise.then(e, e);
 }
-function Ue(e) {
-	k.processor ??= e, j(Pe().takeRecords()), He();
+function We(e) {
+	O.processor ??= e, A(Fe().takeRecords()), Ue();
 }
-function We() {
-	return j(Pe().takeRecords()), k.version;
+function Ge() {
+	return A(Fe().takeRecords()), O.version;
 }
-function Ge(e) {
+function Ke(e) {
 	if (!e) return;
-	Ne.add(e);
-	let t = () => Ne.delete(e);
+	Pe.add(e);
+	let t = () => Pe.delete(e);
 	e.then(t, t);
 }
 // node_modules/@studiometa/js-toolkit/dist/services/service.js
-function Ke({ props: e, start: t, hasProps: n }) {
+function qe({ props: e, start: t, hasProps: n }) {
 	let r = /* @__PURE__ */ new Set(), i = "idle", a = null;
 	function o(e) {
 		let t = [...r];
-		for (let n of t) n.isActive && xe("callback.service-failed", "A service subscriber failed.", () => n.callback(e));
+		for (let n of t) n.isActive && Se("callback.service-failed", "A service subscriber failed.", () => n.callback(e));
 	}
 	return {
 		props: e,
@@ -418,7 +418,7 @@ function Ke({ props: e, start: t, hasProps: n }) {
 					throw r.clear(), a = null, i = "idle", e;
 				}
 			}
-			return c && (n?.() ?? !0) && xe("callback.service-failed", "An immediate service subscriber failed.", () => s(e())), () => {
+			return c && (n?.() ?? !0) && Se("callback.service-failed", "An immediate service subscriber failed.", () => s(e())), () => {
 				if (!l.isActive || (l.isActive = !1, r.delete(l), r.size > 0) || i !== "running") return;
 				let e = a;
 				a = null, i = "idle", e?.();
@@ -427,7 +427,7 @@ function Ke({ props: e, start: t, hasProps: n }) {
 	};
 }
 // node_modules/@studiometa/js-toolkit/dist/services/breakpoint.js
-var qe = {
+var Je = {
 	xxs: "0rem",
 	xs: "30rem",
 	s: "48rem",
@@ -436,111 +436,111 @@ var qe = {
 	xl: "90rem",
 	xxl: "120rem",
 	xxxl: "160rem"
-}, M = /* @__PURE__ */ w("service:breakpoint", 1, () => ({
-	breakpoints: { ...qe },
+}, j = /* @__PURE__ */ C("service:breakpoint", 1, () => ({
+	breakpoints: { ...Je },
 	queries: null,
 	refresh: null,
 	names: null,
 	replacementListeners: /* @__PURE__ */ new Set(),
 	widestMatch: p(() => {
 		let e = "";
-		for (let [t, n] of Xe()) n.matches && (e = t);
+		for (let [t, n] of Ze()) n.matches && (e = t);
 		return e;
 	}),
 	invalidating: !1,
 	service: void 0
-})), { replacementListeners: Je, widestMatch: Ye } = M;
-function Xe() {
-	return M.queries ??= Object.entries(M.breakpoints).map(([e, t]) => [e, window.matchMedia(`(min-width: ${t})`)]), M.queries;
+})), { replacementListeners: Ye, widestMatch: Xe } = j;
+function Ze() {
+	return j.queries ??= Object.entries(j.breakpoints).map(([e, t]) => [e, window.matchMedia(`(min-width: ${t})`)]), j.queries;
 }
-function N() {
-	return M.names ??= Object.keys(M.breakpoints), M.names;
+function M() {
+	return j.names ??= Object.keys(j.breakpoints), j.names;
 }
-function Ze(e) {
-	return Je.add(e), () => {
-		Je.delete(e);
+function Qe(e) {
+	return Ye.add(e), () => {
+		Ye.delete(e);
 	};
 }
-function Qe() {
-	return M.invalidating || (M.invalidating = !0, queueMicrotask(() => {
-		M.invalidating = !1, Ye.clear();
-	})), Ye();
-}
 function $e() {
+	return j.invalidating || (j.invalidating = !0, queueMicrotask(() => {
+		j.invalidating = !1, Xe.clear();
+	})), Xe();
+}
+function et() {
 	let e = { name: "" };
-	return Ke({
-		props: () => (e.name = Qe(), e),
+	return qe({
+		props: () => (e.name = $e(), e),
 		start(t) {
 			let n = "", r = () => {
-				Ye.clear();
-				let r = Qe();
+				Xe.clear();
+				let r = $e();
 				r !== n && (n = r, e.name = r, t(e));
 			}, i = () => {
-				let e = Xe();
+				let e = Ze();
 				for (let [, t] of e) t.addEventListener("change", r);
 				return () => {
 					for (let [, t] of e) t.removeEventListener("change", r);
 				};
 			};
-			n = Qe(), e.name = n;
+			n = $e(), e.name = n;
 			let a = i();
-			return M.refresh = () => {
+			return j.refresh = () => {
 				a(), a = i(), r();
 			}, () => {
-				a(), M.refresh = null;
+				a(), j.refresh = null;
 			};
 		}
 	});
 }
-function et() {
-	return M.service ??= $e(), M.service;
+function tt() {
+	return j.service ??= et(), j.service;
 }
 // node_modules/@studiometa/js-toolkit/dist/events.js
-var tt = Object.freeze({
+var nt = Object.freeze({
 	mounted: "js-toolkit:component:mounted",
 	unmounted: "js-toolkit:component:unmounted"
-}), nt = Object.freeze({ update: "js-toolkit:dom:update" }), P = Object.freeze({
-	component: tt,
-	dom: nt,
+}), rt = Object.freeze({ update: "js-toolkit:dom:update" }), N = Object.freeze({
+	component: nt,
+	dom: rt,
 	diagnostic: "js-toolkit:diagnostic"
-}), rt = "js-toolkit:context:request", { pendingRequests: F, rootProviders: it } = /* @__PURE__ */ w("context", 2, () => ({
+}), it = "js-toolkit:context:request", { pendingRequests: P, rootProviders: at } = /* @__PURE__ */ C("context", 2, () => ({
 	pendingRequests: /* @__PURE__ */ new Set(),
 	rootProviders: /* @__PURE__ */ new Map()
 }));
-function at(e) {
+function ot(e) {
 	let t = !1, n, r = {
 		key: e.key,
 		subscribe: e.subscribe,
 		provide(r) {
-			t = !0, F.delete(e);
+			t = !0, P.delete(e);
 			let i = n.currentTarget;
 			e.resolve(r, i !== null && "contains" in i ? i : null);
 		}
 	};
-	return n = new CustomEvent(rt, {
+	return n = new CustomEvent(it, {
 		bubbles: !0,
 		detail: r
 	}), e.el.dispatchEvent(n), t;
 }
-function ot(e) {
-	F.add(e);
-}
 function st(e) {
-	F.delete(e);
+	P.add(e);
 }
-function ct(e, t, n) {
+function ct(e) {
+	P.delete(e);
+}
+function lt(e, t, n) {
 	let r = (e) => {
 		let { detail: r } = e;
 		r?.key === t && (e.stopPropagation(), r.provide(n));
 	};
-	e.addEventListener(rt, r);
-	for (let n of [...F]) n.key === t && e.contains(n.el) && at(n);
+	e.addEventListener(it, r);
+	for (let n of [...P]) n.key === t && e.contains(n.el) && ot(n);
 	return {
 		value: n,
-		dispose: () => e.removeEventListener(rt, r)
+		dispose: () => e.removeEventListener(it, r)
 	};
 }
-function lt(e, t) {
+function ut(e, t) {
 	let n;
 	return {
 		promise: new Promise((r) => {
@@ -549,14 +549,14 @@ function lt(e, t) {
 				key: t,
 				subscribe: !1,
 				resolve: (e) => r(e)
-			}, at(n) || ot(n);
+			}, ot(n) || st(n);
 		}),
-		cancel: () => st(n)
+		cancel: () => ct(n)
 	};
 }
-function ut(e, t) {
+function dt(e, t) {
 	let n;
-	return at({
+	return ot({
 		el: e,
 		key: t,
 		subscribe: !1,
@@ -566,34 +566,34 @@ function ut(e, t) {
 	}), n;
 }
 // node_modules/@studiometa/js-toolkit/dist/component-brand.js
-var dt = Symbol.for("@studiometa/js-toolkit/base");
-function I(e) {
+var ft = Symbol.for("@studiometa/js-toolkit/base");
+function F(e) {
 	if (typeof e != "function") return !1;
 	let t = e, n = t.config;
-	return t[dt] === !0 && typeof t.prototype == "object" && t.prototype !== null && typeof n == "object" && !!n && typeof n.name == "string";
+	return t[ft] === !0 && typeof t.prototype == "object" && t.prototype !== null && typeof n == "object" && !!n && typeof n.name == "string";
 }
 // node_modules/@studiometa/js-toolkit/dist/responsive-options.js
-var ft = /* @__PURE__ */ w("responsive-options", 2, () => ({
-	scopedAttributes: p((e) => N().map((t) => ie(e, t))),
+var pt = /* @__PURE__ */ C("responsive-options", 2, () => ({
+	scopedAttributes: p((e) => M().map((t) => ae(e, t))),
 	observed: /* @__PURE__ */ new Set(),
 	isReplacementListenerAttached: !1
-})), { scopedAttributes: L, observed: pt } = ft;
-function mt(e) {
-	return L(e);
-}
-ft.isReplacementListenerAttached || (ft.isReplacementListenerAttached = !0, Ze(() => {
-	let e = [...pt].flatMap((e) => L(e));
-	L.clear(), ze(e, [...pt].flatMap((e) => L(e)));
-}));
+})), { scopedAttributes: I, observed: mt } = pt;
 function ht(e) {
-	pt.add(e), Re(L(e));
+	return I(e);
 }
-function R() {
-	return et().props().name;
+pt.isReplacementListenerAttached || (pt.isReplacementListenerAttached = !0, Qe(() => {
+	let e = [...mt].flatMap((e) => I(e));
+	I.clear(), Be(e, [...mt].flatMap((e) => I(e)));
+}));
+function gt(e) {
+	mt.add(e), ze(I(e));
 }
-function gt(e, t, n, r) {
-	if (r === void 0) return _t(e, t, n) ?? n(e);
-	let i = N(), a = L(e), o = L(r);
+function L() {
+	return tt().props().name;
+}
+function _t(e, t, n, r) {
+	if (r === void 0) return vt(e, t, n) ?? n(e);
+	let i = M(), a = I(e), o = I(r);
 	for (let e = i.indexOf(t); e >= 0; --e) {
 		let t = n(a[e]);
 		if (t !== null) return t;
@@ -601,74 +601,74 @@ function gt(e, t, n, r) {
 	}
 	return n(e) ?? (n(r) === null ? null : "\0");
 }
-function _t(e, t, n) {
-	let r = N(), i = L(e);
+function vt(e, t, n) {
+	let r = M(), i = I(e);
 	for (let e = r.indexOf(t); e >= 0; --e) {
 		let t = n(i[e]);
 		if (t !== null) return t;
 	}
 	return null;
 }
-function vt(e) {
-	let t = R();
-	return et().subscribe(({ name: n }) => {
+function yt(e) {
+	let t = L();
+	return tt().subscribe(({ name: n }) => {
 		let r = t;
 		t = n, e(r);
 	});
 }
-function yt(e, t) {
+function bt(e, t) {
 	if (t.length === 0) return;
-	let n = N();
+	let n = M();
 	for (let r of e.getAttributeNames()) for (let i of t) {
-		let t = oe(i, r);
+		let t = se(i, r);
 		if (t !== null && !n.includes(t)) {
-			E(e, r, "responsive.unknown-breakpoint", `\`${r}\` names no breakpoint, so it is never read. One breakpoint per attribute, cascading upwards from it — known names: ${n.join(", ")}.`, { target: e });
+			T(e, r, "responsive.unknown-breakpoint", `\`${r}\` names no breakpoint, so it is never read. One breakpoint per attribute, cascading upwards from it — known names: ${n.join(", ")}.`, { target: e });
 			break;
 		}
 	}
 }
 // node_modules/@studiometa/js-toolkit/dist/component-declarations.js
-function bt(e) {
+function xt(e) {
 	return (e ?? "").split(/\s+/).filter(Boolean);
 }
-function xt(e) {
-	let t = (t) => e.getAttribute(t), n = _t(S, R(), t);
-	return /* @__PURE__ */ new Set([...bt(t(S)), ...bt(n)]);
-}
 function St(e) {
-	return e.getAttributeNames().some((e) => ae(S, e));
+	let t = (t) => e.getAttribute(t), n = vt(S, L(), t);
+	return /* @__PURE__ */ new Set([...xt(t(S)), ...xt(n)]);
 }
 function Ct(e) {
-	return mt(S).some((t) => e.hasAttribute(t));
+	return e.getAttributeNames().some((e) => oe(S, e));
+}
+function wt(e) {
+	return ht(S).some((t) => e.hasAttribute(t));
 }
 // node_modules/@studiometa/js-toolkit/dist/children-watchers.js
-var wt = /* @__PURE__ */ w("children-watchers", 1, () => ({
+var Tt = /* @__PURE__ */ C("children-watchers", 1, () => ({
 	watcherIndex: /* @__PURE__ */ new Set(),
 	isUnmountListenerAttached: !1
-})), { watcherIndex: Tt } = wt;
-function Et(e) {
+})), { watcherIndex: Et } = Tt;
+function Dt(e) {
 	let { instance: t } = e.detail;
-	for (let e of [...Tt]) {
+	for (let e of [...Et]) {
 		let n = e.deref();
-		n ? n(t) : Tt.delete(e);
+		n ? n(t) : Et.delete(e);
 	}
 }
-function Dt(e) {
-	Tt.add(new WeakRef(e)), wt.isUnmountListenerAttached || (wt.isUnmountListenerAttached = !0, document.addEventListener(P.component.unmounted, Et));
+function Ot(e) {
+	Et.add(new WeakRef(e)), Tt.isUnmountListenerAttached || (Tt.isUnmountListenerAttached = !0, document.addEventListener(N.component.unmounted, Dt));
 }
 // node_modules/@studiometa/js-toolkit/dist/document-order.js
-function Ot(e, t) {
+function kt(e, t) {
 	let n = e.compareDocumentPosition(t);
 	return n & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : n & Node.DOCUMENT_POSITION_PRECEDING ? 1 : 0;
 }
 // node_modules/@studiometa/js-toolkit/dist/protocol-symbols.js
-var kt = Symbol.for("@studiometa/js-toolkit/handler-registrations"), z = Symbol.for("@studiometa/js-toolkit/instances");
+var At = Symbol.for("@studiometa/js-toolkit/handler-registrations"), R = Symbol.for("@studiometa/js-toolkit/instances");
 // node_modules/@studiometa/js-toolkit/dist/utils/selectors.js
-function At(e) {
-	return [S, ...mt(S)].map((t) => `[${CSS.escape(t)}~="${e}"]`).join(",");
+function jt(e) {
+	return [S, ...ht(S)].map((t) => `[${CSS.escape(t)}~="${e}"]`).join(",");
 }
 // node_modules/@studiometa/js-toolkit/dist/Base.js
-var jt = /^on[A-Z]/, Mt = 0, Nt = /* @__PURE__ */ new Set([
+var Mt = /^on[A-Z]/, Nt = 0, Pt = /* @__PURE__ */ new Set([
 	"blur",
 	"focus",
 	"load",
@@ -679,150 +679,150 @@ var jt = /^on[A-Z]/, Mt = 0, Nt = /* @__PURE__ */ new Set([
 	"pointerenter",
 	"pointerleave"
 ]);
-function Pt(e, t, n) {
-	n === void 0 || typeof n == "object" && n || E(e, t, "event.invalid-emit-payload", `\`$emit('${t}', …)\` takes one payload object; received ${typeof n}. Name the value: \`{ value }\`.`, {
+function Ft(e, t, n) {
+	n === void 0 || typeof n == "object" && n || T(e, t, "event.invalid-emit-payload", `\`$emit('${t}', …)\` takes one payload object; received ${typeof n}. Name the value: \`{ value }\`.`, {
 		component: e.$config.name,
 		target: e.$el
 	});
 }
-function B(e, t, n) {
+function z(e, t, n) {
 	let r = e.parentElement;
 	for (; r && r !== t;) {
-		let e = xt(r);
+		let e = St(r);
 		if (n === void 0 ? e.size > 0 : e.has(n)) return !1;
 		r = r.parentElement;
 	}
 	return r === t;
 }
-var Ft = "[]";
-function It(e) {
-	return e.endsWith(Ft);
+var It = "[]";
+function Lt(e) {
+	return e.endsWith(It);
 }
-function V(e) {
-	return It(e) ? e.slice(0, -2) : e;
+function B(e) {
+	return Lt(e) ? e.slice(0, -2) : e;
 }
-var Lt = ".";
-function Rt(e, t) {
-	return `${e}${Lt}${t}`;
+var Rt = ".";
+function zt(e, t) {
+	return `${e}${Rt}${t}`;
 }
-function zt(e, t, n, r) {
-	let i = e.getAttribute(C);
-	return i === r ? B(e, t) : i === Rt(n, r) && B(e, t, n);
-}
-function Bt(e, t, n) {
-	let r = [...e.querySelectorAll(`[${C}="${n}"]`)].filter((t) => B(t, e)), i = e.querySelectorAll(`[${C}="${Rt(t, n)}"]`);
-	if (i.length === 0) return r;
-	let a = [...i].filter((n) => B(n, e, t));
-	return r.length === 0 ? a : [...r, ...a].sort(Ot);
+function Bt(e, t, n, r) {
+	let i = e.getAttribute(re);
+	return i === r ? z(e, t) : i === zt(n, r) && z(e, t, n);
 }
 function Vt(e, t, n) {
-	if (n.has(t)) return;
-	n.add(t);
-	let r = V(t), i = Rt(e.$config.name, r);
-	e.$el.querySelector(`[data-ref="${r}"],[data-ref="${i}"]`) && E(e, `attribute:${t}`, "ref.mismatch", `\`${e.$config.name}\` declares \`${t}\` and found no \`data-ref="${t}"\`, but the markup declares \`data-ref="${r}"\`. A list ref carries the \`[]\` in the attribute too: add it, or drop it from \`config.refs\`.`, {
-		component: e.$config.name,
-		target: e.$el
-	});
+	let r = [...e.querySelectorAll(`[${re}="${n}"]`)].filter((t) => z(t, e)), i = e.querySelectorAll(`[${re}="${zt(t, n)}"]`);
+	if (i.length === 0) return r;
+	let a = [...i].filter((n) => z(n, e, t));
+	return r.length === 0 ? a : [...r, ...a].sort(kt);
 }
 function Ht(e, t, n) {
-	let r = It(t) ? V(t) : `${t}${Ft}`;
-	n.some(({ definition: e }) => e === r) && E(e, `handler:${t}`, "ref.mismatch", `\`${e.$config.name}\` binds \`@on('${t}', …)\`, which matches no component and no ref. The ref is declared \`${r}\`, and \`@on()\` names a ref the way it is declared: write \`@on('${r}', …)\`.`, {
+	if (n.has(t)) return;
+	n.add(t);
+	let r = B(t), i = zt(e.$config.name, r);
+	e.$el.querySelector(`[data-ref="${r}"],[data-ref="${i}"]`) && T(e, `attribute:${t}`, "ref.mismatch", `\`${e.$config.name}\` declares \`${t}\` and found no \`data-ref="${t}"\`, but the markup declares \`data-ref="${r}"\`. A list ref carries the \`[]\` in the attribute too: add it, or drop it from \`config.refs\`.`, {
 		component: e.$config.name,
 		target: e.$el
 	});
 }
-function Ut(e) {
+function Ut(e, t, n) {
+	let r = Lt(t) ? B(t) : `${t}${It}`;
+	n.some(({ definition: e }) => e === r) && T(e, `handler:${t}`, "ref.mismatch", `\`${e.$config.name}\` binds \`@on('${t}', …)\`, which matches no component and no ref. The ref is declared \`${r}\`, and \`@on()\` names a ref the way it is declared: write \`@on('${r}', …)\`.`, {
+		component: e.$config.name,
+		target: e.$el
+	});
+}
+function Wt(e) {
 	let t = {}, n = /* @__PURE__ */ new Set(), r = e.$config.name;
 	for (let i of e.$config.refs ?? []) {
-		let a = It(i), o = V(i), s = -1, c = [];
+		let a = Lt(i), o = B(i), s = -1, c = [];
 		Object.defineProperty(t, o, {
 			enumerable: !0,
 			get() {
 				let t;
 				if (e.$el.isConnected) {
-					let n = We();
-					n !== s && (s = n, c = Bt(e.$el, r, i)), t = c;
-				} else t = Bt(e.$el, r, i);
-				return a && t.length === 0 && Vt(e, i, n), a ? t : t[0];
+					let n = Ge();
+					n !== s && (s = n, c = Vt(e.$el, r, i)), t = c;
+				} else t = Vt(e.$el, r, i);
+				return a && t.length === 0 && Ht(e, i, n), a ? t : t[0];
 			}
 		});
 	}
 	return t;
 }
-function Wt(e) {
+function Gt(e) {
 	return `option${b(e)}Changed`;
 }
-function Gt(e, t) {
-	let n = e[Wt(t)];
+function Kt(e, t) {
+	let n = e[Gt(t)];
 	return typeof n == "function" ? n : void 0;
 }
-function Kt(e, t, n, r, i) {
-	E(n, "", "option.literal-default", `\`${e}\` declares option \`${t}\` with a literal ${Array.isArray(r) ? "array" : "object"} default, which every instance of it then shares. Only a primitive may be a default; declare this one as a factory: \`default: () => (…)\`.`, {
+function qt(e, t, n, r, i) {
+	T(n, "", "option.literal-default", `\`${e}\` declares option \`${t}\` with a literal ${Array.isArray(r) ? "array" : "object"} default, which every instance of it then shares. Only a primitive may be a default; declare this one as a factory: \`default: () => (…)\`.`, {
 		component: e,
 		target: i
 	});
 }
-function H(e, t) {
+function V(e, t) {
 	let n = e();
 	return n === void 0 ? t : n;
 }
-function qt(e, t) {
-	if (e === null) return H(t, void 0);
+function Jt(e, t) {
+	if (e === null) return V(t, void 0);
 	try {
 		return JSON.parse(e);
 	} catch {
 		return t();
 	}
 }
-function Jt(e) {
+function Yt(e) {
 	return e === Boolean ? !1 : e === Number ? 0 : e === String ? "" : e === Array ? [] : {};
 }
-function Yt(e, t) {
+function Xt(e, t) {
 	return t === Boolean ? typeof e == "boolean" : t === Number ? typeof e == "number" && !Number.isNaN(e) : t === String ? typeof e == "string" : t === Array ? Array.isArray(e) : typeof e == "object" && !!e && !Array.isArray(e);
 }
-var Xt = /* @__PURE__ */ new Map([
+var Zt = /* @__PURE__ */ new Map([
 	[Boolean, (e, t) => e === null ? t() ?? !1 : e !== "\0"],
-	[Number, (e, t) => e === null ? H(t, 0) : Number(e)],
-	[String, (e, t) => e === null ? H(t, "") : e],
-	[Array, qt],
-	[Object, qt]
+	[Number, (e, t) => e === null ? V(t, 0) : Number(e)],
+	[String, (e, t) => e === null ? V(t, "") : e],
+	[Array, Jt],
+	[Object, Jt]
 ]);
-function Zt(e, t, n) {
-	if (t === null) return H(n, e[0] === void 0 ? void 0 : Jt(e[0]));
+function Qt(e, t, n) {
+	if (t === null) return V(n, e[0] === void 0 ? void 0 : Yt(e[0]));
 	if (t === "\0") return !1;
 	for (let n of e) {
-		let e = Xt.get(n)(t, () => void 0);
-		if (Yt(e, n)) return e;
+		let e = Zt.get(n)(t, () => void 0);
+		if (Xt(e, n)) return e;
 	}
 	return n();
 }
-function U(e) {
+function H(e) {
 	return Array.isArray(e);
 }
-function Qt(e) {
-	return typeof e == "function" || U(e);
-}
 function $t(e) {
-	let t = Qt(e) ? e : e.type;
-	return U(t) ? t.includes(Boolean) : t === Boolean;
+	return typeof e == "function" || H(e);
 }
 function en(e) {
+	let t = $t(e) ? e : e.type;
+	return H(t) ? t.includes(Boolean) : t === Boolean;
+}
+function tn(e) {
 	let t = {}, n = /* @__PURE__ */ new Map(), r = e.$el;
 	for (let [i, a] of Object.entries(e.$config.options ?? {})) {
-		let o = Qt(a), s = o ? a : a.type, c = o ? void 0 : a.default, l = ce(i), u = $t(a) ? le(i) : void 0;
-		!o && typeof c == "object" && c && Kt(e.$config.name, i, a, c, r);
+		let o = $t(a), s = o ? a : a.type, c = o ? void 0 : a.default, l = le(i), u = en(a) ? ue(i) : void 0;
+		!o && typeof c == "object" && c && qt(e.$config.name, i, a, c, r);
 		let d, f = !1, p = () => (f || (f = !0, d = m()), d), m = () => {
 			if (typeof c == "function") return c();
 			if (c !== void 0) return c;
-			let e = U(s) ? s[0] : s;
+			let e = H(s) ? s[0] : s;
 			if (e === Array) return [];
 			if (e === Object) return {};
-		}, h = (e) => U(s) ? Zt(s, e, p) : (Xt.get(s) ?? ((e, t) => e === null ? H(t, void 0) : e))(e, p), g = (e) => r.getAttribute(e), _ = () => gt(l, R(), g, u);
+		}, h = (e) => H(s) ? Qt(s, e, p) : (Zt.get(s) ?? ((e, t) => e === null ? V(t, void 0) : e))(e, p), g = (e) => r.getAttribute(e), _ = () => _t(l, L(), g, u);
 		n.set(i, {
 			attribute: l,
 			rawValue: _,
-			rawValueAt: (e, t) => gt(l, e, t, u),
-			owns: (e) => ae(l, e) || u !== void 0 && ae(u, e),
+			rawValueAt: (e, t) => _t(l, e, t, u),
+			owns: (e) => oe(l, e) || u !== void 0 && oe(u, e),
 			read: h
 		}), Object.defineProperty(t, i, {
 			enumerable: !0,
@@ -834,7 +834,7 @@ function en(e) {
 		readers: n
 	};
 }
-var W = /* @__PURE__ */ p((e) => {
+var U = /* @__PURE__ */ p((e) => {
 	let t = [], n = e;
 	for (; n?.config;) Object.hasOwn(n, "config") && t.unshift(n.config), n = Object.getPrototypeOf(n);
 	return t.reduce((e, t) => ({
@@ -851,34 +851,34 @@ var W = /* @__PURE__ */ p((e) => {
 		}
 	}), { name: e.name });
 });
-function G(e, t, n) {
+function W(e, t, n) {
 	Object.defineProperty(e, t, {
 		value: n,
 		enumerable: !0
 	});
 }
-var tn = ["Window", "Document"];
-function nn(e) {
-	for (let t of tn) if (e.length > t.length && e.startsWith(t)) return {
+var nn = ["Window", "Document"];
+function rn(e) {
+	for (let t of nn) if (e.length > t.length && e.startsWith(t)) return {
 		target: t === "Window" ? window : document,
 		type: x(e.slice(t.length))
 	};
 	return null;
 }
-function rn(e) {
+function an(e) {
 	let t = /* @__PURE__ */ new Set(), n = e.prototype;
-	for (; n && n !== ln.prototype;) {
-		for (let e of Object.getOwnPropertyNames(n)) jt.test(e) && t.add(e);
+	for (; n && n !== un.prototype;) {
+		for (let e of Object.getOwnPropertyNames(n)) Mt.test(e) && t.add(e);
 		n = Object.getPrototypeOf(n);
 	}
 	return [...t];
 }
-var an = /* @__PURE__ */ p((e) => {
-	let t = W(e), n = (e, t) => t.length - e.length, r = Object.keys(t.components ?? {}).sort(n), i = (t.refs ?? []).map((e) => ({
-		name: V(e),
+var on = /* @__PURE__ */ p((e) => {
+	let t = U(e), n = (e, t) => t.length - e.length, r = Object.keys(t.components ?? {}).sort(n), i = (t.refs ?? []).map((e) => ({
+		name: B(e),
 		definition: e
-	})).sort((e, t) => n(e.name, t.name)), a = rn(e).map((e) => {
-		let t = e.slice(2), n = nn(t);
+	})).sort((e, t) => n(e.name, t.name)), a = an(e).map((e) => {
+		let t = e.slice(2), n = rn(t);
 		if (n) return {
 			kind: "global",
 			method: e,
@@ -911,17 +911,17 @@ var an = /* @__PURE__ */ p((e) => {
 		entries: a
 	};
 });
-function on(e, t, n) {
+function sn(e, t, n) {
 	e.has(t) || e.set(t, []), e.get(t)?.push(n);
 }
-function sn(e, t, n) {
-	T("component.lifecycle-failed", t, n, {
+function cn(e, t, n) {
+	w("component.lifecycle-failed", t, n, {
 		component: e.$config.name,
 		target: e.$el
 	});
 }
-var cn = Symbol("guard-failed"), ln = class {
-	static [dt] = !0;
+var ln = Symbol("guard-failed"), un = class {
+	static [ft] = !0;
 	static config = { name: "Base" };
 	#e = !1;
 	#t = [];
@@ -932,16 +932,16 @@ var cn = Symbol("guard-failed"), ln = class {
 	#o = [];
 	#s = /* @__PURE__ */ new Set();
 	get $config() {
-		return W(this.constructor);
+		return U(this.constructor);
 	}
 	get $isMounted() {
 		return this.#e;
 	}
 	constructor(e) {
 		let { name: t } = this.$config;
-		Mt += 1, G(this, "$el", e), G(this, "$id", `${t}-${Mt - 1}`), e[z] ??= /* @__PURE__ */ new Map(), e[z].set(t, this);
-		let n = en(this);
-		G(this, "$options", n.options), this.#r = n.readers, G(this, "$refs", Ut(this));
+		Nt += 1, W(this, "$el", e), W(this, "$id", `${t}-${Nt - 1}`), e[R] ??= /* @__PURE__ */ new Map(), e[R].set(t, this);
+		let n = tn(this);
+		W(this, "$options", n.options), this.#r = n.readers, W(this, "$refs", Wt(this));
 	}
 	mounted() {}
 	unmounted() {}
@@ -951,7 +951,7 @@ var cn = Symbol("guard-failed"), ln = class {
 		let e = this.#a;
 		if (this.#f(e), !this.#u(e) || (this.#p(e), !this.#u(e)) || (this.#d("`mounted()` failed.", () => this.#g(this.mounted(), e)), !this.#u(e))) return this;
 		let t = { instance: this };
-		return this.$el.dispatchEvent(new CustomEvent(P.component.mounted, {
+		return this.$el.dispatchEvent(new CustomEvent(N.component.mounted, {
 			bubbles: !0,
 			cancelable: !1,
 			detail: t
@@ -970,13 +970,13 @@ var cn = Symbol("guard-failed"), ln = class {
 		for (let e of t) this.#d("A mount cleanup failed.", e);
 		this.#h(), this.#d("`unmounted()` failed.", () => this.unmounted());
 		let n = { instance: this };
-		return document.dispatchEvent(new CustomEvent(P.component.unmounted, {
+		return document.dispatchEvent(new CustomEvent(N.component.unmounted, {
 			cancelable: !1,
 			detail: n
 		})), this;
 	}
 	$emit(e, t) {
-		return Pt(this, e, t), this.#c(e, t);
+		return Ft(this, e, t), this.#c(e, t);
 	}
 	#c(e, t) {
 		let n = new CustomEvent(e, {
@@ -993,12 +993,12 @@ var cn = Symbol("guard-failed"), ln = class {
 		this.$el.removeEventListener(e, t, n);
 	}
 	$query(e) {
-		return [...this.$el.querySelectorAll(At(e))].map((t) => t[z]?.get(e)).filter((e) => !!e?.$isMounted);
+		return [...this.$el.querySelectorAll(jt(e))].map((t) => t[R]?.get(e)).filter((e) => !!e?.$isMounted);
 	}
 	$closest(e) {
 		let t = this.$el.parentElement;
 		for (; t;) {
-			let n = t[z]?.get(e);
+			let n = t[R]?.get(e);
 			if (n?.$isMounted) return n;
 			t = t.parentElement;
 		}
@@ -1012,7 +1012,7 @@ var cn = Symbol("guard-failed"), ln = class {
 		};
 		queueMicrotask(() => {
 			if (typeof e == "string") for (let t of this.$query(e)) i(t);
-			else for (let e of this.$el.querySelectorAll("*")) for (let t of e[z]?.values() ?? []) t.$isMounted && r(t) && i(t);
+			else for (let e of this.$el.querySelectorAll("*")) for (let t of e[R]?.values() ?? []) t.$isMounted && r(t) && i(t);
 		});
 		let o = (e) => {
 			let { instance: t } = e.detail;
@@ -1020,12 +1020,12 @@ var cn = Symbol("guard-failed"), ln = class {
 		}, s = (e) => {
 			r(e) && a(e);
 		};
-		return this.#o.push(s), Dt(s), this.$el.addEventListener(P.component.mounted, o), {
+		return this.#o.push(s), Ot(s), this.$el.addEventListener(N.component.mounted, o), {
 			get size() {
 				return n.size;
 			},
 			get items() {
-				return [...n].sort((e, t) => Ot(e.$el, t.$el));
+				return [...n].sort((e, t) => kt(e.$el, t.$el));
 			},
 			[Symbol.iterator]() {
 				return this.items[Symbol.iterator]();
@@ -1033,14 +1033,14 @@ var cn = Symbol("guard-failed"), ln = class {
 		};
 	}
 	$provide(e, t) {
-		return ct(this.$el, e, t), t;
+		return lt(this.$el, e, t), t;
 	}
 	$inject(e) {
-		let { promise: t, cancel: n } = lt(this.$el, e);
+		let { promise: t, cancel: n } = ut(this.$el, e);
 		return this.#n.push(n), t;
 	}
 	$injectSync(e) {
-		return ut(this.$el, e);
+		return dt(this.$el, e);
 	}
 	$optionsChanged(e) {
 		if (!this.#e) return;
@@ -1054,27 +1054,27 @@ var cn = Symbol("guard-failed"), ln = class {
 				}
 			}
 			if (!i) continue;
-			let a = r.rawValueAt(R(), t);
-			pe(r.rawValue(), a) && this.#m(n, r, a, !1);
+			let a = r.rawValueAt(L(), t);
+			me(r.rawValue(), a) && this.#m(n, r, a, !1);
 		}
 	}
 	$warn(e, t) {
-		Se(e, t, {
+		Ce(e, t, {
 			component: this.$config.name,
 			target: this.$el
 		});
 	}
 	$error(e, t, n) {
-		T(e, t, n, {
+		w(e, t, n, {
 			component: this.$config.name,
 			target: this.$el
 		});
 	}
 	$read(e) {
-		return this.#l(O.read(e));
+		return this.#l(D.read(e));
 	}
 	$write(e) {
-		return this.#l(O.write(e));
+		return this.#l(D.write(e));
 	}
 	#l(e) {
 		this.#s.add(e);
@@ -1088,7 +1088,7 @@ var cn = Symbol("guard-failed"), ln = class {
 		try {
 			return t();
 		} catch (t) {
-			return sn(this, e, t), cn;
+			return cn(this, e, t), ln;
 		}
 	}
 	#f(e) {
@@ -1099,20 +1099,20 @@ var cn = Symbol("guard-failed"), ln = class {
 	}
 	#p(e) {
 		let t = this.#r;
-		t && t.size !== 0 && (yt(this.$el, [...t.values()].map((e) => e.attribute)), [...t.keys()].some((e) => Gt(this, e) !== void 0) && this.#g(vt((e) => {
+		t && t.size !== 0 && (bt(this.$el, [...t.values()].map((e) => e.attribute)), [...t.keys()].some((e) => Kt(this, e) !== void 0) && this.#g(yt((e) => {
 			let n = (e) => this.$el.getAttribute(e);
 			for (let [r, i] of t) {
 				let t = i.rawValueAt(e, n);
-				pe(i.rawValue(), t) && this.#m(r, i, t, !1);
+				me(i.rawValue(), t) && this.#m(r, i, t, !1);
 			}
 		}), e));
 	}
 	#m(e, t, n, r) {
 		let i = this.#i.get(e);
 		if (this.#i.delete(e), i && this.#d(`Option "${e}" cleanup failed.`, i), !this.#e) return;
-		let a = Gt(this, e);
+		let a = Kt(this, e);
 		if (!a) return;
-		let o = this.#a, s = this.#d(`\`${Wt(e)}()\` failed.`, () => {
+		let o = this.#a, s = this.#d(`\`${Gt(e)}()\` failed.`, () => {
 			let i = t.rawValue(), o = {
 				name: e,
 				value: t.read(i),
@@ -1123,7 +1123,7 @@ var cn = Symbol("guard-failed"), ln = class {
 			};
 			return a.call(this, o);
 		});
-		s !== cn && typeof s == "function" && (this.#e && this.#a === o ? this.#i.set(e, s) : this.#d(`Option "${e}" cleanup failed.`, s));
+		s !== ln && typeof s == "function" && (this.#e && this.#a === o ? this.#i.set(e, s) : this.#d(`Option "${e}" cleanup failed.`, s));
 	}
 	#h() {
 		let e = this.#i;
@@ -1134,11 +1134,11 @@ var cn = Symbol("guard-failed"), ln = class {
 		if (typeof e == "function") this.#u(t) ? this.#n.push(e) : this.#d("A late mount cleanup failed.", e);
 		else if (Array.isArray(e)) for (let n of e) this.#g(n, t);
 		else e instanceof Promise && e.then((e) => this.#g(e, t)).catch((e) => {
-			sn(this, "`mounted()` failed.", e);
+			cn(this, "`mounted()` failed.", e);
 		});
 	}
 	#_() {
-		let e = an(this.constructor), t = /* @__PURE__ */ new Map(), n = this.#b(e, t);
+		let e = on(this.constructor), t = /* @__PURE__ */ new Map(), n = this.#b(e, t);
 		this.#x(e, t, n), this.#S(e.componentName, t);
 	}
 	#v(e, t) {
@@ -1163,11 +1163,11 @@ var cn = Symbol("guard-failed"), ln = class {
 		]);
 	}
 	#b(e, t) {
-		let { childNames: n, refs: r } = e, i = this[kt] ?? [], a = new Set(i.map(({ method: e }) => e));
+		let { childNames: n, refs: r } = e, i = this[At] ?? [], a = new Set(i.map(({ method: e }) => e));
 		for (let { target: e, child: a, type: o, handler: s } of i) if (e) this.#y(e, o, (e) => s.call(this, e));
 		else if (a) {
 			let e = n.includes(a), i = e ? void 0 : r.find(({ definition: e }) => e === a);
-			!e && !i && Ht(this, a, r), on(t, o, {
+			!e && !i && Ut(this, a, r), sn(t, o, {
 				kind: i ? "ref" : "child",
 				name: a,
 				invoke: (e) => s.call(this, e)
@@ -1179,7 +1179,7 @@ var cn = Symbol("guard-failed"), ln = class {
 		let r = this;
 		for (let i of e.entries) {
 			let { method: e, type: a } = i;
-			n.has(e) || typeof r[e] == "function" && (i.kind === "global" ? this.#y(i.target, a, (t) => r[e](t)) : i.kind === "own" ? this.#v(a, (t) => r[e](t)) : on(t, a, {
+			n.has(e) || typeof r[e] == "function" && (i.kind === "global" ? this.#y(i.target, a, (t) => r[e](t)) : i.kind === "own" ? this.#v(a, (t) => r[e](t)) : sn(t, a, {
 				kind: i.kind,
 				name: i.name,
 				invoke: (t) => r[e](t)
@@ -1196,7 +1196,7 @@ var cn = Symbol("guard-failed"), ln = class {
 					if (i) return;
 					n = n.parentElement;
 				}
-			}, i = Nt.has(n);
+			}, i = Pt.has(n);
 			this.$el.addEventListener(n, t, i), this.#t.push([
 				n,
 				t,
@@ -1207,29 +1207,29 @@ var cn = Symbol("guard-failed"), ln = class {
 	}
 	#C(e, t, n, r) {
 		if (e.kind === "child") {
-			let r = t[z]?.get(e.name);
+			let r = t[R]?.get(e.name);
 			return r?.$isMounted ? (e.invoke({
 				event: n,
 				target: r,
 				payload: n.detail
 			}), !0) : !1;
 		}
-		return zt(t, this.$el, r, e.name) ? (e.invoke({
+		return Bt(t, this.$el, r, e.name) ? (e.invoke({
 			event: n,
 			target: t,
-			index: Bt(this.$el, r, e.name).indexOf(t)
+			index: Vt(this.$el, r, e.name).indexOf(t)
 		}), !0) : !1;
 	}
-}, un = "page", dn = [
+}, dn = "page", fn = [
 	"pointerenter",
 	"pointerdown",
 	"focusin"
-], fn = [
+], pn = [
 	"pointerdown",
 	"keydown",
 	"focusin"
 ];
-function pn(e) {
+function mn(e) {
 	let t = e.indexOf(":"), n = t < 0 ? e : e.slice(0, t), r = t < 0 ? "" : e.slice(t + 1);
 	return n === "visible" || n === "in-view" ? {
 		kind: "viewport",
@@ -1241,63 +1241,63 @@ function pn(e) {
 	} : {
 		kind: "media",
 		query: r
-	} : n === "interaction" ? r === "" || r === un ? {
+	} : n === "interaction" ? r === "" || r === dn ? {
 		kind: "interaction",
-		page: r === un
+		page: r === dn
 	} : {
 		kind: "invalid",
-		error: /* @__PURE__ */ TypeError(`The interaction mount strategy takes "${un}" or nothing, not "${r}".`)
+		error: /* @__PURE__ */ TypeError(`The interaction mount strategy takes "${dn}" or nothing, not "${r}".`)
 	} : e === "eager" || e === "idle" ? { kind: e } : {
 		kind: "invalid",
 		error: /* @__PURE__ */ TypeError(`Unknown mount strategy "${e}".`)
 	};
 }
-function mn(e) {
-	let t = pn(e);
+function hn(e) {
+	let t = mn(e);
 	return {
 		eager: t.kind === "eager",
 		reversible: t.kind === "media" || t.kind === "viewport" && t.reversible
 	};
 }
-function hn(e) {
+function gn(e) {
 	return {
 		valid: !1,
 		dispose() {},
 		error: e
 	};
 }
-var K = /* @__PURE__ */ w("mount-strategy:page-interaction", 1, () => ({
+var G = /* @__PURE__ */ C("mount-strategy:page-interaction", 1, () => ({
 	waiting: /* @__PURE__ */ new Set(),
 	hasFired: !1,
 	release: null
 }));
-function gn() {
+function _n() {
 	let e = () => {
-		K.hasFired = !0, K.release?.();
-		let e = [...K.waiting];
-		K.waiting.clear();
+		G.hasFired = !0, G.release?.();
+		let e = [...G.waiting];
+		G.waiting.clear();
 		for (let t of e) t();
 	};
-	for (let t of fn) document.addEventListener(t, e, { capture: !0 });
-	K.release = () => {
-		K.release = null;
-		for (let t of fn) document.removeEventListener(t, e, { capture: !0 });
+	for (let t of pn) document.addEventListener(t, e, { capture: !0 });
+	G.release = () => {
+		G.release = null;
+		for (let t of pn) document.removeEventListener(t, e, { capture: !0 });
 	};
 }
-function _n(e) {
-	return K.hasFired ? (e(), {
+function vn(e) {
+	return G.hasFired ? (e(), {
 		valid: !0,
 		dispose() {}
-	}) : (K.waiting.add(e), K.release || gn(), {
+	}) : (G.waiting.add(e), G.release || _n(), {
 		valid: !0,
 		dispose() {
-			K.waiting.delete(e), K.waiting.size === 0 && K.release?.();
+			G.waiting.delete(e), G.waiting.size === 0 && G.release?.();
 		}
 	});
 }
-function vn(e, t, { mount: n, unmount: r }) {
-	let i = pn(t);
-	if (i.kind === "invalid") return hn(i.error);
+function yn(e, t, { mount: n, unmount: r }) {
+	let i = mn(t);
+	if (i.kind === "invalid") return gn(i.error);
 	if (i.kind === "viewport") {
 		let t;
 		try {
@@ -1305,7 +1305,7 @@ function vn(e, t, { mount: n, unmount: r }) {
 				for (let a of e) a.isIntersecting ? (i.reversible || t.disconnect(), n()) : i.reversible && r();
 			}, i.rootMargin ? { rootMargin: i.rootMargin } : void 0);
 		} catch (e) {
-			return hn(e);
+			return gn(e);
 		}
 		return t.observe(e), {
 			valid: !0,
@@ -1314,7 +1314,7 @@ function vn(e, t, { mount: n, unmount: r }) {
 	}
 	if (i.kind === "idle") {
 		if (typeof requestIdleCallback != "function") {
-			let e = O.background(n);
+			let e = D.background(n);
 			return {
 				valid: !0,
 				dispose: () => e.cancel()
@@ -1327,13 +1327,13 @@ function vn(e, t, { mount: n, unmount: r }) {
 		};
 	}
 	if (i.kind === "interaction") {
-		if (i.page) return _n(n);
+		if (i.page) return vn(n);
 		let t = () => {
 			r(), n();
 		}, r = () => {
-			for (let n of dn) e.removeEventListener(n, t);
+			for (let n of fn) e.removeEventListener(n, t);
 		};
-		for (let n of dn) e.addEventListener(n, t, { once: !0 });
+		for (let n of fn) e.addEventListener(n, t, { once: !0 });
 		return {
 			valid: !0,
 			dispose: r
@@ -1346,7 +1346,7 @@ function vn(e, t, { mount: n, unmount: r }) {
 			dispose: () => e.removeEventListener("change", t)
 		};
 	}
-	let a = O.background(n);
+	let a = D.background(n);
 	return {
 		valid: !0,
 		dispose: () => a.cancel(),
@@ -1354,8 +1354,8 @@ function vn(e, t, { mount: n, unmount: r }) {
 	};
 }
 // node_modules/@studiometa/js-toolkit/dist/registry.js
-ht(S);
-var q = /* @__PURE__ */ w("registry", 2, () => ({
+gt(S);
+var K = /* @__PURE__ */ C("registry", 2, () => ({
 	registry: /* @__PURE__ */ new Map(),
 	controllers: /* @__PURE__ */ new WeakMap(),
 	manifest: /* @__PURE__ */ new Map(),
@@ -1365,136 +1365,136 @@ var q = /* @__PURE__ */ w("registry", 2, () => ({
 	responsiveTask: null,
 	pendingResponsiveElements: /* @__PURE__ */ new Set(),
 	isReplacementListenerAttached: !1
-})), { registry: J, controllers: Y, manifest: X, imports: yn, responsiveElements: Z } = q;
-function bn(e) {
+})), { registry: q, controllers: J, manifest: Y, imports: bn, responsiveElements: X } = K;
+function xn(e) {
 	return Object.getOwnPropertyDescriptor(e, "prototype")?.writable === !1;
 }
-function xn(e) {
-	let { name: t, components: n } = W(e);
-	for (let [r, i] of Object.entries(n ?? {})) I(i) ? En(i) : typeof i == "function" && !bn(i) ? Sn(r, i) : E(e, r, "component.invalid-family-declaration", `"${t}" declares "${r}" as neither a component class nor an importer; the declaration was ignored.`, { component: t });
-}
-function Sn(e, t) {
-	J.has(e) || X.has(e) || (X.set(e, { load: t }), Ue(Kn), zn(document.documentElement, e));
+function Sn(e) {
+	let { name: t, components: n } = U(e);
+	for (let [r, i] of Object.entries(n ?? {})) F(i) ? Dn(i) : typeof i == "function" && !xn(i) ? Cn(r, i) : T(e, r, "component.invalid-family-declaration", `"${t}" declares "${r}" as neither a component class nor an importer; the declaration was ignored.`, { component: t });
 }
 function Cn(e, t) {
-	return xt(e).has(t);
+	q.has(e) || Y.has(e) || (Y.set(e, { load: t }), We(qn), Bn(document.documentElement, e));
 }
-function wn(e) {
-	e.isConnected && Ct(e) ? (Z.add(e), q.unwatchBreakpoints ??= vt(() => {
-		Tn(Z);
-	})) : (Z.delete(e), Z.size === 0 && (q.unwatchBreakpoints?.(), q.unwatchBreakpoints = null));
+function wn(e, t) {
+	return St(e).has(t);
 }
 function Tn(e) {
-	for (let t of e) q.pendingResponsiveElements.add(t);
-	if (q.responsiveTask || q.pendingResponsiveElements.size === 0) return;
-	let t = O.background(() => {
-		let e = q.pendingResponsiveElements;
-		q.pendingResponsiveElements = /* @__PURE__ */ new Set();
-		for (let t of e) t.isConnected ? Q(t) : wn(t);
+	e.isConnected && wt(e) ? (X.add(e), K.unwatchBreakpoints ??= yt(() => {
+		En(X);
+	})) : (X.delete(e), X.size === 0 && (K.unwatchBreakpoints?.(), K.unwatchBreakpoints = null));
+}
+function En(e) {
+	for (let t of e) K.pendingResponsiveElements.add(t);
+	if (K.responsiveTask || K.pendingResponsiveElements.size === 0) return;
+	let t = D.background(() => {
+		let e = K.pendingResponsiveElements;
+		K.pendingResponsiveElements = /* @__PURE__ */ new Set();
+		for (let t of e) t.isConnected ? Z(t) : Tn(t);
 	});
-	q.responsiveTask = t, Ge(t.promise);
+	K.responsiveTask = t, Ke(t.promise);
 	let n = () => {
-		q.responsiveTask = null, Tn([]);
+		K.responsiveTask = null, En([]);
 	};
 	t.promise.then(n, n);
 }
-q.isReplacementListenerAttached || (q.isReplacementListenerAttached = !0, Ze(() => {
-	let e = new Set(Z), t = mt(S).map((e) => `[${CSS.escape(e)}]`).join(",");
+K.isReplacementListenerAttached || (K.isReplacementListenerAttached = !0, Qe(() => {
+	let e = new Set(X), t = ht(S).map((e) => `[${CSS.escape(e)}]`).join(",");
 	if (t) for (let n of document.querySelectorAll(t)) e.add(n);
-	Tn(e);
+	En(e);
 }));
-function En(e) {
-	let { name: t } = W(e);
-	J.has(t) ? J.get(t) !== e && E(e, t, "registry.conflict", `"${t}" is already registered; the incoming declaration was ignored.`, { component: t }) : (J.set(t, e), X.delete(t), xn(e), Re(kn(e)), Ue(Kn), zn(document.documentElement, t));
+function Dn(e) {
+	let { name: t } = U(e);
+	q.has(t) ? q.get(t) !== e && T(e, t, "registry.conflict", `"${t}" is already registered; the incoming declaration was ignored.`, { component: t }) : (q.set(t, e), Y.delete(t), Sn(e), ze(An(e)), We(qn), Bn(document.documentElement, t));
 }
-function Dn(e, t) {
-	let n = yn.get(e);
+function On(e, t) {
+	let n = bn.get(e);
 	if (n) return n;
-	let r = X.get(e);
+	let r = Y.get(e);
 	if (!r) return Promise.resolve();
 	let i = Promise.resolve().then(() => r.load()).then((n) => {
-		let i = On(n, e);
+		let i = kn(n, e);
 		if (!i) throw TypeError(`"${e}" did not resolve to a component class.`);
-		let a = W(i).name;
-		a !== e && E(r.load, e, "registry.lazy-name-mismatch", `"${e}" resolved to a component named "${a}".`, {
+		let a = U(i).name;
+		a !== e && T(r.load, e, "registry.lazy-name-mismatch", `"${e}" resolved to a component named "${a}".`, {
 			component: e,
 			target: t
-		}), X.delete(e), En(i);
+		}), Y.delete(e), Dn(i);
 	}).catch((n) => {
-		T("component.load-failed", `Failed to load component "${e}".`, n, {
+		w("component.load-failed", `Failed to load component "${e}".`, n, {
 			component: e,
 			target: t
 		});
 	});
-	return yn.set(e, i), i;
+	return bn.set(e, i), i;
 }
-function On(e, t) {
-	if (I(e)) return e;
+function kn(e, t) {
+	if (F(e)) return e;
 	if (typeof e != "object" || !e) return;
 	let n = e;
-	for (let e of [n[t], n.default]) if (I(e)) return e;
+	for (let e of [n[t], n.default]) if (F(e)) return e;
 }
-function kn(e) {
+function An(e) {
 	let t = [];
-	for (let [n, r] of Object.entries(W(e).options ?? {})) {
-		let e = ce(n);
-		if (t.push(e), ht(e), $t(r)) {
-			let e = le(n);
-			t.push(e), ht(e);
+	for (let [n, r] of Object.entries(U(e).options ?? {})) {
+		let e = le(n);
+		if (t.push(e), gt(e), en(r)) {
+			let e = ue(n);
+			t.push(e), gt(e);
 		}
 	}
 	return t;
 }
-function An(e, t) {
-	let n = I(t) ? W(t).mountStrategy : t.mountStrategy;
+function jn(e, t) {
+	let n = F(t) ? U(t).mountStrategy : t.mountStrategy;
 	return e.getAttribute("data-mount") ?? n ?? "eager";
 }
-function jn(e, t, n) {
-	return n.state === "live" && Y.get(e)?.get(t) === n && e.isConnected && Cn(e, t) && An(e, n.source) === n.strategy;
+function Mn(e, t, n) {
+	return n.state === "live" && J.get(e)?.get(t) === n && e.isConnected && wn(e, t) && jn(e, n.source) === n.strategy;
 }
-function Mn(e, t, n, r) {
-	if (!jn(e, t, r)) return;
-	let i = e[z]?.get(t);
+function Nn(e, t, n, r) {
+	if (!Mn(e, t, r)) return;
+	let i = e[R]?.get(t);
 	try {
 		i ||= new n(e), i.$mount();
 	} catch (n) {
-		i || e[z]?.delete(t), T("component.mount-failed", `Failed to mount component "${t}".`, n, {
+		i || e[R]?.delete(t), w("component.mount-failed", `Failed to mount component "${t}".`, n, {
 			component: t,
 			target: e
 		});
 	}
 }
-function Nn(e, t, n) {
-	jn(e, t, n) && e[z]?.get(t)?.$unmount();
-}
 function Pn(e, t, n) {
-	if (!jn(e, t, n)) return;
-	n.state = "spent";
-	let r = Dn(t, e);
-	n.eager && Ge(r);
+	Mn(e, t, n) && e[R]?.get(t)?.$unmount();
 }
 function Fn(e, t, n) {
+	if (!Mn(e, t, n)) return;
+	n.state = "spent";
+	let r = On(t, e);
+	n.eager && Ke(r);
+}
+function In(e, t, n) {
 	let { source: r } = n;
-	return I(r) ? {
-		mount: () => Mn(e, t, r, n),
-		unmount: () => Nn(e, t, n)
+	return F(r) ? {
+		mount: () => Nn(e, t, r, n),
+		unmount: () => Pn(e, t, n)
 	} : {
-		mount: () => Pn(e, t, n),
+		mount: () => Fn(e, t, n),
 		unmount() {}
 	};
 }
-function In(e, t) {
-	let n = Y.get(e), r = n?.get(t);
-	r && (r.state = "disposed", r.dispose(), n?.delete(t), n?.size === 0 && Y.delete(e));
-}
 function Ln(e, t) {
-	let n = J.get(t) ?? X.get(t);
+	let n = J.get(e), r = n?.get(t);
+	r && (r.state = "disposed", r.dispose(), n?.delete(t), n?.size === 0 && J.delete(e));
+}
+function Rn(e, t) {
+	let n = q.get(t) ?? Y.get(t);
 	if (!n) return;
-	let r = An(e, n), i = Y.get(e), a = i?.get(t);
+	let r = jn(e, n), i = J.get(e), a = i?.get(t);
 	if (a?.strategy === r && a.source === n) return;
 	let o = a?.state === "spent" && a.strategy === r;
-	a && In(e, t), i = Y.get(e), i || (i = /* @__PURE__ */ new Map(), Y.set(e, i));
-	let { eager: s, reversible: c } = mn(r), l = {
+	a && Ln(e, t), i = J.get(e), i || (i = /* @__PURE__ */ new Map(), J.set(e, i));
+	let { eager: s, reversible: c } = hn(r), l = {
 		dispose() {},
 		eager: s,
 		source: n,
@@ -1502,48 +1502,48 @@ function Ln(e, t) {
 		strategy: r
 	};
 	i.set(t, l);
-	let u = vn(e, r, Fn(e, t, l));
-	l.dispose = u.dispose, u.valid || T("component.invalid-mount-strategy", `Failed to apply mount strategy "${r}" to component "${t}".`, u.error, {
+	let u = yn(e, r, In(e, t, l));
+	l.dispose = u.dispose, u.valid || w("component.invalid-mount-strategy", `Failed to apply mount strategy "${r}" to component "${t}".`, u.error, {
 		component: t,
 		target: e
-	}), Ge(u.eagerWork), o && !c && I(n) && (l.dispose(), Mn(e, t, n, l));
+	}), Ke(u.eagerWork), o && !c && F(n) && (l.dispose(), Nn(e, t, n, l));
 }
-function Q(e) {
-	yt(e, [S]), wn(e);
-	let t = xt(e), n = /* @__PURE__ */ new Set([...Y.get(e)?.keys() ?? [], ...e[z]?.keys() ?? []]);
-	for (let r of n) if (!t.has(r) && (J.has(r) || X.has(r))) {
-		In(e, r);
-		let t = e[z]?.get(r);
-		t && (t.$unmount(), e[z]?.delete(r));
+function Z(e) {
+	bt(e, [S]), Tn(e);
+	let t = St(e), n = /* @__PURE__ */ new Set([...J.get(e)?.keys() ?? [], ...e[R]?.keys() ?? []]);
+	for (let r of n) if (!t.has(r) && (q.has(r) || Y.has(r))) {
+		Ln(e, r);
+		let t = e[R]?.get(r);
+		t && (t.$unmount(), e[R]?.delete(r));
 	}
-	for (let n of t) Ln(e, n);
+	for (let n of t) Rn(e, n);
 }
-function Rn(e) {
-	if (e instanceof Element) for (let t of [e, ...e.querySelectorAll("*")]) (St(t) || t[z] || Y.has(t)) && Q(t);
-}
-function zn(e, t) {
-	let n = At(t), r = e.matches(n) ? [e, ...e.querySelectorAll(n)] : [...e.querySelectorAll(n)];
-	for (let e of r) Q(e);
+function zn(e) {
+	if (e instanceof Element) for (let t of [e, ...e.querySelectorAll("*")]) (Ct(t) || t[R] || J.has(t)) && Z(t);
 }
 function Bn(e, t) {
+	let n = jt(t), r = e.matches(n) ? [e, ...e.querySelectorAll(n)] : [...e.querySelectorAll(n)];
+	for (let e of r) Z(e);
+}
+function Vn(e, t) {
 	if (e instanceof Element) for (let n of t ?? [e, ...e.querySelectorAll("*")]) {
-		wn(n);
-		let e = Y.get(n);
-		if (e) for (let t of e.keys()) In(n, t);
-		if (n[z]) for (let e of n[z].values()) e.$unmount();
+		Tn(n);
+		let e = J.get(n);
+		if (e) for (let t of e.keys()) Ln(n, t);
+		if (n[R]) for (let e of n[R].values()) e.$unmount();
 	}
 }
-function Vn(e) {
-	for (let { record: t, removedSubtrees: n } of e) if (t.type === "childList") for (let e of t.removedNodes) Bn(e, n.get(e));
-}
 function Hn(e) {
+	for (let { record: t, removedSubtrees: n } of e) if (t.type === "childList") for (let e of t.removedNodes) Vn(e, n.get(e));
+}
+function Un(e) {
 	let t = /* @__PURE__ */ new Set(), n = /* @__PURE__ */ new Set(), r = /* @__PURE__ */ new Map();
 	for (let { record: i } of e) if (i.type === "attributes" && i.target instanceof HTMLElement) {
-		if (de(i.attributeName)) t.add(i.target);
+		if (fe(i.attributeName)) t.add(i.target);
 		else if (i.attributeName === "data-mount") n.add(i.target);
-		else if (ue(i.attributeName)) {
+		else if (de(i.attributeName)) {
 			let e = r.get(i.target);
-			e || (e = /* @__PURE__ */ new Map(), r.set(i.target, e)), fe(e, i.attributeName, i.oldValue);
+			e || (e = /* @__PURE__ */ new Map(), r.set(i.target, e)), pe(e, i.attributeName, i.oldValue);
 		}
 	}
 	return {
@@ -1552,23 +1552,23 @@ function Hn(e) {
 		options: r
 	};
 }
-function Un({ declarations: e, strategies: t }) {
-	for (let t of e) t.isConnected && Q(t);
-	for (let n of t) n.isConnected && !e.has(n) && Q(n);
+function Wn({ declarations: e, strategies: t }) {
+	for (let t of e) t.isConnected && Z(t);
+	for (let n of t) n.isConnected && !e.has(n) && Z(n);
 }
-function Wn({ options: e }) {
-	for (let [t, n] of e) if (t.isConnected) for (let e of t[z]?.values() ?? []) e.$isMounted && e.$optionsChanged(n);
-}
-function Gn(e) {
-	for (let { record: t } of e) if (t.type === "childList") for (let e of t.addedNodes) e.isConnected && Rn(e);
+function Gn({ options: e }) {
+	for (let [t, n] of e) if (t.isConnected) for (let e of t[R]?.values() ?? []) e.$isMounted && e.$optionsChanged(n);
 }
 function Kn(e) {
-	Vn(e);
-	let t = Hn(e);
-	Un(t), Wn(t), Gn(e);
+	for (let { record: t } of e) if (t.type === "childList") for (let e of t.addedNodes) e.isConnected && zn(e);
+}
+function qn(e) {
+	Hn(e);
+	let t = Un(e);
+	Wn(t), Gn(t), Kn(e);
 }
 // node_modules/@studiometa/ui-mapbox/dist/AbstractMapboxMapChild.js
-var qn = "mapbox-map:connected", Jn = class extends ln {
+var Jn = "mapbox-map:connected", Yn = class extends un {
 	static config = { name: "AbstractMapboxMapChild" };
 	__readyMapboxMap;
 	__readyMap;
@@ -1596,7 +1596,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		let e = (e) => {
 			e.detail?.$el?.contains(this.$el) && (this.__offConnected?.(), this.__offConnected = void 0, this.__resolveMap());
 		};
-		document.addEventListener(qn, e), this.__offConnected = () => document.removeEventListener(qn, e);
+		document.addEventListener(Jn, e), this.__offConnected = () => document.removeEventListener(Jn, e);
 	}
 	__bindToMap(e) {
 		let t = e.map;
@@ -1655,7 +1655,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		}
 		this.__offMapReady?.(), this.__offMapReady = void 0, this.__offMapRemove?.(), this.__offMapRemove = void 0, this.__offStyleReload?.(), this.__offStyleReload = void 0, this.__offConnected?.(), this.__offConnected = void 0, this.__readyCallback = void 0;
 	}
-}, $ = /* @__PURE__ */ s(((e, t) => {
+}, Q = /* @__PURE__ */ s(((e, t) => {
 	t.exports = r;
 	var n = Object.prototype.hasOwnProperty;
 	function r() {
@@ -1665,7 +1665,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		}
 		return e;
 	}
-})), Yn = /* @__PURE__ */ s(((e, t) => {
+})), Xn = /* @__PURE__ */ s(((e, t) => {
 	(function() {
 		var n = this, r = {};
 		e === void 0 ? n.fuzzy = r : t.exports = r, r.simpleFilter = function(e, t) {
@@ -1679,7 +1679,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 			var r = 0, i = [], a = t.length, o = 0, s = 0, c = n.pre || "", l = n.post || "", u = n.caseSensitive && t || t.toLowerCase(), d;
 			e = n.caseSensitive && e || e.toLowerCase();
 			for (var f = 0; f < a; f++) d = t[f], u[f] === e[r] ? (d = c + d + l, r += 1, s += 1 + s) : s = 0, o += s, i[i.length] = d;
-			return r === e.length ? (o = u === e ? Infinity : o, {
+			return r === e.length ? (o = u === e ? 1e400 : o, {
 				rendered: i.join(""),
 				score: o
 			}) : null;
@@ -1699,7 +1699,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 			})) : t;
 		};
 	})();
-})), Xn = /* @__PURE__ */ s(((e, t) => {
+})), Zn = /* @__PURE__ */ s(((e, t) => {
 	var n = function(e) {
 		return this.component = e, this.items = [], this.active = 0, this.wrapper = document.createElement("div"), this.wrapper.className = "suggestions-wrapper", this.element = document.createElement("ul"), this.element.className = "suggestions", this.wrapper.appendChild(this.element), this.selectingListItem = !1, e.el.parentNode.insertBefore(this.wrapper, e.el.nextSibling), this;
 	};
@@ -1740,8 +1740,8 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		var t = document.createElement("li");
 		t.innerHTML = e, this.element.appendChild(t), this.show();
 	}, t.exports = n;
-})), Zn = /* @__PURE__ */ s(((e, t) => {
-	var n = $(), r = Yn(), i = Xn(), a = function(e, t, r) {
+})), Qn = /* @__PURE__ */ s(((e, t) => {
+	var n = Q(), r = Xn(), i = Zn(), a = function(e, t, r) {
 		return r ||= {}, this.options = n({
 			minLength: 2,
 			limit: 5,
@@ -1836,22 +1836,44 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 	}, a.prototype.renderError = function(e) {
 		this.list.drawError(e);
 	}, t.exports = a;
-})), Qn = /* @__PURE__ */ s(((e, t) => {
-	var n = Zn();
-	t.exports = n, typeof window < "u" && (window.Suggestions = n);
 })), $n = /* @__PURE__ */ s(((e, t) => {
+	var n = Qn();
+	t.exports = n, typeof window < "u" && (window.Suggestions = n);
+})), er = /* @__PURE__ */ s(((e, t) => {
 	var n = NaN, r = /^\s+|\s+$/g, i = /^[-+]0x[0-9a-f]+$/i, a = /^0b[01]+$/i, o = /^0o[0-7]+$/i, s = parseInt, c = typeof global == "object" && global && global.Object === Object && global, l = typeof self == "object" && self && self.Object === Object && self, u = c || l || Function("return this")(), d = Object.prototype.toString, f = Math.max, p = Math.min, m = function() {
 		return u.Date.now();
 	};
-	function h(e, t, n) {
-		var r, i, a, o, s, c, l = 0, u = !1, d = !1, h = !0;
+	function h(e) {
+		var t = typeof e;
+		return !!e && (t == "object" || t == "function");
+	}
+	function g(e) {
+		return !!e && typeof e == "object";
+	}
+	function _(e) {
+		return typeof e == "symbol" || g(e) && d.call(e) == "[object Symbol]";
+	}
+	function v(e) {
+		if (typeof e == "number") return e;
+		if (_(e)) return n;
+		if (h(e)) {
+			var t = typeof e.valueOf == "function" ? e.valueOf() : e;
+			e = h(t) ? t + "" : t;
+		}
+		if (typeof e != "string") return e === 0 ? e : +e;
+		e = e.replace(r, "");
+		var c = a.test(e);
+		return c || o.test(e) ? s(e.slice(2), c ? 2 : 8) : i.test(e) ? n : +e;
+	}
+	t.exports = function(e, t, n) {
+		var r, i, a, o, s, c, l = 0, u = !1, d = !1, g = !0;
 		if (typeof e != "function") throw TypeError("Expected a function");
-		t = ee(t) || 0, g(n) && (u = !!n.leading, d = "maxWait" in n, a = d ? f(ee(n.maxWait) || 0, t) : a, h = "trailing" in n ? !!n.trailing : h);
+		t = v(t) || 0, h(n) && (u = !!n.leading, d = "maxWait" in n, a = d ? f(v(n.maxWait) || 0, t) : a, g = "trailing" in n ? !!n.trailing : g);
 		function _(t) {
 			var n = r, a = i;
 			return r = i = void 0, l = t, o = e.apply(a, n), o;
 		}
-		function v(e) {
+		function ee(e) {
 			return l = e, s = setTimeout(b, t), u ? _(e) : o;
 		}
 		function te(e) {
@@ -1868,48 +1890,23 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 			s = setTimeout(b, te(e));
 		}
 		function x(e) {
-			return s = void 0, h && r ? _(e) : (r = i = void 0, o);
+			return s = void 0, g && r ? _(e) : (r = i = void 0, o);
 		}
 		function S() {
-			s !== void 0 && clearTimeout(s), l = 0, r = c = i = s = void 0;
-		}
-		function ne() {
-			return s === void 0 ? o : x(m());
-		}
-		function C() {
 			var e = m(), n = y(e);
 			if (r = arguments, i = this, c = e, n) {
-				if (s === void 0) return v(c);
+				if (s === void 0) return ee(c);
 				if (d) return s = setTimeout(b, t), _(c);
 			}
 			return s === void 0 && (s = setTimeout(b, t)), o;
 		}
-		return C.cancel = S, C.flush = ne, C;
-	}
-	function g(e) {
-		var t = typeof e;
-		return !!e && (t == "object" || t == "function");
-	}
-	function _(e) {
-		return !!e && typeof e == "object";
-	}
-	function v(e) {
-		return typeof e == "symbol" || _(e) && d.call(e) == "[object Symbol]";
-	}
-	function ee(e) {
-		if (typeof e == "number") return e;
-		if (v(e)) return n;
-		if (g(e)) {
-			var t = typeof e.valueOf == "function" ? e.valueOf() : e;
-			e = g(t) ? t + "" : t;
-		}
-		if (typeof e != "string") return e === 0 ? e : +e;
-		e = e.replace(r, "");
-		var c = a.test(e);
-		return c || o.test(e) ? s(e.slice(2), c ? 2 : 8) : i.test(e) ? n : +e;
-	}
-	t.exports = h;
-})), er = /* @__PURE__ */ s(((e, t) => {
+		return S.cancel = function() {
+			s !== void 0 && clearTimeout(s), l = 0, r = c = i = s = void 0;
+		}, S.flush = function() {
+			return s === void 0 ? o : x(m());
+		}, S;
+	};
+})), tr = /* @__PURE__ */ s(((e, t) => {
 	var n = typeof Reflect == "object" ? Reflect : null, r = n && typeof n.apply == "function" ? n.apply : function(e, t, n) {
 		return Function.prototype.apply.call(e, t, n);
 	}, i = n && typeof n.ownKeys == "function" ? n.ownKeys : Object.getOwnPropertySymbols ? function(e) {
@@ -2084,7 +2081,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		});
 		else throw TypeError("The \"emitter\" argument must be of type EventEmitter. Received type " + typeof e);
 	}
-})), tr = /* @__PURE__ */ s(((e, t) => {
+})), nr = /* @__PURE__ */ s(((e, t) => {
 	t.exports = {
 		fr: {
 			name: "France",
@@ -2103,7 +2100,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 			bbox: [[-140.99778, 41.675105], [-52.648099, 83.23324]]
 		}
 	};
-})), nr = /* @__PURE__ */ s(((e, t) => {
+})), rr = /* @__PURE__ */ s(((e, t) => {
 	function n(e) {
 		var t = e.match(/\s*(.+)\s*=\s*"?([^"]+)"?/);
 		return t ? {
@@ -2124,7 +2121,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 			params: o
 		} : null;
 	}
-	function i(e) {
+	t.exports = function(e) {
 		return e ? e.split(/,\s*</).reduce(function(e, t) {
 			var n = r(t);
 			return n && n.rel.split(/\s+/).forEach(function(t) {
@@ -2134,10 +2131,9 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 				});
 			}), e;
 		}, {}) : {};
-	}
-	t.exports = i;
-})), rr = /* @__PURE__ */ s(((e, t) => {
-	var n = nr();
+	};
+})), ir = /* @__PURE__ */ s(((e, t) => {
+	var n = rr();
 	function r(e, t) {
 		this.request = e, this.headers = t.headers, this.rawBody = t.body, this.statusCode = t.statusCode;
 		try {
@@ -2152,7 +2148,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 	}, r.prototype.nextPage = function() {
 		return this.hasNextPage() ? this.request._extend({ path: this.links.next.url }) : null;
 	}, t.exports = r;
-})), ir = /* @__PURE__ */ s(((e, t) => {
+})), $ = /* @__PURE__ */ s(((e, t) => {
 	t.exports = {
 		API_ORIGIN: "https://api.mapbox.com",
 		EVENT_PROGRESS_DOWNLOAD: "downloadProgress",
@@ -2163,8 +2159,8 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		ERROR_REQUEST_ABORTED: "RequestAbortedError"
 	};
 })), ar = /* @__PURE__ */ s(((e, t) => {
-	var n = ir();
-	function r(e) {
+	var n = $();
+	t.exports = function(e) {
 		var t = e.type || n.ERROR_HTTP, r;
 		if (e.body) try {
 			r = JSON.parse(e.body);
@@ -2174,8 +2170,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		else r = null;
 		var i = e.message || null;
 		i || (typeof r == "string" ? i = r : r && typeof r.message == "string" ? i = r.message : t === n.ERROR_REQUEST_ABORTED && (i = "Request aborted")), this.message = i, this.type = t, this.statusCode = e.statusCode || null, this.request = e.request, this.body = r;
-	}
-	t.exports = r;
+	};
 })), or = /* @__PURE__ */ s(((e, t) => {
 	function n(e) {
 		var t = e.indexOf(":");
@@ -2184,16 +2179,15 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 			value: e.substring(t + 1).trim()
 		};
 	}
-	function r(e) {
+	t.exports = function(e) {
 		var t = {};
 		return e && e.trim().split(/[\r|\n]+/).forEach(function(e) {
 			var r = n(e);
 			t[r.name] = r.value;
 		}), t;
-	}
-	t.exports = r;
+	};
 })), sr = /* @__PURE__ */ s(((e, t) => {
-	var n = rr(), r = ar(), i = ir(), a = or(), o = {};
+	var n = ir(), r = ar(), i = $(), a = or(), o = {};
 	function s(e) {
 		var t = o[e.id];
 		t && (t.abort(), delete o[e.id]);
@@ -2259,61 +2253,61 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		createRequestXhr: d
 	};
 })), cr = /* @__PURE__ */ s(((e, t, n) => {
+	var r;
 	(function(n) {
-		var r = typeof e == "object" && e, i = typeof t == "object" && t && t.exports == r && t, a = typeof global == "object" && global;
-		(a.global === a || a.window === a) && (n = a);
-		var o = function(e) {
+		var i = typeof e == "object" && e, a = typeof t == "object" && t && t.exports == i && t, o = typeof global == "object" && global;
+		(o.global === o || o.window === o) && (n = o);
+		var s = function(e) {
 			this.message = e;
 		};
-		o.prototype = /* @__PURE__ */ Error(), o.prototype.name = "InvalidCharacterError";
-		var s = function(e) {
-			throw new o(e);
-		}, c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", l = /[\t\n\f\r ]/g, u = {
+		s.prototype = /* @__PURE__ */ Error(), s.prototype.name = "InvalidCharacterError";
+		var c = function(e) {
+			throw new s(e);
+		}, l = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", u = /[\t\n\f\r ]/g, d = {
 			encode: function(e) {
-				e = String(e), /[^\0-\xFF]/.test(e) && s("The string to be encoded contains characters outside of the Latin1 range.");
-				for (var t = e.length % 3, n = "", r = -1, i, a, o, l, u = e.length - t; ++r < u;) i = e.charCodeAt(r) << 16, a = e.charCodeAt(++r) << 8, o = e.charCodeAt(++r), l = i + a + o, n += c.charAt(l >> 18 & 63) + c.charAt(l >> 12 & 63) + c.charAt(l >> 6 & 63) + c.charAt(l & 63);
-				return t == 2 ? (i = e.charCodeAt(r) << 8, a = e.charCodeAt(++r), l = i + a, n += c.charAt(l >> 10) + c.charAt(l >> 4 & 63) + c.charAt(l << 2 & 63) + "=") : t == 1 && (l = e.charCodeAt(r), n += c.charAt(l >> 2) + c.charAt(l << 4 & 63) + "=="), n;
+				e = String(e), /[^\0-\xFF]/.test(e) && c("The string to be encoded contains characters outside of the Latin1 range.");
+				for (var t = e.length % 3, n = "", r = -1, i, a, o, s, u = e.length - t; ++r < u;) i = e.charCodeAt(r) << 16, a = e.charCodeAt(++r) << 8, o = e.charCodeAt(++r), s = i + a + o, n += l.charAt(s >> 18 & 63) + l.charAt(s >> 12 & 63) + l.charAt(s >> 6 & 63) + l.charAt(s & 63);
+				return t == 2 ? (i = e.charCodeAt(r) << 8, a = e.charCodeAt(++r), s = i + a, n += l.charAt(s >> 10) + l.charAt(s >> 4 & 63) + l.charAt(s << 2 & 63) + "=") : t == 1 && (s = e.charCodeAt(r), n += l.charAt(s >> 2) + l.charAt(s << 4 & 63) + "=="), n;
 			},
 			decode: function(e) {
-				e = String(e).replace(l, "");
+				e = String(e).replace(u, "");
 				var t = e.length;
-				t % 4 == 0 && (e = e.replace(/==?$/, ""), t = e.length), (t % 4 == 1 || /[^+a-zA-Z0-9/]/.test(e)) && s("Invalid character: the string to be decoded is not correctly encoded.");
-				for (var n = 0, r, i, a = "", o = -1; ++o < t;) i = c.indexOf(e.charAt(o)), r = n % 4 ? r * 64 + i : i, n++ % 4 && (a += String.fromCharCode(255 & r >> (-2 * n & 6)));
+				t % 4 == 0 && (e = e.replace(/==?$/, ""), t = e.length), (t % 4 == 1 || /[^+a-zA-Z0-9/]/.test(e)) && c("Invalid character: the string to be decoded is not correctly encoded.");
+				for (var n = 0, r, i, a = "", o = -1; ++o < t;) i = l.indexOf(e.charAt(o)), r = n % 4 ? r * 64 + i : i, n++ % 4 && (a += String.fromCharCode(255 & r >> (-2 * n & 6)));
 				return a;
 			},
 			version: "0.1.0"
 		};
-		if (typeof define == "function" && typeof define.amd == "object" && define.amd) define(function() {
-			return u;
+		if (typeof r == "function" && typeof r.amd == "object" && r.amd) r(function() {
+			return d;
 		});
-		else if (r && !r.nodeType) {
-			if (i) i.exports = u;
-			else for (var d in u) u.hasOwnProperty(d) && (r[d] = u[d]);
-		} else n.base64 = u;
+		else if (i && !i.nodeType) {
+			if (a) a.exports = d;
+			else for (var f in d) d.hasOwnProperty(f) && (i[f] = d[f]);
+		} else n.base64 = d;
 	})(n);
 })), lr = /* @__PURE__ */ s(((e, t) => {
 	var n = cr(), r = {};
 	function i(e) {
-		if (r[e]) return r[e];
-		var t = e.split("."), n = t[0], i = t[1];
-		if (!i) throw Error("Invalid token");
-		var s = a(i), c = {
-			usage: n,
-			user: s.u
-		};
-		return o(s, "a") && (c.authorization = s.a), o(s, "exp") && (c.expires = s.exp * 1e3), o(s, "iat") && (c.created = s.iat * 1e3), o(s, "scopes") && (c.scopes = s.scopes), o(s, "client") && (c.client = s.client), o(s, "ll") && (c.lastLogin = s.ll), o(s, "iu") && (c.impersonator = s.iu), r[e] = c, c;
-	}
-	function a(e) {
 		try {
 			return JSON.parse(n.decode(e));
 		} catch {
 			throw Error("Invalid token");
 		}
 	}
-	function o(e, t) {
+	function a(e, t) {
 		return Object.prototype.hasOwnProperty.call(e, t);
 	}
-	t.exports = i;
+	t.exports = function(e) {
+		if (r[e]) return r[e];
+		var t = e.split("."), n = t[0], o = t[1];
+		if (!o) throw Error("Invalid token");
+		var s = i(o), c = {
+			usage: n,
+			user: s.u
+		};
+		return a(s, "a") && (c.authorization = s.a), a(s, "exp") && (c.expires = s.exp * 1e3), a(s, "iat") && (c.created = s.iat * 1e3), a(s, "scopes") && (c.scopes = s.scopes), a(s, "client") && (c.client = s.client), a(s, "ll") && (c.lastLogin = s.ll), a(s, "iu") && (c.impersonator = s.iu), r[e] = c, c;
+	};
 })), ur = /* @__PURE__ */ s(((e, t) => {
 	var n = Object.prototype.hasOwnProperty, r = "~";
 	function i() {}
@@ -2442,7 +2436,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		interpolateRouteParams: s
 	};
 })), fr = /* @__PURE__ */ s(((e, t) => {
-	var n = lr(), r = $(), i = ur(), a = dr(), o = ir(), s = 1;
+	var n = lr(), r = Q(), i = ur(), a = dr(), o = $(), s = 1;
 	function c(e, t) {
 		if (!e) throw Error("MapiRequest requires a client");
 		if (!t || !t.path || !t.method) throw Error("MapiRequest requires an options object with path and method properties");
@@ -2457,12 +2451,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		var t = a.prependOrigin(this.path, this.origin);
 		t = a.appendQueryObject(t, this.query);
 		var i = this.params, o = e ?? this.client.accessToken;
-		if (o) {
-			t = a.appendQueryParam(t, "access_token", o);
-			var s = n(o).user;
-			i = r({ ownerId: s }, i);
-		}
-		return t = a.interpolateRouteParams(t, i), t;
+		return o && (t = a.appendQueryParam(t, "access_token", o), i = r({ ownerId: n(o).user }, i)), t = a.interpolateRouteParams(t, i), t;
 	}, c.prototype.send = function() {
 		var e = this;
 		if (e.sent) throw Error("This request has already been sent. Check the response and error properties. Create a new request with clone().");
@@ -2497,7 +2486,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		return new c(this.client, t);
 	}, t.exports = c;
 })), pr = /* @__PURE__ */ s(((e, t) => {
-	var n = lr(), r = fr(), i = ir();
+	var n = lr(), r = fr(), i = $();
 	function a(e) {
 		if (!e || !e.accessToken) throw Error("Cannot create a client without an access token");
 		n(e.accessToken), this.accessToken = e.accessToken, this.origin = e.origin || i.API_ORIGIN;
@@ -2510,11 +2499,9 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 	function i(e) {
 		r.call(this, e);
 	}
-	i.prototype = Object.create(r.prototype), i.prototype.constructor = i, i.prototype.sendRequest = n.browserSend, i.prototype.abortRequest = n.browserAbort;
-	function a(e) {
+	i.prototype = Object.create(r.prototype), i.prototype.constructor = i, i.prototype.sendRequest = n.browserSend, i.prototype.abortRequest = n.browserAbort, t.exports = function(e) {
 		return new i(e);
-	}
-	t.exports = a;
+	};
 })), hr = /* @__PURE__ */ s(((e, t) => {
 	t.exports = mr();
 })), gr = /* @__PURE__ */ s(((e, t) => {
@@ -2524,7 +2511,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		return n.call(e) === "[object Object]" && (t = Object.getPrototypeOf(e), t === null || t === Object.getPrototypeOf({}));
 	};
 })), _r = /* @__PURE__ */ s(((e, t) => {
-	var n = gr(), r = $(), i = "value", a = "\n  ", o = {};
+	var n = gr(), r = Q(), i = "value", a = "\n  ", o = {};
 	o.assert = function(e, t) {
 		return t ||= {}, function(n) {
 			var r = c(e, n);
@@ -2660,7 +2647,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 	}
 	o.validate = c, o.processMessage = l, t.exports = o;
 })), vr = /* @__PURE__ */ s(((e, t) => {
-	var n = $(), r = _r();
+	var n = Q(), r = _r();
 	function i(e) {
 		if (typeof window < "u") return e instanceof global.Blob || e instanceof global.ArrayBuffer ? void 0 : "Blob or ArrayBuffer";
 		if (typeof e != "string" && e.pipe === void 0) return "Filename or Readable stream";
@@ -2688,7 +2675,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		assertShape: a
 	});
 })), yr = /* @__PURE__ */ s(((e, t) => {
-	function n(e, t) {
+	t.exports = function(e, t) {
 		var n = function(e, n) {
 			return t.indexOf(e) !== -1 && n !== void 0;
 		};
@@ -2697,34 +2684,30 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		}).reduce(function(t, n) {
 			return t[n] = e[n], t;
 		}, {});
-	}
-	t.exports = n;
+	};
 })), br = /* @__PURE__ */ s(((e, t) => {
-	function n(e, t) {
+	t.exports = function(e, t) {
 		return Object.keys(e).reduce(function(n, r) {
 			return n[r] = t(r, e[r]), n;
 		}, {});
-	}
-	t.exports = n;
+	};
 })), xr = /* @__PURE__ */ s(((e, t) => {
 	var n = br();
-	function r(e) {
+	t.exports = function(e) {
 		return n(e, function(e, t) {
 			return typeof t == "boolean" ? JSON.stringify(t) : t;
 		});
-	}
-	t.exports = r;
+	};
 })), Sr = /* @__PURE__ */ s(((e, t) => {
 	var n = pr(), r = mr();
-	function i(e) {
+	t.exports = function(e) {
 		return function(t) {
 			var i = n.prototype.isPrototypeOf(t) ? t : r(t), a = Object.create(e);
 			return a.client = i, a;
 		};
-	}
-	t.exports = i;
+	};
 })), Cr = /* @__PURE__ */ s(((e, t) => {
-	var n = $(), r = vr(), i = yr(), a = xr(), o = Sr(), s = {}, c = [
+	var n = Q(), r = vr(), i = yr(), a = xr(), o = Sr(), s = {}, c = [
 		"country",
 		"region",
 		"postcode",
@@ -3110,7 +3093,7 @@ var qn = "mapbox-map:connected", Jn = class extends ln {
 		REVERSE_GEOCODE_COORD_RGX: /^[ ]*(-?\d{1,3}(\.\d{0,256})?)[, ]+(-?\d{1,3}(\.\d{0,256})?)[ ]*$/
 	};
 })), Lr = /* @__PURE__ */ s(((e, t) => {
-	var n = Qn(), r = $n(), i = $(), a = er().EventEmitter, o = tr(), s = hr(), c = Cr(), l = Mr(), u = Nr(), d = Pr(), f = Fr(), p = Ir(), m = {
+	var n = $n(), r = er(), i = Q(), a = tr().EventEmitter, o = nr(), s = hr(), c = Cr(), l = Mr(), u = Nr(), d = Pr(), f = Fr(), p = Ir(), m = {
 		FORWARD: 0,
 		LOCAL: 1,
 		REVERSE: 2
@@ -3647,7 +3630,7 @@ function Vr() {
 	throw Error("[@studiometa/ui-mapbox] mapbox-gl has not been resolved yet. Await resolveMapboxGl() (or call provideMapboxGl()) before reading it synchronously.");
 }
 // node_modules/@studiometa/ui-mapbox/dist/MapboxGeocoder.js
-var Hr = class extends Jn {
+var Hr = class extends Yn {
 	static config = {
 		name: "MapboxGeocoder",
 		mountStrategy: "visible",
@@ -3665,7 +3648,7 @@ var Hr = class extends Jn {
 		return this.$options.addToMap ? this.map : this.$el;
 	}
 	async mounted() {
-		let e = !this.$options.addToMap && !this.$el.parentElement?.closest(At("MapboxMap"));
+		let e = !this.$options.addToMap && !this.$el.parentElement?.closest(jt("MapboxMap"));
 		if (e && !this.__controlOptions().accessToken) {
 			this.$warn("mapbox-geocoder.missing-access-token", "A MapboxGeocoder without a parent MapboxMap needs an access token: set its `data-option-access-token`.");
 			return;
@@ -3722,4 +3705,4 @@ function Wr(e, t) {
 document.addEventListener("map-result", (e) => {
 	let t = e.target instanceof Element ? e.target.closest("[data-foehn-places-geocoder]") : null;
 	t && Wr(t.closest(".postbox") ?? document, Ur(e.detail?.result));
-}, !0), En(Hr);
+}, !0), Dn(Hr);
