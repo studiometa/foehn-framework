@@ -1,6 +1,6 @@
 ---
 name: foehn-vite-plugin
-description: 'Configure the Vite build of a Føhn theme with @studiometa/foehn-vite-plugin (the `foehn()` plugin in vite.config.js and its `input`, `reload`, `outDir`, `themeDir` and `hotFile` options) and enqueue its output on the PHP side with `Studiometa\Foehn\Assets\ViteManifest` (`fromTheme()`, `fromChildTheme()`, `enqueue()`, `exists()`, `isDevServer()`). Load it when editing vite.config.js, adding a JS or CSS entry, wiring `npm run dev` / HMR or the `hot` file, reading the browser console errors of the page (`wp foehn errors --browser`), debugging missing or unstyled assets, or touching an `AssetHooks` class in a theme built from studiometa/foehn-starter.'
+description: 'Configure the Vite build of a Føhn theme with @studiometa/foehn-vite-plugin (the `foehn()` plugin in vite.config.js and its `input`, `reload`, `outDir`, `themeDir` and `hotFile` options) and enqueue its output on the PHP side with `Studiometa\Foehn\Assets\ViteManifest` (`fromTheme()`, `fromChildTheme()`, `enqueue()`, `preloadFonts()`, `exists()`, `isDevServer()`). Load it when editing vite.config.js, adding a JS or CSS entry, wiring `npm run dev` / HMR or the `hot` file, reading the browser console errors of the page (`wp foehn errors --browser`), debugging missing or unstyled assets, or touching an `AssetHooks` class in a theme built from studiometa/foehn-starter.'
 ---
 
 # Føhn Vite plugin
@@ -74,7 +74,7 @@ The package has a default export and a named export (`import { foehn } from '@st
 | `themeDir` | `string`             | `process.cwd()`           | Base directory for `input` globs, `reload`, `outDir`, the hot file and the `.ddev/` lookup. |
 | `hotFile`  | `string`             | `"hot"`                   | Hot file name, written inside `outDir`.                                                     |
 
-The plugin also sets `build.manifest: true`. Do not set `build.outDir`, `build.manifest` or `build.rollupOptions.input` yourself; the plugin owns them. In dev it sets `server.forwardConsole: true` and, with DDEV, `server.cors` to the localhost origins and the DDEV site, unless `vite.config.js` sets them.
+The plugin also sets `build.manifest: true`, and adds to each CSS entry of the manifest the `assets` array of the files its stylesheet references, such as fonts, when Vite did not write it (Vite 6 and 7). Do not set `build.outDir`, `build.manifest` or `build.rollupOptions.input` yourself; the plugin owns them. In dev it sets `server.forwardConsole: true` and, with DDEV, `server.cors` to the localhost origins and the DDEV site, unless `vite.config.js` sets them.
 
 `themeDir` does not change the Vite root. Manifest keys stay relative to the Vite root, but `input` paths are relative to `themeDir`. When you set `themeDir` to a subdirectory, the entry name in PHP is the path from the Vite root, not the string in `input`.
 
@@ -123,6 +123,7 @@ final class AssetHooks
 - `ViteManifest::fromChildTheme(string $distPath = 'dist', string $hotFile = 'hot')`: the same against the child theme.
 - `new ViteManifest(string $distPath, string $distUri, string $hotFile = 'hot')`: absolute directory path and its public URI, for any other layout.
 - `enqueue(string $entry, string $handle, bool $inFooter = false, array $deps = [], string $media = 'all'): self`: fluent.
+- `preloadFonts(string $entry, array $formats = ['woff2'], array $only = []): self`: preloads the fonts of an entry (the `assets` of the entry and of the chunks it imports in the manifest) through `wp_preload_resources`, which prints `<link rel='preload' as='font' crossorigin>` in `wp_head` before the stylesheets. `$only` takes `fnmatch()` patterns of the source file names (`inter-latin-400-*`). Call it before `wp_head`, for example in `wp_enqueue_scripts`. Nothing while the dev server runs.
 - `exists(): bool`: a hot file or a manifest was found.
 - `isDevServer(): bool`: the hot file was found.
 

@@ -109,6 +109,46 @@ ViteManifest::fromTheme()
     ->enqueue('theme/assets/js/app.js', handle: 'theme-app', inFooter: true);
 ```
 
+### preloadFonts()
+
+Preload the web fonts of one entry.
+
+```php
+public function preloadFonts(
+    string $entry,
+    array $formats = ['woff2'],
+    array $only = [],
+): self
+```
+
+| Parameter  | Type       | Default     | Description                                                                                        |
+| ---------- | ---------- | ----------- | -------------------------------------------------------------------------------------------------- |
+| `$entry`   | `string`   | required    | Entry name, as it appears in the manifest                                                          |
+| `$formats` | `string[]` | `['woff2']` | File extensions of the fonts to preload                                                            |
+| `$only`    | `string[]` | `[]`        | `fnmatch()` patterns of the source file names to preload. When empty, all the fonts are preloaded. |
+
+The fonts are the files in the `assets` of the entry and of the chunks it imports, in the manifest. `@studiometa/foehn-vite-plugin` writes this array for each CSS entry, also with Vite 6 and 7. `preloadFonts()` adds one resource per font to the `wp_preload_resources` filter. WordPress prints them in `wp_head`, before the stylesheets:
+
+```html
+<link
+  rel="preload"
+  href="https://example.com/wp-content/themes/theme/dist/assets/inter-latin-400-normal-B2x9k1.woff2"
+  as="font"
+  type="font/woff2"
+  crossorigin="anonymous"
+/>
+```
+
+Call it before `wp_head` runs, for example in `wp_enqueue_scripts`. `$only` matches the file name of the source of each font, without its directory and without the hash of the build. When the dev server runs, or when there is no build, `preloadFonts()` preloads nothing.
+
+**Example:**
+
+```php
+ViteManifest::fromTheme()
+    ->enqueue('theme/assets/css/app.css', handle: 'theme-styles')
+    ->preloadFonts('theme/assets/css/app.css', only: ['inter-latin-400-*', 'inter-latin-700-*']);
+```
+
 ### exists()
 
 Check if there is a build or a dev server to enqueue from.
@@ -173,7 +213,8 @@ final class AssetHooks
     {
         ViteManifest::fromTheme()
             ->enqueue('theme/assets/css/app.css', handle: 'theme-styles')
-            ->enqueue('theme/assets/js/app.js', handle: 'theme-app', inFooter: true);
+            ->enqueue('theme/assets/js/app.js', handle: 'theme-app', inFooter: true)
+            ->preloadFonts('theme/assets/css/app.css');
     }
 }
 ```
