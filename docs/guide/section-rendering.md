@@ -170,18 +170,20 @@ Pass `lazy: true` to defer a section on a normal page request:
 {{ foehn_section('related-projects', { post }, lazy: true) }}
 ```
 
-Føhn does not render the section template or its context providers during the full-page render. The page controller still runs and Twig still evaluates the context passed to `foehn_section()`; lazy mode defers section rendering, not data loading or context creation. It emits a neutral `LazyInclude` placeholder with `data-option-src`, a loading ref, and a hidden error ref. The placeholder does not use the final section ID, so the fetched wrapper cannot create nested duplicate IDs.
+Føhn does not render the section template or its context providers during the full-page render. The page controller still runs and Twig still evaluates the context passed to `foehn_section()`; lazy mode defers section rendering, not data loading or context creation. It emits a neutral placeholder that mounts the `Defer` component of `@studiometa/ui` 2.0, with `data-option-src`, a loading ref, and a hidden error ref. The placeholder does not use the final section ID, so the fetched wrapper cannot create nested duplicate IDs.
 
-Register `LazyInclude` in the existing application entry:
+`import "@studiometa/ui/autoload"` registers `Defer`. Without the autoload, register it in the existing application entry:
 
 ```js
 import { registerComponent } from "@studiometa/js-toolkit";
-import { LazyInclude } from "@studiometa/ui";
+import { Defer } from "@studiometa/ui";
 
-registerComponent(LazyInclude);
+registerComponent(Defer);
 ```
 
-On a selected request, `lazy` is ignored and Føhn returns the real wrapped section. The placeholder uses inline `display: none` for its error ref because `LazyInclude` shows that ref with an inline display value. `LazyInclude` 1.10 does not hide its loading ref after a rejected network request. Add this rule to hide the loading state when the error appears:
+`@studiometa/ui` 1.x has no `Defer`. A project that stays on 1.x must register a component named `Defer` itself, for example a subclass of `LazyInclude` with `name: "Defer"` in its `config`.
+
+On a selected request, `lazy` is ignored and Føhn returns the real wrapped section. The placeholder uses inline `display: none` for its error ref because `Defer` shows that ref with an inline display value. `Defer` does not hide its loading ref after a rejected network request. Add this rule to hide the loading state when the error appears:
 
 ```css
 [data-foehn-lazy-section] > [data-ref="error"][style*="display: block"] + [data-ref="loading"] {
@@ -191,7 +193,7 @@ On a selected request, `lazy` is ignored and Føhn returns the real wrapped sect
 
 The placeholder texts, "Loading…" and "Unable to load this section.", use the `foehn` text domain. The framework ships their French translation, and loads it in the locale of the request. See [Package translations](#package-translations).
 
-`LazyInclude` also treats a non-success HTTP response body as content. Applications that need custom 404 or 500 feedback must handle the status at the request layer until `LazyInclude` rejects non-success responses.
+`Defer` also treats a non-success HTTP response body as content. Applications that need custom 404 or 500 feedback must handle the status at the request layer until `Defer` rejects non-success responses.
 
 ## Package translations
 
