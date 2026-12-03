@@ -1,0 +1,5 @@
+{
+  "$schema": "https://unpkg.com/@studiometa/forge-cli@0.8.1/schemas/load-balancer.schema.json",
+  "server": "studio-meta-load-balancer-2",
+  "nodes": [{ "environment": "production", "port": 80 }]
+}

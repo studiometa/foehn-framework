@@ -1,6 +1,6 @@
 # Deploying to Fly.io
 
-[The WordPress runtime image](./docker-image) describes what a project inherits. This page describes one project that inherits it and is actually running: **<https://foehn-demo.fly.dev>** is `packages/demo`, on Fly, as one app with its own database and a bucket for the photographs.
+[The WordPress runtime image](./docker-image) describes what a project inherits. This page describes one project that inherits it and is actually running: **<https://foehn-demo.ikko.dev>** is `packages/demo`, on Fly, as one app with its own database and a bucket for the photographs.
 
 It is the worked example rather than a template. Everything below is in the repository and readable there — [`packages/demo/Dockerfile`](https://github.com/studiometa/foehn-framework/blob/main/packages/demo/Dockerfile), [`packages/demo/fly.toml`](https://github.com/studiometa/foehn-framework/blob/main/packages/demo/fly.toml) and [`packages/demo/docker/entrypoint.d/35-demo-seed.sh`](https://github.com/studiometa/foehn-framework/blob/main/packages/demo/docker/entrypoint.d/35-demo-seed.sh) each carry the reasoning for the lines they contain, and a copy on this page would drift away from them. Read the files; this page says why they are shaped that way and what it cost to find out.
 
@@ -146,11 +146,11 @@ A deploy replaces the machine's filesystem and restarts MariaDB with it. The vol
 ## Checking it
 
 ```sh
-curl -sI https://foehn-demo.fly.dev/ | grep -i x-foehn-cache
+curl -sI https://foehn-demo.ikko.dev/ | grep -i x-foehn-cache
 # x-foehn-cache: HIT
 # x-foehn-cache-via: nginx
 
-curl -s -o /dev/null -w '%{http_code}\n' https://foehn-demo.fly.dev/_health
+curl -s -o /dev/null -w '%{http_code}\n' https://foehn-demo.ikko.dev/_health
 # 200 — the site's own #[AsRewriteRule], which only answers once the rules are flushed
 ```
 

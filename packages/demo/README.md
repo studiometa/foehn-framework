@@ -58,7 +58,9 @@ COMPOSER=composer.monorepo.json composer reinstall 'studiometa/foehn*'
 
 ## Where it runs
 
-It is up at **<https://foehn-demo.fly.dev>**, so the site can be looked at without installing anything.
+It is up at **<https://foehn-demo.ikko.dev>**, so the site can be looked at without installing anything.
+
+The Forge configuration of the site (`config/forge/`) serves it from `studio-meta-prod-4` behind the Studio Meta load balancer; the Fly files below build the same site as one container.
 
 One Fly app carries the whole of it: `Dockerfile` builds on the `-db` variant of Føhn's runtime image, so MariaDB runs beside PHP in the same container and there is no database app to deploy alongside. The photographs are in a Tigris bucket, served under the site's own domain, and the portfolio is built by the machine itself on a boot that finds an empty volume — see `docker/entrypoint.d/35-demo-seed.sh`.
 

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://unpkg.com/@studiometa/forge-cli@0.8.1/schemas/site.schema.json",
+  "server": "studio-meta-prod-4",
+  "domain": "foehn-demo.ikko.dev",
+  "type": "php",
+  "php": "php85",
+  "webDirectory": "/web",
+  "repository": {
+    "provider": "github",
+    "url": "studiometa/foehn-demo",
+    "branch": "main"
+  },
+  "database": {
+    "name": "foehn_demo",
+    "user": "foehn_demo",
+    "env": { "name": "DB_NAME", "user": "DB_USER", "password": "DB_PASSWORD" }
+  },
+  "env": {
+    "WP_HOME": "https://foehn-demo.ikko.dev",
+    "WP_ENVIRONMENT_TYPE": "production",
+    "DB_HOST": "127.0.0.1",
+    "S3_UPLOADS_BUCKET": "foehn-demo-media",
+    "S3_UPLOADS_ENDPOINT": "https://fly.storage.tigris.dev",
+    "S3_UPLOADS_REGION": "auto",
+    "S3_UPLOADS_CHECKSUMS": "false",
+    "S3_UPLOADS_DISABLE_REPLACE_UPLOAD_URL": "true"
+  },
+  "nginx": "nginx.conf",
+  "schedule": [
+    {
+      "command": "{{ FORGE_PHP }} {{ FORGE_SITE_PATH }}/.forge/wp-cli.phar cron event run --due-now --quiet --path={{ FORGE_SITE_PATH }}/web/wp",
+      "frequency": "custom",
+      "cron": "*/5 * * * *"
+    }
+  ]
+}
