@@ -21,7 +21,7 @@ return new PlacesConfig(
     typeSingular: 'Venue type',
     typePlural: 'Venue types',
     schemaType: 'ArtGallery',
-    // `.env` fills $_ENV; a container variable, such as a Fly secret, is in getenv().
+    // `.env` fills $_ENV; a variable of the process environment is in getenv().
     accessToken: $_ENV['MAPBOX_ACCESS_TOKEN'] ?? getenv('MAPBOX_ACCESS_TOKEN') ?: null,
     center: [2.35, 46.6],
     zoom: 4.5,

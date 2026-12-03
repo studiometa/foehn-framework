@@ -93,7 +93,7 @@ wp foehn verify --profile=production
 
 `wp foehn verify --profile=production` fails its `migrations-pending` check while a migration has not run. See [Verification](/guide/verification#what-the-production-profile-checks).
 
-The [runtime image](/guide/docker-image) does not run migrations when a container starts. A host can start several containers of one release, and each one would run them. A failed migration would also stop the container from starting, and the deploy would then stop with a site in the state the migration left. The release step runs once, and its failure fails the deploy. The [demo](/guide/deployment-fly#redeploying) runs `wp foehn migrate --force` over `fly ssh console` after `fly deploy`.
+The [runtime image](/guide/docker-image) does not run migrations when a container starts. A host can start several containers of one release, and each one would run them. A failed migration would also stop the container from starting, and the deploy would then stop with a site in the state the migration left. The release step runs once, and its failure fails the deploy. The [demo](/guide/demo) runs `wp foehn migrate --force` in its Forge deploy script, `config/forge/deploy.sh`, after the install.
 
 ## Design
 
@@ -112,11 +112,10 @@ The [demo](/guide/demo) has one migration, `Demo\Migrations\AddFrenchTranslation
 2. It runs every seeder again, in the order of `wp foehn seed`. It gets them from `SeederCatalog` and builds each one through the container. The seeders find their content by slug or by meta, so they update the English content and add the French content and menus.
 3. It deletes the `rewrite_rules` option. Polylang reads the post types it translates at `init`, before the seeders changed that list, so rules built in the same process have no `/fr/` for a single project. WordPress builds the rules again on the next request.
 
-On Fly, the entrypoint seeds only an empty volume. A volume that has the demo gets the content of a new release through the migrations of the deploy. See [Deployment on Fly](/guide/deployment-fly#a-green-deploy-over-a-site-that-never-finished-building-itself).
+The demo site was seeded once. It gets the content of a new release through the migrations of the deploy.
 
 ## See Also
 
 - [Seeders](/guide/seeders)
 - [CLI Commands](/guide/cli-commands#migrations)
 - [Verification](/guide/verification)
-- [Deployment on Fly](/guide/deployment-fly)

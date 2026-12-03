@@ -5,7 +5,7 @@ name: Release
 #
 # The release job folds `.changelog/` into CHANGELOG.md, runs `npm version`
 # (the root `version` script, scripts/move-pins.mjs, moves the inter-package
-# pins and the demo's runtime image), commits `Release <version>`, tags, pushes
+# pins), commits `Release <version>`, tags, pushes
 # and creates the GitHub release. A tag pushed with GITHUB_TOKEN starts no
 # workflow, so the split, the runtime image and the demo deploy are called from
 # this run rather than triggered by the tag.

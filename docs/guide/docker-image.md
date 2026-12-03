@@ -86,13 +86,26 @@ WordPress's pseudo-cron fires on page loads. This image serves cache hits from N
 | --------------------- | ------- | -------------------------------------------------------------------------------- |
 | `FOEHN_CRON_SCHEDULE` | `15min` | `15min`, `hourly`, `daily`, `weekly` or `monthly`. Anything else refuses to boot |
 
-Cron cannot fire on a machine that is stopped, so a site using scale-to-zero gets no scheduled events and no error about it.
+Cron cannot fire on a machine that is stopped, so a site using scale-to-zero gets no scheduled events and no error about it. See [Scale to zero](#scale-to-zero-and-the-scheduler-you-then-owe-the-site).
 
 ### The heartbeat
 
 A cron job that stops working is silent by nature: nothing is due, nothing complains, and the site looks fine until somebody notices the newsletter has not gone out since March. Føhn's `foehn_cron_heartbeat` event is due on every tick, and it writes the time to the `foehn_cron_last_run` option. `wp foehn verify --profile=production` reads it and fails a deploy whose heartbeat is missing or older than the cadence allows. See [The real cron](./verification#the-real-cron).
 
 A tick that cannot reach WordPress or the database exits `0` and runs nothing, so the heartbeat stays where it was. A tick that finds the previous one still holding the overlap lock does the same. So does a tick while WordPress holds its own `doing_cron` lock: WP-CLI 3 skips a `--due-now` run for up to a minute after the pseudo-cron or another run started. With `DISABLE_WP_CRON=true`, only another run sets that lock. A tick whose events fail exits non-zero. A tick that ran only the heartbeat event logs nothing.
+
+### Scale to zero, and the scheduler you then owe the site
+
+The container's cron is inside the container, so a stopped machine runs no scheduled events and records no heartbeat.
+
+`wp foehn verify --profile=production` reads [`foehn_cron_last_run`](./verification#the-real-cron) and **fails a deploy whose heartbeat is missing or stale**. A scale-to-zero site with no other scheduler does not pass production verification, and the failure is correct: the scheduled events of the site do not run.
+
+So a scale-to-zero deployment must arrange an external scheduler: a Fly Machines cron, a GitHub Actions schedule, an external cron host, or the one the project already has. It owes the site one command, on a schedule that fits the [cron window](./verification#the-cron-window):
+
+- run `wp cron event run --due-now` against the same WordPress path;
+- run it as the application user of the site and not as root, so that no file under `wp-content` belongs to a user that PHP is not.
+
+The heartbeat needs nothing more. The `foehn_cron_heartbeat` event of Føhn is due on every pass and writes `foehn_cron_last_run` itself. `docker/wordpress/bin/foehn-cron` in this repository is the reference runner.
 
 ## WP-CLI
 
