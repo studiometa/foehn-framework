@@ -58,14 +58,22 @@ rm -rf web/wp-content/cache/foehn/discovery
   sudo -S service "$FORGE_PHP_FPM" reload
 ) 9>/tmp/fpmlock
 
-# The database comes from the Fly app and is imported by hand: nothing to run
+# A new site has no database until it is imported by hand: nothing to run
 # before it is there. `wp-cli.yml` sets `path: web/wp`.
 if $FORGE_PHP "$WP_CLI" core is-installed --skip-plugins --quiet 2>/dev/null; then
   # The migrations of the release, then an empty page cache, then the release
   # gate. The real cron is the scheduled job of site.json: `wp-config.php`
-  # turns the pseudo-cron off.
+  # turns the pseudo-cron off. It runs every 5 minutes and the database stays
+  # between deploys, so the cron-heartbeat check of verify needs no cron pass
+  # here.
+  #
+  # The cache is cleared because the pages of the previous release are wrong
+  # for this one. `cache:warm --sync` renders the sitemap now, so the first
+  # visitors after a deploy get cached pages. Queued, it would wait for the
+  # next cron pass.
   $FORGE_PHP "$WP_CLI" foehn migrate --force
   $FORGE_PHP "$WP_CLI" foehn cache:clear
+  $FORGE_PHP "$WP_CLI" foehn cache:warm --sync
   $FORGE_PHP "$WP_CLI" foehn verify --profile=production
 
   # The page cache rules, from the configuration of this release, as the
