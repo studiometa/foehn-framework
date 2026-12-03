@@ -36,6 +36,7 @@ use Studiometa\Foehn\Errors\EntryBuilder;
 use Studiometa\Foehn\Errors\ErrorLog;
 use Studiometa\Foehn\Errors\ErrorRecorder;
 use Studiometa\Foehn\Errors\SourcePaths;
+use Studiometa\Foehn\Errors\WpCliLogger;
 use Studiometa\Foehn\Icons\ThemeIcons;
 use Studiometa\Foehn\Images\NullTransformer;
 use Studiometa\Foehn\Indexing\IndexingProtection;
@@ -501,7 +502,13 @@ final class Kernel
             return;
         }
 
-        $this->container->get(ErrorRecorder::class)->start();
+        $recorder = $this->container->get(ErrorRecorder::class);
+        $recorder->start();
+
+        // WP-CLI 3 catches the `Exception` of a command before PHP's exception handler.
+        if (WpCli::isAvailable()) {
+            WpCliLogger::install($recorder);
+        }
     }
 
     /**

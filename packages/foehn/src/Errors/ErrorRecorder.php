@@ -13,7 +13,8 @@ use Throwable;
  *
  * It records:
  *
- * - each uncaught exception;
+ * - each uncaught exception, and each `Exception` that WP-CLI catches around a
+ *   command (see `WpCliLogger`);
  * - each fatal error, read with `error_get_last()` at shutdown;
  * - each warning and notice raised in the theme's own code, or in a Twig template of
  *   the theme. A warning of WordPress, a plugin or a Composer package is not recorded.
@@ -147,10 +148,7 @@ final class ErrorRecorder
      */
     public function handleException(Throwable $throwable): void
     {
-        if ($this->started && !$this->recording) {
-            $this->exceptionRecorded = true;
-            $this->write(fn(): array => $this->entries->fromThrowable($throwable));
-        }
+        $this->recordException($throwable);
 
         if ($this->previousExceptionHandler !== null) {
             ($this->previousExceptionHandler)($throwable);
@@ -159,6 +157,22 @@ final class ErrorRecorder
         }
 
         throw $throwable;
+    }
+
+    /**
+     * Record an exception that ends the process without PHP's exception handler.
+     *
+     * WP-CLI 3 catches each `Exception` that a command throws and ends the process with
+     * `WP_CLI::error()`, so the exception is not uncaught: `WpCliLogger` gives it here.
+     */
+    public function recordException(Throwable $throwable): void
+    {
+        if (!$this->started || $this->recording) {
+            return;
+        }
+
+        $this->exceptionRecorded = true;
+        $this->write(fn(): array => $this->entries->fromThrowable($throwable));
     }
 
     /**

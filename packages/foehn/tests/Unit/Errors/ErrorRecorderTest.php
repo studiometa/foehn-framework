@@ -124,6 +124,16 @@ describe('ErrorRecorder', function () {
         expect($this->log->entries())->toHaveCount(1);
     });
 
+    it('records an exception that WP-CLI caught, and only while it is started', function () {
+        $this->recorder->recordException(new RuntimeException('Before start'));
+        $this->recorder->start();
+        $this->recorder->recordException(new RuntimeException('Caught by WP-CLI'));
+
+        expect(array_column($this->log->entries(), 'message'))->toBe(['Caught by WP-CLI']);
+        expect($this->log->entries()[0]['level'])->toBe('exception');
+        expect($this->log->entries()[0]['class'])->toBe(RuntimeException::class);
+    });
+
     it('adds no warning of its own when it cannot write the log', function () {
         // A file where the log directory should be: mkdir() fails with a warning.
         touch($this->directory);
