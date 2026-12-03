@@ -55,6 +55,8 @@ The second mode costs a proxy hop and buys one origin. Every media URL is your o
 
 Set both and `S3_UPLOADS_DISABLE_REPLACE_UPLOAD_URL` wins — the plugin checks it first and never consults the bucket URL for serving.
 
+The image transforms of `GlideTransformer` are in the same bucket, under `cache/glide/`, with the same ACL as the uploads. A second rule serves `/_image/` from the bucket and falls back to PHP: see [Serve the cache from the webserver](./images#serve-the-cache-from-the-webserver).
+
 ## Anything that is not AWS
 
 R2, Scaleway, DigitalOcean Spaces, Ceph and MinIO all speak the S3 API at an endpoint of their own, and the plugin's constants have no way to say so — its documentation tells you to write the filter yourself, in an mu-plugin. Føhn ships that filter as an opt-in hook class:

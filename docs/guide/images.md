@@ -36,7 +36,7 @@ It follows the uploads. On local disk both the originals and the cache are direc
 
 The S3 client is the plugin's own, not a second one built from constants. The bucket and the region are constants, but what makes a non-AWS bucket reachable is not: `humanmade/s3-uploads` takes its endpoint, its path-style addressing and its checksum settings from the `s3_uploads_s3_client_params` filter, which is where [`S3UploadsEndpoint`](/guide/uploads) supplies them. Reading only the constants gives you a client pointed at AWS while the uploads go to MinIO — every transform 404s with the originals plainly present in the media library.
 
-Cached objects are written at the bucket's own visibility, not forced public: a bucket with Block Public Access on rejects a `public-read` write outright, and a private bucket behind a CDN is a setup that has to keep working.
+In a bucket, each result has the ACL that `humanmade/s3-uploads` gives each upload: `public-read` by default, or the value of `S3_UPLOADS_OBJECT_ACL`. Thus nginx can read a result anonymously, as it reads the uploads. A bucket with Block Public Access refuses a `public-read` write. For such a bucket, set `S3_UPLOADS_OBJECT_ACL` to `private` (the uploads need it too), and the results are private. The originals and a cache on local disk do not change.
 
 ### Serve the cache from the webserver
 
@@ -64,9 +64,60 @@ location @foehn {
 }
 ```
 
-Named arguments and not `$args`, so the same transform written in another order finds the same file instead of building a second copy of it. An absent parameter leaves its slot empty, so a width-only resize is `600x-max-` and the shape stays fixed.
+Named arguments and not `$args`, so the same transform written in another order finds the same file instead of building a second copy of it. An absent parameter leaves its slot empty, so a width-only resize is `600x--` and the shape stays fixed. Each URL that `image_url()` builds gives one object key. A URL that is not on the grid (`?w=601`) gives a key that does not exist, so it goes to PHP each time.
 
-With uploads in a bucket, point the same rewrite at the bucket — the shape is the one an uploads proxy already has; `packages/demo/.ddev/nginx/image-cache.conf` is a working example against RustFS.
+With uploads in a bucket, point the same rewrite at the bucket. The cache is at `cache/glide/` in the bucket, beside `uploads/`. The rule has the shape of the [uploads proxy](./uploads#where-the-images-are-served-from), and falls back to PHP when the object is not there:
+
+```nginx
+# Cached transforms, straight from the bucket. PHP only sees a miss.
+location ^~ /_image/ {
+    limit_req zone=foehn_image burst=100 nodelay;
+
+    # Before the rewrite: `rewrite … break` stops the `set` directives after it.
+    set $image_upstream "https://your-bucket-endpoint";
+
+    # Path-style: /<bucket>/<key>. With a bucket hostname, remove /your-bucket.
+    rewrite ^/_image/(.+)$ /your-bucket/cache/glide/$1/${arg_w}x${arg_h}-${arg_fit}-${arg_fm} break;
+
+    proxy_pass $image_upstream;
+    proxy_set_header Host your-bucket-endpoint;
+    proxy_set_header Authorization "";
+    proxy_ssl_server_name on;
+    resolver 1.1.1.1 valid=300s;
+
+    # The bucket answers a missing key with 403 or 404. Both are a miss.
+    proxy_intercept_errors on;
+    error_page 403 404 = @foehn;
+
+    expires 30d;
+}
+```
+
+The [runtime image](./docker-image#media-and-image-transforms) writes this rule at boot from the `S3_UPLOADS_*` variables. `packages/demo/.ddev/nginx/image-cache.conf` is an example against RustFS, and `packages/demo/config/forge/production/nginx.conf` an example on Laravel Forge.
+
+The rule works only when the bucket lets anonymous clients read `cache/glide/`: with the `public-read` ACL of each result, or with a bucket policy that allows `s3:GetObject`. Many S3-compatible providers (RustFS, MinIO) ignore object ACLs and need the bucket policy, as for the uploads. If the bucket refuses a read, every request goes to PHP. The site works, but each image boots WordPress.
+
+#### Results written private by an earlier version
+
+Before this change, each result in a bucket was written `private`. A new ACL applies only to new results. `wp foehn cache:clear` clears the page cache, not the images. To make the old results readable, do one of these:
+
+- Delete the cache prefix. The next request for each transform builds it again, with the new ACL. Each image then costs one transform again.
+
+  ```bash
+  aws s3 rm s3://your-bucket/cache/glide/ --recursive
+  ```
+
+- Set the ACL of the old results:
+
+  ```bash
+  aws s3api list-objects-v2 --bucket your-bucket --prefix cache/glide/ \
+    --query 'Contents[].Key' --output text | tr '\t' '\n' |
+    xargs -I{} aws s3api put-object-acl --bucket your-bucket --key {} --acl public-read
+  ```
+
+- Add a bucket policy that allows anonymous `s3:GetObject` on `your-bucket/cache/glide/*`. It applies to old and new results, whatever their ACL.
+
+Add `--endpoint-url https://your-bucket-endpoint` to each `aws` command for a provider that is not AWS.
 
 `^~` and not a regex location: a regex would lose to the `\.(jpg|png|webp)$` static-file rule most WordPress configurations already carry, and every transform would 404.
 
