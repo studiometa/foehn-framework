@@ -96,18 +96,17 @@ foehn({
 `@studiometa/js-toolkit` can discover components from the markup instead of being told about each one, which is what both themes do:
 
 ```js
-import { defineManifest, fromMetaGlob, registerManifests } from "@studiometa/js-toolkit";
+import { defineManifest, fromMetaGlob, registerManifest } from "@studiometa/js-toolkit";
 import "@studiometa/ui/autoload";
 
 const manifest = defineManifest({
-  packageName: "my-theme",
   modules: fromMetaGlob(import.meta.glob("./components/*.js")),
 });
 
-registerManifests(manifest);
+registerManifest(manifest);
 ```
 
-`import.meta.glob` hands Vite a lazy importer per file, `fromMetaGlob` normalises that into the shape the loader wants, and `registerManifests` schedules the start. The loader mounts whatever `[data-component]` it finds and fetches only those modules, so a component nobody uses on a page costs nothing but a manifest entry.
+`import.meta.glob` hands Vite a lazy importer per file, `fromMetaGlob` normalises that into the shape the loader wants, and `registerManifest` schedules the start. The loader mounts whatever `[data-component]` it finds and fetches only those modules, so a component nobody uses on a page costs nothing but a manifest entry.
 
 Adding a component is dropping a file into `components/` — nothing in `app.js` changes.
 
@@ -118,7 +117,7 @@ Adding a component is dropping a file into `components/` — nothing in `app.js`
 `studiometa/ui` also ships its components as Twig templates. Install it and opt the hook in:
 
 ```bash
-composer require studiometa/ui
+composer require studiometa/ui:2.0.0-rc.4
 ```
 
 ```php
@@ -132,15 +131,15 @@ return new FoehnConfig(hooks: [StudiometaUi::class]);
 That registers the `@ui` and `@svg` Twig namespaces on Timber's loader, which is the only way the components can be reached:
 
 ```twig
-{% embed '@ui/Accordion/Accordion.twig' with { items: faq } %}
+{% embed '@ui/Disclosure/Disclosure.twig' with { id: 'faq', items: faq } %}
   {% block title %}{{ item.title }}{% endblock %}
   {% block content %}{{ item.content }}{% endblock %}
 {% endembed %}
 ```
 
-The markup arrives carrying `data-component="Accordion"`, so the Twig half and the JavaScript half meet without either importing the other.
+The markup arrives carrying `data-component="DisclosureGroup"` and `data-component="Disclosure"`, so the Twig half and the JavaScript half meet without either importing the other.
 
-Install the same release line of the two halves: `studiometa/ui` 1.x with `@studiometa/ui` 1.x, or 2.0 with 2.0. Nothing checks it, and a mismatch fails without an error: the 2.0 JavaScript has no `Accordion` (its `Disclosure` takes the place), so the 1.x template renders markup that no component mounts. The demo uses 2.0 and renders its FAQ with `@ui/Disclosure/Disclosure.twig`.
+Install the same release line of the two halves: `studiometa/ui` 1.x with `@studiometa/ui` 1.x, or 2.0 with 2.0. Nothing checks it, and a mismatch fails without an error: the 2.0 JavaScript has no `Accordion` (its `Disclosure` takes the place), so the 1.x template renders markup that no component mounts. The demo and the starter use 2.0. The demo renders its FAQ with `@ui/Disclosure/Disclosure.twig`. The lazy placeholder of `foehn_section()` mounts `Defer`, which only 2.0 has: see [Lazy sections](/guide/section-rendering#lazy-sections).
 
 It is a hook class rather than automatic registration because framework hook classes are opt-in by design — one registering itself because it happens to sit in a scanned package would let a `composer update` change what a site does.
 

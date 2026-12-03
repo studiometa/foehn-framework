@@ -1,4 +1,4 @@
-import { defineManifest, fromMetaGlob, registerManifests } from '@studiometa/js-toolkit';
+import { defineManifest, fromMetaGlob, registerManifest } from '@studiometa/js-toolkit';
 import '@studiometa/ui/autoload';
 
 /**
@@ -12,8 +12,7 @@ import '@studiometa/ui/autoload';
  * side effect of the import, so `data-component="Modal"` works with no import.
  */
 const manifest = defineManifest({
-  packageName: 'starter-theme',
   modules: fromMetaGlob(import.meta.glob('./components/*.js')),
 });
 
-registerManifests(manifest);
+registerManifest(manifest);

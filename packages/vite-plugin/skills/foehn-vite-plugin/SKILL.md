@@ -162,15 +162,14 @@ Use one `ViteManifest` instance per request where you can. Each instance adds it
 `theme/assets/js/app.js` registers components by discovery, with `@studiometa/js-toolkit`:
 
 ```js
-import { defineManifest, fromMetaGlob, registerManifests } from "@studiometa/js-toolkit";
+import { defineManifest, fromMetaGlob, registerManifest } from "@studiometa/js-toolkit";
 import "@studiometa/ui/autoload";
 
 const manifest = defineManifest({
-    packageName: "starter-theme",
     modules: fromMetaGlob(import.meta.glob("./components/*.js")),
 });
 
-registerManifests(manifest);
+registerManifest(manifest);
 ```
 
 To add a component, add a file in `theme/assets/js/components/` and put `data-component="ClassName"` in the Twig markup. Do not change `app.js` or `input`. `import.meta.glob` makes lazy chunks, which the manifest and `ViteManifest` handle with no change.
