@@ -269,10 +269,6 @@ final readonly class PurgeTargets
             }
 
             foreach ($terms as $term) {
-                if (!$term instanceof WP_Term) {
-                    continue;
-                }
-
                 $link = get_term_link($term, $taxonomy);
 
                 if (is_string($link)) {
