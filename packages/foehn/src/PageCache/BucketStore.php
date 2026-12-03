@@ -92,7 +92,7 @@ final class BucketStore implements PageStore
     /**
      * Store a page at the bucket's own visibility.
      *
-     * No `public-read` ACL, as for Glide's transforms: a bucket with Block Public Access
+     * No `public-read` ACL: a bucket with Block Public Access
      * or with ACLs turned off refuses that write, and every page would then be a miss.
      * nginx reads the object through the bucket policy that already lets it read the
      * uploads anonymously.

@@ -30,6 +30,19 @@ final class UploadsBucket
     }
 
     /**
+     * The ACL `s3-uploads` gives each upload: `S3_UPLOADS_OBJECT_ACL`, or
+     * `public-read` when the site does not set it, as the plugin does.
+     */
+    public static function objectAcl(): string
+    {
+        if (!defined('S3_UPLOADS_OBJECT_ACL')) {
+            return 'public-read';
+        }
+
+        return (string) constant('S3_UPLOADS_OBJECT_ACL');
+    }
+
+    /**
      * A client for the same bucket `s3-uploads` writes to.
      *
      * Its own, rather than a second one built from constants. The bucket and the
