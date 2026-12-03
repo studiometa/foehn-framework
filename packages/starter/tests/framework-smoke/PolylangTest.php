@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
+use Studiometa\Foehn\Smoke\Support\Client;
 use Studiometa\Foehn\Smoke\Support\Site;
 
 /**
  * Føhn with Polylang active: the language switcher, the purge of the translations of a
- * post, and a translatable setting.
+ * post, a translatable setting, and the image URLs of a page in another language.
  *
  * The switcher is read from the header of the starter, over HTTP: Polylang finds the
  * same page in another language only in a front-end request, not in WP-CLI.
@@ -20,6 +21,10 @@ use Studiometa\Foehn\Smoke\Support\Site;
 const POLYLANG = 'wp eval-file tests/framework-smoke/fixtures/polylang.php';
 
 const POLYLANG_POST_TYPE = 'web/wp-content/mu-plugins/smoke-polylang-post-type.php';
+
+const POLYLANG_IMAGE = 'wp eval-file tests/framework-smoke/fixtures/polylang-image.php';
+
+const POLYLANG_IMAGE_HOOKS = 'web/wp-content/mu-plugins/smoke-polylang-image-hooks.php';
 
 /**
  * The language switcher in the header of a page, as code => URL. Empty when the header
@@ -47,7 +52,9 @@ beforeAll(function () {
 
     smokeActivatePlugin('polylang');
     copy(__DIR__ . '/fixtures/polylang-post-type.php', Site::path(POLYLANG_POST_TYPE));
+    copy(__DIR__ . '/fixtures/polylang-image-hooks.php', Site::path(POLYLANG_IMAGE_HOOKS));
     Site::wp(POLYLANG . ' setup');
+    Site::wp(POLYLANG_IMAGE . ' setup');
     // The paths below are those of this structure. It also flushes the rewrite rules.
     Site::wp("wp rewrite structure '/%postname%/' --hard");
     Site::enableCache();
@@ -58,9 +65,12 @@ afterAll(function () {
         return;
     }
 
+    Site::wp(POLYLANG_IMAGE . ' teardown');
     Site::wp(POLYLANG . ' teardown');
-    if (is_file(Site::path(POLYLANG_POST_TYPE))) {
-        unlink(Site::path(POLYLANG_POST_TYPE));
+    foreach ([POLYLANG_POST_TYPE, POLYLANG_IMAGE_HOOKS] as $muPlugin) {
+        if (is_file(Site::path($muPlugin))) {
+            unlink(Site::path($muPlugin));
+        }
     }
 
     smokeUninstallPlugin('polylang');
@@ -131,4 +141,19 @@ it('reads a translatable setting in each language, and the default one for an em
     expect(Site::wp(POLYLANG . ' setting en Bonjour'))->toBe('Hello');
     expect(Site::wp(POLYLANG . ' setting fr Bonjour'))->toBe('Bonjour');
     expect(Site::wp(POLYLANG . " setting fr ''"))->toBe('Hello');
+});
+
+// The route of the images is at the root of the site, in every language: /fr/_image/
+// matches no rewrite rule, so WordPress answers with the HTML of its 404 page. The
+// route answers with an image, or with a text 404 when league/glide is not installed,
+// as in the starter.
+it('links the images of a page in another language to the route at the root', function () {
+    preg_match(
+        '#<img[^>]+src="([^"]*/_image/foehn-smoke-language/photo\.jpg[^"]*)"#',
+        smokeGet('/fr/bonjour/')->body,
+        $image,
+    );
+
+    expect($image[1] ?? null)->toStartWith(Site::url() . '/_image/foehn-smoke-language/photo.jpg?');
+    expect(Client::get(html_entity_decode($image[1]))->header('content-type'))->not->toStartWith('text/html');
 });
