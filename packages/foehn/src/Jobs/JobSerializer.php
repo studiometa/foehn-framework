@@ -77,6 +77,9 @@ final class JobSerializer
                 continue;
             }
 
+            // Mago reads this condition as always false when the branch both appends to
+            // `$args` and continues the loop. The tests on default values reach it.
+            // @mago-expect analysis:impossible-condition
             if ($param->isDefaultValueAvailable()) {
                 $args[] = $param->getDefaultValue();
 
