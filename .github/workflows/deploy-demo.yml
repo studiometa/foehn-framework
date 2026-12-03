@@ -1,40 +1,43 @@
 name: Deploy the demo
 
-# The demo, to Fly, on every release. https://foehn-demo.ikko.dev
+# The demo, to Laravel Forge, on every release. https://foehn-demo.ikko.dev
 #
-# Not triggered by the tag, and that is the whole design of this file.
-# `packages/demo/Dockerfile` builds `FROM ghcr.io/studiometa/foehn-wordpress:
-# <version>-db`, and docker.yml is what publishes that image. release.yml calls
-# this after docker.yml has finished, with the tag: the demo then deploys on the
-# runtime image of the release it belongs to, passed as `--build-arg
-# FOEHN_IMAGE=…`. The alternative was to leave the Dockerfile's pinned `ARG`
-# alone and accept a demo that always runs the *previous* release's image —
-# simpler, and wrong for a site whose only job is to show what the current
-# release does.
+# Forge serves the site from studio-meta-prod-4 and deploys the branch `main` of
+# the mirror studiometa/foehn-demo, which split.yml makes from packages/demo. Quick
+# deploy is off on the site: this workflow is the only thing that starts a deploy.
+# release.yml calls it after the split, because Forge pulls the mirror and the split
+# is what pushes the release to it.
 #
-# The pinned `ARG` still means what it says: it is what a local `docker build`
-# gets, and what a manual dispatch below deploys.
+# The deploy script is packages/demo/config/forge/deploy.sh. The Forge CLI uploads it
+# before each deploy, so the script in the Forge interface is never the source. It
+# installs the release, builds the assets, runs the migrations, empties and warms the
+# page cache, and runs `wp foehn verify --profile=production`. A failed step fails
+# the Forge deploy, and the CLI then fails this job.
 #
-# After the deploy, it runs the migrations, warms the page cache and runs
-# `wp foehn verify --profile=production` on the machine.
+# The site configuration (server, PHP, env, nginx, scheduled jobs) is
+# packages/demo/config/forge/production/site.json, applied with `forge sites apply`.
 #
 # @see .github/workflows/release.yml
-# @see .github/workflows/docker.yml
-# @see docs/guide/deployment-fly.md
+# @see .github/workflows/split.yml
+# @see packages/demo/config/forge/deploy.sh
 
 on:
   workflow_call:
     inputs:
       tag:
-        description: "Release tag to deploy, on its -db runtime image"
+        description: "Release tag to deploy"
         type: string
         required: true
+    # Environment secrets are read by the job that sets the environment, but the
+    # caller must still pass the secret by name. The value comes from the
+    # environment `demo`, not from the caller.
     secrets:
-      FLY_API_TOKEN:
+      FORGE_API_TOKEN:
         required: true
 
-  # The only way to run this without cutting a release. It deploys the checked
-  # out ref on the image the Dockerfile pins.
+  # The only way to run this without a release. It deploys what the mirror holds on
+  # `main`, with the deploy script of the branch it runs on. The environment
+  # `demo` allows deployments from `main` only.
   workflow_dispatch:
 
 permissions:
@@ -42,93 +45,65 @@ permissions:
 
 jobs:
   deploy:
-    name: Deploy to Fly
+    name: Deploy to Forge
     runs-on: ubuntu-latest
 
-    # One deploy at a time, and none of them cancelled: a `fly deploy` interrupted
-    # part way is a machine in whatever state the release left it.
+    # FORGE_API_TOKEN is a secret of this environment, and of no other place.
+    environment:
+      name: demo
+      url: https://foehn-demo.ikko.dev
+
+    # One deploy at a time, and none of them cancelled: Forge continues a deploy that
+    # the job no longer follows.
     concurrency:
       group: deploy-demo
       cancel-in-progress: false
 
     steps:
       # On a release, the tag: the run itself started on `main` before the release
-      # commit existed, and would otherwise deploy what `main` held then.
+      # commit existed, and would otherwise upload the deploy script that `main`
+      # held then.
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.tag }}
 
-      # Through the environment rather than into the command line: a workflow
-      # that interpolates an input into a shell is a workflow that runs it.
-      - name: Work out which runtime image to build on
-        id: image
+      # The deploy script installs without a lockfile, so Composer must find the
+      # exact versions that packages/demo/composer.json pins. The split has pushed
+      # the tags to the mirrors, but Packagist reads them some seconds or minutes
+      # later. A deploy before that fails in `composer install`.
+      - name: Wait for the release on Packagist
+        if: inputs.tag != ''
         env:
           TAG: ${{ inputs.tag }}
-          OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
 
-          # Empty on a manual dispatch, which is what leaves the Dockerfile's
-          # pinned ARG in place.
-          if [ -z "$TAG" ]; then
-            echo "build_args=" >> "$GITHUB_OUTPUT"
-            echo "Deploying on the image packages/demo/Dockerfile pins"
-            exit 0
-          fi
+          packages=$(jq -r '.require | keys[] | select(startswith("studiometa/foehn"))' packages/demo/composer.json)
 
-          # A git ref may hold `$`, a backtick and parentheses, and this value
-          # ends up on a command line. Releases are `0.5.10`, so anything that is
-          # not that shape is not a release and has no business deploying — which
-          # makes this both the injection guard and the check that the tag names
-          # an image docker.yml would have published.
-          case "$TAG" in
-            *[!0-9.]* | *..* | .* | *.) echo "🛑 \"$TAG\" is not a release tag." >&2; exit 1 ;;
-          esac
+          for package in $packages; do
+            for attempt in $(seq 1 60); do
+              if curl -fsSL "https://repo.packagist.org/p2/$package.json" \
+                | jq -e --arg package "$package" --arg tag "$TAG" '.packages[$package] | any(.version == $tag)' > /dev/null; then
+                echo "$package $TAG is on Packagist"
+                continue 2
+              fi
+              echo "Waiting for $package $TAG on Packagist ($attempt/60)"
+              sleep 10
+            done
+            echo "🛑 $package $TAG is not on Packagist after 10 minutes." >&2
+            exit 1
+          done
 
-          echo "build_args=--build-arg FOEHN_IMAGE=ghcr.io/$OWNER/foehn-wordpress:$TAG-db" >> "$GITHUB_OUTPUT"
-          echo "Deploying on ghcr.io/$OWNER/foehn-wordpress:$TAG-db"
-
-      # Fly publishes no `v`-prefixed major tag for this action; `1` is the one
-      # that moves.
-      - name: Set up flyctl
-        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # v1
-
-      # An app-scoped deploy token, so this can deploy foehn-demo and nothing
-      # else. It expires — a year from when it was issued — and the failure then
-      # is an authentication error here, not a broken site.
-      #
-      # `--ha=false` because the app has a volume: Fly's default second machine
-      # has none, so it is not a spare, it is a machine that cannot start a
-      # database. Everything else the deploy needs is in packages/demo/fly.toml.
+      # The CLI uploads the deploy script, starts the deploy, streams its log and
+      # waits for the end. It exits with an error when the deploy fails, and when the
+      # deploy takes more than 10 minutes.
       - name: Deploy
-        working-directory: packages/demo
         env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-          # Through the environment, like the tag above and for the same reason.
-          # Interpolated into the `run:` script instead, this value would be a
-          # shell fragment the runner evaluates; read from a variable it is only
-          # ever split into words, which is all the splitting this needs.
-          BUILD_ARGS: ${{ steps.image.outputs.build_args }}
+          FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
         run: |
-          # shellcheck disable=SC2086 # split into words on purpose
-          flyctl deploy --ha=false $BUILD_ARGS
-
-      # The migrations of the release first: `wp foehn migrate --force` runs the ones
-      # this site has not run, and stops the job when one fails. The image does not run
-      # them at boot. The new machine starts with an empty page cache: it is on the
-      # machine's disk, which a deploy replaces. Then the release gate, which fails this
-      # job on an unsafe production site, and on a pending migration. Over SSH, as the
-      # user PHP runs as, like the entrypoint.
-      #
-      # The real cron runs first. The image runs it every 15 minutes, so a machine that
-      # booted a minute ago may not have run it yet, and the cron-heartbeat check would
-      # judge the time since the deploy and not the cron. One pass records the
-      # heartbeat. `--sync` because the warm-up is the point of this step: queued, it
-      # would wait for the next cron pass.
-      - name: Migrate, warm the page cache and verify the site
-        working-directory: packages/demo
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-        run: |
-          flyctl ssh console --command "su -s /bin/sh application -c 'cd /app && wp cron event run --due-now --quiet && wp foehn migrate --force && wp foehn cache:warm --sync && wp foehn verify --profile=production'"
+          npx -y @studiometa/forge-cli@0.8.1 deployments deploy \
+            --server 1288103 \
+            --site 3533723 \
+            --script-file packages/demo/config/forge/deploy.sh \
+            --stream
