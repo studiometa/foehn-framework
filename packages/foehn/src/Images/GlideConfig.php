@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Images;
 
+use Aws\S3\S3ClientInterface;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
+use League\Flysystem\Config;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\Local\LocalFilesystemAdapter;
+use League\Flysystem\Visibility;
 use League\Glide\Server;
 use League\Glide\ServerFactory;
 use Studiometa\Foehn\Helpers\UploadsBucket;
@@ -241,7 +244,7 @@ final class GlideConfig
      * in a different order is the same file rather than a second copy of it.
      *
      * An absent parameter leaves its slot empty, so a width-only resize reads as
-     * 600x-max- and the shape stays fixed however few parameters are given. Which
+     * 600x-- and the shape stays fixed however few parameters are given. Which
      * is what keeps the two ends agreeing.
      *
      * @param array<string, mixed> $params
@@ -280,14 +283,37 @@ final class GlideConfig
         }
 
         if ($this->usesObjectStorage()) {
-            return $this->cache = new Filesystem(
-                new AwsS3V3Adapter(UploadsBucket::client(), $this->bucket(), self::CACHE_PREFIX),
+            return $this->cache = self::bucketCache(
+                UploadsBucket::client(),
+                $this->bucket(),
+                UploadsBucket::objectAcl(),
             );
         }
 
         return $this->cache = new Filesystem(
             new LocalFilesystemAdapter($this->uploadsBaseDir() . '/' . self::CACHE_PREFIX),
         );
+    }
+
+    /**
+     * Results in a bucket, as readable as the uploads beside them.
+     *
+     * Flysystem writes an object `private` unless told otherwise. nginx reads the
+     * bucket anonymously, so it got a 403 for each cached result, and `GlideRoute`
+     * booted WordPress to stream a file that already existed.
+     *
+     * The ACL is the one `humanmade/s3-uploads` gives each upload: `public-read`,
+     * or `S3_UPLOADS_OBJECT_ACL`. A bucket with Block Public Access refuses a
+     * `public-read` write, and a site with such a bucket already sets the constant
+     * for its uploads. Any ACL other than `public-read` writes the results private.
+     */
+    public static function bucketCache(S3ClientInterface $client, string $bucket, string $acl): FilesystemOperator
+    {
+        $visibility = $acl === 'public-read' ? Visibility::PUBLIC : Visibility::PRIVATE;
+
+        return new Filesystem(new AwsS3V3Adapter($client, $bucket, self::CACHE_PREFIX), [
+            Config::OPTION_VISIBILITY => $visibility,
+        ]);
     }
 
     /**

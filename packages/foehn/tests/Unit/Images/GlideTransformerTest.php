@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
+use Aws\MockHandler;
+use Aws\Result;
+use Aws\S3\S3Client;
 use Studiometa\Foehn\Contracts\ImageTransformer;
+use Studiometa\Foehn\Helpers\UploadsBucket;
 use Studiometa\Foehn\Images\GlideConfig;
 use Studiometa\Foehn\Images\GlideTransformer;
 use Studiometa\Foehn\Images\NullTransformer;
@@ -239,6 +243,70 @@ describe('GlideConfig::cachePath', function () {
             // Recursively, because building the Server creates the cache directory
             // as a side effect — and `rmdir` on a directory that is not empty is a
             // warning, which this suite fails on.
+            exec('rm -rf ' . escapeshellarg($uploads));
+        }
+    });
+});
+
+describe('GlideConfig cache visibility', function () {
+    // A client that answers every call and keeps the last command, so the test sees
+    // the ACL each write sends to the bucket.
+    $client = static function (MockHandler $handler): S3Client {
+        return new S3Client([
+            'version' => 'latest',
+            'region' => 'us-east-1',
+            'credentials' => ['key' => 'key', 'secret' => 'secret'],
+            'handler' => $handler,
+        ]);
+    };
+
+    // nginx reads the bucket anonymously. A private result is a 403, and each hit
+    // then boots WordPress to stream a file that already exists.
+    it('writes a result in a bucket as public-read, like the uploads', function () use ($client) {
+        $handler = new MockHandler([new Result([])]);
+
+        GlideConfig::bucketCache($client($handler), 'media', 'public-read')->write('a.jpg/600x--', 'image');
+
+        $command = $handler->getLastCommand();
+
+        expect($command->getName())->toBe('PutObject');
+        expect($command['Key'])->toBe('cache/glide/a.jpg/600x--');
+        expect($command['ACL'])->toBe('public-read');
+    });
+
+    // A bucket with Block Public Access refuses a public-read write, and a site with
+    // such a bucket sets S3_UPLOADS_OBJECT_ACL for its uploads already.
+    it('writes a result private when the uploads are not public-read', function () use ($client) {
+        $handler = new MockHandler([new Result([])]);
+
+        GlideConfig::bucketCache($client($handler), 'media', 'private')->write('a.jpg/600x--', 'image');
+
+        expect($handler->getLastCommand()['ACL'])->toBe('private');
+    });
+
+    it('takes the ACL of s3-uploads, public-read by default', function () {
+        // The suite defines no S3_UPLOADS_OBJECT_ACL, as on a site that does not set it.
+        expect(UploadsBucket::objectAcl())->toBe('public-read');
+    });
+
+    // On local disk the cache does not force a visibility: the file gets the same
+    // permissions as any other file PHP writes there.
+    it('does not change a cache on local disk', function () {
+        $uploads = sys_get_temp_dir() . '/foehn-glide-local-' . getmypid();
+        @mkdir($uploads, 0o777, true);
+
+        $GLOBALS['wp_stub_upload_basedir'] = $uploads;
+
+        try {
+            new GlideConfig()
+                ->cacheFilesystem()
+                ->write('a.jpg/600x--', 'image');
+            file_put_contents($uploads . '/reference', 'image');
+
+            expect(fileperms($uploads . '/cache/glide/a.jpg/600x--') & 0o777)
+                ->toBe(fileperms($uploads . '/reference') & 0o777);
+        } finally {
+            unset($GLOBALS['wp_stub_upload_basedir']);
             exec('rm -rf ' . escapeshellarg($uploads));
         }
     });
