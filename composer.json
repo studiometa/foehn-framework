@@ -57,7 +57,7 @@
         "php-stubs/wp-cli-stubs": "^2.12",
         "spatie/schema-org": "^5.0",
         "stoutlogic/acf-builder": "^1.12",
-        "studiometa/ui": "^1.10",
+        "studiometa/ui": "2.0.0-rc.4",
         "studiometa/webpack-config": "^6.4",
         "woocommerce/action-scheduler": "^4.2"
     },

@@ -177,9 +177,8 @@ The name `starter-theme` or `foehn-starter` is in these files. Change each one:
 1. `composer.json`: `name`, and `extra.foehn.theme-name` (the theme directory in `web/wp-content/themes/`)
 2. `package.json`: `name`
 3. `theme/style.css`: `Theme Name` and `Text Domain`
-4. `theme/assets/js/app.js`: `packageName`
-5. `theme/app/Hooks/AssetHooks.php`: the `starter-styles` and `starter-app` handles
-6. `.ddev/config.yaml`: `name`, and `WP_HOME` in `.env.example` and `.env`, together. A different name makes WordPress redirect to a host that ddev does not serve.
+4. `theme/app/Hooks/AssetHooks.php`: the `starter-styles` and `starter-app` handles
+5. `.ddev/config.yaml`: `name`, and `WP_HOME` in `.env.example` and `.env`, together. A different name makes WordPress redirect to a host that ddev does not serve.
 
 Then run `composer install` to regenerate the symlinks, `ddev restart`, and `ddev wp theme activate <your-theme-name>`.
 

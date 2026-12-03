@@ -1,0 +1,5 @@
+### Changed
+
+- **Breaking:** the placeholder of `foehn_section(…, lazy: true)` now mounts `data-component="Defer"` instead of `LazyInclude`, which `@studiometa/ui` 2.0 removed. A project needs `@studiometa/ui` 2.0 (`2.0.0-rc.4` or later, with `@studiometa/js-toolkit` 4), where `@studiometa/ui/autoload` registers `Defer`. A project that stays on `@studiometa/ui` 1.x must register a component named `Defer` itself, for example a subclass of `LazyInclude` with `name: 'Defer'` in its `config`. Replace `registerComponent(LazyInclude)` with `registerComponent(Defer)`, and `LazyInclude` with `Defer` in CSS selectors and tests that target the placeholder.
+- The starter uses `@studiometa/ui` `2.0.0-rc.4` (npm and Composer) and `@studiometa/js-toolkit` 4: `theme/assets/js/app.js` calls `registerManifest()` and `defineManifest()` has no `packageName`. A project created from the starter makes the same changes to move to `@studiometa/ui` 2.0.
+- The `studiometa/ui` suggestion of `studiometa/foehn` now names 2.0.

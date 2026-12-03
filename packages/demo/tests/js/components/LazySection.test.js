@@ -1,21 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { registerComponent } from '@studiometa/js-toolkit';
-import { LazyInclude } from '../../../theme/assets/js/components/LazyInclude.js';
+import { Defer } from '@studiometa/ui';
 
 /**
  * The lazy section of the homepage: `foehn_section('testimonials', …, lazy: true)`.
  *
  * The placeholder is the markup of `SectionExtension::lazyPlaceholder()`. It mounts
- * `LazyInclude`, which `@studiometa/ui` 2.0 does not have, so the demo gives `Defer`
- * that name in `theme/assets/js/components/LazyInclude.js`. Without that file, the
- * placeholder stays on "Loading…", which is how the homepage broke.
+ * `Defer` of `@studiometa/ui`, which `@studiometa/ui/autoload` registers in the
+ * demo. A placeholder that names another component stays on "Loading…".
  */
 
-registerComponent(LazyInclude);
+registerComponent(Defer);
 
 const SECTION = `<div id="foehn-section-testimonials" data-foehn-section="testimonials"><section class="shell"><h2>Words</h2></section></div>`;
 
-const PLACEHOLDER = `<div data-component="LazyInclude" data-foehn-lazy-section data-option-src="/?foehn_sections=testimonials"><span data-ref="error" role="alert" style="display: none">Unable to load this section.</span><span data-ref="loading" role="status">Loading…</span></div>`;
+const PLACEHOLDER = `<div data-component="Defer" data-foehn-lazy-section data-option-src="/?foehn_sections=testimonials"><span data-ref="error" role="alert" style="display: none">Unable to load this section.</span><span data-ref="loading" role="status">Loading…</span></div>`;
 
 describe('Lazy section', () => {
   afterEach(() => {

@@ -29,8 +29,8 @@
     "vite": "8.4.0"
   },
   "dependencies": {
-    "@studiometa/js-toolkit": "^3.9.0",
-    "@studiometa/ui": "^1.11.0"
+    "@studiometa/js-toolkit": "^4.0.0-rc.3",
+    "@studiometa/ui": "2.0.0-rc.4"
   },
   "version": "0.12.3"
 }

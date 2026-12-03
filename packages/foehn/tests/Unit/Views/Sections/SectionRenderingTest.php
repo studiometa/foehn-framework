@@ -282,7 +282,7 @@ describe('SectionExtension', function () {
         expect($this->view->renders)->toBe([]);
     });
 
-    it('emits a neutral LazyInclude placeholder without rendering providers', function () {
+    it('emits a neutral Defer placeholder without rendering providers', function () {
         $extension = sectionExtension(
             new SectionRequest('GET', '/archive'),
             $this->collector,
@@ -292,7 +292,7 @@ describe('SectionExtension', function () {
         $html = $extension->section([], 'results', lazy: true);
 
         expect($html)
-            ->toContain('data-component="LazyInclude"')
+            ->toContain('data-component="Defer"')
             ->toContain('data-foehn-lazy-section')
             ->toContain('data-option-src="/archive?type=project&amp;utm_source=test&amp;foehn_sections=results"')
             ->toContain('data-ref="error" role="alert" style="display: none"')

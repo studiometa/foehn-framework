@@ -188,7 +188,7 @@ This renders `templates/sections/posts.twig` inside `<div id="foehn-section-post
 
 - `foehn_section(name, context = {}, lazy: false)`: the explicit context is merged over the active Twig context. Pass loop values (`post`, `posts`, `pagination`) explicitly. Do not read WordPress loop globals such as `get_the_ID()` in a section.
 - `foehn_section_url('posts')` or `foehn_section_url('list,count', url)`: the URL that returns those sections. Use it with the `Fetch` component of `studiometa/ui` in `data-option-src`, and keep the normal URL in `href` or `action`.
-- `lazy: true` outputs a `LazyInclude` placeholder that loads the section after the page.
+- `lazy: true` outputs a placeholder that mounts `Defer` of `@studiometa/ui` 2.0 and loads the section after the page. `@studiometa/ui/autoload` registers `Defer`.
 - Names: lowercase letters, numbers and single hyphens, 64 characters at most. Sections cannot be nested.
 - The page cache stores section responses with the same rules as pages.
 
