@@ -30,6 +30,10 @@ describe('NullTransformer', function () {
 describe('GlideTransformer', function () {
     $media = 'http://example.com/wp-content/uploads/2016/06/photo.jpg';
 
+    afterEach(function () {
+        wp_stub_reset();
+    });
+
     it('supports JPEG, PNG and WebP', function () {
         $transformer = new GlideTransformer(new GlideConfig());
 
@@ -50,6 +54,55 @@ describe('GlideTransformer', function () {
     it('supports AVIF only when the driver can write it', function () {
         expect(new GlideTransformer(new GlideConfig())->supports('image/avif'))
             ->toBe(function_exists('imagecreatefromavif') && function_exists('imageavif'));
+    });
+
+    // WPML adds the language to home_url() on a page in a language that is not the
+    // default. The route is at the root of the site: /en/_image/ is a 404.
+    it('builds the URL without the language of a filtered home URL', function () use ($media) {
+        $GLOBALS['wp_stub_options']['home'] = 'https://example.com';
+        $GLOBALS['wp_stub_home_url'] = 'https://example.com/en';
+
+        expect(new GlideTransformer(new GlideConfig())->url($media, ['w' => 600]))
+            ->toStartWith('https://example.com/_image/2016/06/photo.jpg?');
+    });
+
+    it('keeps the path of a site in a subdirectory', function () use ($media) {
+        $GLOBALS['wp_stub_options']['home'] = 'https://example.com/site';
+        $GLOBALS['wp_stub_home_url'] = 'https://example.com/site/en/';
+
+        expect(new GlideTransformer(new GlideConfig())->url($media, ['w' => 600]))
+            ->toStartWith('https://example.com/site/_image/2016/06/photo.jpg?');
+    });
+
+    // With a domain for each language, the page links to its own host.
+    it('builds the URL on the host of the language', function () use ($media) {
+        $GLOBALS['wp_stub_options']['home'] = 'https://example.com';
+        $GLOBALS['wp_stub_home_url'] = 'https://example.de:8443';
+
+        expect(new GlideTransformer(new GlideConfig())->url($media, ['w' => 600]))
+            ->toStartWith('https://example.de:8443/_image/2016/06/photo.jpg?');
+    });
+
+    // Polylang adds the language only to the URL of the home page, so the host of the
+    // language comes from its own API.
+    it('builds the URL without the language of the Polylang home URL', function () use ($media) {
+        $GLOBALS['pll_stub_languages'] = ['en' => 'English', 'fr' => 'Français'];
+        $GLOBALS['pll_stub_current'] = 'fr';
+        $GLOBALS['wp_stub_options']['home'] = 'http://example.com';
+
+        expect(new GlideTransformer(new GlideConfig())->url($media, ['w' => 600]))
+            ->toStartWith('http://example.com/_image/2016/06/photo.jpg?');
+    });
+
+    it('builds the URL on the domain of the Polylang language', function () use ($media) {
+        $GLOBALS['pll_stub_languages'] = ['en' => 'English', 'fr' => 'Français'];
+        $GLOBALS['pll_stub_current'] = 'fr';
+        $GLOBALS['wp_stub_options']['home'] = 'http://example.com';
+        // The stub of pll_home_url() reads home_url(): this is the domain of French.
+        $GLOBALS['wp_stub_home_url'] = 'https://example.fr';
+
+        expect(new GlideTransformer(new GlideConfig())->url($media, ['w' => 600]))
+            ->toStartWith('https://example.fr/_image/2016/06/photo.jpg?');
     });
 
     it('builds a URL for the route', function () use ($media) {

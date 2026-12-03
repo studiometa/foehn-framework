@@ -38,6 +38,8 @@ The S3 client is the plugin's own, not a second one built from constants. The bu
 
 In a bucket, each result has the ACL that `humanmade/s3-uploads` gives each upload: `public-read` by default, or the value of `S3_UPLOADS_OBJECT_ACL`. Thus nginx can read a result anonymously, as it reads the uploads. A bucket with Block Public Access refuses a `public-read` write. For such a bucket, set `S3_UPLOADS_OBJECT_ACL` to `private` (the uploads need it too), and the results are private. The originals and a cache on local disk do not change.
 
+The route is at the root of the site, in every language. With WPML or Polylang, a page in a language that is not the default links to `/_image/…`, not to `/en/_image/…`: the path comes from the `home` option, without the language. With a domain or a subdomain for each language, the URL keeps the host of the page. The rewrite rule answers on each host of the site.
+
 ### Serve the cache from the webserver
 
 This is the part worth doing. Booting WordPress costs more than the transform saves, so every cache hit should be answered without PHP.

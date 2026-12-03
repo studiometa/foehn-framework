@@ -7,6 +7,8 @@ namespace Studiometa\Foehn\Images;
 use Studiometa\Foehn\Contracts\ImageTransformer;
 use Throwable;
 
+use function Studiometa\Foehn\multilingual;
+
 /**
  * Transforms served by this site, through `league/glide`.
  *
@@ -86,7 +88,44 @@ final readonly class GlideTransformer implements ImageTransformer
             return $src;
         }
 
-        return home_url('/' . self::ROUTE . '/' . $chemin) . '?' . $this->query($params);
+        return $this->root() . '/' . self::ROUTE . '/' . $chemin . '?' . $this->query($params);
+    }
+
+    /**
+     * The root of the route: the home URL without a language, on the host of the page.
+     *
+     * WPML adds the language of the request to every `home_url()`. A page in a
+     * language that is not the default then links to `/en/_image/…`, which matches
+     * neither the rewrite rule nor the webserver rules. The route has one place, at the
+     * root of the site, whatever the language.
+     *
+     * The path comes from the `home` option, which neither WPML nor Polylang changes
+     * for this code. The scheme and the host come from the home URL of the current
+     * language: with a domain or a subdomain for each language, a page links to its own
+     * host. Polylang adds the language only to the URL of the home page itself, so its
+     * own API gives that URL. The rewrite rule answers on every host of the site, so the
+     * route is there too.
+     */
+    private function root(): string
+    {
+        $language = multilingual();
+        $page = parse_url($language?->url($language->currentLanguage()) ?? home_url('/'));
+        $host = is_array($page) ? $page['host'] ?? null : null;
+
+        if ($host === null) {
+            return rtrim(home_url(), '/');
+        }
+
+        $port = $page['port'] ?? null;
+        $path = parse_url((string) get_option('home'), PHP_URL_PATH);
+
+        return (
+            ($page['scheme'] ?? 'https')
+            . '://'
+            . $host
+            . ($port !== null ? ':' . $port : '')
+            . rtrim(is_string($path) ? $path : '', '/')
+        );
     }
 
     public function forget(string $src): void
