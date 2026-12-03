@@ -1,6 +1,6 @@
 {
   "name": "@studiometa/foehn-places-admin",
-  "version": "0.12.3",
+  "version": "0.13.0",
   "private": true,
   "type": "module",
   "description": "The admin address geocoder of studiometa/foehn-places, built into dist/admin.js.",

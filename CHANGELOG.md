@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.13.0 - 2026-12-03
+
+### Changed
+
+- **Breaking:** the placeholder of `foehn_section(…, lazy: true)` now mounts `data-component="Defer"` instead of `LazyInclude`, which `@studiometa/ui` 2.0 removed. A project needs `@studiometa/ui` 2.0 (`2.0.0-rc.4` or later, with `@studiometa/js-toolkit` 4), where `@studiometa/ui/autoload` registers `Defer`. A project that stays on `@studiometa/ui` 1.x must register a component named `Defer` itself, for example a subclass of `LazyInclude` with `name: 'Defer'` in its `config`. Replace `registerComponent(LazyInclude)` with `registerComponent(Defer)`, and `LazyInclude` with `Defer` in CSS selectors and tests that target the placeholder. ([#403])
+- The starter uses `@studiometa/ui` `2.0.0-rc.4` (npm and Composer) and `@studiometa/js-toolkit` 4: `theme/assets/js/app.js` calls `registerManifest()` and `defineManifest()` has no `packageName`. A project created from the starter makes the same changes to move to `@studiometa/ui` 2.0. ([#403])
+- The `studiometa/ui` suggestion of `studiometa/foehn` now names 2.0. ([#403])
+
+### Fixed
+
+- `wp foehn errors` records again the `Exception` that a WP-CLI command throws, the callbacks of `wp cron event run` included. WP-CLI 3 catches it and prints `Error: <class>: <message>`, so PHP's exception handler did not see it. Føhn now reads it from the WP-CLI logger. The debug log still has no entry for it ([#402])
+- With uploads in a bucket, `GlideTransformer` writes each image transform with the ACL of the uploads (`public-read`, or `S3_UPLOADS_OBJECT_ACL`), and no longer `private`. nginx can then serve `/_image/` from the bucket without PHP. The results written private before stay private: delete `cache/glide/` in the bucket, or set their ACL (see the Images guide) ([#408])
+- The Images guide shows the nginx rule that serves `/_image/` from a bucket and falls back to PHP ([#408])
+- The `/_image/` URLs of `GlideTransformer` no longer get the language of WPML or Polylang (`/en/_image/…`), which returned 404 on the pages in a language that is not the default. With a domain or a subdomain for each language, the URL keeps the host of the page. A project that added an nginx rewrite from `/<lang>/_image/` to `/_image/` can remove it. ([#409])
+
+[#402]: https://github.com/studiometa/foehn-framework/pull/402
+[#403]: https://github.com/studiometa/foehn-framework/pull/403
+[#408]: https://github.com/studiometa/foehn-framework/pull/408
+[#409]: https://github.com/studiometa/foehn-framework/pull/409
+
 ## 0.12.3 - 2026-12-03
 
 ### Changed
