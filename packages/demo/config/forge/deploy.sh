@@ -40,6 +40,11 @@ if ! echo "$WP_CLI_SHA512  $WP_CLI" | sha512sum -c --quiet - 2>/dev/null; then
   echo "$WP_CLI_SHA512  $WP_CLI" | sha512sum -c --quiet -
 fi
 
+# The Føhn page cache rules for nginx, included by production/nginx.conf. The
+# file must exist before nginx.conf names it, so it is created empty first.
+PAGE_CACHE_CONF=.forge/nginx-page-cache.conf
+[ -e "$PAGE_CACHE_CONF" ] || : > "$PAGE_CACHE_CONF"
+
 # The discovery cache of Føhn survives a deployment: clear it before WordPress
 # starts, or the site starts with the classes of the previous deployment.
 rm -rf web/wp-content/cache/foehn/discovery
@@ -60,6 +65,40 @@ if $FORGE_PHP "$WP_CLI" core is-installed --skip-plugins --quiet 2>/dev/null; th
   $FORGE_PHP "$WP_CLI" foehn migrate --force
   $FORGE_PHP "$WP_CLI" foehn cache:clear
   $FORGE_PHP "$WP_CLI" foehn verify --profile=production
+
+  # The page cache rules, from the configuration of this release, as the
+  # `forge` user. `--skip-plugins`, so a plugin that fails does not cost the
+  # rules, but not `--skip-themes`: Føhn lives in the theme, and without it the
+  # `foehn` command does not exist. Only output with `foehn_bypass` is written:
+  # anything else (an error, a warning) is empty rules, and the drop-in
+  # `advanced-cache.php` serves the same files from PHP. Not fatal.
+  rules=$($FORGE_PHP "$WP_CLI" --skip-plugins foehn cache:config --server=nginx 2>/dev/null) || rules=''
+  if ! printf '%s' "$rules" | grep -q 'foehn_bypass'; then
+    echo 'Page cache rules could not be generated: PHP serves the cache.'
+    rules=''
+  fi
+
+  if [ -n "$rules" ]; then
+    printf '%s\n' "$rules" > "$PAGE_CACHE_CONF.new"
+  else
+    : > "$PAGE_CACHE_CONF.new"
+  fi
+
+  if cmp -s "$PAGE_CACHE_CONF.new" "$PAGE_CACHE_CONF"; then
+    rm "$PAGE_CACHE_CONF.new"
+  else
+    # Keep the previous file when nginx refuses the new one.
+    cp "$PAGE_CACHE_CONF" "$PAGE_CACHE_CONF.previous"
+    mv "$PAGE_CACHE_CONF.new" "$PAGE_CACHE_CONF"
+    if sudo -n service nginx configtest >/dev/null 2>&1; then
+      echo 'Reloading nginx...'
+      sudo -S service nginx reload
+    else
+      echo 'nginx refuses the page cache rules: previous file restored.'
+      mv "$PAGE_CACHE_CONF.previous" "$PAGE_CACHE_CONF"
+    fi
+    rm -f "$PAGE_CACHE_CONF.previous"
+  fi
 else
   echo 'Database not installed yet: migrations and verification wait for the import.'
 fi
