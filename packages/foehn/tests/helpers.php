@@ -1014,3 +1014,59 @@ function migrationLockDatabase(): wpdb
         }
     };
 }
+
+/**
+ * Run PHP code in a process of its own, after the test bootstrap.
+ *
+ * For code that reads a constant: a constant, once defined, stays defined for every
+ * later test of the run. Pest has no process isolation, and the lines that only a
+ * child process runs count as not tested. So when the run collects coverage, the
+ * child collects it too, with the same driver and the same files, and the run
+ * merges it, as PHPUnit does for an isolated test.
+ *
+ * @return array{status: int, output: string}
+ */
+function runInOwnProcess(string $code): array
+{
+    $coverage = \PHPUnit\Runner\CodeCoverage::instance();
+    $directory = sys_get_temp_dir() . '/foehn-tests/process-' . uniqid('', true);
+    mkdir($directory, 0o777, true);
+
+    $prelude = sprintf('require %s;', var_export(__DIR__ . '/bootstrap.php', true));
+
+    if ($coverage->isActive()) {
+        file_put_contents($directory . '/files', serialize($coverage->codeCoverage()->filter()->files()));
+
+        // In a closure, so its variables do not reach the code under test.
+        $prelude .= sprintf(<<<'PHP'
+            (static function (): void {
+                $filter = new SebastianBergmann\CodeCoverage\Filter();
+                $filter->includeFiles(unserialize((string) file_get_contents(%s)));
+                $coverage = new SebastianBergmann\CodeCoverage\CodeCoverage(
+                    new SebastianBergmann\CodeCoverage\Driver\Selector()->forLineCoverage($filter),
+                    $filter,
+                );
+                $coverage->start('runInOwnProcess');
+                register_shutdown_function(static function () use ($coverage): void {
+                    $coverage->stop();
+                    file_put_contents(%s, serialize($coverage));
+                });
+            })();
+            PHP, var_export($directory . '/files', true), var_export($directory . '/coverage', true));
+    }
+
+    $output = [];
+    $status = 0;
+
+    try {
+        exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($prelude . "\n" . $code) . ' 2>&1', $output, $status);
+
+        if (is_file($directory . '/coverage')) {
+            $coverage->codeCoverage()->merge(unserialize((string) file_get_contents($directory . '/coverage')));
+        }
+    } finally {
+        exec('rm -rf ' . escapeshellarg($directory));
+    }
+
+    return ['status' => $status, 'output' => implode("\n", $output)];
+}

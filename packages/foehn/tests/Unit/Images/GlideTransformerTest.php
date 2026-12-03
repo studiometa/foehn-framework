@@ -289,6 +289,36 @@ describe('GlideConfig cache visibility', function () {
         expect(UploadsBucket::objectAcl())->toBe('public-read');
     });
 
+    // In a process of their own: a constant, once defined, stays for the suite.
+    it('takes S3_UPLOADS_OBJECT_ACL when the site sets it', function () {
+        $result = runInOwnProcess(<<<'PHP'
+            define('S3_UPLOADS_OBJECT_ACL', 'private');
+            echo Studiometa\Foehn\Helpers\UploadsBucket::objectAcl();
+            PHP);
+
+        expect($result['status'])->toBe(0, $result['output']);
+        expect($result['output'])->toBe('private');
+    });
+
+    it('writes the results to the bucket of the uploads, with their ACL', function () {
+        $result = runInOwnProcess(<<<'PHP'
+            define('S3_UPLOADS_BUCKET', 'media');
+            define('S3_UPLOADS_OBJECT_ACL', 'private');
+            $handler = new Aws\MockHandler([new Aws\Result([])]);
+            add_filter('s3_uploads_s3_client_params', static fn(array $params): array => [
+                ...$params,
+                'credentials' => ['key' => 'key', 'secret' => 'secret'],
+                'handler' => $handler,
+            ]);
+            new Studiometa\Foehn\Images\GlideConfig()->cacheFilesystem()->write('a.jpg/600x--', 'image');
+            $command = $handler->getLastCommand();
+            echo json_encode([$command['Bucket'], $command['Key'], $command['ACL']]);
+            PHP);
+
+        expect($result['status'])->toBe(0, $result['output']);
+        expect(json_decode($result['output'], true))->toBe(['media', 'cache/glide/a.jpg/600x--', 'private']);
+    });
+
     // On local disk the cache does not force a visibility: the file gets the same
     // permissions as any other file PHP writes there.
     it('does not change a cache on local disk', function () {
