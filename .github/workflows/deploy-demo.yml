@@ -1,6 +1,6 @@
 name: Deploy the demo
 
-# The demo, to Fly, on every release. https://foehn-demo.fly.dev
+# The demo, to Fly, on every release. https://foehn-demo.ikko.dev
 #
 # Not triggered by the tag, and that is the whole design of this file.
 # `packages/demo/Dockerfile` builds `FROM ghcr.io/studiometa/foehn-wordpress:

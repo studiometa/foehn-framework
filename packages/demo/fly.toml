@@ -39,7 +39,7 @@ kill_timeout = '30s'
   # of the site: there is nothing to hide, and a value in the file is a value
   # that survives somebody rebuilding the app from this repository. Change it
   # here first when the demo moves to a domain of its own.
-  WP_HOME = 'https://foehn-demo.fly.dev'
+  WP_HOME = 'https://foehn-demo.ikko.dev'
 
   # The `-db` variant creates the database and the user from these on its first
   # boot. The name and the user are not secrets — only `DB_PASSWORD` is, and the

@@ -4,4 +4,4 @@ User-agent: *
 Disallow: /wp/wp-admin/
 Allow: /wp/wp-admin/admin-ajax.php
 
-Sitemap: https://foehn-demo.fly.dev/wp-sitemap.xml
+Sitemap: https://foehn-demo.ikko.dev/wp-sitemap.xml
