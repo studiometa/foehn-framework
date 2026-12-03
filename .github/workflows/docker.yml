@@ -214,16 +214,22 @@ jobs:
         run: |
           set -euo pipefail
 
-          docker run -d --name check -p 8080:80 foehn-wordpress:check
-          for _ in $(seq 1 30); do
-            if curl -fsS -o /dev/null http://localhost:8080/healthcheck; then
-              echo "healthcheck answered"
-              break
-            fi
-            sleep 2
-          done
+          # Retries a check for two minutes. A check that never passes fails the step
+          # here, by name, and not on whatever command happens to come next.
+          wait_for() {
+            local what=$1; shift
+            for _ in $(seq 1 60); do
+              if "$@"; then return 0; fi
+              sleep 2
+            done
+            echo "::error::$what was not ready after two minutes"
+            exit 1
+          }
 
-          curl -fsS -o /dev/null http://localhost:8080/healthcheck
+          healthy() { curl -fsS -o /dev/null http://localhost:8080/healthcheck; }
+
+          docker run -d --name check -p 8080:80 foehn-wordpress:check
+          wait_for "The healthcheck" healthy
 
           echo "NGINX started without an emergency"
           logs="$(docker logs check 2>&1)"
@@ -305,6 +311,25 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Retries a check for two minutes. A check that never passes fails the step
+          # here, by name, and not on whatever command happens to come next.
+          wait_for() {
+            local what=$1; shift
+            for _ in $(seq 1 60); do
+              if "$@"; then return 0; fi
+              sleep 2
+            done
+            echo "::error::$what was not ready after two minutes"
+            exit 1
+          }
+
+          # Over TCP, and not over the socket: on its first boot the image runs
+          # a temporary server to create the database and the user, then stops
+          # it and starts the real one. The temporary server answers on the
+          # socket only, so a socket check can pass in that gap, and the next
+          # command fails with "Can't connect to local server through socket".
+          db_up() { docker exec "$1" mariadb -h127.0.0.1 --protocol=tcp -uwp -psecret -e 'SELECT 1' wp >/dev/null 2>&1; }
+
           docker network create backupnet
           # RustFS and not MinIO: `minio/minio` left Docker Hub on 2026-09-11.
           # Restic creates the bucket itself, so nothing here provisions one —
@@ -316,10 +341,7 @@ jobs:
             -e MARIADB_ROOT_PASSWORD=root -e MARIADB_DATABASE=wp \
             -e MARIADB_USER=wp -e MARIADB_PASSWORD=secret mariadb:11.8
 
-          for _ in $(seq 1 60); do
-            if docker exec backupdb mariadb -uwp -psecret -e 'SELECT 1' wp >/dev/null 2>&1; then break; fi
-            sleep 2
-          done
+          wait_for "MariaDB" db_up backupdb
           docker exec backupdb mariadb -uwp -psecret wp -e 'CREATE TABLE t (id INT); INSERT INTO t VALUES (1);'
           # The weekly restore drill restores into `<DB_NAME>_foehn_verify`, so
           # it needs to be allowed to create it. The `-db` variant grants this
@@ -383,22 +405,36 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Retries a check for two minutes. A check that never passes fails the step
+          # here, by name, and not on whatever command happens to come next.
+          wait_for() {
+            local what=$1; shift
+            for _ in $(seq 1 60); do
+              if "$@"; then return 0; fi
+              sleep 2
+            done
+            echo "::error::$what was not ready after two minutes"
+            exit 1
+          }
+
+          # Over TCP, and not over the socket: on its first boot the image runs
+          # a temporary server to create the database and the user, then stops
+          # it and starts the real one. The temporary server answers on the
+          # socket only, so a socket check can pass in that gap, and the next
+          # command fails with "Can't connect to local server through socket".
+          db_up() { docker exec "$1" mariadb -h127.0.0.1 --protocol=tcp -uwp -psecret -e 'SELECT 1' wp >/dev/null 2>&1; }
+
           docker network create cronnet
           docker run -d --name crondb --network cronnet \
             -e MARIADB_ROOT_PASSWORD=root -e MARIADB_DATABASE=wp \
             -e MARIADB_USER=wp -e MARIADB_PASSWORD=secret mariadb:11.8
-          for _ in $(seq 1 60); do
-            if docker exec crondb mariadb -uwp -psecret -e 'SELECT 1' wp >/dev/null 2>&1; then break; fi
-            sleep 2
-          done
+          wait_for "MariaDB" db_up crondb
 
           docker run -d --name cronsite --network cronnet \
             -e DB_HOST=crondb -e DB_NAME=wp -e DB_USER=wp -e DB_PASSWORD=secret \
             foehn-wordpress:check
-          for _ in $(seq 1 60); do
-            if docker exec cronsite curl -fsS -o /dev/null http://localhost/healthcheck 2>/dev/null; then break; fi
-            sleep 2
-          done
+          healthy() { docker exec cronsite curl -fsS -o /dev/null http://localhost/healthcheck 2>/dev/null; }
+          wait_for "The healthcheck" healthy
 
           echo "It is on without being asked, and scheduled where busybox looks"
           docker exec cronsite test -L /etc/periodic/15min/foehn-cron
@@ -464,11 +500,8 @@ jobs:
           # the lock to be held rather than for a guess at how long that takes.
           echo "A tick that cannot take the overlap lock leaves it alone"
           docker exec -d cronsite sh -c 'flock /run/foehn/cron.lock sh -c "touch /run/foehn/held; sleep 300"'
-          for _ in $(seq 1 30); do
-            if docker exec cronsite test -e /run/foehn/held; then break; fi
-            sleep 1
-          done
-          docker exec cronsite test -e /run/foehn/held
+          held() { docker exec cronsite test -e /run/foehn/held; }
+          wait_for "The overlap lock" held
           docker exec cronsite /opt/docker/bin/foehn-cron | grep 'skipping this tick' >/dev/null
           # The `sleep` inherits the locked descriptor, so killing `flock` alone
           # would leave the lock held for another five minutes. `-f` matches the
@@ -518,6 +551,18 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Retries a check for two minutes. A check that never passes fails the step
+          # here, by name, and not on whatever command happens to come next.
+          wait_for() {
+            local what=$1; shift
+            for _ in $(seq 1 60); do
+              if "$@"; then return 0; fi
+              sleep 2
+            done
+            echo "::error::$what was not ready after two minutes"
+            exit 1
+          }
+
           echo "It boots on an empty volume, initialises, and serves"
           docker volume create ci-dbdata >/dev/null
           docker run -d --name variant -v ci-dbdata:/var/lib/mysql \
@@ -535,12 +580,7 @@ jobs:
               && docker exec variant mariadb --no-defaults -u wp -psecret -e 'SELECT 1' wordpress >/dev/null 2>&1
           }
 
-          for _ in $(seq 1 60); do
-            if ready; then break; fi
-            sleep 2
-          done
-
-          ready
+          wait_for "The -db container" ready
 
           echo "The provisioning database was handed over exactly once, before supervisord"
           test "$(docker logs variant 2>&1 | grep -c 'provisioning database stopped')" = "1"
@@ -564,10 +604,7 @@ jobs:
           # next boot spends recovering from — the assertion below would fail,
           # which is exactly the point of making it.
           docker restart -t 40 variant >/dev/null
-          for _ in $(seq 1 60); do
-            if ready; then break; fi
-            sleep 2
-          done
+          wait_for "The -db container" ready
 
           test "$(docker exec variant mariadb --no-defaults -u wp -psecret -N -B -e 'SELECT id FROM persisted' wordpress)" = "42"
           logs="$(docker logs --since 2m variant 2>&1)"
@@ -596,10 +633,7 @@ jobs:
           docker run --rm -v ci-dbdata:/mnt alpine sh -c 'chown root:root /mnt && chmod 0755 /mnt'
           docker start variant
 
-          for _ in $(seq 1 60); do
-            if ready; then break; fi
-            sleep 2
-          done
+          wait_for "The -db container" ready
 
           test "$(docker exec variant mariadb --no-defaults -u wp -psecret -N -B -e 'SELECT id FROM persisted' wordpress)" = "42"
           test "$(docker exec variant stat -c '%U' /var/lib/mysql)" = "mysql"
@@ -618,10 +652,7 @@ jobs:
           docker run --rm -v ci-dbdata:/mnt alpine chown -R 4242:4242 /mnt
           docker start variant
 
-          for _ in $(seq 1 60); do
-            if ready; then break; fi
-            sleep 2
-          done
+          wait_for "The -db container" ready
 
           test "$(docker exec variant mariadb --no-defaults -u wp -psecret -N -B -e 'SELECT id FROM persisted' wordpress)" = "42"
           out="$(docker exec variant find /var/lib/mysql ! -user mysql)"
