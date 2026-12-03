@@ -24,8 +24,8 @@
         "nette/php-generator": "4.2.3 as 4.2.1",
         "spatie/schema-org": "^5.0",
         "studiometa/ui": "^1.10",
-        "studiometa/foehn": "0.12.2",
-        "studiometa/foehn-installer": "0.12.2"
+        "studiometa/foehn": "0.12.3",
+        "studiometa/foehn-installer": "0.12.3"
     },
     "repositories": [
         {

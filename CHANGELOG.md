@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.12.3 - 2026-12-03
+
+### Changed
+
+- The demo moves to https://foehn-demo.ikko.dev, on a Laravel Forge server: `packages/demo/config/forge/` holds its `site.json`, load balancer, Nginx rules for the bucket and deployment script. `WP_HOME`, `robots.txt` and `security.txt` use the new origin. ([#398])
+
+[#398]: https://github.com/studiometa/foehn-framework/pull/398
+
 ## 0.12.2 - 2026-12-02
 
 ### Added
