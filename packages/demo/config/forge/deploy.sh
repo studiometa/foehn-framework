@@ -2,9 +2,9 @@
 # =============================================================================
 # Forge deployment script of the demo (https://foehn-demo.ikko.dev).
 #
-# `forge deployments deploy --script-file config/forge/deploy.sh` uploads this
-# file to Forge before it deploys. Change this file, never the script in the
-# Forge interface.
+# .github/workflows/deploy-demo.yml runs `forge deployments deploy --script-file
+# packages/demo/config/forge/deploy.sh`, which uploads this file to Forge before
+# it deploys. Change this file, never the script in the Forge interface.
 #
 # Forge runs it on studio-meta-prod-4 as the `forge` user, with the FORGE_*
 # variables. The site is the `studiometa/foehn-demo` mirror of packages/demo, so
@@ -18,8 +18,10 @@ cd "$FORGE_SITE_PATH"
 git pull origin "$FORGE_SITE_BRANCH"
 
 # Generates `web/` (docroot, `wp-config.php`, the theme symlink) through
-# studiometa/foehn-installer. No lockfile, as in the Dockerfile: the demo
-# installs the release its composer.json pins and resolves the rest on the day.
+# studiometa/foehn-installer. No lockfile: the demo installs the release its
+# composer.json pins and resolves the rest on the day.
+# A lock left on the server pins the previous release, so remove it first.
+rm -f composer.lock
 $FORGE_COMPOSER install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
 # The theme assets. Only `theme/dist/` is served.
