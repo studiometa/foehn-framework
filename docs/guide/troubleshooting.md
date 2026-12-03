@@ -109,12 +109,13 @@ Studiometa\Foehn\Views\ViewRenderingFailed: Rendering the view 'pages/404' faile
 ### What is recorded
 
 - each uncaught exception;
+- each `Exception` that WP-CLI catches around a command;
 - each fatal error;
 - each warning and notice raised in the theme's own code: a PHP file of the theme directory, or a Twig template of the theme. The `vendor` and `node_modules` directories of the theme are not its own code. A warning of WordPress, a plugin or a Composer package is not recorded.
 
 A warning that `error_reporting()` leaves out is not recorded: a warning silenced with `@`, and a notice when `WP_DEBUG` is off, because WordPress then leaves notices out. Deprecations are not recorded: `wp foehn verify --profile=updates` reports them. One request writes each error once, and at most 20 entries.
 
-Recording starts when the theme boots Føhn. An error raised before, in WordPress core or in a plugin that loads first, is not recorded. An exception that code catches is not recorded. WP-CLI 3 catches each `Exception` that a command throws, the callbacks of `wp cron event run` included, and prints it as `Error: <class>: <message>` with exit status 1. So an `Exception` of a WP-CLI command is not recorded. An `Error`, such as a `TypeError`, stays uncaught and is recorded.
+Recording starts when the theme boots Føhn. An error raised before, in WordPress core or in a plugin that loads first, is not recorded. An exception that code catches is not recorded, but one case is different: WP-CLI 3 catches each `Exception` that a command throws, the callbacks of `wp cron event run` included, and prints it as `Error: <class>: <message>` with exit status 1. Føhn puts its own logger in front of the WP-CLI logger, reads the exception from that call, and records it. An exception that a command catches and gives to `WP_CLI::error()` itself is not recorded. PHP does not see the `Exception` that WP-CLI catches, so the debug log has no entry for it.
 
 ### The fields of an entry
 

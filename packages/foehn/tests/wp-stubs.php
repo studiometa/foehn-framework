@@ -227,6 +227,18 @@ if (!class_exists('WP_Post_Type')) {
 if (!class_exists('WP_CLI')) {
     class WP_CLI
     {
+        private static ?object $logger = null;
+
+        public static function set_logger(?object $logger): void
+        {
+            self::$logger = $logger;
+        }
+
+        public static function get_logger(): ?object
+        {
+            return self::$logger;
+        }
+
         public static function log(string $message): void
         {
             wp_stub_record('wp_cli_log', compact('message'));

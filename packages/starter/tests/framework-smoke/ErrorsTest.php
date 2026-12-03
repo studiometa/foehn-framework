@@ -44,9 +44,9 @@ beforeEach(function () {
 
 afterEach(fn() => Site::run('wp foehn errors --clear'));
 
-// The tests throw an `Error`, not an `Exception`. WP-CLI 3 catches an `Exception` that a
-// command throws and prints it as `Error: <class>: <message>` with exit 1, so it is not
-// uncaught and the recorder does not see it. WP-CLI lets an `Error` through.
+// An `Error` reaches PHP's exception handler. WP-CLI 3 catches an `Exception` that a
+// command throws and prints it as `Error: <class>: <message>` with exit 1: the recorder
+// reads it from WP-CLI's logger.
 
 it('records an uncaught exception, and PHP still ends the process with its fatal error', function () {
     $result = Site::run("wp eval 'throw new Error(\"Errors smoke test\");'");
@@ -63,6 +63,31 @@ it('records an uncaught exception, and PHP still ends the process with its fatal
     expect($entries[0]['method'])->toBe('CLI');
     expect($entries[0]['url'])->toContain('wp eval');
     expect($entries[0])->toHaveKey('requestId');
+});
+
+it('records an exception that WP-CLI catches around a command', function () {
+    $result = Site::run("wp eval 'throw new RuntimeException(\"Errors smoke caught\");'");
+
+    expect($result['status'])->toBe(1, $result['output']);
+    expect($result['output'])->toContain('Error: RuntimeException: Errors smoke caught');
+
+    $entries = recordedErrors();
+
+    expect($entries)->toHaveCount(1);
+    expect($entries[0]['level'])->toBe('exception');
+    expect($entries[0]['class'])->toBe(RuntimeException::class);
+    expect($entries[0]['message'])->toBe('Errors smoke caught');
+    expect($entries[0]['method'])->toBe('CLI');
+});
+
+it('does not record an exception that a command passes to WP_CLI::error() itself', function () {
+    $result = Site::run(
+        "wp eval 'try { throw new RuntimeException(\"Errors smoke handled\"); } catch (RuntimeException \$e) { WP_CLI::error(\$e); }'",
+    );
+
+    expect($result['status'])->toBe(1, $result['output']);
+    expect($result['output'])->toContain('Errors smoke handled');
+    expect(recordedErrors())->toBe([]);
 });
 
 it('prints the last error in a few lines', function () {

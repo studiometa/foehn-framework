@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Errors\ErrorRecorder;
 use Studiometa\Foehn\Errors\ErrorsCommand;
+use Studiometa\Foehn\Errors\WpCliLogger;
 use Studiometa\Foehn\Kernel;
 use Studiometa\Foehn\Trace\RequestTrace;
 
@@ -45,5 +46,38 @@ describe('Kernel: the error recorder', function () {
 
         expect(Kernel::get(ErrorsCommand::class))->toBeInstanceOf(ErrorsCommand::class);
         expect(Kernel::get(RequestTrace::class))->toBe(Kernel::get(RequestTrace::class));
+    });
+});
+
+describe('Kernel: the error recorder under WP-CLI', function () {
+    it('puts its logger in front of the WP-CLI logger under WP-CLI', function () {
+        // In a process of its own: WP_CLI, once defined, stays defined for the suite.
+        $script = <<<'PHP'
+            require %s;
+            define('WP_CLI', true);
+            $GLOBALS['wp_stub_environment_type'] = 'local';
+            WP_CLI::set_logger(new stdClass());
+            Studiometa\Foehn\Kernel::boot(%s, []);
+            echo get_class(WP_CLI::get_logger()), "\n";
+            PHP;
+
+        $output = [];
+        $status = 0;
+        exec(
+            'php -r '
+            . escapeshellarg(sprintf(
+                $script,
+                var_export(dirname(__DIR__, 2) . '/bootstrap.php', true),
+                var_export(dirname(__DIR__, 3) . '/src', true),
+            ))
+            . ' 2>&1',
+            $output,
+            $status,
+        );
+
+        $printed = implode("\n", $output);
+
+        expect($status)->toBe(0, $printed);
+        expect($output)->toContain(WpCliLogger::class);
     });
 });
