@@ -77,13 +77,13 @@ final class JobSerializer
                 continue;
             }
 
-            if ($param->isDefaultValueAvailable()) {
-                $args[] = $param->getDefaultValue();
-
-                continue;
+            if (!$param->isDefaultValueAvailable()) {
+                throw new InvalidArgumentException(
+                    "Missing required parameter '{$name}' for job class '{$className}'.",
+                );
             }
 
-            throw new InvalidArgumentException("Missing required parameter '{$name}' for job class '{$className}'.");
+            $args[] = $param->getDefaultValue();
         }
 
         /** @var object */
