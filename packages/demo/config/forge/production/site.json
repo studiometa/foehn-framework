@@ -19,6 +19,7 @@
     "WP_HOME": "https://foehn-demo.ikko.dev",
     "WP_ENVIRONMENT_TYPE": "production",
     "DB_HOST": "127.0.0.1",
+    "FOEHN_TRUST_FORWARDED_PROTO": "true",
     "S3_UPLOADS_BUCKET": "foehn-demo-media",
     "S3_UPLOADS_ENDPOINT": "https://fly.storage.tigris.dev",
     "S3_UPLOADS_REGION": "auto",
