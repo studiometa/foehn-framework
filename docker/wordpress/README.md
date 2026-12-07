@@ -26,9 +26,11 @@ is still a build argument — when the floor moves, the move is one line.
 | `nginx/conf.d/uploads-cache.conf`             | The `proxy_cache_path` and zone of the media proxy and `/_image/`     |
 | `nginx/conf.d/00-cache-log.conf`              | The access log format that records the cache status of the two        |
 | `nginx/conf.d/image-limit.conf`               | The `limit_req` zone `/_image/` needs                                 |
+| `nginx/conf.d/browser-errors-limit.conf`      | The `limit_req` zone the browser error endpoint needs                 |
 | `nginx/fastcgi_params`                        | Upstream's, one line apart: `HTTPS` from `X-Forwarded-Proto`          |
 | `nginx/vhost.common.d/05-nosniff.conf`        | `X-Content-Type-Options: nosniff` on every response, once             |
 | `nginx/vhost.common.d/20-healthcheck.conf`    | The `location` that passes `/healthcheck` to PHP-FPM                  |
+| `nginx/vhost.common.d/30-browser-errors.conf` | `POST /wp-json/foehn/v1/browser-errors` behind a rate limit           |
 | `nginx/templates/uploads-proxy.conf.template` | `/wp-content/uploads/` served from object storage                     |
 | `nginx/templates/image-cache.conf.template`   | `/_image/` served from the bucket, without booting WordPress          |
 | `php/zz-container.ini`                        | PHP settings that belong to running in a container                    |
