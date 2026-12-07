@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Config\FoehnConfig;
 use Studiometa\Foehn\Console\WpCli;
+use Studiometa\Foehn\Errors\BrowserErrorStore;
 use Studiometa\Foehn\Errors\ErrorLog;
 use Studiometa\Foehn\Errors\ErrorsCommand;
 
@@ -54,7 +55,12 @@ describe('wp foehn errors', function () {
         wp_stub_reset();
         $this->directory = errorLogDirectory();
         $this->log = new ErrorLog($this->directory);
-        $this->command = new ErrorsCommand(new WpCli(), $this->log, new FoehnConfig(recordErrors: true));
+        $this->command = new ErrorsCommand(
+            new WpCli(),
+            $this->log,
+            new FoehnConfig(recordErrors: true),
+            new BrowserErrorStore(errorLogDirectory()),
+        );
     });
 
     afterEach(fn() => removeErrorLogDirectory($this->directory));
@@ -79,7 +85,12 @@ describe('wp foehn errors', function () {
     });
 
     it('says when nothing is recorded, and when recording is off', function () {
-        (new ErrorsCommand(new WpCli(), $this->log, new FoehnConfig()))([], []);
+        new ErrorsCommand(
+            new WpCli(),
+            $this->log,
+            new FoehnConfig(),
+            new BrowserErrorStore(errorLogDirectory()),
+        )([], []);
 
         expect(errorsOutput())->toBe([
             'No errors recorded.',
@@ -189,21 +200,27 @@ describe('wp foehn errors --browser', function () {
     beforeEach(function () {
         wp_stub_reset();
         $this->theme = errorLogDirectory();
+        $this->collector = errorLogDirectory();
         $GLOBALS['wp_stub_template_directory'] = $this->theme;
         $this->browserLog = new ErrorLog($this->theme . '/dist', ErrorLog::BROWSER);
+        $this->store = new BrowserErrorStore($this->collector);
         $this->command = new ErrorsCommand(
             new WpCli(),
             new ErrorLog(errorLogDirectory()),
-            new FoehnConfig(recordErrors: false),
+            new FoehnConfig(recordErrors: false, recordBrowserErrors: true),
+            $this->store,
         );
     });
 
     afterEach(function () {
+        removeErrorLogDirectory($this->theme . '/dist/.vite');
         removeErrorLogDirectory($this->theme . '/dist');
         removeErrorLogDirectory($this->theme);
+        removeErrorLogDirectory($this->collector);
+        wp_stub_reset();
     });
 
-    it('prints the last entry the Vite dev server wrote', function () {
+    it('prints the last entry the Vite dev server wrote, and says that entries are untrusted', function () {
         $this->browserLog->append(['time' => '2026-11-12T09:59:00Z', 'level' => 'console', 'class' => 'console.warn']);
         $this->browserLog->append([
             'time' => '2026-11-12T10:00:00Z',
@@ -223,7 +240,42 @@ describe('wp foehn errors --browser', function () {
             '    theme/assets/js/components/Card.js:12 Card.mounted()',
             '    +3 other frames',
             '1 more: wp foehn errors --browser --limit=2. Every field: --format=json.',
+            ErrorsCommand::UNTRUSTED,
         ]);
+    });
+
+    it('merges the collector samples and the Vite log by time', function () {
+        $this->browserLog->append(['time' => '2026-11-12T10:00:00Z', 'level' => 'error', 'message' => 'Vite']);
+        $this->store->record([browserStoreEntry(['message' => 'Collector'])], strtotime('2026-11-12 10:00:30 UTC'));
+        $this->browserLog->append(['time' => '2026-11-12T10:01:00Z', 'level' => 'error', 'message' => 'Vite later']);
+
+        ($this->command)([], ['browser' => true, 'format' => 'json', 'limit' => '5']);
+
+        $lines = array_column(array_column(wp_stub_get_calls('wp_cli_line'), 'args'), 'message');
+
+        expect(array_column(json_decode($lines[0], true, flags: JSON_THROW_ON_ERROR), 'message'))->toBe([
+            'Vite later',
+            'Collector',
+            'Vite',
+        ]);
+    });
+
+    it('removes ANSI escapes and control characters from the text', function () {
+        $this->store->record([browserStoreEntry([
+            'class' => "Type\e[2JError",
+            'message' => "red \e[31mtext\e[0m\e]0;title\x07 and\nnew line\x00",
+            'url' => "https://site.test/\e[1mabout/",
+        ])], strtotime('2026-11-12 10:00:00 UTC'));
+
+        ($this->command)([], ['browser' => true]);
+        ($this->command)([], ['group' => true]);
+
+        $output = implode("\n", errorsOutput());
+
+        expect($output)->not->toContain("\e");
+        expect($output)->not->toContain("\x07");
+        expect($output)->not->toContain("\x00");
+        expect(errorsOutput()[0])->toBe('TypeError: red text and new line ');
     });
 
     it('filters by the levels of the browser', function () {
@@ -239,35 +291,117 @@ describe('wp foehn errors --browser', function () {
         ]);
     });
 
-    it('says where the dev server writes, when the log is empty', function () {
+    it('says where the browser errors come from, when there are none', function () {
         ($this->command)([], ['browser' => true]);
 
         expect(errorsOutput())->toBe([
+            'No browser errors recorded.',
             sprintf(
-                'No browser errors recorded. While `npm run dev` runs, the Vite dev server writes them to %s/dist/browser-errors.jsonl (Vite 8 and @studiometa/foehn-vite-plugin).',
+                'The pages send their errors to %s/browser-errors.jsonl. While `npm run dev` runs, the Vite dev server writes them to %s/dist/browser-errors.jsonl (Vite 8 and @studiometa/foehn-vite-plugin).',
+                $this->collector,
                 $this->theme,
             ),
         ]);
     });
 
-    it('refuses a level of the PHP log and a request id', function (array $options, string $message) {
+    it('says how to collect the browser errors when the pages do not send them', function () {
+        $command = new ErrorsCommand(
+            new WpCli(),
+            new ErrorLog(errorLogDirectory()),
+            new FoehnConfig(recordBrowserErrors: false),
+            $this->store,
+        );
+
+        $command([], ['browser' => true]);
+
+        expect(errorsOutput()[1])
+            ->toStartWith(
+                'The pages do not send their errors in the production environment: set recordBrowserErrors: true',
+            );
+    });
+
+    it('groups the issues by fingerprint, sorted by count, and tags those of earlier builds only', function () {
+        mkdir($this->theme . '/dist/.vite', 0o775, true);
+        file_put_contents($this->theme . '/dist/.vite/manifest.json', '{}');
+        $current = substr(hash('xxh128', '{}'), 0, 8);
+        $now = strtotime('2026-11-12 10:00:00 UTC');
+
+        $this->store->record([
+            browserStoreEntry(['fingerprint' => 'rare0001', 'message' => 'Rare', 'count' => 1, 'build' => $current]),
+            browserStoreEntry(['fingerprint' => 'old00001', 'message' => 'Old', 'count' => 3, 'build' => 'build001']),
+        ], $now);
+
+        ($this->command)([], ['browser' => true, 'group' => true]);
+
+        expect(errorsOutput())->toBe([
+            'old00001  3×  error  TypeError: Old',
+            '  first seen 2026-11-12 10:00:00 UTC · last seen 2026-11-12 10:00:00 UTC · builds build001 (only earlier builds)',
+            '  in dist/assets/app-B1x_9aQz.js:1',
+            '  https://site.test/about/ (3)',
+            '  Chrome 131 (3)',
+            'rare0001  1×  error  TypeError: Rare',
+            sprintf('  first seen 2026-11-12 10:00:00 UTC · last seen 2026-11-12 10:00:00 UTC · builds %s', $current),
+            '  in dist/assets/app-B1x_9aQz.js:1',
+            '  https://site.test/about/ (1)',
+            '  Chrome 131 (1)',
+            'Samples of one issue: wp foehn errors --browser --fingerprint=<id>. Every field: --format=json.',
+            ErrorsCommand::UNTRUSTED,
+        ]);
+
+        ($this->command)([], ['group' => true, 'format' => 'json']);
+
+        $lines = array_column(array_column(wp_stub_get_calls('wp_cli_line'), 'args'), 'message');
+        $issues = json_decode((string) end($lines), true, flags: JSON_THROW_ON_ERROR);
+
+        expect(array_column($issues, 'onlyInEarlierBuilds', 'fingerprint'))->toBe([
+            'old00001' => true,
+            'rare0001' => false,
+        ]);
+    });
+
+    it('prints the samples of one fingerprint', function () {
+        $now = strtotime('2026-11-12 10:00:00 UTC');
+        $this->store->record([browserStoreEntry(['fingerprint' => 'aaaa0001', 'message' => 'One'])], $now);
+        $this->store->record([browserStoreEntry(['fingerprint' => 'bbbb0001', 'message' => 'Two'])], $now + 1);
+
+        ($this->command)([], ['fingerprint' => 'aaaa0001', 'format' => 'json', 'limit' => '5']);
+
+        $lines = array_column(array_column(wp_stub_get_calls('wp_cli_line'), 'args'), 'message');
+
+        expect(array_column(json_decode($lines[0], true, flags: JSON_THROW_ON_ERROR), 'message'))->toBe(['One']);
+    });
+
+    it('refuses a level of the PHP log, a request id and a bad fingerprint', function (
+        array $options,
+        string $message,
+    ) {
         ($this->command)([], ['browser' => true, ...$options]);
 
         expect(wp_stub_get_calls('wp_cli_error')[0]['args']['message'])->toBe($message);
     })->with([
-        'level' => [['level' => 'exception'], "Unknown level 'exception'. Use error, rejection, console."],
+        'level' => [
+            ['level' => 'exception'],
+            "Unknown level 'exception'. Use error, rejection, resource, csp, console.",
+        ],
         'request' => [
             ['request' => '3fa2c1'],
             '--request does not apply to --browser: browser entries have no request id.',
         ],
+        'fingerprint' => [
+            ['fingerprint' => '../etc'],
+            '--fingerprint must be the id of a browser issue: 8 characters such as 3fa2c1b4.',
+        ],
     ]);
 
-    it('clears the browser log only', function () {
+    it('clears the browser logs and the issues, not the error log', function () {
         $this->browserLog->append(['level' => 'error']);
+        $this->store->record([browserStoreEntry()], time());
 
         ($this->command)([], ['browser' => true, 'clear' => true]);
 
         expect($this->browserLog->entries())->toBe([]);
+        expect($this->store->issues())->toBe([]);
+        expect($this->store->samples()->entries())->toBe([]);
         expect(wp_stub_get_calls('wp_cli_success')[0]['args']['message'])->toBe('Deleted the browser log.');
     });
 });

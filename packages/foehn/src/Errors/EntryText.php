@@ -37,7 +37,7 @@ final class EntryText
         );
 
         if (is_string($entry['twig'] ?? null)) {
-            $lines[] = '  twig ' . $entry['twig'];
+            $lines[] = '  twig ' . self::clean($entry['twig']);
         }
 
         foreach (self::strings($entry['previous'] ?? null) as $previous) {
@@ -49,6 +49,9 @@ final class EntryText
             self::labelled('template', $entry['template'] ?? null),
             self::labelled('controller', $entry['controller'] ?? null),
             self::labelled('view', $entry['view'] ?? null),
+            self::text($entry['browser'] ?? null),
+            self::labelled('build', $entry['build'] ?? null),
+            self::labelled('fingerprint', $entry['fingerprint'] ?? null),
         ]);
 
         if ($request !== []) {
@@ -74,14 +77,26 @@ final class EntryText
         return $lines;
     }
 
-    private static function cut(string $text): string
+    /**
+     * A text without ANSI escape sequences and control characters, so a value that a
+     * visitor wrote cannot move the cursor, clear the screen or change the colors of
+     * the terminal that prints it. A line break becomes a space.
+     */
+    public static function clean(string $text): string
+    {
+        $text = preg_replace('/\e(?:\[[0-?]*[ -\/]*[@-~]|\][^\a\e]*(?:\a|\e\\\\)?|[@-Z\\\\-_])/', '', $text) ?? '';
+
+        return preg_replace('/[\x00-\x1F\x7F]|\xC2[\x80-\x9F]/', ' ', $text) ?? '';
+    }
+
+    public static function cut(string $text): string
     {
         return mb_strlen($text) > self::MESSAGE ? mb_substr($text, 0, self::MESSAGE) . '…' : $text;
     }
 
     private static function labelled(string $label, mixed $value): string
     {
-        return is_string($value) && $value !== '' ? $label . ' ' . $value : '';
+        return is_string($value) && $value !== '' ? $label . ' ' . self::clean($value) : '';
     }
 
     /**
@@ -89,11 +104,11 @@ final class EntryText
      */
     private static function strings(mixed $value): array
     {
-        return is_array($value) ? array_values(array_filter($value, is_string(...))) : [];
+        return is_array($value) ? array_values(array_map(self::clean(...), array_filter($value, is_string(...)))) : [];
     }
 
-    private static function text(mixed $value): string
+    public static function text(mixed $value): string
     {
-        return is_scalar($value) ? (string) $value : '';
+        return is_scalar($value) ? self::clean((string) $value) : '';
     }
 }

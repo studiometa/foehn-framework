@@ -4,30 +4,6 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Errors\BrowserErrorStore;
 
-/**
- * An entry as BrowserEntries gives it.
- *
- * @param array<string, mixed> $fields
- * @return array<string, mixed>
- */
-function browserStoreEntry(array $fields = []): array
-{
-    return [
-        'level' => 'error',
-        'class' => 'TypeError',
-        'message' => 'x is undefined',
-        'file' => 'dist/assets/app-B1x_9aQz.js',
-        'line' => 1,
-        'stack' => ['dist/assets/app-B1x_9aQz.js:1:2345 render()'],
-        'fingerprint' => 'aaaa0001',
-        'url' => 'https://site.test/about/',
-        'count' => 1,
-        'build' => 'abc12345',
-        'browser' => 'Chrome 131',
-        ...$fields,
-    ];
-}
-
 describe('BrowserErrorStore', function () {
     beforeEach(function () {
         $this->directory = errorLogDirectory();

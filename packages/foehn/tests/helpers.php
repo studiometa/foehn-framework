@@ -828,6 +828,30 @@ function removeErrorLogDirectory(string $directory): void
 }
 
 /**
+ * An entry as BrowserEntries gives it.
+ *
+ * @param array<string, mixed> $fields
+ * @return array<string, mixed>
+ */
+function browserStoreEntry(array $fields = []): array
+{
+    return [
+        'level' => 'error',
+        'class' => 'TypeError',
+        'message' => 'x is undefined',
+        'file' => 'dist/assets/app-B1x_9aQz.js',
+        'line' => 1,
+        'stack' => ['dist/assets/app-B1x_9aQz.js:1:2345 render()'],
+        'fingerprint' => 'aaaa0001',
+        'url' => 'https://site.test/about/',
+        'count' => 1,
+        'build' => 'abc12345',
+        'browser' => 'Chrome 131',
+        ...$fields,
+    ];
+}
+
+/**
  * Load Action Scheduler's schedule, action and cron expression classes.
  *
  * Action Scheduler is a WordPress plugin with its own autoloader, which needs
