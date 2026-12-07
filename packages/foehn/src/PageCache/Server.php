@@ -155,7 +155,18 @@ final readonly class Server
      */
     private static function send(PageCacheConfig $config, string $file, int $status = 200, array $stored = []): void
     {
-        $modified = (int) filemtime($file);
+        // Opened before anything is sent, and read through the handle: a flush can delete
+        // the file after the `is_file()` above, and an open handle still reads it. A file
+        // that is gone already is a miss, not an empty page.
+        $handle = CacheDirectory::quietly(static fn(): mixed => fopen($file, 'rb'));
+
+        if (!is_resource($handle)) {
+            DebugHeaders::send($config, DebugHeaders::STATE_MISS, BypassReason::NotCached);
+
+            return;
+        }
+
+        $modified = (int) (fstat($handle)['mtime'] ?? 0);
         $etag = '"' . md5($file . ':' . $modified) . '"';
         // Built before anything is sent: a config the headers refuse throws here, and the
         // request goes on to WordPress with no header of a hit already out.
@@ -186,7 +197,7 @@ final readonly class Server
             exit();
         }
 
-        readfile($file);
+        fpassthru($handle);
 
         exit();
     }
