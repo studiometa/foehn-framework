@@ -86,8 +86,9 @@ final readonly class GlideRoute implements RewriteHandlerInterface
             $this->fail(404, $erreur->getMessage());
         }
 
-        // @codeCoverageIgnoreStart Cannot test header() and exit() in CLI environment:
-        // tests/smoke/run.sh of the demo checks nosniff on an answer of this route.
+        // Cannot test header() and exit() in CLI environment: tests/smoke/run.sh of
+        // the demo checks nosniff on an answer of this route.
+        // @codeCoverageIgnoreStart
         foreach ($this->headers($type, strlen($image)) as $header) {
             header($header);
         }
