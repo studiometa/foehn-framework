@@ -44,12 +44,37 @@ S3_UPLOADS_DISABLE_REPLACE_UPLOAD_URL=true
 ```
 
 ```nginx
+# http context, once for the server.
+proxy_cache_path /var/cache/nginx/media levels=1:2 keys_zone=media:16m inactive=30d max_size=1g;
+```
+
+```nginx
 location ^~ /wp-content/uploads/ {
     proxy_pass http://your-bucket-endpoint/your-bucket/uploads/;
     proxy_set_header Authorization "";
+
+    # A media does not change: a new upload gets a new name.
+    proxy_cache media;
+    proxy_cache_valid 200 30d;
+    proxy_ignore_headers Cache-Control Expires Set-Cookie;
+    proxy_cache_revalidate on;
+    proxy_cache_lock on;
+    proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+
+    # The headers of the storage provider (AWS, Tigris).
+    proxy_hide_header x-amz-acl;
+    proxy_hide_header x-amz-content-sha256;
+    proxy_hide_header x-amz-id-2;
+    proxy_hide_header x-amz-request-id;
+    proxy_hide_header x-tigris-regions;
+    proxy_hide_header x-tigris-served-from;
+    proxy_hide_header Server-Timing;
+
     expires 30d;
 }
 ```
+
+The nginx cache keeps each media 30 days, so a media costs one bucket request. `proxy_ignore_headers` is necessary for this: the bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and nginx obeys it before `proxy_cache_valid`, so each entry goes back to the bucket after one hour. The directive changes only the nginx cache, not what the browser gets. Do not add an `add_header` in this location, for example to show the cache status: the location then loses every `add_header` of the `server` level. [The nginx cache in front of the bucket](./images#the-nginx-cache-in-front-of-the-bucket) gives the reasons, and the way to log the cache status.
 
 The second mode costs a proxy hop and buys one origin. Every media URL is your own domain, so nothing breaks when the bucket is renamed, moved behind a CDN, or reached on a different port — and there is no second hostname whose TLS certificate has to be right before images appear. `packages/demo` uses it; see `.ddev/nginx/uploads-proxy.conf`.
 

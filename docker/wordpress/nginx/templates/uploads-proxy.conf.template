@@ -49,14 +49,31 @@ location ^~ /wp-content/uploads/ {
     proxy_hide_header x-amz-server-side-encryption;
     proxy_hide_header x-amz-storage-class;
     proxy_hide_header Set-Cookie;
+    proxy_hide_header x-amz-acl;
+    proxy_hide_header x-amz-content-sha256;
+    proxy_hide_header x-tigris-read-source;
+    proxy_hide_header x-tigris-regions;
+    proxy_hide_header x-tigris-served-from;
+    proxy_hide_header Server-Timing;
 
     proxy_cache uploads_cache;
     proxy_cache_valid 200 206 30d;
     proxy_cache_valid 404 1m;
+    # The bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and
+    # nginx obeys it before `proxy_cache_valid`: each entry would go back to
+    # the bucket after one hour. The cache keeps a media 30 days. The browser
+    # still gets the `Cache-Control` of the bucket: this directive changes only
+    # the cache of nginx. nginx does not cache a response with a `Set-Cookie`
+    # either (hidden from the browser above).
+    proxy_ignore_headers Cache-Control Expires Set-Cookie;
     proxy_cache_revalidate on;
     proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
     proxy_cache_lock on;
-    add_header X-Uploads-Cache $upstream_cache_status always;
+
+    # The cache status goes to the access log (`conf.d/00-cache-log.conf`), not to
+    # a response header: a `location` with its own `add_header` loses every
+    # `add_header` of the `server` level.
+    access_log /docker.stdout foehn_cache;
 
     # A bucket that refuses anonymous ListBucket answers a missing key with 403
     # AccessDenied rather than 404. Translate it, so WordPress, browsers and

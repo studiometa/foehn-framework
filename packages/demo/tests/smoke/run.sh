@@ -705,19 +705,49 @@ printf '✓ %s\n' "the cards, the plates and the contact sheet mount FigureGlide
 # the cache path spells the transform out — nginx assembles it from named
 # arguments. Glide's own xxh3 key is one nginx cannot compute, and a rule pointed
 # at that would miss every time while the pages looked perfectly correct.
-cached="$(curl -sk -D- -o /dev/null "$transform" | tr -d '\r' | grep -ci '^x-foehn-image-cache: HIT' || true)"
+#
+# The status is the one of the nginx cache, at the end of the access log line
+# (.ddev/nginx_full/00-foehn-image-cache.conf). A response header would make the
+# location drop the add_header lines of the server.
+image_cache_status() {
+	curl -sk -o /dev/null "$1"
+	local path="/${1#*://*/}"
+	ddev exec "grep -F '\"GET $path HTTP' /var/log/nginx/access.log | tail -n1" 2>/dev/null |
+		tr -d '\r' | sed -n 's/.* cache=\([A-Z]*\)$/\1/p'
+}
 
-[ "$cached" = "1" ] || fail "the second request for a transform still reached PHP
+# The object is in the bucket now, so this request fills the nginx cache.
+image_cache_status "$transform" >/dev/null
+cached="$(image_cache_status "$transform")"
+
+[ "$cached" = "HIT" ] || fail "the second request for a transform was not a hit of the nginx cache (cache=$cached)
 
     url: $transform
 
 .ddev/nginx/image-cache.conf maps /_image/<path>?w=&h=&fit=&fm= onto the cached
-object at cache/glide/<path>/<w>x<h>-<fit>-<fm>. If PHP is answering every
-request, either the rule is not loaded or the object is not where the rule looks.
+object at cache/glide/<path>/<w>x<h>-<fit>-<fm>. An empty status means PHP
+answered: either the rule is not loaded or the object is not where the rule looks.
 
-$(curl -sk -D- -o /dev/null "$transform" | head -12)"
+$(ddev exec 'tail -n 5 /var/log/nginx/access.log' 2>/dev/null)"
 
-printf '✓ a cached transform is served without booting WordPress\n'
+printf '✓ a cached transform is served from the nginx cache, without booting WordPress\n'
+
+# The key of the nginx cache is the object path, not the request URI: the same
+# transform with its arguments in another order, or with one more argument, is the
+# same entry. With `$request_uri` as the key, each one would go to the bucket.
+reordered="$base?$(tr '&' '\n' <<<"${transform#*\?}" | sort -r | paste -sd'&' -)"
+[ "$reordered" != "$transform" ] || fail "the reordered URL is the same as the transform: $transform"
+
+for variant in "$reordered" "$transform&smoke=$RANDOM"; do
+	cached="$(image_cache_status "$variant")"
+	[ "$cached" = "HIT" ] || fail "another spelling of a cached transform was not a hit of the nginx cache (cache=$cached)
+
+    url: $variant
+
+The cache key must be \$uri after the rewrite, not \$request_uri."
+done
+
+printf '✓ another order of the arguments, or one more argument, hits the same cache entry\n'
 
 # Nothing is signed, so what stands between the site and `?w=9999` is that the
 # route refuses to build it. Each of these is a different way of asking for a

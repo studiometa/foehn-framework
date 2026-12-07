@@ -21,7 +21,8 @@
 # anyway, while the pages looked perfectly correct.
 #
 # Named arguments and not `$args`, so the same transform written in another
-# order finds the same object instead of building a second copy of it.
+# order finds the same object instead of building a second copy of it. The key
+# of the nginx cache is the object path for the same reason.
 
 location ^~ /_image/ {
     # Low sustained rate, very large burst — and that shape is the trick. The
@@ -63,12 +64,40 @@ location ^~ /_image/ {
     proxy_hide_header x-amz-server-side-encryption;
     proxy_hide_header x-amz-storage-class;
     proxy_hide_header Set-Cookie;
+    # What Tigris and other S3 providers add. The browser has no use for them.
+    proxy_hide_header x-amz-acl;
+    proxy_hide_header x-amz-content-sha256;
+    proxy_hide_header x-tigris-read-source;
+    proxy_hide_header x-tigris-regions;
+    proxy_hide_header x-tigris-served-from;
+    proxy_hide_header Server-Timing;
 
-    # A cache hit is the whole point of this block, so it says so out loud.
-    # Without it, "did this reach PHP?" is a question you can only answer by
-    # reading logs, and a rule that silently never matches is the failure this
-    # design already had once.
-    add_header X-Foehn-Image-Cache HIT always;
+    # A transform in the cache of nginx does not go to the bucket again. It
+    # shares the zone of the media proxy (`conf.d/uploads-cache.conf`).
+    proxy_cache uploads_cache;
+    # After `rewrite … break`, `$uri` is the object path, which spells the
+    # transform: one entry for each transform. The default key has
+    # `$request_uri`, so another order of the arguments, or one more argument
+    # (`&x=1`), is a new entry and goes past the cache to the bucket.
+    proxy_cache_key $scheme$proxy_host$uri;
+    # 200 only. Not 206: nginx gets the full object and sends the ranges
+    # itself. Not 403 or 404: a transform that is not built yet must reach
+    # PHP, and must not stay in the cache when PHP has built it.
+    proxy_cache_valid 200 30d;
+    # The bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and
+    # nginx obeys it before `proxy_cache_valid`: each entry would go back to
+    # the bucket after one hour. A transform does not change. nginx does not
+    # cache a response with a `Set-Cookie` either (hidden from the browser above).
+    proxy_ignore_headers Cache-Control Expires Set-Cookie;
+    proxy_cache_revalidate on;
+    proxy_cache_lock on;
+    proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+
+    # The cache status goes to the access log (`conf.d/00-cache-log.conf`), not to
+    # a response header: a `location` with its own `add_header` loses every
+    # `add_header` of the `server` level, so a project header set in
+    # `config/nginx/` would not be sent with the images.
+    access_log /docker.stdout foehn_cache;
 
     # A transform that has not been built yet is not an error, it is a miss. The
     # bucket refuses anonymous ListBucket, so a missing key comes back 403 and
