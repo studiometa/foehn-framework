@@ -23,7 +23,8 @@ is still a build argument — when the floor moves, the move is one line.
 | --------------------------------------------- | --------------------------------------------------------------------- |
 | `Dockerfile`                                  | Both stages: `base` and `db`                                          |
 | `nginx/conf.d/proxy-scheme.conf`              | `real_ip` and the `map` that recovers the forwarded scheme            |
-| `nginx/conf.d/uploads-cache.conf`             | The `proxy_cache_path` and zone the media proxy needs                 |
+| `nginx/conf.d/uploads-cache.conf`             | The `proxy_cache_path` and zone of the media proxy and `/_image/`     |
+| `nginx/conf.d/00-cache-log.conf`              | The access log format that records the cache status of the two        |
 | `nginx/conf.d/image-limit.conf`               | The `limit_req` zone `/_image/` needs                                 |
 | `nginx/fastcgi_params`                        | Upstream's, one line apart: `HTTPS` from `X-Forwarded-Proto`          |
 | `nginx/vhost.common.d/20-healthcheck.conf`    | The `location` that passes `/healthcheck` to PHP-FPM                  |
