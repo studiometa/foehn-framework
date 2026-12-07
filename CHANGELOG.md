@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.13.2 - 2026-12-07
+
+### Security
+
+- The runtime image sends `X-Content-Type-Options: nosniff` on every response, at the nginx `server` level: pages, static files of the theme and of WordPress, media, image transforms and errors. A browser then does not read a file with a wrong `Content-Type` as HTML or as a script. nginx hides the copy that PHP sends, so a page has the header once. Remove `add_header X-Content-Type-Options` from `config/nginx/` if a project set it there. ([#428])
+- The nginx page cache snippet sends `X-Content-Type-Options: nosniff` on every hit. A hit then has the header, although its location drops the `add_header` lines of the `server` level. Run `wp foehn cache:config --server=nginx --write` and reload nginx. A project can remove `X-Content-Type-Options` from `responseHeaders`. When `responseHeaders` lists it, the snippet sends that value in place of its own, so a hit has the header once. ([#428])
+- `GlideRoute` sends `X-Content-Type-Options: nosniff` with a transform that PHP builds, and with its 400 and 404, for servers without the nginx rule. ([#428])
+- A project with its own nginx config should add `add_header X-Content-Type-Options nosniff always;` and `fastcgi_hide_header X-Content-Type-Options;` to its `server` block. Do not add an `add_header` in the media or `/_image/` location: a location with its own `add_header` loses the `add_header` lines of the `server` level. ([#428])
+
+[#428]: https://github.com/studiometa/foehn-framework/pull/428
+
 ## 0.13.1 - 2026-12-07
 
 ### Fixed
