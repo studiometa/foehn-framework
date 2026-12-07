@@ -86,8 +86,9 @@ location ^~ /_image/ {
     proxy_cache_valid 200 30d;
     # The bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and
     # nginx obeys it before `proxy_cache_valid`: each entry would go back to
-    # the bucket after one hour. A transform does not change.
-    proxy_ignore_headers Cache-Control Expires;
+    # the bucket after one hour. A transform does not change. nginx does not
+    # cache a response with a `Set-Cookie` either (hidden from the browser above).
+    proxy_ignore_headers Cache-Control Expires Set-Cookie;
     proxy_cache_revalidate on;
     proxy_cache_lock on;
     proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;

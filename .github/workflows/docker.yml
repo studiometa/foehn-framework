@@ -305,8 +305,8 @@ jobs:
       # The media proxy and `/_image/` against a bucket that counts its
       # requests. The cache status is in the access log, not in a header: see
       # nginx/conf.d/00-cache-log.conf. The bucket sends `Cache-Control:
-      # no-cache` and the headers of Tigris, so the check also proves that nginx
-      # ignores the first and hides the others.
+      # no-cache`, a `Set-Cookie` and the headers of Tigris, so the check also
+      # proves that nginx ignores the first two and hides the others.
       - name: Check the media cache and the image cache
         run: |
           set -euo pipefail
@@ -324,7 +324,8 @@ jobs:
           docker network create medianet >/dev/null
 
           # The bucket: an nginx that serves two objects, path-style under `media`,
-          # with the headers of Tigris and a `Cache-Control` that forbids a cache.
+          # with the headers of Tigris, a `Cache-Control` that forbids a cache and a
+          # `Set-Cookie`: nginx caches neither unless it ignores them.
           # Its access log is the count of the requests that reached the bucket.
           docker run -d --name bucket --network medianet --tmpfs /srv nginx:1.29-alpine sh -c '
             mkdir -p /srv/media/cache/glide/2026/08/photo.jpg /srv/media/uploads/2026/08
@@ -343,6 +344,7 @@ jobs:
               add_header x-tigris-regions ewr always;
               add_header x-tigris-served-from ewr always;
               add_header Server-Timing "total;dur=1" always;
+              add_header Set-Cookie "bucket=1" always;
           }
           EOF
             exec nginx -g "daemon off;"' >/dev/null
@@ -394,7 +396,7 @@ jobs:
           echo "The headers of the storage provider do not reach the browser"
           for path in "$transform?w=600&h=400&fit=crop&fm=webp" /wp-content/uploads/2026/08/photo.jpg; do
             headers="$(curl -fsS -D- -o /dev/null "http://localhost:8081$path")"
-            if grep -iE '^(x-amz-|x-tigris-|server-timing:)' <<<"$headers"; then
+            if grep -iE '^(x-amz-|x-tigris-|server-timing:|set-cookie:)' <<<"$headers"; then
               echo "::error::$path sends a header of the storage provider"; exit 1
             fi
           done

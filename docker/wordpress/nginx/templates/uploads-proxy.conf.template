@@ -63,8 +63,9 @@ location ^~ /wp-content/uploads/ {
     # nginx obeys it before `proxy_cache_valid`: each entry would go back to
     # the bucket after one hour. The cache keeps a media 30 days. The browser
     # still gets the `Cache-Control` of the bucket: this directive changes only
-    # the cache of nginx.
-    proxy_ignore_headers Cache-Control Expires;
+    # the cache of nginx. nginx does not cache a response with a `Set-Cookie`
+    # either (hidden from the browser above).
+    proxy_ignore_headers Cache-Control Expires Set-Cookie;
     proxy_cache_revalidate on;
     proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
     proxy_cache_lock on;

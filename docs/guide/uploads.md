@@ -56,7 +56,7 @@ location ^~ /wp-content/uploads/ {
     # A media does not change: a new upload gets a new name.
     proxy_cache media;
     proxy_cache_valid 200 30d;
-    proxy_ignore_headers Cache-Control Expires;
+    proxy_ignore_headers Cache-Control Expires Set-Cookie;
     proxy_cache_revalidate on;
     proxy_cache_lock on;
     proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
