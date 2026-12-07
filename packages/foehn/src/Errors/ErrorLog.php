@@ -13,8 +13,10 @@ namespace Studiometa\Foehn\Errors;
  * and the oldest file is deleted. So the log never holds more than `MAX_FILES`
  * files of `MAX_BYTES`.
  *
- * The browser log has the same format and the same cap. `@studiometa/foehn-vite-plugin`
- * writes it, and `wp foehn errors --browser` reads it.
+ * The browser logs have the same format and the same cap. `@studiometa/foehn-vite-plugin`
+ * writes one in the theme while `npm run dev` runs, `BrowserErrorStore` writes the
+ * samples of the browser error collector in `wp-content/cache/foehn/errors`, and
+ * `wp foehn errors --browser` reads both.
  */
 final readonly class ErrorLog
 {
@@ -125,6 +127,23 @@ final readonly class ErrorLog
         }
 
         return $entries;
+    }
+
+    /**
+     * Delete the files of the log that were last written before a time.
+     *
+     * @param int $before A Unix time
+     */
+    public function prune(int $before): void
+    {
+        for ($index = 0; $index < self::MAX_FILES; $index++) {
+            $file = $this->path($index);
+            clearstatcache(true, $file);
+
+            if (is_file($file) && (int) filemtime($file) < $before) {
+                unlink($file);
+            }
+        }
     }
 
     /**

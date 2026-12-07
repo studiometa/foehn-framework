@@ -58,6 +58,20 @@ describe('ErrorLog', function () {
         expect(count($indexes))->toBeGreaterThanOrEqual(4);
     });
 
+    it('deletes the files last written before a time', function () {
+        $this->log->append(['message' => 'old']);
+        touch($this->log->file(), 1000);
+
+        $this->log->prune(2000);
+
+        expect($this->log->entries())->toBe([]);
+
+        $this->log->append(['message' => 'new']);
+        $this->log->prune(2000);
+
+        expect($this->log->entries())->toBe([['message' => 'new']]);
+    });
+
     it('deletes every file when cleared', function () {
         $this->log->append(['message' => 'gone']);
 

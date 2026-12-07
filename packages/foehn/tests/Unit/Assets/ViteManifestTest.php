@@ -51,6 +51,17 @@ describe('ViteManifest', function () {
         @rmdir($this->dist);
     });
 
+    it('gives a build id from the manifest, and the dist URI', function () {
+        $contents = (string) file_get_contents($this->dist . '/.vite/manifest.json');
+
+        expect(($this->manifest)()->buildId())->toBe(substr(hash('xxh128', $contents), 0, 8));
+        expect(($this->manifest)()->distUri())->toBe($this->uri . '/');
+
+        unlink($this->dist . '/.vite/manifest.json');
+
+        expect(($this->manifest)()->buildId())->toBeNull();
+    });
+
     it('enqueues a stylesheet entry', function () {
         ($this->manifest)()->enqueue('assets/css/app.css', handle: 'theme-styles');
 
