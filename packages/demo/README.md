@@ -60,7 +60,7 @@ COMPOSER=composer.monorepo.json composer reinstall 'studiometa/foehn*'
 
 It is up at **<https://foehn-demo.ikko.dev>**, so the site can be looked at without installing anything.
 
-Laravel Forge serves it from `studio-meta-prod-4`, behind the Studio Meta load balancer. `config/forge/production/site.json` is the configuration of the site, and `config/forge/deploy.sh` is its deploy script. The photographs are in a Tigris bucket, served under the domain of the site.
+Laravel Forge serves it from server `1288103`, behind the Studio Meta load balancer. `config/forge/production/site.json` is the configuration of the site, and `config/forge/deploy.sh` is its deploy script. The photographs are in a Tigris bucket, served under the domain of the site.
 
 Forge deploys the branch `main` of the mirror `studiometa/foehn-demo`. After each release, `.github/workflows/deploy-demo.yml` in the monorepo uploads the deploy script and starts the deploy. The script installs the release, builds the assets, runs the migrations, empties and warms the page cache, and runs `wp foehn verify --profile=production`.
 

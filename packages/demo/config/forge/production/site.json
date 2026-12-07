@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/@studiometa/forge-cli@0.8.1/schemas/site.schema.json",
-  "server": "studio-meta-prod-4",
+  "server": 1288103,
   "domain": "foehn-demo.ikko.dev",
   "type": "php",
   "php": "php85",

@@ -2,7 +2,7 @@ name: Deploy the demo
 
 # The demo, to Laravel Forge, on every release. https://foehn-demo.ikko.dev
 #
-# Forge serves the site from studio-meta-prod-4 and deploys the branch `main` of
+# Forge serves the site from server 1288103 (site 3533723) and deploys the branch `main` of
 # the mirror studiometa/foehn-demo, which split.yml makes from packages/demo. Quick
 # deploy is off on the site: this workflow is the only thing that starts a deploy.
 # release.yml calls it after the split, because Forge pulls the mirror and the split

@@ -6,7 +6,7 @@
 # packages/demo/config/forge/deploy.sh`, which uploads this file to Forge before
 # it deploys. Change this file, never the script in the Forge interface.
 #
-# Forge runs it on studio-meta-prod-4 as the `forge` user, with the FORGE_*
+# Forge runs it on server 1288103 as the `forge` user, with the FORGE_*
 # variables. The site is the `studiometa/foehn-demo` mirror of packages/demo, so
 # the site root is the demo root.
 # =============================================================================
