@@ -217,11 +217,13 @@ When it is on, Føhn prints an inline script early in `wp_head`, so it catches t
 
 It does not record `console.*` calls, and it does not measure performance: for that, use the Chrome UX Report, PageSpeed Insights or Lighthouse. In a page view, it sends each error once, with a count, and at most 20 entries. It sends one `navigator.sendBeacon()` when the page becomes hidden, and only when an error happened: a page without errors sends nothing and costs the server nothing.
 
-The script posts to `POST /wp-json/foehn/v1/browser-errors`. The route is registered only when the collector is on. It refuses a body larger than 16 KB and an `Origin` that is not the site, and it keeps an entry only when:
+The script posts to `POST /wp-json/foehn/v1/browser-errors`. The route is registered only when the collector is on. It refuses a body larger than 16 KB and an `Origin` that is not a host of the site, and it keeps an entry only when:
 
-- the page is on the site's host. Its URL loses its query string and its fragment;
+- the page is on a host of the site. Its URL loses its query string and its fragment;
 - for an error or a rejection, its stack has a frame in the theme's `dist` URLs. A `throw` typed in the browser console (`<anonymous>`) and the errors of a browser extension (`chrome-extension://`) have none, so they are dropped. A message of a script of another origin (`Script error.`) has no stack, and is dropped too;
-- for a failed resource, its URL is on the site's host.
+- for a failed resource, its URL is on a host of the site.
+
+The hosts of the site are the host of `home_url()` and, when Polylang or WPML is active, the host of the home page of each language. So a site with one domain for each language accepts the reports of all its domains. The script posts to the REST URL of the domain of the page.
 
 It stores no IP address. The beacon has the build id of the theme, the first 8 characters of a hash of `dist/.vite/manifest.json`, so the command can tell the issues of an earlier build.
 

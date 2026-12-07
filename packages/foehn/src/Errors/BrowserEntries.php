@@ -9,11 +9,11 @@ namespace Studiometa\Foehn\Errors;
  *
  * Anyone can post a report, so nothing in it is trusted:
  *
- * - the page URL must be on the site's host, and loses its query string and fragment;
+ * - the page URL must be on a host of the site, and loses its query string and fragment;
  * - an error or a rejection is kept only when its stack has a frame in the theme's
  *   `dist` URLs. A `throw` typed in the console (`<anonymous>`) and the errors of a
  *   browser extension (`chrome-extension://`) have none;
- * - a failed resource is kept only when its URL is on the site's host;
+ * - a failed resource is kept only when its URL is on a host of the site;
  * - every text is cut, and an entry keeps no IP address.
  *
  * Each entry gets a fingerprint: its type, its normalized message and its first own
@@ -32,11 +32,12 @@ final class BrowserEntries
     private const int MESSAGE = 1000;
 
     /**
-     * @param string $host The host of the site
+     * @param list<string> $hosts The hosts of the site, lowercase: one for each domain of a
+     *                            multilingual site with one domain per language
      * @param string $distUri The public URI of the theme's build directory
      */
     public function __construct(
-        private readonly string $host,
+        private readonly array $hosts,
         private readonly string $distUri,
     ) {}
 
@@ -178,7 +179,7 @@ final class BrowserEntries
     }
 
     /**
-     * A CSP violation. The page URL is on the site's host; the blocked URI may be on
+     * A CSP violation. The page URL is on a host of the site; the blocked URI may be on
      * another one, which is what the policy blocked, so it keeps its origin only.
      *
      * @param array<array-key, mixed> $raw
@@ -215,7 +216,7 @@ final class BrowserEntries
     }
 
     /**
-     * A URL on the site's host, without its query string and fragment, or null.
+     * A URL on a host of the site, without its query string and fragment, or null.
      */
     private function sameHost(mixed $url): ?string
     {
@@ -228,7 +229,7 @@ final class BrowserEntries
         if (
             !is_array($parts)
             || !in_array($parts['scheme'] ?? null, ['http', 'https'], true)
-            || strtolower($parts['host'] ?? '') !== strtolower($this->host)
+            || !in_array(strtolower($parts['host'] ?? ''), $this->hosts, true)
         ) {
             return null;
         }
@@ -236,7 +237,7 @@ final class BrowserEntries
         return sprintf(
             '%s://%s%s%s',
             $parts['scheme'],
-            strtolower($this->host),
+            strtolower((string) $parts['host']),
             ($parts['port'] ?? null) === null ? '' : ':' . $parts['port'],
             $parts['path'] ?? '/',
         );

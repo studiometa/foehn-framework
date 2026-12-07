@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Contracts\Multilingual;
 use Studiometa\Foehn\Errors\BrowserErrorEndpoint;
 use Studiometa\Foehn\Errors\BrowserErrorStore;
 
@@ -39,6 +40,73 @@ function browserErrorBody(): string
             'count' => 1,
         ]],
     ]);
+}
+
+/**
+ * A multilingual adapter with one domain for each language.
+ *
+ * @param array<string, string> $urls The home page of each language, by code
+ */
+function browserErrorMultilingual(array $urls): Multilingual
+{
+    return new class($urls) implements Multilingual {
+        /**
+         * @param array<string, string> $urls
+         */
+        public function __construct(
+            private array $urls,
+        ) {}
+
+        public function defaultLanguage(): string
+        {
+            return (string) array_key_first($this->urls);
+        }
+
+        public function currentLanguage(): string
+        {
+            return $this->defaultLanguage();
+        }
+
+        public function adminLanguage(): ?string
+        {
+            return null;
+        }
+
+        public function languages(): array
+        {
+            return array_combine(array_keys($this->urls), array_keys($this->urls));
+        }
+
+        public function isTranslatedPostType(string $postType): bool
+        {
+            return true;
+        }
+
+        public function isTranslatedTaxonomy(string $taxonomy): bool
+        {
+            return true;
+        }
+
+        public function language(WP_Post|WP_Term $object): ?string
+        {
+            return null;
+        }
+
+        public function translations(WP_Post|WP_Term $object): array
+        {
+            return [];
+        }
+
+        public function url(string $language): string
+        {
+            return $this->urls[$language];
+        }
+
+        public function switcher(): array
+        {
+            return [];
+        }
+    };
 }
 
 describe('BrowserErrorEndpoint', function () {
@@ -93,6 +161,35 @@ describe('BrowserErrorEndpoint', function () {
         expect($response->get_status())->toBe(403);
         expect($this->store->issues())->toBe([]);
     })->with(['foreign' => ['https://evil.test'], 'missing' => [null], 'null' => ['null']]);
+
+    it('accepts every domain of a site with one domain per language, and refuses another', function () {
+        $multilingual = browserErrorMultilingual(['en' => 'https://site.test/', 'fr' => 'https://SITE.FR/']);
+        $body = (string) json_encode([
+            'url' => 'https://site.fr/a-propos/',
+            'entries' => [[
+                'type' => 'resource',
+                'name' => 'img',
+                'message' => 'Failed',
+                'source' => 'https://site.fr/a.jpg',
+            ]],
+        ]);
+
+        expect(BrowserErrorEndpoint::hosts($multilingual))->toBe(['site.test', 'site.fr']);
+        expect($this->endpoint->handle(browserErrorRequest($body, 'https://site.fr'), $multilingual)->get_status())
+            ->toBe(204);
+        expect($this->endpoint->handle(browserErrorRequest($body, 'https://site.test'), $multilingual)->get_status())
+            ->toBe(204);
+        expect($this->endpoint->handle(browserErrorRequest($body, 'https://evil.test'), $multilingual)->get_status())
+            ->toBe(403);
+        expect($this->store->issues()[0]['count'])->toBe(2);
+        expect($this->store->issues()[0]['urls'])->toBe(['https://site.fr/a-propos/' => 2]);
+    });
+
+    it('accepts only the host of home_url() without a multilingual adapter', function () {
+        expect(BrowserErrorEndpoint::hosts(null))->toBe(['site.test']);
+        expect($this->endpoint->handle(browserErrorRequest(browserErrorBody(), 'https://site.fr'), null)->get_status())
+            ->toBe(403);
+    });
 
     it('refuses a body that is not JSON', function () {
         expect($this->endpoint->receive(browserErrorRequest('not json'))->get_status())->toBe(400);

@@ -44,7 +44,7 @@ function bundleError(
 
 describe('BrowserEntries', function () {
     beforeEach(function () {
-        $this->entries = new BrowserEntries('site.test', BROWSER_DIST);
+        $this->entries = new BrowserEntries(['site.test', 'site.fr'], BROWSER_DIST);
     });
 
     it('keeps an error of the theme bundle, with its own frames, the page URL without its query and the build', function () {
@@ -120,6 +120,16 @@ describe('BrowserEntries', function () {
         ]), CHROME);
 
         expect(array_column($entries, 'message'))->toBe(['Blocked https://cdn.test', 'Blocked inline']);
+    });
+
+    it('keeps a page and a resource on any host of the site', function () {
+        $entries = $this->entries->fromPayload(browserReport([
+            ['type' => 'resource', 'name' => 'img', 'message' => 'Failed', 'source' => 'https://SITE.FR/a.jpg'],
+        ], 'https://site.fr/a-propos/'), CHROME);
+
+        expect($entries)->toHaveCount(1);
+        expect($entries[0]['url'])->toBe('https://site.fr/a-propos/');
+        expect($entries[0]['source'])->toBe('https://site.fr/a.jpg');
     });
 
     it('drops a report of a page on another host, and an unknown type', function () {
