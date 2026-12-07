@@ -49,6 +49,44 @@ describe('BrowserSourceMaps', function () {
         expect($maps->map($sample))->toBe([...$sample, 'frames' => BrowserSourceMaps::NO_MAP]);
     });
 
+    it('keeps a frame that the map does not cover, and maps the others', function () {
+        $maps = new BrowserSourceMaps(SOURCE_MAP_THEME, sourceMapBuild());
+
+        // The built file has one line: line 5 is outside its map.
+        $entry = $maps->map(browserStoreEntry([
+            'file' => SOURCE_MAP_FILE,
+            'line' => 5,
+            'build' => sourceMapBuild(),
+            'stack' => [SOURCE_MAP_FILE . ':5:1 e()', builtFrame('e(document', 't')],
+        ]));
+
+        expect($entry['file'])->toBe(SOURCE_MAP_FILE);
+        expect($entry['line'])->toBe(5);
+        expect($entry['frames'])->toBe(BrowserSourceMaps::MAPPED);
+        expect($entry['stack'])->toBe([SOURCE_MAP_FILE . ':5:1 e()', 'assets/js/app.js:6:5 start()']);
+    });
+
+    it('keeps the frames when the map of the build is broken', function (string $map) {
+        $theme = errorLogDirectory();
+        mkdir($theme . '/dist', 0o775, true);
+        file_put_contents($theme . '/dist/app.js.map', $map);
+
+        try {
+            $sample = browserStoreEntry(['build' => 'abc12345', 'stack' => ['dist/app.js:1:10 e()']]);
+
+            expect(new BrowserSourceMaps($theme, 'abc12345')->map($sample))->toBe([
+                ...$sample,
+                'frames' => BrowserSourceMaps::NO_MAP,
+            ]);
+        } finally {
+            removeErrorLogDirectory($theme . '/dist');
+            removeErrorLogDirectory($theme);
+        }
+    })->with([
+        'cut short by a full disk' => ['{"version":3,"sources":["../app.js"],"mappi'],
+        'mappings that do not decode' => ['{"version":3,"sources":["../app.js"],"names":[],"mappings":"!!!!"}'],
+    ]);
+
     it('does not read a file outside dist', function (string $frame) {
         $maps = new BrowserSourceMaps(SOURCE_MAP_THEME, sourceMapBuild());
         $sample = browserStoreEntry(['build' => sourceMapBuild(), 'stack' => [$frame]]);

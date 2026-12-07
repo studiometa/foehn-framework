@@ -167,22 +167,14 @@ final class BrowserSourceMaps
     }
 
     /**
-     * A source of a map, relative to the theme. Vite writes the sources relative to
-     * the map. A source with a scheme, or an absolute path, stays as it is.
+     * A source of a map, relative to the theme. Vite writes each source relative to
+     * the map, with `..` segments only, such as `../../assets/js/app.js`.
      */
     private static function source(string $directory, string $source): string
     {
-        if (str_starts_with($source, '/') || preg_match('~^[a-z][a-z\d+.-]*:~i', $source) === 1) {
-            return $source;
-        }
-
         $parts = [];
 
         foreach (explode('/', $directory . '/' . $source) as $part) {
-            if ($part === '' || $part === '.') {
-                continue;
-            }
-
             if ($part === '..' && $parts !== [] && end($parts) !== '..') {
                 array_pop($parts);
                 continue;
