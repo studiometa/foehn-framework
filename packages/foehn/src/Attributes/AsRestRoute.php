@@ -18,6 +18,7 @@ final readonly class AsRestRoute
      * @param string $method HTTP method (GET, POST, PUT, PATCH, DELETE)
      * @param string|null $permission Permission callback method name or 'public' for no auth
      * @param array<string, array<string, mixed>> $args Endpoint arguments schema
+     * @param string|null $when Method of the class that says, on `rest_api_init`, whether to register the route
      */
     public function __construct(
         public string $namespace,
@@ -25,6 +26,7 @@ final readonly class AsRestRoute
         public string $method = 'GET',
         public ?string $permission = null,
         public array $args = [],
+        public ?string $when = null,
     ) {}
 
     /**

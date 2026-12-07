@@ -14,6 +14,7 @@ final readonly class AsRestRoute
         public string $method = 'GET',
         public ?string $permission = null,
         public array $args = [],
+        public ?string $when = null,
     ) {}
 
     public function getMethodConstant(): string {}
@@ -29,6 +30,7 @@ final readonly class AsRestRoute
 | `method`     | `string`  | `'GET'` | HTTP method                                                       |
 | `permission` | `?string` | `null`  | Permission callback, `'public'`, or `null` for default capability |
 | `args`       | `array`   | `[]`    | Request arguments schema                                          |
+| `when`       | `?string` | `null`  | Method of the class that says whether to register the route       |
 
 ## Default Permission
 
@@ -168,6 +170,26 @@ public function list(WP_REST_Request $request): WP_REST_Response
     $perPage = $request->get_param('per_page');
     $category = $request->get_param('category');
     // ...
+}
+```
+
+### Conditional Route
+
+`when` names a public method of the class. Discovery calls it on `rest_api_init`, and registers the route only when it returns `true`. A route that is off is not registered at all, so it answers `404 rest_no_route`. It is a method name and not a closure, because the discovery cache cannot store a closure.
+
+```php
+final class PreviewApi
+{
+    #[AsRestRoute(namespace: 'theme/v1', route: '/preview', permission: 'public', when: 'isEnabled')]
+    public function preview(WP_REST_Request $request): WP_REST_Response
+    {
+        // ...
+    }
+
+    public function isEnabled(): bool
+    {
+        return !Env::isProduction();
+    }
 }
 ```
 

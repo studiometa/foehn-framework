@@ -70,9 +70,31 @@ final class RestRouteDiscovery implements Discovery
                 /** @var AsRestRoute $attribute */
                 $attribute = $item['attribute'];
 
+                if (!$this->isWanted($attribute, $item['className'])) {
+                    continue;
+                }
+
                 $this->registerRoute($attribute, $item['className'], $item['methodName']);
             }
         });
+    }
+
+    /**
+     * Whether the `when` method of the class, if the route names one, wants the route.
+     *
+     * A method name and not a closure: the item goes through the discovery cache.
+     *
+     * @param class-string $className
+     */
+    private function isWanted(AsRestRoute $attribute, string $className): bool
+    {
+        if ($attribute->when === null) {
+            return true;
+        }
+
+        $instance = get($className);
+
+        return method_exists($instance, $attribute->when) && $instance->{$attribute->when}() === true;
     }
 
     /**
