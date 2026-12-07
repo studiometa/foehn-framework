@@ -95,6 +95,32 @@ jobs:
             exit 1
           done
 
+      # The same for npm: the deploy script runs `npm install`, which needs the
+      # Vite plugin version that packages/demo/package.json pins. The publish job
+      # has ended before this one starts, but the registry shows a new version some
+      # seconds to minutes later. 0.13.4 failed its first deploy this way.
+      - name: Wait for the release on npm
+        if: inputs.tag != ''
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          packages=$(jq -r '(.dependencies // {}) + (.devDependencies // {}) | keys[] | select(startswith("@studiometa/foehn-"))' packages/demo/package.json)
+
+          for package in $packages; do
+            for attempt in $(seq 1 60); do
+              if [ "$(npm view "$package@$TAG" version 2>/dev/null)" = "$TAG" ]; then
+                echo "$package $TAG is on npm"
+                continue 2
+              fi
+              echo "Waiting for $package $TAG on npm ($attempt/60)"
+              sleep 10
+            done
+            echo "🛑 $package $TAG is not on npm after 10 minutes." >&2
+            exit 1
+          done
+
       # The CLI uploads the deploy script, starts the deploy, streams its log and
       # waits for the end. It exits with an error when the deploy fails, and when the
       # deploy takes more than 10 minutes.

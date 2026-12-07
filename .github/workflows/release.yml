@@ -244,11 +244,12 @@ jobs:
       tag: ${{ needs.release.outputs.version }}
 
   # After the split: Forge pulls the mirror studiometa/foehn-demo, and the split
-  # pushes the release to it. A prerelease is not deployed: the demo shows the
-  # current release.
+  # pushes the release to it. After the npm publish: the deploy script runs
+  # `npm install`, which needs the Vite plugin of the release. A prerelease is not
+  # deployed: the demo shows the current release.
   deploy-demo:
     name: Deploy the demo
-    needs: [release, split]
+    needs: [release, split, publish-npm]
     if: needs.release.outputs.prerelease == 'false'
     permissions:
       contents: read
