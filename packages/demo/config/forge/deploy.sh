@@ -25,7 +25,10 @@ rm -f composer.lock
 $FORGE_COMPOSER install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
 # The theme assets. Only `theme/dist/` is served.
-npm install --no-audit --no-fund
+# --prefer-online: the npm cache of the server can hold a package index from a
+# deploy that ran before the release reached npm, and would not find the new
+# Vite plugin for about five minutes.
+npm install --no-audit --no-fund --prefer-online
 npm run build
 rm -rf node_modules
 
