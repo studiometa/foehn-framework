@@ -74,6 +74,10 @@ Set `FOEHN_PAGE_CACHE_CONFIG=false` to leave it to the drop-in. A project that g
 
 `/wp-content/uploads/` and `/_image/` are both proxied to your bucket, so neither costs a PHP process after the first request. Both are rendered at boot from the `S3_UPLOADS_*` variables [`humanmade/s3-uploads`](./uploads) already reads — one image serves every site, so a bucket's hostname cannot be baked in.
 
+Both use the nginx cache `uploads_cache` of the image (1 GB, in the container, empty after each deploy): a media or a built transform costs one bucket request, then nginx reads it from its own disk. A transform is kept for 30 days, with the object path as the key, so another order of the arguments or an extra argument uses the same entry. The cache ignores the `Cache-Control` of the bucket, and the browser does not get the headers of the storage provider (`x-amz-*`, `x-tigris-*`, `Server-Timing`). See [The nginx cache in front of the bucket](./images#the-nginx-cache-in-front-of-the-bucket).
+
+The two locations have no `add_header`, so a header that a project adds at the `server` level in `config/nginx/` is sent with the media and the images too. The cache status is at the end of each access log line of the two locations: `cache=HIT`, `cache=MISS`, `cache=EXPIRED` and the other values of `$upstream_cache_status`.
+
 Leave `S3_UPLOADS_BUCKET` unset and neither rule is written: uploads stay on local disk and `/_image/` is answered by PHP every time. That is what makes the same image work in a development environment.
 
 `S3_UPLOADS_PROXY_ENABLE=false` turns the media proxy off and leaves `/wp-content/uploads/` on local disk with the bucket still configured. That is the setup where the plugin rewrites media URLs to the bucket or a CDN, so nothing has to go through your own domain.

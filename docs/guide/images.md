@@ -66,12 +66,17 @@ location @foehn {
 }
 ```
 
-Named arguments and not `$args`, so the same transform written in another order finds the same file instead of building a second copy of it. An absent parameter leaves its slot empty, so a width-only resize is `600x--` and the shape stays fixed. Each URL that `image_url()` builds gives one object key. A URL that is not on the grid (`?w=601`) gives a key that does not exist, so it goes to PHP each time.
+Named arguments and not `$args`, so the same transform written in another order finds the same file instead of building a second copy of it. With a bucket, the key of the nginx cache is the object path for the same reason (see [below](#the-nginx-cache-in-front-of-the-bucket)). An absent parameter leaves its slot empty, so a width-only resize is `600x--` and the shape stays fixed. Each URL that `image_url()` builds gives one object key. A URL that is not on the grid (`?w=601`) gives a key that does not exist, so it goes to PHP each time.
 
 With uploads in a bucket, point the same rewrite at the bucket. The cache is at `cache/glide/` in the bucket, beside `uploads/`. The rule has the shape of the [uploads proxy](./uploads#where-the-images-are-served-from), and falls back to PHP when the object is not there:
 
 ```nginx
-# Cached transforms, straight from the bucket. PHP only sees a miss.
+# http context, once for the server: the cache of the media and of the transforms.
+proxy_cache_path /var/cache/nginx/media levels=1:2 keys_zone=media:16m inactive=30d max_size=1g;
+```
+
+```nginx
+# Cached transforms, from the nginx cache or from the bucket. PHP only sees a miss.
 location ^~ /_image/ {
     limit_req zone=foehn_image burst=100 nodelay;
 
@@ -87,6 +92,24 @@ location ^~ /_image/ {
     proxy_ssl_server_name on;
     resolver 1.1.1.1 valid=300s;
 
+    # See "The nginx cache in front of the bucket" below.
+    proxy_cache media;
+    proxy_cache_key $scheme$proxy_host$uri;
+    proxy_cache_valid 200 30d;
+    proxy_ignore_headers Cache-Control Expires;
+    proxy_cache_revalidate on;
+    proxy_cache_lock on;
+    proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+
+    # The headers of the storage provider (AWS, Tigris).
+    proxy_hide_header x-amz-acl;
+    proxy_hide_header x-amz-content-sha256;
+    proxy_hide_header x-amz-id-2;
+    proxy_hide_header x-amz-request-id;
+    proxy_hide_header x-tigris-regions;
+    proxy_hide_header x-tigris-served-from;
+    proxy_hide_header Server-Timing;
+
     # The bucket answers a missing key with 403 or 404. Both are a miss.
     proxy_intercept_errors on;
     error_page 403 404 = @foehn;
@@ -98,6 +121,19 @@ location ^~ /_image/ {
 The [runtime image](./docker-image#media-and-image-transforms) writes this rule at boot from the `S3_UPLOADS_*` variables. `packages/demo/.ddev/nginx/image-cache.conf` is an example against RustFS, and `packages/demo/config/forge/production/nginx.conf` an example on Laravel Forge.
 
 The rule works only when the bucket lets anonymous clients read `cache/glide/`: with the `public-read` ACL of each result, or with a bucket policy that allows `s3:GetObject`. Many S3-compatible providers (RustFS, MinIO) ignore object ACLs and need the bucket policy, as for the uploads. If the bucket refuses a read, every request goes to PHP. The site works, but each image boots WordPress.
+
+#### The nginx cache in front of the bucket
+
+Without `proxy_cache`, each request for a transform goes to the bucket. On the demo, with Tigris, that is one bucket request and 13 to 37 ms for each image. With the cache, nginx reads the transform from its own disk after the first request. Four directives need a reason:
+
+- **`proxy_cache_valid 200 30d`, and no other status.** Not `206`: with a cache, nginx gets the full object from the bucket and sends the ranges itself, so the bucket never sends a `206`. Not `403` or `404`: a transform that is not built yet must reach PHP. A cached `404` would also stay in the cache after PHP has built the transform, and the image would be missing until the entry expires.
+- **`proxy_cache_key $scheme$proxy_host$uri`.** After `rewrite … break`, `$uri` is the object path, `cache/glide/<path>/<w>x<h>-<fit>-<fm>`, which spells the transform. So there is one entry for each transform. The default key has `$request_uri`: `?h=400&w=600` and `?w=600&h=400` are then two entries, and an extra argument (`&x=123`) makes a new entry for each value. Each of these goes past the cache to the bucket.
+- **`proxy_ignore_headers Cache-Control Expires`.** The bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and nginx obeys it before `proxy_cache_valid`. Without this directive, each entry goes back to the bucket after one hour. The directive changes only the nginx cache: the browser gets the `expires` of the location.
+- **No `add_header` in the location.** A `location` that has its own `add_header` loses every `add_header` of the `server` (and `http`) level: nginx does not merge them. A debug header such as `add_header X-Cache $upstream_cache_status` thus removes the security headers that the server sends, on every image. See [The headers of a hit](./page-cache#the-headers-of-a-hit). To see the cache status, put `$upstream_cache_status` in a `log_format` (`http` context) and give the location an `access_log` with that format. The runtime image does this: each line of `/_image/` and of the media proxy ends with `cache=HIT`, `cache=MISS` or another status.
+
+`proxy_hide_header` removes the headers of the storage provider (`x-amz-*`, `x-tigris-*`, `Server-Timing`). They tell the browser about the bucket and nothing more. Hide only the headers that your provider sends.
+
+The transforms and the media can share one zone: the keys do not collide, because the object paths are different (`cache/glide/` and `uploads/`).
 
 #### Results written private by an earlier version
 
@@ -219,6 +255,8 @@ return new FoehnConfig(
     hooks: [ImageCacheHooks::class],
 );
 ```
+
+The hook deletes the transforms in the bucket, not in the nginx cache, which keeps a transform 30 days. This is not a problem for an image edited in WordPress: the edit saves a new file with a new name (`photo-e1733567890.jpg`), so its transforms have new URLs. A plugin that replaces a file under the same name is different: the nginx cache and the browsers keep the old pixels until the entry expires. Then empty the nginx cache (the runtime image empties it on each deploy).
 
 ### Images in post content
 
