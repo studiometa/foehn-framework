@@ -135,6 +135,33 @@ describe('Store', function () {
         expect($this->store->flush())->toBe(2);
     });
 
+    it('flushes, without a warning, a tree that keeps a page it cannot delete', function () {
+        // A request that writes a page during the flush leaves the same state: a host
+        // directory that is not empty when the flush removes it.
+        $this->store->put($this->key, '<html>hello</html>');
+        makeReadOnlyOrSkip($this->root . '/example.com/blog');
+
+        try {
+            expect(withoutWarnings(fn() => $this->store->flush()))->toBe(0);
+            expect($this->root . '/example.com/blog/index.html')->toBeFile();
+        } finally {
+            chmod($this->root . '/example.com/blog', 0o777);
+        }
+    });
+
+    it('does not store a page, without a warning, where it cannot write', function () {
+        // A flush that removes the directory between mkdir() and the write leaves the
+        // write with nowhere to go, as a directory it cannot write does.
+        mkdir($this->root, 0o777, true);
+        makeReadOnlyOrSkip($this->root);
+
+        try {
+            expect(withoutWarnings(fn() => $this->store->put($this->key, '<html>hello</html>')))->toBeFalse();
+        } finally {
+            chmod($this->root, 0o777);
+        }
+    });
+
     it('counts pages rather than files when it sweeps', function () {
         $store = pageCacheStore($this->root, ttl: 3600);
         $store->put($this->key, '<html>blog</html>', 200, ['Link: </a.css>; rel=preload']);

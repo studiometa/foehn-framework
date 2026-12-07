@@ -519,6 +519,49 @@ function pageCacheRoot(): string
 }
 
 /**
+ * Run an operation and fail the test if it emits a PHP warning or notice.
+ *
+ * In production the error handler of the site turns such a warning into an exception
+ * that an error tracker reports.
+ *
+ * @template T
+ *
+ * @param Closure(): T $operation
+ *
+ * @return T
+ */
+function withoutWarnings(Closure $operation): mixed
+{
+    $warnings = [];
+
+    set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
+        $warnings[] = $message;
+
+        return true;
+    });
+
+    try {
+        $result = $operation();
+    } finally {
+        restore_error_handler();
+    }
+
+    expect($warnings)->toBe([]);
+
+    return $result;
+}
+
+/**
+ * Make a directory read-only, or skip the test where that has no effect (as root).
+ */
+function makeReadOnlyOrSkip(string $directory): void
+{
+    if (!chmod($directory, 0o555) || is_writable($directory)) {
+        test()->markTestSkipped('The directory stays writable for this user.');
+    }
+}
+
+/**
  * A page cache store rooted at a temporary directory.
  */
 function pageCacheStore(string $root, int $ttl = 0): \Studiometa\Foehn\PageCache\Store

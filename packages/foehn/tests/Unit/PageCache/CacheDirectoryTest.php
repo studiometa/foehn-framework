@@ -90,6 +90,68 @@ describe('CacheDirectory', function () {
         expect($this->root . '/a')->not->toBeDirectory();
     });
 
+    it('keeps a directory that is not empty when it removes it, without a warning', function () {
+        // The state a flush meets when a request writes a page into the tree while it
+        // deletes it: rmdir() fails on a directory that is not empty.
+        mkdir($this->root . '/a/b', 0o777, true);
+        file_put_contents($this->root . '/a/b/index.html', 'x');
+        makeReadOnlyOrSkip($this->root . '/a/b');
+
+        try {
+            expect(withoutWarnings(fn() => $this->directory->deleteTree($this->root . '/a')))->toBe(0);
+            expect($this->root . '/a/b/index.html')->toBeFile();
+        } finally {
+            chmod($this->root . '/a/b', 0o777);
+        }
+    });
+
+    it('stops pruning, without a warning, at a directory it cannot remove', function () {
+        mkdir($this->root . '/a/b', 0o777, true);
+        makeReadOnlyOrSkip($this->root . '/a');
+
+        try {
+            withoutWarnings(fn() => $this->directory->pruneUpwards($this->root . '/a/b'));
+            expect($this->root . '/a/b')->toBeDirectory();
+        } finally {
+            chmod($this->root . '/a', 0o777);
+        }
+    });
+
+    it('ends a walk, without an exception, when the directory goes away under it', function () {
+        mkdir($this->root . '/a/b', 0o777, true);
+        mkdir($this->root . '/a/c', 0o777, true);
+        $seen = [];
+
+        foreach ($this->directory->walk($this->root . '/a') as $entry) {
+            $seen[] = $entry->getFilename();
+            // Another flush deletes what is left.
+            removeTestDirectory($this->root . '/a');
+        }
+
+        expect($seen)->toHaveCount(1);
+    });
+
+    it('turns the warning of a failed filesystem call into its return value', function () {
+        $result = withoutWarnings(fn() => CacheDirectory::quietly(fn(): bool => unlink($this->root . '/missing.html')));
+
+        expect($result)->toBeFalse();
+    });
+
+    it('gives the error handler back after a filesystem call, even one that throws', function () {
+        $handler = static fn(): bool => true;
+        set_error_handler($handler);
+
+        try {
+            expect(fn() => CacheDirectory::quietly(static fn() => throw new RuntimeException('boom')))
+                ->toThrow(RuntimeException::class);
+
+            expect(set_error_handler(null))->toBe($handler);
+            restore_error_handler();
+        } finally {
+            restore_error_handler();
+        }
+    });
+
     it('refuses to delete a tree outside its root', function () {
         $outside = pageCacheRoot();
         mkdir($outside, 0o777, true);

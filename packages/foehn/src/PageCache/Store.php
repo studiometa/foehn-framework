@@ -73,7 +73,11 @@ final readonly class Store implements PageStore
 
         $parent = dirname($file);
 
-        if (!is_dir($parent) && !mkdir($parent, 0o755, true) && !is_dir($parent)) {
+        if (
+            !is_dir($parent)
+            && !CacheDirectory::quietly(static fn(): bool => mkdir($parent, 0o755, true))
+            && !is_dir($parent)
+        ) {
             return false;
         }
 
@@ -100,9 +104,7 @@ final readonly class Store implements PageStore
         if ($kept === []) {
             // A page that recorded nothing worth replaying must not keep a stale file
             // from the last time it did.
-            if (is_file($headersFile)) {
-                unlink($headersFile);
-            }
+            CacheDirectory::quietly(static fn(): bool => unlink($headersFile));
 
             return true;
         }
@@ -125,7 +127,7 @@ final readonly class Store implements PageStore
             return [];
         }
 
-        $contents = file_get_contents($file);
+        $contents = CacheDirectory::quietly(static fn(): string|false => file_get_contents($file));
 
         return $contents === false ? [] : StoredHeaders::decode($contents);
     }
@@ -141,7 +143,7 @@ final readonly class Store implements PageStore
             return null;
         }
 
-        $body = file_get_contents($file);
+        $body = CacheDirectory::quietly(static fn(): string|false => file_get_contents($file));
 
         return $body === false ? null : $body;
     }
@@ -158,7 +160,7 @@ final readonly class Store implements PageStore
             return false;
         }
 
-        $modified = filemtime($file);
+        $modified = CacheDirectory::quietly(static fn(): int|false => filemtime($file));
 
         return $modified === false || ($modified + $this->config->ttl) < time();
     }
@@ -283,7 +285,7 @@ final readonly class Store implements PageStore
             $body = CacheKey::isWritableFilename($entry->getFilename());
             $parent = $entry->getPath();
 
-            if (!unlink($entry->getPathname())) {
+            if (!CacheDirectory::quietly(static fn(): bool => unlink($entry->getPathname()))) {
                 continue;
             }
 
@@ -344,7 +346,7 @@ final readonly class Store implements PageStore
                 continue;
             }
 
-            rmdir($path);
+            CacheDirectory::quietly(static fn(): bool => rmdir($path));
         }
 
         return $removed;
@@ -439,7 +441,7 @@ final readonly class Store implements PageStore
     {
         $body = CacheKey::isWritableFilename(basename($file));
 
-        return unlink($file) && $body ? 1 : 0;
+        return CacheDirectory::quietly(static fn(): bool => unlink($file)) && $body ? 1 : 0;
     }
 
     private function directory(): CacheDirectory
@@ -449,22 +451,25 @@ final readonly class Store implements PageStore
 
     /**
      * Write through a sibling temporary file, so no reader ever sees a partial page.
+     *
+     * A flush can remove the directory between the `mkdir()` and the write. The write
+     * then fails, and the next request renders the page again.
      */
     private function writeAtomically(string $file, string $body): bool
     {
         $temporary = $file . '.' . uniqid('', true) . '.tmp';
 
-        if (file_put_contents($temporary, $body) === false) {
+        if (CacheDirectory::quietly(static fn(): int|false => file_put_contents($temporary, $body)) === false) {
             return false;
         }
 
-        chmod($temporary, 0o644);
+        CacheDirectory::quietly(static fn(): bool => chmod($temporary, 0o644));
 
-        if (rename($temporary, $file)) {
+        if (CacheDirectory::quietly(static fn(): bool => rename($temporary, $file))) {
             return true;
         }
 
-        unlink($temporary);
+        CacheDirectory::quietly(static fn(): bool => unlink($temporary));
 
         return false;
     }

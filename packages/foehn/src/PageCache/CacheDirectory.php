@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\PageCache;
 
+use Closure;
 use FilesystemIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
+use UnexpectedValueException;
 
 /**
  * Where a page cache is allowed to touch the filesystem, and how it lets go of a tree.
@@ -83,6 +85,10 @@ final readonly class CacheDirectory
      * sidecar, and WordPress sets a `Link:` header on nearly every response, so counting
      * files would report twice as many pages as the site has.
      *
+     * Another request can write a page into the tree, or delete a file of it, while
+     * this runs. A directory that is not empty at the end stays, with the new page in
+     * it, which is the correct content; a file that is gone already is not counted.
+     *
      * @return int Stored response bodies removed.
      */
     public function deleteTree(string $directory): int
@@ -95,19 +101,19 @@ final readonly class CacheDirectory
 
         foreach ($this->walk($directory) as $entry) {
             if ($entry->isDir() && !$entry->isLink()) {
-                rmdir($entry->getPathname());
+                self::quietly(static fn(): bool => rmdir($entry->getPathname()));
 
                 continue;
             }
 
             $body = CacheKey::isWritableFilename($entry->getFilename());
 
-            if (unlink($entry->getPathname()) && $body) {
+            if (self::quietly(static fn(): bool => unlink($entry->getPathname())) && $body) {
                 $removed++;
             }
         }
 
-        rmdir($directory);
+        self::quietly(static fn(): bool => rmdir($directory));
 
         return $removed;
     }
@@ -127,7 +133,11 @@ final readonly class CacheDirectory
                 return;
             }
 
-            rmdir($directory);
+            // A page written since the check keeps the directory, and everything above it.
+            if (!self::quietly(static fn(): bool => rmdir($directory))) {
+                return;
+            }
+
             $directory = dirname($directory);
         }
     }
@@ -138,7 +148,12 @@ final readonly class CacheDirectory
             return false;
         }
 
-        return !new FilesystemIterator($directory, FilesystemIterator::SKIP_DOTS)->valid();
+        try {
+            return !new FilesystemIterator($directory, FilesystemIterator::SKIP_DOTS)->valid();
+        } catch (UnexpectedValueException) {
+            // Deleted by another request since the check above.
+            return false;
+        }
     }
 
     /**
@@ -146,6 +161,9 @@ final readonly class CacheDirectory
      *
      * A generator, so an entry is read before the caller deletes it rather than a
      * whole tree being listed and then walked over holes.
+     *
+     * A directory that another request deletes while this walks it ends the walk: that
+     * request is deleting what is left of it.
      *
      * @return iterable<SplFileInfo>
      */
@@ -155,17 +173,48 @@ final readonly class CacheDirectory
             return;
         }
 
-        $entries = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::CHILD_FIRST,
-        );
+        try {
+            $entries = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+                RecursiveIteratorIterator::CHILD_FIRST,
+            );
 
-        foreach ($entries as $entry) {
-            if (!$entry instanceof SplFileInfo) {
-                continue;
+            foreach ($entries as $entry) {
+                if (!$entry instanceof SplFileInfo) {
+                    continue;
+                }
+
+                yield $entry;
             }
+        } catch (UnexpectedValueException) {
+            return;
+        }
+    }
 
-            yield $entry;
+    /**
+     * Run a filesystem call, and keep its warning from the error handler of the site.
+     *
+     * Every write and delete in the cache races with another request: a flush empties a
+     * directory while a front request writes a page into it, two purges delete the same
+     * file. The call returns false and every caller handles that. The warning that PHP
+     * also emits is not an error of the site, but the site's error handler turns it into
+     * an exception and an error tracker reports it. A temporary error handler takes the
+     * warning instead, which is how Symfony Filesystem does it.
+     *
+     * @template T
+     *
+     * @param Closure(): T $operation
+     *
+     * @return T
+     */
+    public static function quietly(Closure $operation): mixed
+    {
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            return $operation();
+        } finally {
+            restore_error_handler();
         }
     }
 
