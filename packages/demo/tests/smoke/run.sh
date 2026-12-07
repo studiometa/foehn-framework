@@ -200,7 +200,7 @@ printf '✓ uploads are offloaded, and served from the site\x27s own domain\n'
 
 # `X-Content-Type-Options: nosniff` on every response, once: nginx sends it at the
 # server level (.ddev/nginx/security-headers.conf), the media and transform
-# locations repeat it, and `fastcgi_hide_header` removes the copy that
+# locations inherit it, and `fastcgi_hide_header` removes the copy that
 # SecurityHeaders and GlideRoute send from PHP. Twice is "nosniff, nosniff".
 assert_nosniff() {
 	local headers

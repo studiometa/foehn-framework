@@ -97,12 +97,8 @@ location ^~ /_image/ {
     # a response header.
     access_log /docker.stdout foehn_cache;
 
-    # No `add_header` here: `X-Content-Type-Options: nosniff` and the headers that
-    # a project adds in `config/nginx/` come from the `server` level
-    # (`vhost.common.d/05-nosniff.conf`). `merge` (nginx 1.29.3 or later) keeps
-    # them if an `add_header` is added to this location: without it, nginx would
-    # drop every `add_header` of the `server` level for the images.
-    add_header_inherit merge;
+    # No `add_header` here: this location inherits the server-level headers
+    # (nosniff). An `add_header` here would drop them.
 
     # A transform that has not been built yet is not an error, it is a miss. The
     # bucket refuses anonymous ListBucket, so a missing key comes back 403 and

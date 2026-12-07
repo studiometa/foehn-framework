@@ -403,8 +403,8 @@ jobs:
             fi
           done
 
-          # A header that a project adds at the `server` level (config/nginx/). With
-          # its own `add_header`, a location drops it unless `add_header_inherit merge`.
+          # A header that a project adds at the `server` level (config/nginx/). The
+          # media and `/_image/` have no `add_header`, so they inherit it.
           # A page and a static file: `index.php` sends nosniff as `SecurityHeaders`
           # and `GlideRoute` do, and a transform that is not in the bucket goes to it.
           docker exec media sh -c '
