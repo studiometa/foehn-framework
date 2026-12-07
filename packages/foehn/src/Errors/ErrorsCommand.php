@@ -41,7 +41,10 @@ use Studiometa\Foehn\Helpers\Env;
           environments; set `recordBrowserErrors` in `app/foehn.config.php` to
           change this. The site groups them by fingerprint in
           `wp-content/cache/foehn/errors/browser-issues.json` and keeps samples in
-          `browser-errors.jsonl` beside it, for 7 days.
+          `browser-errors.jsonl` beside it, for 7 days. The frames of a sample of
+          the current build are mapped to the source files through the source maps
+          that @studiometa/foehn-vite-plugin writes beside the build; a sample of an
+          earlier build keeps its built frames.
         - the Vite dev server: the console errors and warnings, the uncaught
           errors and the unhandled promise rejections of the pages that `npm run
           dev` serves. @studiometa/foehn-vite-plugin with Vite 8 writes them to
