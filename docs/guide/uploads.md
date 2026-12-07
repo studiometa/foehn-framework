@@ -70,11 +70,13 @@ location ^~ /wp-content/uploads/ {
     proxy_hide_header x-tigris-served-from;
     proxy_hide_header Server-Timing;
 
+    add_header X-Content-Type-Options nosniff always;
+
     expires 30d;
 }
 ```
 
-The nginx cache keeps each media 30 days, so a media costs one bucket request. `proxy_ignore_headers` is necessary for this: the bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and nginx obeys it before `proxy_cache_valid`, so each entry goes back to the bucket after one hour. The directive changes only the nginx cache, not what the browser gets. Do not add an `add_header` in this location, for example to show the cache status: the location then loses every `add_header` of the `server` level. [The nginx cache in front of the bucket](./images#the-nginx-cache-in-front-of-the-bucket) gives the reasons, and the way to log the cache status.
+The nginx cache keeps each media 30 days, so a media costs one bucket request. `proxy_ignore_headers` is necessary for this: the bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and nginx obeys it before `proxy_cache_valid`, so each entry goes back to the bucket after one hour. The directive changes only the nginx cache, not what the browser gets. `add_header X-Content-Type-Options nosniff always` stops a browser from reading a media with a wrong `Content-Type` as HTML or as a script, also on a 404. With its own `add_header`, the location loses every `add_header` of the `server` level: repeat those headers in the location, or add `add_header_inherit merge;` (nginx 1.29.3 or later). [The nginx cache in front of the bucket](./images#the-nginx-cache-in-front-of-the-bucket) gives the reasons, and the way to log the cache status.
 
 The second mode costs a proxy hop and buys one origin. Every media URL is your own domain, so nothing breaks when the bucket is renamed, moved behind a CDN, or reached on a different port — and there is no second hostname whose TLS certificate has to be right before images appear. `packages/demo` uses it; see `.ddev/nginx/uploads-proxy.conf`.
 

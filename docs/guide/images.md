@@ -58,6 +58,8 @@ Which makes the rule a rewrite over named arguments:
 location ^~ /_image/ {
     limit_req zone=foehn_image burst=100 nodelay;
     rewrite ^/_image/(.+)$ /wp-content/uploads/cache/glide/$1/${arg_w}x${arg_h}-${arg_fit}-${arg_fm} break;
+    # See "The nginx cache in front of the bucket" below.
+    add_header X-Content-Type-Options nosniff always;
     try_files $uri @foehn;
 }
 
@@ -110,6 +112,8 @@ location ^~ /_image/ {
     proxy_hide_header x-tigris-served-from;
     proxy_hide_header Server-Timing;
 
+    add_header X-Content-Type-Options nosniff always;
+
     # The bucket answers a missing key with 403 or 404. Both are a miss.
     proxy_intercept_errors on;
     error_page 403 404 = @foehn;
@@ -129,7 +133,7 @@ Without `proxy_cache`, each request for a transform goes to the bucket. On the d
 - **`proxy_cache_valid 200 30d`, and no other status.** Not `206`: with a cache, nginx gets the full object from the bucket and sends the ranges itself, so the bucket never sends a `206`. Not `403` or `404`: a transform that is not built yet must reach PHP. A cached `404` would also stay in the cache after PHP has built the transform, and the image would be missing until the entry expires.
 - **`proxy_cache_key $scheme$proxy_host$uri`.** After `rewrite … break`, `$uri` is the object path, `cache/glide/<path>/<w>x<h>-<fit>-<fm>`, which spells the transform. So there is one entry for each transform. The default key has `$request_uri`: `?h=400&w=600` and `?w=600&h=400` are then two entries, and an extra argument (`&x=123`) makes a new entry for each value. Each of these goes past the cache to the bucket.
 - **`proxy_ignore_headers Cache-Control Expires Set-Cookie`.** The bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and nginx obeys it before `proxy_cache_valid`. Without this directive, each entry goes back to the bucket after one hour. nginx also does not cache a response with a `Set-Cookie`, and some providers or a CDN in front of the bucket send one (`proxy_hide_header Set-Cookie` keeps it from the browser). The directive changes only the nginx cache: the browser gets the `expires` of the location.
-- **No `add_header` in the location.** A `location` that has its own `add_header` loses every `add_header` of the `server` (and `http`) level: nginx does not merge them. A debug header such as `add_header X-Cache $upstream_cache_status` thus removes the security headers that the server sends, on every image. See [The headers of a hit](./page-cache#the-headers-of-a-hit). To see the cache status, put `$upstream_cache_status` in a `log_format` (`http` context) and give the location an `access_log` with that format. The runtime image does this: each line of `/_image/` and of the media proxy ends with `cache=HIT`, `cache=MISS` or another status.
+- **`add_header X-Content-Type-Options nosniff always`, and no other `add_header`.** nginx serves a hit without PHP, so no PHP hook sends a security header. `nosniff` stops a browser from reading a file with a wrong `Content-Type` as HTML or as a script, and `always` sends it with a 403 or a 404 too. A miss goes to PHP, and `GlideRoute` sends `nosniff` itself. A `location` that has its own `add_header` loses every `add_header` of the `server` (and `http`) level: nginx does not merge them. If your server sets headers at the `server` level, repeat them in this location, or add `add_header_inherit merge;` (nginx 1.29.3 or later) to keep them. See [The headers of a hit](./page-cache#the-headers-of-a-hit). Do not add a debug header such as `add_header X-Cache $upstream_cache_status`: it is not for the browser. To see the cache status, put `$upstream_cache_status` in a `log_format` (`http` context) and give the location an `access_log` with that format. The runtime image does this: each line of `/_image/` and of the media proxy ends with `cache=HIT`, `cache=MISS` or another status.
 
 `proxy_hide_header` removes the headers of the storage provider (`x-amz-*`, `x-tigris-*`, `Server-Timing`). They tell the browser about the bucket and nothing more. Hide only the headers that your provider sends.
 

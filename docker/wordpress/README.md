@@ -37,6 +37,8 @@ is still a build argument — when the floor moves, the move is one line.
 | `bin/foehn-cron`                              | The job that runs `wp cron event run --due-now`                       |
 | `db/`                                         | Everything the `-db` stage adds: MariaDB service, supervisor, PHP ini |
 
+The two templates send `add_header X-Content-Type-Options nosniff always`, and set `add_header_inherit merge` beside it. An `add_header` in a location drops every `add_header` of the `server` level, and `merge` keeps the headers of a project's `config/nginx/`. Keep the two lines together, also in a named location such as `@uploads_not_found`.
+
 `entrypoint.d` is ordered, and the numbers carry meaning:
 
 | Script                               | Why there                                                              |
