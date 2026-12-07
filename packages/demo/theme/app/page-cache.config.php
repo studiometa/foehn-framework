@@ -50,9 +50,9 @@ return new PageCacheConfig(
     // Without it, a hit says `public, max-age=0, must-revalidate`.
     cacheControl: 'public, max-age=60',
     // The headers SecurityHeaders sends from PHP. A page that nginx serves from the
-    // cache never reaches PHP, so without these a hit would not have them.
+    // cache never reaches PHP, so without these a hit would not have them. Not
+    // X-Content-Type-Options: the nginx snippet sends it on every hit.
     responseHeaders: [
-        'X-Content-Type-Options' => 'nosniff',
         'X-Frame-Options' => 'SAMEORIGIN',
         'Referrer-Policy' => 'strict-origin-when-cross-origin',
         'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=()',

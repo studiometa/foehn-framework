@@ -71,9 +71,11 @@ location ^~ /wp-content/uploads/ {
     proxy_cache_lock on;
 
     # The cache status goes to the access log (`conf.d/00-cache-log.conf`), not to
-    # a response header: a `location` with its own `add_header` loses every
-    # `add_header` of the `server` level.
+    # a response header.
     access_log /docker.stdout foehn_cache;
+
+    # No `add_header` here: this location inherits the server-level headers
+    # (nosniff). An `add_header` here would drop them.
 
     # A bucket that refuses anonymous ListBucket answers a missing key with 403
     # AccessDenied rather than 404. Translate it, so WordPress, browsers and

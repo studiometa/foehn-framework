@@ -335,6 +335,8 @@ jobs:
           server {
               listen 80;
               root /srv;
+              # What Tigris answers for a missing key when ListBucket is refused.
+              location /media/uploads/private/ { return 403; }
               # Only the access log names a path, so a count reads one line a request.
               log_not_found off;
               add_header Cache-Control "no-cache" always;
@@ -400,6 +402,48 @@ jobs:
               echo "::error::$path sends a header of the storage provider"; exit 1
             fi
           done
+
+          # A header that a project adds at the `server` level (config/nginx/). The
+          # media and `/_image/` have no `add_header`, so they inherit it.
+          # A page and a static file: `index.php` sends nosniff as `SecurityHeaders`
+          # and `GlideRoute` do, and a transform that is not in the bucket goes to it.
+          docker exec media sh -c '
+            echo "add_header X-Project-Header yes always;" >/opt/docker/etc/nginx/vhost.common.d/50-project-header.conf
+            mkdir -p /app/web
+            printf "%s\n" "<?php header(\"X-Content-Type-Options: nosniff\"); echo \"page\";" >/app/web/index.php
+            echo "body{}" >/app/web/app.css
+            nginx -s reload'
+          sleep 2
+
+          # nosniff once (nginx hides the copy of PHP), and the header of the server
+          # level, on a page, a static file, a miss from the bucket, a hit from the
+          # cache of nginx, a transform that PHP answers, and the two 404s: the
+          # missing key that the bucket answers 404, and the 403 that nginx turns
+          # into a 404 in `@uploads_not_found`.
+          echo "nosniff once and the header of the server level on each response"
+          check_headers() {
+            local headers
+            headers="$(curl -sS -D- -o /dev/null "http://localhost:8081$1" | tr -d '\r')"
+            if [ "$(grep -ci '^x-content-type-options:' <<<"$headers")" != "1" ] ||
+              ! grep -qi '^x-content-type-options: nosniff$' <<<"$headers" ||
+              ! grep -qi '^x-project-header: yes$' <<<"$headers"; then
+              echo "::error::$1 does not have X-Content-Type-Options: nosniff once, or lacks the header of the server level"
+              echo "$headers"; exit 1
+            fi
+            grep -E "^HTTP/[0-9.]+ $2 " <<<"$headers" >/dev/null
+          }
+          check_headers / 200
+          check_headers /app.css 200
+          fresh="/wp-content/uploads/2026/08/photo.jpg?fresh=1"
+          check_headers "$fresh" 200
+          sleep 1
+          logs="$(docker logs media 2>&1)"
+          test "$(grep -F "\"GET $fresh HTTP" <<<"$logs" | tail -n 1 | sed -n 's/.* cache=\([A-Z]*\)$/\1/p')" = "MISS"
+          check_headers "$transform?w=600&h=400&fit=crop&fm=webp" 200
+          check_headers "$transform?w=900&h=600&fit=crop&fm=webp" 200
+          check_headers /wp-content/uploads/2026/08/photo.jpg 200
+          check_headers /wp-content/uploads/2026/08/missing.jpg 404
+          check_headers /wp-content/uploads/private/photo.jpg 404
 
           echo "The browser keeps a transform 30 days, and gets the Cache-Control of the bucket for a media"
           headers="$(curl -fsS -D- -o /dev/null "http://localhost:8081$transform?w=600&h=400&fit=crop&fm=webp")"

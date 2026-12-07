@@ -394,6 +394,7 @@ A hit sends these headers, from nginx and from the drop-in alike:
 | `Vary`                     | `Cookie, Accept-Encoding`                                                           |
 | `ETag`, `Last-Modified`    | Computed for the stored file                                                        |
 | `X-Robots-Tag`             | `noindex, nofollow` on a section response only                                      |
+| `X-Content-Type-Options`   | `nosniff`, or the value of `responseHeaders`. nginx only, see below                 |
 | `X-Foehn-Cache`, `-Via`    | `HIT` and the reader. nginx always sends them; the drop-in only with `debugHeaders` |
 | Each `responseHeaders` one | The value you set. nginx only, see below                                            |
 
@@ -418,6 +419,8 @@ The value replaces the whole header, and `browserMaxAge` then has no effect. Wit
 
 nginx has one rule that removes headers from hits: **a `location` that has its own `add_header` drops every `add_header` of the `server` (and `http`) level.** The headers are not merged. The cache location of the generated snippet has its own `add_header` lines, so a page that nginx serves from the cache does not get the server-level headers. The same page rendered by PHP gets them, because the PHP location has no `add_header` of its own.
 
+The snippet sends `X-Content-Type-Options: nosniff` on every hit, so a hit has it although the cache location drops the server-level one. A value in `responseHeaders` replaces it, so a hit has the header once.
+
 The Laravel Forge nginx template is an example. It sets these lines at server level:
 
 ```nginx
@@ -431,11 +434,11 @@ server {
 }
 ```
 
-With the snippet installed, a miss has the three headers and a hit from nginx has none of them. The stored headers do not help: nginx cannot replay them, and they never contain the headers that nginx adds.
+With the snippet installed, a miss has the three headers and a hit from nginx has only `X-Content-Type-Options`, which the snippet sends. The stored headers do not help: nginx cannot replay them, and they never contain the headers that nginx adds.
 
 You have two options.
 
-**1. List the server-level headers in `responseHeaders`.** This is the recommended option. Copy each server-level `add_header` into the configuration, then regenerate the snippet with `wp foehn cache:config --server=nginx --write` and reload nginx:
+**1. List the server-level headers in `responseHeaders`.** This is the recommended option. Copy each server-level `add_header` into the configuration (`X-Content-Type-Options` is not necessary), then regenerate the snippet with `wp foehn cache:config --server=nginx --write` and reload nginx:
 
 ```php
 return new PageCacheConfig(
@@ -443,7 +446,6 @@ return new PageCacheConfig(
     responseHeaders: [
         'X-Frame-Options' => 'SAMEORIGIN',
         'X-XSS-Protection' => '1; mode=block',
-        'X-Content-Type-Options' => 'nosniff',
     ],
 );
 ```

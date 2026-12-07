@@ -81,6 +81,7 @@ final readonly class NginxSnippet
 
         $cacheControl = $this->policy->config->getCacheControl();
         $responseHeaders = $this->responseHeaders();
+        $nosniff = $this->nosniff();
         $cacheRoot = dirname($cache);
         $header = $this->header();
         $variant = $this->variant();
@@ -121,7 +122,8 @@ final readonly class NginxSnippet
             # two writers of one header name produce a response with both.
             #
             # A location with its own `add_header` drops every `add_header` of the server
-            # level, so a hit has these headers and no other. The `responseHeaders` of the
+            # level, so a hit has these headers and no other. `X-Content-Type-Options` is
+            # one of them, unless `responseHeaders` sets it. The `responseHeaders` of the
             # configuration come last.
             location ^~ {$cacheRoot}/ {
                 internal;
@@ -129,7 +131,7 @@ final readonly class NginxSnippet
                 add_header X-Foehn-Cache HIT;
                 add_header X-Foehn-Cache-Via nginx;
                 add_header Cache-Control "{$cacheControl}";
-                add_header Vary "Cookie, Accept-Encoding";
+                add_header Vary "Cookie, Accept-Encoding";{$nosniff}
                 # Empty for a page, so nginx sends nothing. See the `set` above.
                 add_header X-Robots-Tag \$foehn_robots;{$responseHeaders}
             }
@@ -163,6 +165,7 @@ final readonly class NginxSnippet
 
         $cacheControl = $this->policy->config->getCacheControl();
         $responseHeaders = $this->responseHeaders();
+        $nosniff = $this->nosniff();
         $header = $this->header();
         $variant = $this->variant();
         $rules = $this->rules();
@@ -226,7 +229,7 @@ final readonly class NginxSnippet
                 add_header X-Foehn-Cache HIT;
                 add_header X-Foehn-Cache-Via nginx;
                 add_header Cache-Control "{$cacheControl}";
-                add_header Vary "Cookie, Accept-Encoding";
+                add_header Vary "Cookie, Accept-Encoding";{$nosniff}
                 # Empty for a page, so nginx sends nothing. See the `set` above.
                 add_header X-Robots-Tag \$foehn_robots;{$responseHeaders}
             }
@@ -345,6 +348,24 @@ final readonly class NginxSnippet
         }
 
         return $lines;
+    }
+
+    /**
+     * The `X-Content-Type-Options: nosniff` line of a hit, on its own line.
+     *
+     * The cache location drops the server-level one, so a hit sends it from here. Empty
+     * when `responseHeaders` sets the header, so a hit has it once, with the project's
+     * value.
+     */
+    private function nosniff(): string
+    {
+        foreach (array_keys($this->policy->config->getResponseHeaders()) as $name) {
+            if (strtolower($name) === 'x-content-type-options') {
+                return '';
+            }
+        }
+
+        return "\n    add_header X-Content-Type-Options nosniff;";
     }
 
     /**

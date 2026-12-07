@@ -87,6 +87,20 @@ describe('GlideRoute', function () {
         }
     });
 
+    // A miss is answered on `parse_request`, before `send_headers`: no
+    // `SecurityHeaders` there, so the route sends `nosniff` as the webserver does
+    // with a hit.
+    it('sends nosniff with a transform', function () {
+        $headers = new ReflectionMethod(GlideRoute::class, 'headers');
+
+        expect($headers->invoke(new GlideRoute(new GlideConfig()), 'image/webp', 11))->toBe([
+            'Content-Type: image/webp',
+            'Content-Length: 11',
+            'Cache-Control: max-age=31536000, public',
+            'X-Content-Type-Options: nosniff',
+        ]);
+    });
+
     // With no format the answer is the source's own, which only the filesystem
     // knows — one HeadObject, and only for a request that named no format.
     it('asks the filesystem when no format was named', function () {

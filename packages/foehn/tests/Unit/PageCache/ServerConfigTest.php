@@ -604,6 +604,23 @@ describe('NginxSnippet', function () {
             ->toContain('add_header Vary "Cookie, Accept-Encoding";');
     });
 
+    it('sends nosniff once on a hit, because the cache location drops the server-level headers', function () {
+        // A location with its own `add_header` loses the server-level nosniff, so the
+        // snippet sends it itself.
+        expect(substr_count($this->snippet, 'add_header X-Content-Type-Options'))->toBe(1);
+        expect($this->snippet)->toContain('add_header X-Content-Type-Options nosniff;');
+    });
+
+    it('sends the project nosniff in place of its own, so a hit has the header once', function () {
+        $config = new PageCacheConfig(enabled: true, path: $this->config->path, responseHeaders: [
+            'x-content-type-options' => 'nosniff',
+        ]);
+        $snippet = (string) new NginxSnippet($config)->render();
+
+        expect(substr_count(strtolower($snippet), 'add_header x-content-type-options'))->toBe(1);
+        expect($snippet)->toContain('add_header x-content-type-options "nosniff";');
+    });
+
     it('carries the policy it was generated from', function () {
         expect($this->snippet)->toContain('# policy: ' . new NginxSnippet($this->config)->hash());
     });
@@ -894,6 +911,18 @@ describe('NginxSnippet in bucket storage', function () {
             ->toContain('add_header Cache-Control "public, max-age=0, must-revalidate";')
             ->toContain('proxy_hide_header Set-Cookie;')
             ->toContain('proxy_set_header Cookie "";');
+    });
+
+    it('sends nosniff once on a hit, its own or the one the project lists', function () {
+        $listed = new PageCacheConfig(enabled: true, storage: PageCacheStorage::Bucket, responseHeaders: [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+        $snippet = (string) new NginxSnippet($listed)->render();
+
+        expect(substr_count($this->snippet, 'add_header X-Content-Type-Options'))->toBe(1);
+        expect($this->snippet)->toContain('add_header X-Content-Type-Options nosniff;');
+        expect(substr_count($snippet, 'add_header X-Content-Type-Options'))->toBe(1);
+        expect($snippet)->toContain('add_header X-Content-Type-Options "nosniff";');
     });
 
     it('changes its policy hash when the bucket moves', function () {

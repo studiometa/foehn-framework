@@ -269,6 +269,8 @@ Located in `Studiometa\Foehn\Hooks\Security`:
 | `RestApiAuth`              | Remove the `/wp/v2/users` REST endpoints for anonymous requests; other endpoints stay public         |
 | `SecurityHeaders`          | Send security headers (X-Content-Type-Options, X-Frame-Options, etc.)                                |
 
+`SecurityHeaders` sends its headers from PHP, so a file that the webserver serves alone does not get them. The runtime image sends `X-Content-Type-Options: nosniff` on every response at the nginx `server` level and hides the PHP copy; see [Security headers at the server level](./uploads#security-headers-at-the-server-level).
+
 ### Query Hooks
 
 Located in `Studiometa\Foehn\Hooks`:

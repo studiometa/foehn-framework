@@ -28,6 +28,15 @@ use WP;
 )]
 final readonly class GlideRoute implements RewriteHandlerInterface
 {
+    /**
+     * A browser does not read a file with a wrong `Content-Type` as HTML or as a
+     * script. A miss is answered here, on `parse_request`, which ends before
+     * `send_headers` and `SecurityHeaders`. The nginx rules of Føhn (runtime
+     * image, demo) send it on every response and hide this copy; it is for the
+     * servers without them: another nginx, Apache, a CDN in front of PHP.
+     */
+    private const string NOSNIFF = 'X-Content-Type-Options: nosniff';
+
     public function __construct(
         private GlideConfig $config,
     ) {}
@@ -79,15 +88,35 @@ final readonly class GlideRoute implements RewriteHandlerInterface
             $this->fail(404, $erreur->getMessage());
         }
 
-        header('Content-Type: ' . $type);
-        header('Content-Length: ' . strlen($image));
-        // A year: the URL names the transform, so its answer never changes. A new
-        // crop is a new URL, and a replaced original is a purged cache directory.
-        header('Cache-Control: max-age=31536000, public');
+        // Cannot test header() and exit() in CLI environment: tests/smoke/run.sh of
+        // the demo checks nosniff on an answer of this route.
+        // @codeCoverageIgnoreStart
+        foreach ($this->headers($type, strlen($image)) as $header) {
+            header($header);
+        }
 
         echo $image;
 
         exit();
+
+        // @codeCoverageIgnoreEnd
+    }
+
+    /**
+     * The headers of a transform.
+     *
+     * @return list<string>
+     */
+    private function headers(string $type, int $length): array
+    {
+        return [
+            'Content-Type: ' . $type,
+            'Content-Length: ' . $length,
+            // A year: the URL names the transform, so its answer never changes. A new
+            // crop is a new URL, and a replaced original is a purged cache directory.
+            'Cache-Control: max-age=31536000, public',
+            self::NOSNIFF,
+        ];
     }
 
     /**
@@ -112,6 +141,8 @@ final readonly class GlideRoute implements RewriteHandlerInterface
     }
 
     /**
+     * @codeCoverageIgnore Cannot test header() and exit() in CLI environment
+     *
      * @param int $status HTTP status to answer with
      */
     private function fail(int $status, string $raison): never
@@ -119,6 +150,7 @@ final readonly class GlideRoute implements RewriteHandlerInterface
         status_header($status);
         header('Content-Type: text/plain; charset=utf-8');
         header('Cache-Control: no-store');
+        header(self::NOSNIFF);
 
         // The reason goes to the log, never to the response: it names paths.
         if (defined('WP_DEBUG') && constant('WP_DEBUG')) {

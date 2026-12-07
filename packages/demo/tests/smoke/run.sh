@@ -198,6 +198,26 @@ esac
 
 printf '✓ uploads are offloaded, and served from the site\x27s own domain\n'
 
+# `X-Content-Type-Options: nosniff` on every response, once: nginx sends it at the
+# server level (.ddev/nginx/security-headers.conf), the media and transform
+# locations inherit it, and `fastcgi_hide_header` removes the copy that
+# SecurityHeaders and GlideRoute send from PHP. Twice is "nosniff, nosniff".
+assert_nosniff() {
+	local headers
+	headers="$(curl -sk -D- -o /dev/null "$1" | tr -d '\r')"
+	[ "$(grep -ci '^x-content-type-options:' <<<"$headers")" = "1" ] &&
+		grep -qi '^x-content-type-options: nosniff$' <<<"$headers" ||
+		fail "$2 does not have X-Content-Type-Options: nosniff once
+
+    url: $1
+
+$headers"
+}
+
+assert_nosniff "$image" "a media"
+assert_nosniff "${image%/*}/smoke-missing-$RANDOM.jpg" "the 404 of a missing media"
+printf '✓ %s\n' "a media and its 404 send nosniff once"
+
 # The demo is a site before it is a fixture, so its four pages are checked as pages:
 # each must answer 200 and carry the thing that makes it that page. A template that
 # renders an empty shell still returns 200, which is why each grep is for content.
@@ -235,10 +255,17 @@ printf '✓ %s\n' "DisableGlobalStyles removes the global styles of a theme with
 # CleanContent strips the type from an archive title.
 check_page "/category/notes/" '<h1 class="title"[^>]*>Notes</h1>' "CleanContent removes the Category: prefix from an archive title"
 
-# SecurityHeaders sends its headers on every page PHP renders.
+# nosniff once on a page, a page that PHP renders, and a static file that nginx
+# serves from disk.
+assert_nosniff "$url/" "the homepage"
+assert_nosniff "$url/smoke-missing-page-$RANDOM/" "a 404 page that PHP renders"
+stylesheet="$url/wp/wp-includes/blocks/paragraph/style.min.css"
+[ "$(curl -sk -o /dev/null -w '%{http_code}' "$stylesheet")" = "200" ] || fail "no static file at $stylesheet"
+assert_nosniff "$stylesheet" "a static file"
+printf '✓ %s\n' "a page, a 404 page and a static file send nosniff once"
+
+# SecurityHeaders sends its other headers on every page PHP renders.
 home_headers="$(curl -sk -D- -o /dev/null "$url/" | tr -d '\r')"
-grep -qi '^x-content-type-options: nosniff$' <<<"$home_headers" || fail "the homepage has no X-Content-Type-Options header from SecurityHeaders
-$home_headers"
 grep -qi '^permissions-policy: ' <<<"$home_headers" || fail "the homepage has no Permissions-Policy header from SecurityHeaders"
 printf '✓ %s\n' "SecurityHeaders sends its headers"
 
@@ -707,8 +734,7 @@ printf '✓ %s\n' "the cards, the plates and the contact sheet mount FigureGlide
 # at that would miss every time while the pages looked perfectly correct.
 #
 # The status is the one of the nginx cache, at the end of the access log line
-# (.ddev/nginx_full/00-foehn-image-cache.conf). A response header would make the
-# location drop the add_header lines of the server.
+# (.ddev/nginx_full/00-foehn-image-cache.conf), not in a response header.
 image_cache_status() {
 	curl -sk -o /dev/null "$1"
 	local path="/${1#*://*/}"
@@ -731,6 +757,11 @@ answered: either the rule is not loaded or the object is not where the rule look
 $(ddev exec 'tail -n 5 /var/log/nginx/access.log' 2>/dev/null)"
 
 printf '✓ a cached transform is served from the nginx cache, without booting WordPress\n'
+
+assert_nosniff "$transform" "a transform from the nginx cache"
+# A size that no page asks for: PHP builds it on the first run of this test.
+assert_nosniff "$base?w=1100&h=700&fit=crop&fm=avif" "a transform that PHP builds"
+printf '✓ %s\n' "a transform sends nosniff once, from the cache and from PHP"
 
 # The key of the nginx cache is the object path, not the request URI: the same
 # transform with its arguments in another order, or with one more argument, is the
@@ -764,6 +795,10 @@ this is a 200, the cache an image can have is no longer finite."
 done
 
 printf '✓ a transform outside the bounds is refused\n'
+
+# PHP answers this one: nginx sends nosniff and hides the copy of GlideRoute.
+assert_nosniff "$base?w=9999" "a transform that GlideRoute refuses"
+printf '✓ %s\n' "a refused transform sends nosniff once"
 
 # The one that matters most, and the least obvious. Glide's getAllParams() ends
 # with array_merge($all, $params), so any parameter that survives to it overrides

@@ -121,11 +121,15 @@ grep -q 'foehn cache:' <(curl -sk "$url/about/") || fail 'the page from the buck
 # nginx sends what the configuration says on a hit, since PHP never sees it.
 [ "$(header "$hit" Cache-Control)" = "public, max-age=60" ] || fail "a hit does not carry the cacheControl of page-cache.config.php
 $hit"
-[ "$(header "$hit" X-Content-Type-Options)" = "nosniff" ] || fail "a hit lost the security headers that responseHeaders repeats
+[ "$(header "$hit" X-Frame-Options)" = "SAMEORIGIN" ] || fail "a hit lost the security headers that responseHeaders repeats
+$hit"
+# The snippet sends nosniff itself, once: the cache location loses the server-level one.
+[ "$(grep -ci '^x-content-type-options:' <<<"$hit")" = "1" ] && [ "$(header "$hit" X-Content-Type-Options)" = "nosniff" ] ||
+	fail "a hit does not have X-Content-Type-Options: nosniff once
 $hit"
 
 printf '✓ a miss is stored in the bucket, and nginx serves the next request from it\n'
-printf '✓ a hit carries cacheControl and the responseHeaders\n'
+printf '✓ a hit carries cacheControl, the responseHeaders and nosniff once\n'
 
 ddev exec "cd /var/www/html && wp foehn cache:clear --page=$url/about/" >/dev/null 2>&1 || fail 'cache:clear --page failed'
 purged="$(headers "$url/about/")"
