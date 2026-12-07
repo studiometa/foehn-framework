@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.13.3 - 2026-12-07
+
+### Dependencies
+
+- Update JS-DevTools/npm-publish action to v4.1.6 ([#429])
+- Update dependency carthage-software/mago to ~1.63.0 ([#425])
+- Update vite-plugin devDependencies ([#421])
+
+[#421]: https://github.com/studiometa/foehn-framework/pull/421
+[#425]: https://github.com/studiometa/foehn-framework/pull/425
+[#429]: https://github.com/studiometa/foehn-framework/pull/429
+
 ## 0.13.2 - 2026-12-07
 
 ### Security
