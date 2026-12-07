@@ -46,6 +46,8 @@ final class ViteManifest
 
     private string $baseUri;
 
+    private ?string $buildId = null;
+
     /** @var array<string, true> Handles this instance enqueued as ES modules */
     private array $modules = [];
 
@@ -84,9 +86,11 @@ final class ViteManifest
             return;
         }
 
-        $decoded = json_decode((string) file_get_contents($manifestPath), true);
+        $contents = (string) file_get_contents($manifestPath);
+        $decoded = json_decode($contents, true);
 
         if (is_array($decoded)) {
+            $this->buildId = substr(hash('xxh128', $contents), 0, 8);
             /** @var array<string, array<string, mixed>> $decoded */
             $this->manifest = $decoded;
         }
@@ -262,6 +266,23 @@ final class ViteManifest
     public function isDevServer(): bool
     {
         return $this->devServer !== null;
+    }
+
+    /**
+     * An id of the build: the first 8 characters of a hash of the manifest, which
+     * changes when any built file changes. Null when there is no build.
+     */
+    public function buildId(): ?string
+    {
+        return $this->buildId;
+    }
+
+    /**
+     * The public URI of the build output directory, with a trailing slash.
+     */
+    public function distUri(): string
+    {
+        return $this->baseUri;
     }
 
     /**

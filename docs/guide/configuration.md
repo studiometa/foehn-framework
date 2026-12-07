@@ -82,16 +82,17 @@ return new FoehnConfig(
 );
 ```
 
-| Property                 | Type                     | Default | Description                                                                                                         |
-| ------------------------ | ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `discoveryCacheStrategy` | `DiscoveryCacheStrategy` | `NONE`  | Discovery cache strategy                                                                                            |
-| `discoveryCachePath`     | `?string`                | `null`  | Custom cache path                                                                                                   |
-| `hooks`                  | `class-string[]`         | `[]`    | Opt-in hook classes                                                                                                 |
-| `imageTransformer`       | `?class-string`          | `null`  | The `ImageTransformer` class `image_url()` uses. `null` gives back the URL unchanged. See [Images](/guide/images)   |
-| `debug`                  | `bool`                   | `false` | Raise PHP warnings: each class discovery skips, a discovery cache it cannot write, a missing block editor registrar |
-| `recordErrors`           | `?bool`                  | `null`  | Write errors to the log `wp foehn errors` reads. `null` records them in the `local` and `development` environments  |
-| `traceRequests`          | `?bool`                  | `null`  | Store a trace of each front-end request for `wp foehn trace`. `null` traces them in `local` and `development`       |
-| `cliNamespace`           | `string`                 | `'app'` | The WP-CLI command the project's `#[AsCliCommand]` classes go under: `wp app <name>`                                |
+| Property                 | Type                     | Default | Description                                                                                                                                    |
+| ------------------------ | ------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `discoveryCacheStrategy` | `DiscoveryCacheStrategy` | `NONE`  | Discovery cache strategy                                                                                                                       |
+| `discoveryCachePath`     | `?string`                | `null`  | Custom cache path                                                                                                                              |
+| `hooks`                  | `class-string[]`         | `[]`    | Opt-in hook classes                                                                                                                            |
+| `imageTransformer`       | `?class-string`          | `null`  | The `ImageTransformer` class `image_url()` uses. `null` gives back the URL unchanged. See [Images](/guide/images)                              |
+| `debug`                  | `bool`                   | `false` | Raise PHP warnings: each class discovery skips, a discovery cache it cannot write, a missing block editor registrar                            |
+| `recordErrors`           | `?bool`                  | `null`  | Write errors to the log `wp foehn errors` reads. `null` records them in the `local` and `development` environments                             |
+| `recordBrowserErrors`    | `?bool`                  | `null`  | Print the browser error collector and accept its reports for `wp foehn errors --browser`. `null` is on in `local`, `development` and `staging` |
+| `traceRequests`          | `?bool`                  | `null`  | Store a trace of each front-end request for `wp foehn trace`. `null` traces them in `local` and `development`                                  |
+| `cliNamespace`           | `string`                 | `'app'` | The WP-CLI command the project's `#[AsCliCommand]` classes go under: `wp app <name>`                                                           |
 
 See [FoehnConfig API](/api/foehn-config) for details.
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Config\RestConfig;
 use Studiometa\Foehn\Discovery\RestRouteDiscovery;
+use Tests\Fixtures\ConditionalRestRouteFixture;
 use Tests\Fixtures\RestRouteFixture;
 
 beforeEach(function () {
@@ -49,6 +50,18 @@ describe('RestRouteDiscovery apply', function () {
 
         // GET /items/{id}
         expect($routes[2]['args']['route'])->toBe('/items/(?P<id>\d+)');
+    });
+
+    it('registers a route only when its when method returns true', function () {
+        $this->discovery->discover(
+            $this->location,
+            new \Tempest\Reflection\ClassReflector(ConditionalRestRouteFixture::class),
+        );
+        $this->discovery->apply();
+
+        wp_stub_get_calls('add_action')[0]['args']['callback']();
+
+        expect(array_column(array_column(wp_stub_get_calls('register_rest_route'), 'args'), 'route'))->toBe(['/on']);
     });
 
     it('registers no routes when no items discovered', function () {

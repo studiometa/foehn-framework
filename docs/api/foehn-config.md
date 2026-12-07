@@ -22,6 +22,7 @@ final readonly class FoehnConfig
         public ?string $imageTransformer = null,
         public bool $debug = false,
         public ?bool $recordErrors = null,
+        public ?bool $recordBrowserErrors = null,
         public ?bool $traceRequests = null,
         public string $cliNamespace = 'app',
         public bool $blockPublicationOnAccessibilityIssues = false,
@@ -30,6 +31,7 @@ final readonly class FoehnConfig
     public static function fromArray(array $config): self;
     public function isDebugEnabled(): bool;
     public function recordsErrors(): bool;
+    public function recordsBrowserErrors(): bool;
     public function tracesRequests(): bool;
     public function isDiscoveryCacheEnabled(): bool;
     public function getDiscoveryCachePath(): string;
@@ -46,6 +48,7 @@ final readonly class FoehnConfig
 | `imageTransformer`                      | `class-string\|null`     | `null`  | The `ImageTransformer` class `image_url()` uses, for example `GlideTransformer::class`. `null` gives back the URL unchanged. See [Images](/guide/images)                                    |
 | `debug`                                 | `bool`                   | `false` | Raise PHP warnings: each class discovery skips, a discovery cache it cannot write, a missing block editor registrar or pre-publish checks script                                            |
 | `recordErrors`                          | `bool\|null`             | `null`  | Write errors to the log `wp foehn errors` reads. `null` records them in the `local` and `development` environments                                                                          |
+| `recordBrowserErrors`                   | `bool\|null`             | `null`  | Print the browser error collector in the pages and accept its reports for `wp foehn errors --browser`. `null` is on in `local`, `development` and `staging`                                 |
 | `traceRequests`                         | `bool\|null`             | `null`  | Store a trace of each front-end request for `wp foehn trace`. `null` traces them in `local` and `development`                                                                               |
 | `cliNamespace`                          | `string`                 | `'app'` | The WP-CLI command the project's `#[AsCliCommand]` classes go under: `wp app <name>`                                                                                                        |
 | `blockPublicationOnAccessibilityIssues` | `bool`                   | `false` | Refuse to publish a post while the [pre-publish accessibility checks](/guide/block-editor#accessibility-checks-before-publication) find an issue. `false` shows the issues as warnings only |
@@ -141,6 +144,10 @@ The default is `false`. To follow `WP_DEBUG`, write `debug: WP_DEBUG` in `foehn.
 ### Error Log
 
 `recordErrors` decides when uncaught exceptions, fatal errors and the warnings of the theme are written to the log `wp foehn errors` reads. `null`, the default, records them when the environment is `local` or `development`; `recordsErrors()` gives the answer. The array config takes `'record_errors' => true`. See [The error log](/guide/troubleshooting#the-error-log).
+
+### Browser Errors
+
+`recordBrowserErrors` decides when the pages print the browser error collector, and when the site registers its endpoint, `POST /wp-json/foehn/v1/browser-errors`. `null`, the default, turns them on when the environment is `local`, `development` or `staging`, where the built assets run; `recordsBrowserErrors()` gives the answer. Production is off unless a project sets `true`: any visitor can post to the endpoint. The array config takes `'record_browser_errors' => true`. See [Browser errors](/guide/troubleshooting#browser-errors).
 
 ### Request Trace
 

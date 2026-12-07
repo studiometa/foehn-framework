@@ -13,6 +13,7 @@ use Studiometa\Foehn\Config\FoehnConfig;
  * `recordErrors` and `traceRequests` are on in `local` by default. They are written out
  * here to show where to turn them on elsewhere, for example for a day in a
  * `foehn.staging.config.php`. Read them with `wp foehn errors` and `wp foehn trace`.
+ * `recordBrowserErrors` comes from the shared file, which turns it on in production too.
  * `debug` raises a PHP warning for each class that discovery skips.
  */
 
@@ -26,6 +27,7 @@ return new FoehnConfig(
     imageTransformer: $shared->imageTransformer,
     debug: true,
     recordErrors: true,
+    recordBrowserErrors: $shared->recordBrowserErrors,
     traceRequests: true,
     cliNamespace: $shared->cliNamespace,
     blockPublicationOnAccessibilityIssues: $shared->blockPublicationOnAccessibilityIssues,

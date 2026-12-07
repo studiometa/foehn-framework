@@ -558,6 +558,31 @@ if (!class_exists('WP_REST_Request')) {
         {
             return isset($this->params[$key]);
         }
+
+        /** @var array<string, string> */
+        private array $headers = [];
+
+        private string $body = '';
+
+        public function get_header(string $key): ?string
+        {
+            return $this->headers[strtolower(str_replace('-', '_', $key))] ?? null;
+        }
+
+        public function set_header(string $key, string $value): void
+        {
+            $this->headers[strtolower(str_replace('-', '_', $key))] = $value;
+        }
+
+        public function get_body(): string
+        {
+            return $this->body;
+        }
+
+        public function set_body(string $body): void
+        {
+            $this->body = $body;
+        }
     }
 }
 
@@ -1807,6 +1832,33 @@ if (!function_exists('maybe_unserialize')) {
         $value = @unserialize(trim($data), ['allowed_classes' => false]);
 
         return $value === false && $data !== 'b:0;' ? $data : $value;
+    }
+}
+
+if (!function_exists('rest_url')) {
+    function rest_url(string $path = '', string $scheme = 'rest'): string
+    {
+        $url = ($GLOBALS['wp_stub_home_url'] ?? 'http://example.com') . '/wp-json/';
+
+        return $url . ltrim($path, '/');
+    }
+}
+
+if (!function_exists('wp_print_inline_script_tag')) {
+    /**
+     * @param array<string, string|bool> $attributes
+     */
+    function wp_print_inline_script_tag(string $data, array $attributes = []): void
+    {
+        wp_stub_record('wp_print_inline_script_tag', ['data' => $data, 'attributes' => $attributes]);
+
+        $html = '';
+
+        foreach ($attributes as $name => $value) {
+            $html .= sprintf(' %s="%s"', $name, htmlspecialchars((string) $value, ENT_QUOTES));
+        }
+
+        echo sprintf("<script%s>%s</script>\n", $html, $data);
     }
 }
 

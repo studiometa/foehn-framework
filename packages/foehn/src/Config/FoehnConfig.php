@@ -82,6 +82,13 @@ final readonly class FoehnConfig
         public ?bool $recordErrors = null,
 
         /**
+         * Print the browser error collector in the pages, and accept its reports for
+         * `wp foehn errors --browser`.
+         * Null records them when the environment is `local`, `development` or `staging`.
+         */
+        public ?bool $recordBrowserErrors = null,
+
+        /**
          * Trace front-end requests for `wp foehn trace`.
          * Null traces them when the environment is `local` or `development`.
          */
@@ -140,6 +147,9 @@ final readonly class FoehnConfig
             imageTransformer: $transformer,
             debug: (bool) $debug,
             recordErrors: ($config['record_errors'] ?? null) === null ? null : (bool) $config['record_errors'],
+            recordBrowserErrors: ($config['record_browser_errors'] ?? null) === null
+                ? null
+                : (bool) $config['record_browser_errors'],
             traceRequests: ($config['trace_requests'] ?? null) === null ? null : (bool) $config['trace_requests'],
             cliNamespace: $config['cli_namespace'] ?? 'app',
             blockPublicationOnAccessibilityIssues: (bool) (
@@ -165,6 +175,18 @@ final readonly class FoehnConfig
     public function recordsErrors(): bool
     {
         return $this->recordErrors ?? in_array(Env::get(), ['local', 'development'], true);
+    }
+
+    /**
+     * Whether the pages print the browser error collector and the site accepts its
+     * reports, for `wp foehn errors --browser`.
+     *
+     * On in staging too, where the built assets run and the Vite dev server does not.
+     * Off in production unless a project turns it on: any visitor can post a report.
+     */
+    public function recordsBrowserErrors(): bool
+    {
+        return $this->recordBrowserErrors ?? in_array(Env::get(), ['local', 'development', 'staging'], true);
     }
 
     /**

@@ -152,12 +152,13 @@ ddev wp foehn db:export demo.sql.gz        # an anonymized copy of the database
 
 ## Debugging
 
-The demo runs in the `local` environment, so `theme/app/foehn.local.config.php` replaces `foehn.config.php`. It turns on `debug`, `recordErrors` and `traceRequests`.
+The demo runs in the `local` environment, so `theme/app/foehn.local.config.php` replaces `foehn.config.php`. It turns on `debug`, `recordErrors` and `traceRequests`. `recordBrowserErrors` is on in every environment, production included: open a page with `?foehn-browser-error`, switch tab, and the collector sends the error it throws.
 
 ```bash
 ddev wp foehn inspect problems             # the classes discovery skipped, with the reason and the fix
 ddev wp foehn errors                       # the last PHP errors, with the template, controller and view
-ddev wp foehn errors --browser             # the console errors of the pages, while `npm run dev` runs
+ddev wp foehn errors --browser             # the JavaScript errors of the pages: the collector, and the Vite log
+ddev wp foehn errors --browser --group     # the same, one issue per fingerprint, by count
 curl -skI https://foehn-demo.ddev.site/about/ | grep -i x-foehn-trace
 ddev wp foehn trace <id>                   # that request: template hierarchy, controller, views, queries
 ddev wp foehn log                          # the WordPress debug log, grouped

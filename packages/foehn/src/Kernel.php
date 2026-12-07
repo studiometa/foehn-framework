@@ -32,6 +32,8 @@ use Studiometa\Foehn\Cron\HeartbeatEvent;
 use Studiometa\Foehn\DebugLog\DebugLog;
 use Studiometa\Foehn\Discovery\DiscoveryLocations;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
+use Studiometa\Foehn\Errors\BrowserErrorScript;
+use Studiometa\Foehn\Errors\BrowserErrorStore;
 use Studiometa\Foehn\Errors\EntryBuilder;
 use Studiometa\Foehn\Errors\ErrorLog;
 use Studiometa\Foehn\Errors\ErrorRecorder;
@@ -85,7 +87,7 @@ final class Kernel
      * discovery's items change: a cache written against the old shape is then
      * ignored instead of restored.
      */
-    private const DISCOVERY_CACHE_VERSION = 'foehn.discovery.v2';
+    private const DISCOVERY_CACHE_VERSION = 'foehn.discovery.v3';
 
     private static ?self $instance = null;
 
@@ -253,6 +255,10 @@ final class Kernel
 
         // Register infrastructure services
         $this->registerInfrastructureServices();
+
+        // Registered whether or not browser errors are recorded: `wp foehn errors
+        // --browser` reads and clears the store on a site that has just turned them off.
+        $this->container->singleton(BrowserErrorStore::class, static fn() => BrowserErrorStore::inContentDirectory());
 
         // Peer of the above rather than part of it: the operational controls read the
         // cache but are not part of serving it, and `registerInfrastructureServices()` is
@@ -628,6 +634,10 @@ final class Kernel
 
         // Not opt-in: a theme that has `assets/icons/` has asked for its icons. See ThemeIcons.
         $this->container->get(ThemeIcons::class)->register();
+
+        // The browser error collector, when FoehnConfig::recordsBrowserErrors() says so.
+        // Its endpoint is registered by discovery, on `rest_api_init`. See BrowserErrorScript.
+        $this->container->get(BrowserErrorScript::class)->register();
 
         $this->registerAdminControls();
         $this->registerPageCache();

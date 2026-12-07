@@ -197,6 +197,36 @@ describe('FoehnConfig', function () {
         });
     });
 
+    describe('recordsBrowserErrors', function () {
+        afterEach(fn() => wp_stub_reset());
+
+        it('records browser errors in the local, development and staging environments by default', function (
+            string $environment,
+            bool $records,
+        ) {
+            $GLOBALS['wp_stub_environment_type'] = $environment;
+
+            expect(new FoehnConfig()->recordsBrowserErrors())->toBe($records);
+        })->with([
+            'local' => ['local', true],
+            'development' => ['development', true],
+            'staging' => ['staging', true],
+            'production' => ['production', false],
+        ]);
+
+        it('follows recordBrowserErrors when a project sets it', function () {
+            $GLOBALS['wp_stub_environment_type'] = 'local';
+
+            expect(new FoehnConfig(recordBrowserErrors: false)->recordsBrowserErrors())->toBeFalse();
+
+            $GLOBALS['wp_stub_environment_type'] = 'production';
+
+            expect(new FoehnConfig(recordBrowserErrors: true)->recordsBrowserErrors())->toBeTrue();
+            expect(FoehnConfig::fromArray(['record_browser_errors' => true])->recordBrowserErrors)->toBeTrue();
+            expect(FoehnConfig::fromArray([])->recordBrowserErrors)->toBeNull();
+        });
+    });
+
     describe('tracesRequests', function () {
         afterEach(fn() => wp_stub_reset());
 

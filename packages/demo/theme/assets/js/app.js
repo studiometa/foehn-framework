@@ -23,3 +23,16 @@ const manifest = defineManifest({
 });
 
 registerManifest(manifest);
+
+/**
+ * `?foehn-browser-error` throws an error from this bundle, so the docs can show what
+ * the browser error collector records and `wp foehn errors --browser` prints. The
+ * collector sends it when the page becomes hidden: switch tab, then run
+ * `ddev wp foehn errors --browser --group`. Not while `npm run dev` runs: the Vite
+ * log covers development.
+ */
+if (new URLSearchParams(window.location.search).has('foehn-browser-error')) {
+  setTimeout(() => {
+    throw new TypeError('Demo browser error, thrown on purpose');
+  });
+}

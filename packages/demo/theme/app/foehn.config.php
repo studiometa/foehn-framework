@@ -33,6 +33,10 @@ return new FoehnConfig(
     // still save. The demo blocks give their images and heading levels to the checks
     // through the `image`, `gallery` and `headingLevel` controls.
     blockPublicationOnAccessibilityIssues: true,
+    // The pages send their JavaScript errors to the site, in production too: the demo
+    // is the example of `wp foehn errors --browser` on built assets. Open any page with
+    // `?foehn-browser-error` to throw one from the theme's bundle (assets/js/app.js).
+    recordBrowserErrors: true,
     hooks: [
         // Removes empty paragraphs from content, and the "Category:" and "Series:"
         // prefixes from archive titles: the archive template prints the name alone.
