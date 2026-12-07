@@ -1,6 +1,6 @@
 {
   "name": "@studiometa/foehn-vite-plugin",
-  "version": "0.13.4",
+  "version": "0.13.5",
   "description": "Vite plugin for Føhn WordPress framework",
   "type": "module",
   "exports": {
