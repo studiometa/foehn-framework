@@ -279,15 +279,7 @@ The maps on the disk are those of the current build only: a deployment replaces 
 
 `frames not mapped: no source map` says that the current build has no map for the frames, for example because `vite.config.js` sets `build.sourcemap: false`. The mapping runs when the log is read, for the entries the command prints, never when a report is written. `--format=json` has the same `stack`, `file` and `line`, and the `frames` field. The issues of `--group` keep the built file: an issue has no column, and the line of a minified file is not enough to find the source.
 
-A map holds the source code of the theme. The web server must not serve it. The [runtime image](./docker-image) answers 404 for every `.map` file. A Forge site, or any other nginx, adds the same rule in the `server` block, before the other regex locations (nginx uses the first regex location that matches):
-
-```nginx
-location ~* \.map$ {
-    return 404;
-}
-```
-
-Check it with `curl -I https://example.com/wp-content/themes/<theme>/dist/assets/<file>.js.map`: the answer must be 404 or 403. To write no maps at all, set `build.sourcemap: false` in `vite.config.js`: the frames then stay built.
+The maps are published with the build, beside the built files, so anyone can read the source of the theme's scripts. To write no maps at all, set `build.sourcemap: false` in `vite.config.js`: the frames then stay built.
 
 ### The rate limit
 

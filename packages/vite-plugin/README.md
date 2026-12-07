@@ -58,7 +58,7 @@ In a build, the plugin sets Vite's `base` to `'./'`, so the chunks of a dynamic 
 
 ### Source Maps
 
-In a build, the plugin sets Vite's `build.sourcemap` to `'hidden'`: each built file gets a `.map` beside it in `outDir`, with no `sourceMappingURL` comment, so a browser does not load it. `wp foehn errors --browser` reads the maps of the current build to print the source file and line of a browser error. The web server must not serve the `.map` files: the Føhn runtime image refuses them, and a site with its own nginx adds the rule in [Browser errors](https://studiometa.github.io/foehn-framework/guide/troubleshooting#source-maps). A `build.sourcemap` set in `vite.config.js` wins: `false` writes no maps.
+In a build, the plugin sets Vite's `build.sourcemap` to `'hidden'`: each built file gets a `.map` beside it in `outDir`, with no `sourceMappingURL` comment, so a browser does not load it. `wp foehn errors --browser` reads the maps of the current build to print the source file and line of a browser error. The maps are published with the build. See [Source maps](https://studiometa.github.io/foehn-framework/guide/troubleshooting#source-maps). A `build.sourcemap` set in `vite.config.js` wins: `false` writes no maps.
 
 ### Font Assets
 
