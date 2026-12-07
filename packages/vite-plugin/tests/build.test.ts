@@ -1,6 +1,6 @@
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { build } from "vite";
 import { foehn } from "../src/plugin.js";
@@ -50,6 +50,27 @@ describe("foehn build", () => {
         // With `base: '/'`, the preload helper returns `/` + `assets/lazy-….js`, a URL
         // on the site root that answers 404.
         expect(entryCode(themeDir)).not.toMatch(/return["'`]\/["'`]\+/);
+    });
+
+    it("writes a source map beside each built script, and no comment that points at it", async () => {
+        await build({
+            root: themeDir,
+            configFile: false,
+            logLevel: "silent",
+            plugins: [foehn({ input: "src/app.js", themeDir })],
+        });
+
+        const manifest = JSON.parse(
+            readFileSync(join(themeDir, "dist/.vite/manifest.json"), "utf8"),
+        );
+        const file = join(themeDir, "dist", manifest["src/app.js"].file);
+        const map = JSON.parse(readFileSync(`${file}.map`, "utf8"));
+
+        // Relative to the map, as `wp foehn errors --browser` resolves them
+        expect(map.sources.map((source: string) => resolve(dirname(file), source))).toContain(
+            join(themeDir, "src/app.js"),
+        );
+        expect(entryCode(themeDir)).not.toContain("sourceMappingURL");
     });
 
     it("keeps the base of a project that sets one", async () => {

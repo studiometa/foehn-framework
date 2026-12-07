@@ -68,6 +68,12 @@ export function foehn(options: FoehnPluginOptions): Plugin[] {
                 build: {
                     manifest: true,
                     outDir,
+                    // Each built file gets a `.map` beside it, and no comment that
+                    // points at it: a browser does not load it, and the web server
+                    // must not serve it. `wp foehn errors --browser` reads the maps
+                    // of the current build to print the source file and line of a
+                    // browser error.
+                    sourcemap: userConfig.build?.sourcemap ?? "hidden",
                     rollupOptions: {
                         input: entries,
                     },

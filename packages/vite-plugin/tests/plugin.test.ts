@@ -70,6 +70,24 @@ describe("foehn config hook", () => {
         expect(result.build.manifest).toBe(true);
     });
 
+    it("writes hidden source maps", async () => {
+        const plugins = foehn({ input: "src/app.js" });
+        const configHook = (plugins[0] as Plugin).config as Function;
+
+        const result = await configHook({}, { command: "build" });
+
+        expect(result.build.sourcemap).toBe("hidden");
+    });
+
+    it("keeps the sourcemap of the project", async () => {
+        const plugins = foehn({ input: "src/app.js" });
+        const configHook = (plugins[0] as Plugin).config as Function;
+
+        const result = await configHook({ build: { sourcemap: false } }, { command: "build" });
+
+        expect(result.build.sourcemap).toBe(false);
+    });
+
     it("configures rollup input from resolved patterns", async () => {
         const { resolveGlobPatterns } = await import("../src/utils/index.js");
         vi.mocked(resolveGlobPatterns).mockResolvedValue({
