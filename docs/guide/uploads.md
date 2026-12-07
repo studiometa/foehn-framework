@@ -70,13 +70,23 @@ location ^~ /wp-content/uploads/ {
     proxy_hide_header x-tigris-served-from;
     proxy_hide_header Server-Timing;
 
-    add_header X-Content-Type-Options nosniff always;
-
     expires 30d;
 }
 ```
 
-The nginx cache keeps each media 30 days, so a media costs one bucket request. `proxy_ignore_headers` is necessary for this: the bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and nginx obeys it before `proxy_cache_valid`, so each entry goes back to the bucket after one hour. The directive changes only the nginx cache, not what the browser gets. `add_header X-Content-Type-Options nosniff always` stops a browser from reading a media with a wrong `Content-Type` as HTML or as a script, also on a 404. With its own `add_header`, the location loses every `add_header` of the `server` level: repeat those headers in the location, or add `add_header_inherit merge;` (nginx 1.29.3 or later). [The nginx cache in front of the bucket](./images#the-nginx-cache-in-front-of-the-bucket) gives the reasons, and the way to log the cache status.
+The nginx cache keeps each media 30 days, so a media costs one bucket request. `proxy_ignore_headers` is necessary for this: the bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and nginx obeys it before `proxy_cache_valid`, so each entry goes back to the bucket after one hour. The directive changes only the nginx cache, not what the browser gets. The location has no `add_header`, so it gets the headers of the `server` level (see below). [The nginx cache in front of the bucket](./images#the-nginx-cache-in-front-of-the-bucket) gives the reasons, and the way to log the cache status.
+
+#### Security headers at the server level
+
+nginx serves a media without PHP, so no PHP hook sends a security header with it. Set `X-Content-Type-Options: nosniff` in the `server` context, so every response gets it: pages, static files, media, image transforms and errors. It stops a browser from reading a file with a wrong `Content-Type` as HTML or as a script:
+
+```nginx
+# server context
+add_header X-Content-Type-Options nosniff always;
+fastcgi_hide_header X-Content-Type-Options;
+```
+
+`always` sends it with a 4xx or a 5xx too. `SecurityHeaders` and `GlideRoute` send the header from PHP for servers without this rule, so `fastcgi_hide_header` removes the PHP copy: without it, a page has the header twice. A `location` with its own `add_header` loses every `add_header` of the `server` level: repeat the line in that location, or add `add_header_inherit merge;` (nginx 1.29.3 or later). The location of the [page cache](./page-cache#server-level-headers-and-nginx) is one: list the header in `responseHeaders`. The runtime image and the demo set these lines.
 
 The second mode costs a proxy hop and buys one origin. Every media URL is your own domain, so nothing breaks when the bucket is renamed, moved behind a CDN, or reached on a different port — and there is no second hostname whose TLS certificate has to be right before images appear. `packages/demo` uses it; see `.ddev/nginx/uploads-proxy.conf`.
 

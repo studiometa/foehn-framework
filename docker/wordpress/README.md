@@ -27,6 +27,7 @@ is still a build argument — when the floor moves, the move is one line.
 | `nginx/conf.d/00-cache-log.conf`              | The access log format that records the cache status of the two        |
 | `nginx/conf.d/image-limit.conf`               | The `limit_req` zone `/_image/` needs                                 |
 | `nginx/fastcgi_params`                        | Upstream's, one line apart: `HTTPS` from `X-Forwarded-Proto`          |
+| `nginx/vhost.common.d/05-nosniff.conf`        | `X-Content-Type-Options: nosniff` on every response, once             |
 | `nginx/vhost.common.d/20-healthcheck.conf`    | The `location` that passes `/healthcheck` to PHP-FPM                  |
 | `nginx/templates/uploads-proxy.conf.template` | `/wp-content/uploads/` served from object storage                     |
 | `nginx/templates/image-cache.conf.template`   | `/_image/` served from the bucket, without booting WordPress          |
@@ -37,7 +38,7 @@ is still a build argument — when the floor moves, the move is one line.
 | `bin/foehn-cron`                              | The job that runs `wp cron event run --due-now`                       |
 | `db/`                                         | Everything the `-db` stage adds: MariaDB service, supervisor, PHP ini |
 
-The two templates send `add_header X-Content-Type-Options nosniff always`, and set `add_header_inherit merge` beside it. An `add_header` in a location drops every `add_header` of the `server` level, and `merge` keeps the headers of a project's `config/nginx/`. Keep the two lines together, also in a named location such as `@uploads_not_found`.
+`vhost.common.d/05-nosniff.conf` sends `X-Content-Type-Options: nosniff` on every response, and hides the copy that PHP sends (`fastcgi_hide_header`), so a page has it once. The two templates have no `add_header` and set `add_header_inherit merge`: an `add_header` in a location drops every `add_header` of the `server` level, and `merge` keeps them if one is added. Keep `merge` in each location that can answer, also in a named location such as `@uploads_not_found`.
 
 `entrypoint.d` is ordered, and the numbers carry meaning:
 
