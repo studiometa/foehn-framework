@@ -45,7 +45,7 @@ function postBrowserReport(string $message, string $origin): int
     $dist = rtrim((string) Site::wp("wp eval 'echo get_template_directory_uri();'"), '/') . '/dist';
     $body = (string) json_encode([
         'url' => $site . '/about/?utm_source=smoke',
-        'build' => 'smoke001',
+        'build' => '5e0ce001',
         'entries' => [[
             'type' => 'error',
             'name' => 'TypeError',
@@ -89,14 +89,14 @@ it('stores a report of the theme bundle, with its build id, for wp foehn errors 
     expect($issues[0]['message'])->toBe('Browser smoke test');
     expect($issues[0]['file'])->toBe('dist/assets/app-Smoke123.js');
     expect($issues[0]['count'])->toBe(2);
-    expect($issues[0]['builds'])->toBe(['smoke001']);
+    expect($issues[0]['builds'])->toBe(['5e0ce001']);
     expect(array_keys($issues[0]['urls']))->toBe([Site::url() . '/about/']);
 
     $samples = browserErrorsJson('wp foehn errors --browser --format=json --limit=5');
 
     expect($samples)->toHaveCount(1);
     expect($samples[0]['fingerprint'])->toBe($issues[0]['fingerprint']);
-    expect($samples[0]['build'])->toBe('smoke001');
+    expect($samples[0]['build'])->toBe('5e0ce001');
 
     $text = Site::run('wp foehn errors --browser')['output'];
 
