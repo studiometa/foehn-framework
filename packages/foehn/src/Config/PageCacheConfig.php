@@ -284,12 +284,14 @@ final readonly class PageCacheConfig
      * The headers a project may not set through `responseHeaders`.
      *
      * The ones the cache computes for the file it sends, or never sends from a stored page
-     * ({@see StoredHeaders::DENIED}), and `X-Robots-Tag`, which nginx derives for a section
-     * response: a configured one would remove the `noindex` of a cached fragment.
+     * ({@see StoredHeaders::DENIED}), `X-Robots-Tag`, which nginx derives for a section
+     * response: a configured one would remove the `noindex` of a cached fragment, and
+     * `X-Content-Type-Options`, which the nginx snippet always sends as `nosniff`: a
+     * configured one would send the header twice.
      *
      * @var list<string>
      */
-    public const OWNED_RESPONSE_HEADERS = [...StoredHeaders::DENIED, 'x-robots-tag'];
+    public const OWNED_RESPONSE_HEADERS = [...StoredHeaders::DENIED, 'x-robots-tag', 'x-content-type-options'];
 
     /**
      * A header name nginx can write without quotes.

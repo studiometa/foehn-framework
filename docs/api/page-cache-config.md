@@ -131,11 +131,11 @@ Static headers that a hit from nginx sends, as `name => value`. Use it for the h
 ```php
 responseHeaders: [
     'X-Frame-Options' => 'SAMEORIGIN',
-    'X-Content-Type-Options' => 'nosniff',
+    'Referrer-Policy' => 'strict-origin-when-cross-origin',
 ],
 ```
 
-A name contains letters, digits and hyphens, and is listed once, whatever its case. A value, and `cacheControl`, is printable ASCII without `"`, `\` or `$`. A header the cache sets itself is refused. The getters `getCacheControl()` and `getResponseHeaders()` throw an `InvalidArgumentException` for a value that breaks these rules: `wp foehn cache:config` fails. For a `cacheControl` value, `wp foehn cache:status` also shows a warning, and the drop-in lets WordPress render the page. Re-run `wp foehn cache:config --server=nginx --write` (or `--server=apache`) after a change.
+A name contains letters, digits and hyphens, and is listed once, whatever its case. A value, and `cacheControl`, is printable ASCII without `"`, `\` or `$`. A header the cache sets itself is refused, `X-Content-Type-Options` included: the nginx snippet always sends `nosniff` on a hit. The getters `getCacheControl()` and `getResponseHeaders()` throw an `InvalidArgumentException` for a value that breaks these rules: `wp foehn cache:config` fails. For a `cacheControl` value, `wp foehn cache:status` also shows a warning, and the drop-in lets WordPress render the page. Re-run `wp foehn cache:config --server=nginx --write` (or `--server=apache`) after a change.
 
 ### `bypassCookies`
 

@@ -121,8 +121,9 @@ final readonly class NginxSnippet
             # two writers of one header name produce a response with both.
             #
             # A location with its own `add_header` drops every `add_header` of the server
-            # level, so a hit has these headers and no other. The `responseHeaders` of the
-            # configuration come last.
+            # level, so a hit has these headers and no other. `X-Content-Type-Options` is
+            # one of them, so a hit has it whatever the server level sets. The
+            # `responseHeaders` of the configuration come last.
             location ^~ {$cacheRoot}/ {
                 internal;
                 etag on;
@@ -130,6 +131,7 @@ final readonly class NginxSnippet
                 add_header X-Foehn-Cache-Via nginx;
                 add_header Cache-Control "{$cacheControl}";
                 add_header Vary "Cookie, Accept-Encoding";
+                add_header X-Content-Type-Options nosniff;
                 # Empty for a page, so nginx sends nothing. See the `set` above.
                 add_header X-Robots-Tag \$foehn_robots;{$responseHeaders}
             }
@@ -227,6 +229,7 @@ final readonly class NginxSnippet
                 add_header X-Foehn-Cache-Via nginx;
                 add_header Cache-Control "{$cacheControl}";
                 add_header Vary "Cookie, Accept-Encoding";
+                add_header X-Content-Type-Options nosniff;
                 # Empty for a page, so nginx sends nothing. See the `set` above.
                 add_header X-Robots-Tag \$foehn_robots;{$responseHeaders}
             }

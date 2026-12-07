@@ -201,7 +201,6 @@ describe('the headers of a hit', function () {
         $headers = [
             'X-Frame-Options' => 'SAMEORIGIN',
             'X-XSS-Protection' => '1; mode=block',
-            'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'self'; img-src * data:",
         ];
 
@@ -246,7 +245,7 @@ describe('the headers of a hit', function () {
     it('refuses a header the cache sets itself', function (string $name) {
         expect(fn() => new PageCacheConfig(responseHeaders: [$name => 'x'])->getResponseHeaders())
             ->toThrow(InvalidArgumentException::class, 'the page cache sets');
-    })->with(['Cache-Control', 'vary', 'ETag', 'Content-Type', 'Set-Cookie', 'X-Foehn-Cache', 'X-Robots-Tag']);
+    })->with(['Cache-Control', 'vary', 'ETag', 'Content-Type', 'Set-Cookie', 'X-Foehn-Cache', 'X-Robots-Tag', 'X-Content-Type-Options', 'x-content-type-options']);
 
     it('refuses one header listed twice in two spellings', function () {
         // nginx would send both lines, and the drop-in only the last one.

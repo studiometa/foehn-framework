@@ -66,6 +66,13 @@ describe('nginx read path', function () {
         expect($response->header('cache-control'))->toContain('must-revalidate');
     });
 
+    it('sends nosniff on a hit, which loses the server-level headers', function () {
+        $response = smokeWarm('/');
+
+        expectCache($response, 'HIT', 'nginx');
+        expect($response->header('x-content-type-options'))->toBe('nosniff');
+    });
+
     it('never serves or stores a page for a visitor carrying a login cookie', function () {
         smokeWarm('/');
         $before = Site::cachedFiles();
