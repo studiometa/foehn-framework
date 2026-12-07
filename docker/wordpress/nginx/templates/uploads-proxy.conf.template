@@ -74,16 +74,12 @@ location ^~ /wp-content/uploads/ {
     # a response header.
     access_log /docker.stdout foehn_cache;
 
-    # `nosniff` on each response, `always` so a 403 or 404 gets it too: a
-    # browser does not read a file with a wrong `Content-Type` as HTML or as a
-    # script.
-    #
-    # This location sets its own headers. Without `add_header_inherit merge`,
-    # nginx then drops every `add_header` of the `server` level here: a header
-    # that a project adds in `config/nginx/` would not be sent with the media.
-    # `merge` (nginx 1.29.3 or later) sends the two sets.
+    # No `add_header` here: `X-Content-Type-Options: nosniff` and the headers that
+    # a project adds in `config/nginx/` come from the `server` level
+    # (`vhost.common.d/05-nosniff.conf`). `merge` (nginx 1.29.3 or later) keeps
+    # them if an `add_header` is added to this location: without it, nginx would
+    # drop every `add_header` of the `server` level for the media.
     add_header_inherit merge;
-    add_header X-Content-Type-Options nosniff always;
 
     # A bucket that refuses anonymous ListBucket answers a missing key with 403
     # AccessDenied rather than 404. Translate it, so WordPress, browsers and
@@ -97,9 +93,8 @@ location ^~ /wp-content/uploads/ {
     # and an NGINX `expires` would silently overwrite it.
 }
 
-# A named location has its own headers: the 404 needs the same two lines.
+# The 404 gets the headers of the `server` level too, for the same reason.
 location @uploads_not_found {
     add_header_inherit merge;
-    add_header X-Content-Type-Options nosniff always;
     return 404;
 }
