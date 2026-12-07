@@ -47,6 +47,7 @@ The `vendor` stage runs `composer install`, which generates `web/`. When the pro
 | Scheduled events                  | WordPress's cron run from the container's crontab rather than from page loads     |
 | Database backups                  | Scheduled dumps to a Restic repository on object storage, off unless asked for    |
 | Browser error endpoint limit      | A `limit_req` zone on `POST /wp-json/foehn/v1/browser-errors`, and a 16 KB body   |
+| Source maps                       | A 404 for the `.map` files, which hold the theme's source code                    |
 | Health endpoint                   | `GET /healthcheck`, answered by PHP-FPM, so it fails when PHP is down             |
 | WP-CLI                            | `/usr/local/bin/wp` — the published 3.0.0 phar, with its SHA-512 sum checked      |
 | `mariadb-client`                  | `mysql` and `mysqldump`, which every `wp db` subcommand shells out to             |

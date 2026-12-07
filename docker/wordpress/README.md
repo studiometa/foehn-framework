@@ -30,6 +30,7 @@ is still a build argument — when the floor moves, the move is one line.
 | `nginx/fastcgi_params`                        | Upstream's, one line apart: `HTTPS` from `X-Forwarded-Proto`          |
 | `nginx/vhost.common.d/05-nosniff.conf`        | `X-Content-Type-Options: nosniff` on every response, once             |
 | `nginx/vhost.common.d/20-healthcheck.conf`    | The `location` that passes `/healthcheck` to PHP-FPM                  |
+| `nginx/vhost.common.d/25-source-maps.conf`    | A 404 for the `.map` files, which hold the source of the theme        |
 | `nginx/vhost.common.d/30-browser-errors.conf` | `POST /wp-json/foehn/v1/browser-errors` behind a rate limit           |
 | `nginx/templates/uploads-proxy.conf.template` | `/wp-content/uploads/` served from object storage                     |
 | `nginx/templates/image-cache.conf.template`   | `/_image/` served from the bucket, without booting WordPress          |
