@@ -38,7 +38,7 @@ is still a build argument — when the floor moves, the move is one line.
 | `bin/foehn-cron`                              | The job that runs `wp cron event run --due-now`                       |
 | `db/`                                         | Everything the `-db` stage adds: MariaDB service, supervisor, PHP ini |
 
-`vhost.common.d/05-nosniff.conf` sends `X-Content-Type-Options: nosniff` on every response, and hides the copy that PHP sends (`fastcgi_hide_header`), so a page has it once. The two templates have no `add_header` and set `add_header_inherit merge`: an `add_header` in a location drops every `add_header` of the `server` level, and `merge` keeps them if one is added. Keep `merge` in each location that can answer, also in a named location such as `@uploads_not_found`.
+`vhost.common.d/05-nosniff.conf` sends `X-Content-Type-Options: nosniff` on every response, and hides the copy that PHP sends (`fastcgi_hide_header`), so a page has it once. The two templates have no `add_header`, so their locations, `@uploads_not_found` included, inherit it. Do not add one: an `add_header` in a location drops every `add_header` of the `server` level there.
 
 `entrypoint.d` is ordered, and the numbers carry meaning:
 

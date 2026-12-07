@@ -1,6 +1,5 @@
 ### Security
 
 - The runtime image sends `X-Content-Type-Options: nosniff` on every response, at the nginx `server` level: pages, static files of the theme and of WordPress, media, image transforms and errors. A browser then does not read a file with a wrong `Content-Type` as HTML or as a script. nginx hides the copy that PHP sends, so a page has the header once. Remove `add_header X-Content-Type-Options` from `config/nginx/` if a project set it there. A page that nginx serves from the page cache has it only when `responseHeaders` lists it.
-- The media proxy and `/_image/` of the runtime image set `add_header_inherit merge`, so the server-level headers and the headers of `config/nginx/` apply there too.
 - `GlideRoute` sends `X-Content-Type-Options: nosniff` with a transform that PHP builds, and with its 400 and 404, for servers without the nginx rule.
-- A project with its own nginx config should add `add_header X-Content-Type-Options nosniff always;` and `fastcgi_hide_header X-Content-Type-Options;` to its `server` block. A location with its own `add_header` loses the `add_header` lines of the `server` level: repeat them there, or add `add_header_inherit merge;` (nginx 1.29.3 or later).
+- A project with its own nginx config should add `add_header X-Content-Type-Options nosniff always;` and `fastcgi_hide_header X-Content-Type-Options;` to its `server` block. Do not add an `add_header` in the media or `/_image/` location: a location with its own `add_header` loses the `add_header` lines of the `server` level.
