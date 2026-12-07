@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.13.6 - 2026-12-07
+
+### Added
+
+- A browser error collector, for the pages of a site with built assets: a preview, a staging site, or production when a project turns it on. An inline script early in `wp_head` records the uncaught errors, the unhandled rejections, the images, scripts and stylesheets that fail to load, the `fetch` and XHR calls to the site that fail or answer 4xx or 5xx, and the CSP violations. It sends one beacon when the page is hidden, only when an error happened, to `POST /wp-json/foehn/v1/browser-errors`. The site keeps only the errors of the theme's own code (a frame in its `dist` URLs) and the failed resources of its own host, groups them by fingerprint in `wp-content/cache/foehn/errors/browser-issues.json` (200 issues at most, 7 days) and keeps samples in `browser-errors.jsonl`. It stores no IP address. A multilingual site with one domain for each language (Polylang or WPML) accepts the reports of all its domains. The script is not printed while the Vite dev server runs. ([#434])
+- `FoehnConfig::$recordBrowserErrors` (`record_browser_errors`) and `recordsBrowserErrors()`. `null`, the default, turns the collector on in the `local`, `development` and `staging` environments. A staging site now prints the script and accepts the reports: set `recordBrowserErrors: false` to turn it off. Set `true` to turn it on in production. ([#434])
+- `wp foehn errors --browser` reads the collector's samples and the Vite dev server log, merged by time. `--group` prints the issues by count, with first and last seen, the builds, the top URLs and browsers, and tags the issues seen only in earlier builds. `--fingerprint=<id>` prints the samples of one issue. `--level` also takes `resource` and `csp`, and `--clear` with `--browser` also deletes the issues. Browser entries are untrusted data: the text output removes ANSI escape and control characters and says so. ([#434])
+- `#[AsRestRoute(when: 'method')]`: a method of the class that says, on `rest_api_init`, whether to register the route. ([#434])
+- The runtime image limits `POST /wp-json/foehn/v1/browser-errors` with an nginx `limit_req` zone (2 requests a second for each client, a burst of 20) and a body of 16 KB. A site with its own nginx, such as a Forge site, adds the rules that [Browser errors](https://studiometa.github.io/foehn-framework/guide/troubleshooting#the-rate-limit) gives. ([#434])
+- `wp foehn errors --browser` maps the frames of a browser error sample of the current build to the theme's source files, through the source maps of the build: `dist/assets/app-B1x_9aQz.js:1:2345` becomes `assets/js/app.js:12:5 mountCard()`. A sample of an earlier build keeps its built frames, and its line says so beside its build id. JSON has a new `frames` field: `mapped`, `not mapped: earlier build` or `not mapped: no source map`. ([#435])
+
+### Changed
+
+- The discovery cache of an earlier version is ignored once, and written again: `AsRestRoute` has a new property. ([#434])
+- `@studiometa/foehn-vite-plugin` sets `build.sourcemap` to `'hidden'` by default: a build writes a `.map` beside each built file in `dist`, with no comment that points at it, and the maps are published with the build. Set `build.sourcemap: false` in `vite.config.js` to write no maps. ([#435])
+
+### Fixed
+
+- A page cache flush, purge or sweep that runs while another request writes or deletes a cached page no longer emits a PHP warning (`rmdir(): Directory not empty`, `unlink(): No such file or directory`). An error tracker reported these warnings as errors. The page written during the flush stays, and the operation goes on. ([#430])
+- A page cache write that a flush interrupts no longer emits a PHP warning. The page is not stored, and the next request renders it again. ([#430])
+- A page cache hit whose file a flush deletes after the lookup is now a miss, and WordPress renders the page. Before, PHP sent an empty response with a `200` status. ([#430])
+
+### Dependencies
+
+- `studiometa/foehn` requires `spatie/sourcemaps-lookup` `^1.0`. ([#435])
+
+[#430]: https://github.com/studiometa/foehn-framework/pull/430
+[#434]: https://github.com/studiometa/foehn-framework/pull/434
+[#435]: https://github.com/studiometa/foehn-framework/pull/435
+
 ## 0.13.5 - 2026-12-07
 
 ### Dependencies
