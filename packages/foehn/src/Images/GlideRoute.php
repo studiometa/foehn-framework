@@ -30,8 +30,10 @@ final readonly class GlideRoute implements RewriteHandlerInterface
 {
     /**
      * A browser does not read a file with a wrong `Content-Type` as HTML or as a
-     * script. The webserver sends it with a hit; a miss is answered here, on
-     * `parse_request`, which ends before `send_headers` and `SecurityHeaders`.
+     * script. A miss is answered here, on `parse_request`, which ends before
+     * `send_headers` and `SecurityHeaders`. The nginx rules of Føhn (runtime
+     * image, demo) send it on every response and hide this copy; it is for the
+     * servers without them: another nginx, Apache, a CDN in front of PHP.
      */
     private const string NOSNIFF = 'X-Content-Type-Options: nosniff';
 
