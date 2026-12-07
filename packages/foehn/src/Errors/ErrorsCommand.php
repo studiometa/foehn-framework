@@ -150,6 +150,12 @@ final readonly class ErrorsCommand implements CliCommandInterface
         ));
         $shown = array_slice($entries, 0, $query->limit);
 
+        // When the log is read, and for the entries shown only: a map is read once
+        // for all of them.
+        if ($query->browser) {
+            $shown = array_map(BrowserSourceMaps::forTheme()->map(...), $shown);
+        }
+
         if ($query->format === 'json') {
             $this->json($shown);
 

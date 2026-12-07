@@ -1,0 +1,1 @@
+function e(e){return e.querySelector(`.title`).textContent}function t(){e(document.querySelector(`.card`))}t();
