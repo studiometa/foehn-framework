@@ -394,7 +394,7 @@ A hit sends these headers, from nginx and from the drop-in alike:
 | `Vary`                     | `Cookie, Accept-Encoding`                                                           |
 | `ETag`, `Last-Modified`    | Computed for the stored file                                                        |
 | `X-Robots-Tag`             | `noindex, nofollow` on a section response only                                      |
-| `X-Content-Type-Options`   | `nosniff`. nginx only, see below                                                    |
+| `X-Content-Type-Options`   | `nosniff`, or the value of `responseHeaders`. nginx only, see below                 |
 | `X-Foehn-Cache`, `-Via`    | `HIT` and the reader. nginx always sends them; the drop-in only with `debugHeaders` |
 | Each `responseHeaders` one | The value you set. nginx only, see below                                            |
 
@@ -419,7 +419,7 @@ The value replaces the whole header, and `browserMaxAge` then has no effect. Wit
 
 nginx has one rule that removes headers from hits: **a `location` that has its own `add_header` drops every `add_header` of the `server` (and `http`) level.** The headers are not merged. The cache location of the generated snippet has its own `add_header` lines, so a page that nginx serves from the cache does not get the server-level headers. The same page rendered by PHP gets them, because the PHP location has no `add_header` of its own.
 
-The snippet always sends `X-Content-Type-Options: nosniff` on a hit, so a hit has it although the cache location drops the server-level one. Do not list it in `responseHeaders`: the configuration refuses it.
+The snippet sends `X-Content-Type-Options: nosniff` on every hit, so a hit has it although the cache location drops the server-level one. A value in `responseHeaders` replaces it, so a hit has the header once.
 
 The Laravel Forge nginx template is an example. It sets these lines at server level:
 
@@ -438,7 +438,7 @@ With the snippet installed, a miss has the three headers and a hit from nginx ha
 
 You have two options.
 
-**1. List the server-level headers in `responseHeaders`.** This is the recommended option. Copy each server-level `add_header` into the configuration, except `X-Content-Type-Options`, then regenerate the snippet with `wp foehn cache:config --server=nginx --write` and reload nginx:
+**1. List the server-level headers in `responseHeaders`.** This is the recommended option. Copy each server-level `add_header` into the configuration (`X-Content-Type-Options` is not necessary), then regenerate the snippet with `wp foehn cache:config --server=nginx --write` and reload nginx:
 
 ```php
 return new PageCacheConfig(
@@ -458,7 +458,7 @@ The snippet writes them into the cache location, so a hit from nginx has the sam
 
 - The names contain letters, digits and hyphens only. A name is listed once, whatever its case.
 - The values are printable ASCII, without `"`, `\` or `$`, and without spaces at the start or the end. The same rule applies to `cacheControl`.
-- A header that the cache sets itself (`Cache-Control`, `Vary`, `ETag`, `Content-Type`, `Set-Cookie`, `X-Robots-Tag`, `X-Content-Type-Options`, `X-Foehn-Cache` and the other [headers that are never stored](#the-headers)) is refused. Use `cacheControl` for `Cache-Control`.
+- A header that the cache sets itself (`Cache-Control`, `Vary`, `ETag`, `Content-Type`, `Set-Cookie`, `X-Robots-Tag`, `X-Foehn-Cache` and the other [headers that are never stored](#the-headers)) is refused. Use `cacheControl` for `Cache-Control`.
 
 A value that breaks these rules makes `wp foehn cache:config` fail, for nginx and for Apache. A `cacheControl` value that breaks them also stops the drop-in from serving hits, and `wp foehn cache:status` then shows a warning in place of "The page cache is active". It never stops WordPress: the page is rendered by PHP.
 

@@ -51,7 +51,7 @@ return new PageCacheConfig(
     cacheControl: 'public, max-age=60',
     // The headers SecurityHeaders sends from PHP. A page that nginx serves from the
     // cache never reaches PHP, so without these a hit would not have them. Not
-    // X-Content-Type-Options: the snippet sends it on every hit, and refuses it here.
+    // X-Content-Type-Options: the nginx snippet sends it on every hit.
     responseHeaders: [
         'X-Frame-Options' => 'SAMEORIGIN',
         'Referrer-Policy' => 'strict-origin-when-cross-origin',

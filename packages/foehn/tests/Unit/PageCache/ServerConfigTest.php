@@ -606,8 +606,19 @@ describe('NginxSnippet', function () {
 
     it('sends nosniff once on a hit, because the cache location drops the server-level headers', function () {
         // A location with its own `add_header` loses the server-level nosniff, so the
-        // snippet sends it itself. Once: `responseHeaders` cannot list it.
-        expect(substr_count($this->snippet, 'add_header X-Content-Type-Options nosniff;'))->toBe(1);
+        // snippet sends it itself.
+        expect(substr_count($this->snippet, 'add_header X-Content-Type-Options'))->toBe(1);
+        expect($this->snippet)->toContain('add_header X-Content-Type-Options nosniff;');
+    });
+
+    it('sends the project nosniff in place of its own, so a hit has the header once', function () {
+        $config = new PageCacheConfig(enabled: true, path: $this->config->path, responseHeaders: [
+            'x-content-type-options' => 'nosniff',
+        ]);
+        $snippet = (string) new NginxSnippet($config)->render();
+
+        expect(substr_count(strtolower($snippet), 'add_header x-content-type-options'))->toBe(1);
+        expect($snippet)->toContain('add_header x-content-type-options "nosniff";');
     });
 
     it('carries the policy it was generated from', function () {
@@ -651,6 +662,7 @@ describe('NginxSnippet', function () {
         $config = new PageCacheConfig(enabled: true, path: $this->config->path, responseHeaders: [
             'X-Frame-Options' => 'SAMEORIGIN',
             'X-XSS-Protection' => '1; mode=block',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
 
         expect((string) new NginxSnippet($config)->render())
@@ -662,11 +674,11 @@ describe('NginxSnippet', function () {
                 '    add_header X-Foehn-Cache-Via nginx;',
                 '    add_header Cache-Control "public, max-age=0, must-revalidate";',
                 '    add_header Vary "Cookie, Accept-Encoding";',
-                '    add_header X-Content-Type-Options nosniff;',
                 '    # Empty for a page, so nginx sends nothing. See the `set` above.',
                 '    add_header X-Robots-Tag $foehn_robots;',
                 '    add_header X-Frame-Options "SAMEORIGIN";',
                 '    add_header X-XSS-Protection "1; mode=block";',
+                '    add_header X-Content-Type-Options "nosniff";',
                 '}',
             ]));
     });
@@ -897,9 +909,20 @@ describe('NginxSnippet in bucket storage', function () {
         expect($this->snippet)
             ->toContain('add_header X-Foehn-Cache HIT;')
             ->toContain('add_header Cache-Control "public, max-age=0, must-revalidate";')
-            ->toContain('add_header X-Content-Type-Options nosniff;')
             ->toContain('proxy_hide_header Set-Cookie;')
             ->toContain('proxy_set_header Cookie "";');
+    });
+
+    it('sends nosniff once on a hit, its own or the one the project lists', function () {
+        $listed = new PageCacheConfig(enabled: true, storage: PageCacheStorage::Bucket, responseHeaders: [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+        $snippet = (string) new NginxSnippet($listed)->render();
+
+        expect(substr_count($this->snippet, 'add_header X-Content-Type-Options'))->toBe(1);
+        expect($this->snippet)->toContain('add_header X-Content-Type-Options nosniff;');
+        expect(substr_count($snippet, 'add_header X-Content-Type-Options'))->toBe(1);
+        expect($snippet)->toContain('add_header X-Content-Type-Options "nosniff";');
     });
 
     it('changes its policy hash when the bucket moves', function () {
