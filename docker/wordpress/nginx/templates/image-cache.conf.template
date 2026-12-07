@@ -94,10 +94,19 @@ location ^~ /_image/ {
     proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
 
     # The cache status goes to the access log (`conf.d/00-cache-log.conf`), not to
-    # a response header: a `location` with its own `add_header` loses every
-    # `add_header` of the `server` level, so a project header set in
-    # `config/nginx/` would not be sent with the images.
+    # a response header.
     access_log /docker.stdout foehn_cache;
+
+    # `nosniff` on each response, `always` so a 403 or 404 gets it too: a
+    # browser does not read a file with a wrong `Content-Type` as HTML or as a
+    # script.
+    #
+    # This location sets its own headers. Without `add_header_inherit merge`,
+    # nginx then drops every `add_header` of the `server` level here: a header
+    # that a project adds in `config/nginx/` would not be sent with the images.
+    # `merge` (nginx 1.29.3 or later) sends the two sets.
+    add_header_inherit merge;
+    add_header X-Content-Type-Options nosniff always;
 
     # A transform that has not been built yet is not an error, it is a miss. The
     # bucket refuses anonymous ListBucket, so a missing key comes back 403 and
@@ -110,7 +119,8 @@ location ^~ /_image/ {
 
 # PHP builds it, once. The original request URI is what WordPress parses, so the
 # rewrite rule behind `/_image/` still matches — and `$args` survives a named
-# location, which a URI redirect would have dropped.
+# location, which a URI redirect would have dropped. The PHP location answers,
+# not this one or `/_image/`, so `GlideRoute` sends `nosniff` itself.
 location @foehn_image_miss {
     rewrite ^ /index.php last;
 }
