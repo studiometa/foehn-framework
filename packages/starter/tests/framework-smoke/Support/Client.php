@@ -113,6 +113,16 @@ final readonly class Client
     }
 
     /**
+     * Post a raw body, as `navigator.sendBeacon()` posts a string.
+     *
+     * @param array<string, string> $headers
+     */
+    public static function postBody(string $url, string $body, array $headers = []): Response
+    {
+        return self::send($url, [], $headers, $body);
+    }
+
+    /**
      * Whether a URL answers at all, for deciding to skip rather than fail.
      */
     public static function reachable(string $url): bool
