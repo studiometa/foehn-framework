@@ -10,7 +10,7 @@ use Studiometa\Foehn\Config\PageCacheConfig;
  * A portfolio is the case the page cache is made for: the pages change when a series
  * is published and not otherwise, and every visitor gets the same HTML.
  *
- * Disk storage: the demo is one machine on Fly, which is where disk is the faster
+ * Disk storage: the demo is one server on Forge, which is where disk is the faster
  * choice. `examples/page-cache.production.config.php` shows bucket storage, for a site
  * on more than one instance, and tests/smoke/page-cache-bucket.sh runs it.
  *

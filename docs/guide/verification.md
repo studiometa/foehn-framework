@@ -164,7 +164,7 @@ Føhn schedules its own `foehn_cron_heartbeat` event every minute, on a `foehn_e
 
 A host that runs its cron every minute, as above, can keep that default: the window is a maximum, not an expected age. Two intervals rather than one, because a cron fires on a fixed period and a pass takes as long as its events take — a deploy landing between two ticks can legitimately see one interval of silence. One number for both checks, because if the runner has been passing on schedule then nothing can be overdue by longer than the window in which it should have run: a stale heartbeat and a backlog are two symptoms of one fault.
 
-**Scale-to-zero deployments must arrange an external scheduler.** A stopped machine runs no event and records no heartbeat, so this check fails — correctly, because its scheduled events genuinely are not running. See [the scheduler contract](./deployment-fly#scale-to-zero-and-the-scheduler-you-then-owe-the-site).
+**Scale-to-zero deployments must arrange an external scheduler.** A stopped machine runs no event and records no heartbeat, so this check fails — correctly, because its scheduled events genuinely are not running. See [the scheduler contract](./docker-image#scale-to-zero-and-the-scheduler-you-then-owe-the-site).
 
 ### What it cannot prove
 

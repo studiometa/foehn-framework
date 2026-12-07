@@ -5,7 +5,7 @@ name: Release
 #
 # The release job folds `.changelog/` into CHANGELOG.md, runs `npm version`
 # (the root `version` script, scripts/move-pins.mjs, moves the inter-package
-# pins and the demo's runtime image), commits `Release <version>`, tags, pushes
+# pins), commits `Release <version>`, tags, pushes
 # and creates the GitHub release. A tag pushed with GITHUB_TOKEN starts no
 # workflow, so the split, the runtime image and the demo deploy are called from
 # this run rather than triggered by the tag.
@@ -243,16 +243,19 @@ jobs:
     with:
       tag: ${{ needs.release.outputs.version }}
 
-  # After the image: the demo builds on the `-db` image of this release.
-  # A prerelease is not deployed: the demo shows the current release.
+  # After the split: Forge pulls the mirror studiometa/foehn-demo, and the split
+  # pushes the release to it. A prerelease is not deployed: the demo shows the
+  # current release.
   deploy-demo:
     name: Deploy the demo
-    needs: [release, docker]
+    needs: [release, split]
     if: needs.release.outputs.prerelease == 'false'
     permissions:
       contents: read
     uses: ./.github/workflows/deploy-demo.yml
     with:
       tag: ${{ needs.release.outputs.version }}
+    # A secret of the environment `demo`: the called job reads its value, but the
+    # caller must pass it by name.
     secrets:
-      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}

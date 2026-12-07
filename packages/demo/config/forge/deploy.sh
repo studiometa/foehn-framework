@@ -2,11 +2,11 @@
 # =============================================================================
 # Forge deployment script of the demo (https://foehn-demo.ikko.dev).
 #
-# `forge deployments deploy --script-file config/forge/deploy.sh` uploads this
-# file to Forge before it deploys. Change this file, never the script in the
-# Forge interface.
+# .github/workflows/deploy-demo.yml runs `forge deployments deploy --script-file
+# packages/demo/config/forge/deploy.sh`, which uploads this file to Forge before
+# it deploys. Change this file, never the script in the Forge interface.
 #
-# Forge runs it on studio-meta-prod-4 as the `forge` user, with the FORGE_*
+# Forge runs it on server 1288103 as the `forge` user, with the FORGE_*
 # variables. The site is the `studiometa/foehn-demo` mirror of packages/demo, so
 # the site root is the demo root.
 # =============================================================================
@@ -18,8 +18,10 @@ cd "$FORGE_SITE_PATH"
 git pull origin "$FORGE_SITE_BRANCH"
 
 # Generates `web/` (docroot, `wp-config.php`, the theme symlink) through
-# studiometa/foehn-installer. No lockfile, as in the Dockerfile: the demo
-# installs the release its composer.json pins and resolves the rest on the day.
+# studiometa/foehn-installer. No lockfile: the demo installs the release its
+# composer.json pins and resolves the rest on the day.
+# A lock left on the server pins the previous release, so remove it first.
+rm -f composer.lock
 $FORGE_COMPOSER install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
 # The theme assets. Only `theme/dist/` is served.
@@ -56,14 +58,22 @@ rm -rf web/wp-content/cache/foehn/discovery
   sudo -S service "$FORGE_PHP_FPM" reload
 ) 9>/tmp/fpmlock
 
-# The database comes from the Fly app and is imported by hand: nothing to run
+# A new site has no database until it is imported by hand: nothing to run
 # before it is there. `wp-cli.yml` sets `path: web/wp`.
 if $FORGE_PHP "$WP_CLI" core is-installed --skip-plugins --quiet 2>/dev/null; then
   # The migrations of the release, then an empty page cache, then the release
   # gate. The real cron is the scheduled job of site.json: `wp-config.php`
-  # turns the pseudo-cron off.
+  # turns the pseudo-cron off. It runs every 5 minutes and the database stays
+  # between deploys, so the cron-heartbeat check of verify needs no cron pass
+  # here.
+  #
+  # The cache is cleared because the pages of the previous release are wrong
+  # for this one. `cache:warm --sync` renders the sitemap now, so the first
+  # visitors after a deploy get cached pages. Queued, it would wait for the
+  # next cron pass.
   $FORGE_PHP "$WP_CLI" foehn migrate --force
   $FORGE_PHP "$WP_CLI" foehn cache:clear
+  $FORGE_PHP "$WP_CLI" foehn cache:warm --sync
   $FORGE_PHP "$WP_CLI" foehn verify --profile=production
 
   # The page cache rules, from the configuration of this release, as the
