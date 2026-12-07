@@ -852,6 +852,29 @@ function browserStoreEntry(array $fields = []): array
 }
 
 /**
+ * A theme built by `@studiometa/foehn-vite-plugin`, with its source map. Built
+ * again with `vite build` from `assets/js/app.js` when the fixture changes.
+ */
+const SOURCE_MAP_THEME = __DIR__ . '/Fixtures/SourceMaps/theme';
+
+const SOURCE_MAP_FILE = 'dist/assets/assets/js/app-BNNWR8jF.js';
+
+/**
+ * The frame of the built file where `$code` starts, as the collector stores it.
+ */
+function builtFrame(string $code, string $function): string
+{
+    $built = (string) file_get_contents(SOURCE_MAP_THEME . '/' . SOURCE_MAP_FILE);
+
+    return sprintf('%s:1:%d %s()', SOURCE_MAP_FILE, (int) strpos($built, $code) + 1, $function);
+}
+
+function sourceMapBuild(): string
+{
+    return substr(hash('xxh128', (string) file_get_contents(SOURCE_MAP_THEME . '/dist/.vite/manifest.json')), 0, 8);
+}
+
+/**
  * Load Action Scheduler's schedule, action and cron expression classes.
  *
  * Action Scheduler is a WordPress plugin with its own autoloader, which needs

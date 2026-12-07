@@ -260,6 +260,43 @@ describe('wp foehn errors --browser', function () {
         ]);
     });
 
+    it('prints the source frames of a sample of the current build, and the built frames of an earlier one', function () {
+        // The fixture theme is read, never written: the theme of afterEach() stays the temporary one.
+        $GLOBALS['wp_stub_template_directory'] = SOURCE_MAP_THEME;
+        $frame = builtFrame('textContent', 'e');
+        $now = strtotime('2026-11-12 10:00:00 UTC');
+
+        $this->store->record([browserStoreEntry([
+            'fingerprint' => 'old00001',
+            'file' => SOURCE_MAP_FILE,
+            'build' => 'old00001',
+            'stack' => [$frame],
+        ])], $now);
+        $this->store->record([browserStoreEntry([
+            'fingerprint' => 'new00001',
+            'file' => SOURCE_MAP_FILE,
+            'build' => sourceMapBuild(),
+            'stack' => [$frame],
+        ])], $now + 1);
+
+        ($this->command)([], ['browser' => true, 'limit' => '2']);
+
+        expect(errorsOutput())->toBe([
+            'TypeError: x is undefined',
+            '  error at 2026-11-12 10:00:01 UTC in assets/js/app.js:2',
+            sprintf(
+                '  https://site.test/about/ · Chrome 131 · build %s · frames mapped · fingerprint new00001',
+                sourceMapBuild(),
+            ),
+            '    assets/js/app.js:2:41 mountCard()',
+            'TypeError: x is undefined',
+            '  error at 2026-11-12 10:00:00 UTC in ' . SOURCE_MAP_FILE . ':1',
+            '  https://site.test/about/ · Chrome 131 · build old00001 · frames not mapped: earlier build · fingerprint old00001',
+            '    ' . $frame,
+            ErrorsCommand::UNTRUSTED,
+        ]);
+    });
+
     it('removes ANSI escapes and control characters from the text', function () {
         $this->store->record([browserStoreEntry([
             'class' => "Type\e[2JError",

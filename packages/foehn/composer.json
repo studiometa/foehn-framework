@@ -30,6 +30,7 @@
         "php": "^8.5",
         "druidfi/mysqldump-php": "^2",
         "psr/simple-cache": "^3",
+        "spatie/sourcemaps-lookup": "^1.0",
         "studiometa/twig-toolkit": "^2.1",
         "tempest/container": "^3.18",
         "tempest/discovery": "^3.18",

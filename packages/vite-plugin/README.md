@@ -56,6 +56,10 @@ The plugin enables Vite's native manifest generation (`build.manifest: true`). T
 
 In a build, the plugin sets Vite's `base` to `'./'`, so the chunks of a dynamic `import()` and their `modulepreload` hints load from the URL of the bundle, under the theme. A `base` set in `vite.config.js` wins.
 
+### Source Maps
+
+In a build, the plugin sets Vite's `build.sourcemap` to `'hidden'`: each built file gets a `.map` beside it in `outDir`, with no `sourceMappingURL` comment, so a browser does not load it. `wp foehn errors --browser` reads the maps of the current build to print the source file and line of a browser error. The maps are published with the build. See [Source maps](https://studiometa.github.io/foehn-framework/guide/troubleshooting#source-maps). A `build.sourcemap` set in `vite.config.js` wins: `false` writes no maps.
+
 ### Font Assets
 
 Vite lists in the `assets` array of a manifest chunk the files it imported, such as the fonts of a stylesheet. Vite 6 and 7 write this array for a JavaScript entry only. The plugin also writes it for a CSS entry, from the `url()` references of the built stylesheet, when Vite did not. `ViteManifest::preloadFonts()` reads this array to preload the fonts of an entry:

@@ -51,6 +51,7 @@ final class EntryText
             self::labelled('view', $entry['view'] ?? null),
             self::text($entry['browser'] ?? null),
             self::labelled('build', $entry['build'] ?? null),
+            self::labelled('frames', $entry['frames'] ?? null),
             self::labelled('fingerprint', $entry['fingerprint'] ?? null),
         ]);
 
