@@ -246,6 +246,7 @@ return new FoehnConfig(
     imageTransformer: $shared->imageTransformer,
     debug: $shared->debug,
     recordErrors: $shared->recordErrors,
+    recordBrowserErrors: $shared->recordBrowserErrors,
     traceRequests: $shared->traceRequests,
     cliNamespace: $shared->cliNamespace,
 );
