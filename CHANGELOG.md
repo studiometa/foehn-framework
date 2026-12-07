@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.13.1 - 2026-12-07
+
+### Fixed
+
+- The runtime image keeps each built image transform of `/_image/` in the nginx cache of the media proxy for 30 days. Before, each request went to the bucket. The cache key is the object path, so another order of the arguments, or an extra argument, uses the same entry. Only a `200` is kept: a transform that is not built yet still goes to PHP. A project changes nothing ([#427])
+- The media proxy and `/_image/` of the runtime image ignore the `Cache-Control`, `Expires` and `Set-Cookie` of the bucket for the nginx cache. Before, a bucket that sent `max-age=3600` (Tigris) made nginx go back to the bucket for each media after one hour. The browser gets the same headers as before ([#427])
+- The media proxy and `/_image/` of the runtime image no longer send the headers of the storage provider to the browser: `x-amz-acl`, `x-amz-content-sha256`, `x-tigris-*` and `Server-Timing` ([#427])
+- The media proxy and `/_image/` of the runtime image no longer send `X-Uploads-Cache` and `X-Foehn-Image-Cache`. A `location` with its own `add_header` loses every `add_header` of the `server` level, so a header that a project adds in `config/nginx/` was not sent with the media and the images. The cache status is now at the end of each access log line of the two locations (`cache=HIT`). A tool that reads one of the two headers must read the log instead ([#427])
+
+[#427]: https://github.com/studiometa/foehn-framework/pull/427
+
 ## 0.13.0 - 2026-12-03
 
 ### Changed

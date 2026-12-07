@@ -29,7 +29,7 @@
         "ext-intl": "*",
         "ext-pdo_sqlite": "*",
         "loupe/loupe": "^1.1",
-        "studiometa/foehn": "0.13.0",
+        "studiometa/foehn": "0.13.1",
         "tempest/container": "^3.18",
         "tempest/discovery": "^3.18"
     },
