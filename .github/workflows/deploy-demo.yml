@@ -101,6 +101,8 @@ jobs:
       - name: Deploy
         env:
           FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+          # The Forge API addresses each server through its organization.
+          FORGE_ORG: studio-meta
         run: |
           npx -y @studiometa/forge-cli@0.8.1 deployments deploy \
             --server 1288103 \
