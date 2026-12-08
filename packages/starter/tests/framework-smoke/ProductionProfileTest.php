@@ -104,6 +104,22 @@ function productionFailedChecks(string $output): array
 }
 
 /**
+ * The status of one check of the report, or an empty string when it is not in it.
+ */
+function productionCheckStatus(string $output, string $name): string
+{
+    $report = json_decode(productionReport($output), true);
+
+    foreach (is_array($report) ? $report['checks'] ?? [] : [] as $check) {
+        if (($check['name'] ?? null) === $name) {
+            return (string) $check['status'];
+        }
+    }
+
+    return '';
+}
+
+/**
  * Put a heartbeat in the database as the `foehn_cron_heartbeat` event would.
  */
 function productionHeartbeat(string $value): void
@@ -169,6 +185,8 @@ describe('verify --profile=production: a safe production configuration', functio
 
         expect($run['failed'])->toBe([], 'checks failed on a safe configuration — ' . $run['output']);
         expect($run['status'])->toBe(0, $run['output']);
+        // The starter has no reporter and no Sentry client: a warning, not a failure.
+        expect(productionCheckStatus($run['output'], 'error-reporting'))->toBe('warn');
     });
 });
 
@@ -217,6 +235,37 @@ describe('verify --profile=production: one unsafe thing at a time', function () 
         expect($run['failed'])->toBe(['salts']);
         // The report names which of the eight constants had a problem and never a value.
         expect($run['report'])->toContain('AUTH_SALT')->not->toContain('change-me-please');
+    });
+});
+
+describe('verify --profile=production: error reporting', function () {
+    it('fails only the error-reporting check when a Sentry reporter has no client', function () {
+        // The starter does not install sentry/sentry, so the class of one line that turns
+        // the adapter on sends nothing.
+        $fixture = 'theme/app/Reporters/SmokeSentry.php';
+        $made = !is_dir(dirname(Site::path($fixture)));
+
+        if ($made) {
+            mkdir(dirname(Site::path($fixture)), 0o775, true);
+        }
+
+        copy(__DIR__ . '/fixtures/SmokeSentry.php', Site::path($fixture));
+        Site::wp('wp foehn discovery:clear');
+
+        try {
+            $run = productionVerify();
+
+            expect($run['failed'])->toBe(['error-reporting'], $run['output']);
+            expect($run['report'])->toContain('App\\\\Reporters\\\\SmokeSentry');
+        } finally {
+            unlink(Site::path($fixture));
+
+            if ($made) {
+                rmdir(dirname(Site::path($fixture)));
+            }
+
+            Site::wp('wp foehn discovery:clear');
+        }
     });
 });
 

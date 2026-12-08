@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Config\PageCacheConfig;
 use Studiometa\Foehn\Console\WpCli;
+use Studiometa\Foehn\Errors\EntryBuilder;
+use Studiometa\Foehn\Errors\ErrorLog;
+use Studiometa\Foehn\Errors\ErrorRecorder;
+use Studiometa\Foehn\Errors\Reporting;
+use Studiometa\Foehn\Errors\SourcePaths;
 use Studiometa\Foehn\Indexing\IndexingProtection;
 use Studiometa\Foehn\Migrations\MigrationCatalog;
 use Studiometa\Foehn\Migrations\MigrationHistory;
 use Studiometa\Foehn\PageCache\Store;
+use Studiometa\Foehn\Trace\RequestTrace;
 use Studiometa\Foehn\Verification\Production\ProductionChecks;
 use Studiometa\Foehn\Verification\ReportRenderer;
 use Studiometa\Foehn\Verification\ReportWriter;
@@ -37,6 +43,25 @@ function verifyMigrations(): MigrationCatalog
     $container = bootTestContainer();
 
     return new MigrationCatalog(testDiscoveryRunner($container, testAppPath()), $container);
+}
+
+/**
+ * The reporting of an app with no reporter.
+ */
+function verifyReporting(): Reporting
+{
+    $container = bootTestContainer();
+
+    $paths = new SourcePaths(testAppPath());
+    $request = new RequestTrace();
+    $recorder = new ErrorRecorder(
+        new ErrorLog(errorLogDirectory()),
+        new EntryBuilder($paths, $request),
+        $paths,
+        $request,
+    );
+
+    return new Reporting(testDiscoveryRunner($container, testAppPath()), $container, $recorder);
 }
 
 /**
@@ -87,6 +112,7 @@ beforeEach(function () {
             new IndexingProtection(),
             verifyMigrations(),
             new MigrationHistory(),
+            verifyReporting(),
         ),
     );
 });
@@ -127,7 +153,7 @@ describe('verify: the arguments', function () {
     it('runs the production profile now that every check it promises exists', function () {
         // It used to be refused with "not available yet", because a gate that ran a
         // subset of the checks its name promises would report a pass nobody should
-        // trust. All eleven are implemented, so the name resolves.
+        // trust. All twelve are implemented, so the name resolves.
         ($this->command)([], ['profile' => 'production', 'output' => $this->output]);
 
         $report = json_decode((string) file_get_contents($this->output), true, flags: JSON_THROW_ON_ERROR);
@@ -138,6 +164,7 @@ describe('verify: the arguments', function () {
             'cron-heartbeat',
             'debug',
             'environment',
+            'error-reporting',
             'indexing',
             'migrations-pending',
             'page-cache-snippet',
@@ -246,7 +273,7 @@ describe('verify: a run with something to report', function () {
         $report = json_decode((string) file_get_contents($this->output), true);
 
         expect($report['status'])->toBe('fail');
-        expect($report['summary'])->toBe(['passed' => 0, 'failed' => 1, 'ignored' => 0]);
+        expect($report['summary'])->toBe(['passed' => 0, 'warned' => 0, 'failed' => 1, 'ignored' => 0]);
         expect($report['checks'][0]['details']['diagnostics'][0])->toMatchArray([
             'type' => 'doing_it_wrong',
             'symbol' => 'wp_enqueue_script',
@@ -276,6 +303,7 @@ describe('verify: a run with something to report', function () {
                         new IndexingProtection(),
                         verifyMigrations(),
                         new MigrationHistory(),
+                        verifyReporting(),
                     ),
                 )([], ['profile' => 'updates', 'output' => $this->output]);
             } finally {
@@ -325,6 +353,7 @@ describe('verify: when the run itself cannot answer', function () {
                 new IndexingProtection(),
                 verifyMigrations(),
                 new MigrationHistory(),
+                verifyReporting(),
             ),
         );
 
@@ -345,7 +374,7 @@ describe('verify: what it prints', function () {
         expect($printed)->toContain('Verification: updates');
         expect($printed)->toContain('pass');
         expect($printed)->toContain('runtime-diagnostics');
-        expect($printed)->toContain('1 passed, 0 failed, 0 ignored.');
+        expect($printed)->toContain('1 passed, 0 warned, 0 failed, 0 ignored.');
     });
 
     it('prints the evidence behind a failing check', function () {

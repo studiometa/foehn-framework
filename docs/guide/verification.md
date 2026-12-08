@@ -69,11 +69,12 @@ So a passing run means "this WP-CLI process raised nothing actionable", not "the
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "profile": "updates",
   "status": "fail",
   "summary": {
     "passed": 0,
+    "warned": 0,
     "failed": 1,
     "ignored": 0
   },
@@ -101,7 +102,7 @@ So a passing run means "this WP-CLI process raised nothing actionable", not "the
 }
 ```
 
-`schema` is `1`; bump-aware consumers should refuse a version they do not know. `status` is `fail` when any check failed, and `pass` otherwise — an `ignored` finding never fails a report.
+`schema` is `2`; bump-aware consumers should refuse a version they do not know. A check has one of four statuses: `pass`, `warn`, `fail` or `ignored`. The report `status` is `fail` when any check failed, and `pass` otherwise: a `warn` or an `ignored` check never fails a report. A `warn` is a finding to act on that does not make the site unsafe. The table output prints its details, as for a failure.
 
 The report is deterministic, and that is a requirement rather than a nicety: two runs of an unchanged site produce the same bytes, so a diff between two CI artifacts is a change in the site.
 
@@ -117,21 +118,22 @@ The hook-based sources carry no file or line of their own, so Føhn derives them
 wp foehn verify --profile=production
 ```
 
-Eleven checks, and the profile exists only because all eleven do — a gate shipped with some of its checks missing would report a pass that means less than the name on it.
+Twelve checks, and the profile exists only because all twelve do — a gate shipped with some of its checks missing would report a pass that means less than the name on it.
 
-| Check                | Passes when                                                                                                                                                                                     |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `environment`        | Resolved `WP_ENVIRONMENT_TYPE` is exactly `production`.                                                                                                                                         |
-| `debug`              | `WP_DEBUG` and `WP_DEBUG_DISPLAY` are both off.                                                                                                                                                 |
-| `indexing`           | WordPress indexing is enabled (`blog_public`) and Føhn's [non-production guard](./security#non-production-indexing) is inactive.                                                                |
-| `salts`              | All eight keys and salts exist, are unique, are long enough, and are not generated placeholders.                                                                                                |
-| `real-cron`          | `DISABLE_WP_CRON` is on, so scheduled events do not depend on uncached traffic.                                                                                                                 |
-| `cron-heartbeat`     | [`foehn_cron_last_run`](#the-real-cron) is a timestamp inside the window this cadence allows.                                                                                                   |
-| `cron-backlog`       | No scheduled event is overdue past that same window.                                                                                                                                            |
-| `page-cache-storage` | If caching is on for production, its root resolves inside itself and is writable. In bucket storage, `S3_UPLOADS_BUCKET` is defined.                                                            |
-| `page-cache-snippet` | Each nginx page cache snippet in `config/nginx/` or `.ddev/nginx/` carries the policy of the current config and release. See [Installing the fast path](./page-cache#installing-the-fast-path). |
-| `public-files`       | Each file of the [public directory](./public-files) is in the web root, with the same content.                                                                                                  |
-| `migrations-pending` | Every [migration](./migrations) of the project has run on the site: `wp foehn migrate --force` ran in the release step. A project with no migration passes.                                     |
+| Check                | Passes when                                                                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `environment`        | Resolved `WP_ENVIRONMENT_TYPE` is exactly `production`.                                                                                                                                                            |
+| `debug`              | `WP_DEBUG` and `WP_DEBUG_DISPLAY` are both off.                                                                                                                                                                    |
+| `error-reporting`    | Each discovered Sentry reporter has a Sentry client with a DSN, and each OpenTelemetry reporter has the SDK. It warns when the site has no reporter and no Sentry client. See [Error reporting](#error-reporting). |
+| `indexing`           | WordPress indexing is enabled (`blog_public`) and Føhn's [non-production guard](./security#non-production-indexing) is inactive.                                                                                   |
+| `salts`              | All eight keys and salts exist, are unique, are long enough, and are not generated placeholders.                                                                                                                   |
+| `real-cron`          | `DISABLE_WP_CRON` is on, so scheduled events do not depend on uncached traffic.                                                                                                                                    |
+| `cron-heartbeat`     | [`foehn_cron_last_run`](#the-real-cron) is a timestamp inside the window this cadence allows.                                                                                                                      |
+| `cron-backlog`       | No scheduled event is overdue past that same window.                                                                                                                                                               |
+| `page-cache-storage` | If caching is on for production, its root resolves inside itself and is writable. In bucket storage, `S3_UPLOADS_BUCKET` is defined.                                                                               |
+| `page-cache-snippet` | Each nginx page cache snippet in `config/nginx/` or `.ddev/nginx/` carries the policy of the current config and release. See [Installing the fast path](./page-cache#installing-the-fast-path).                    |
+| `public-files`       | Each file of the [public directory](./public-files) is in the web root, with the same content.                                                                                                                     |
+| `migrations-pending` | Every [migration](./migrations) of the project has run on the site: `wp foehn migrate --force` ran in the release step. A project with no migration passes.                                                        |
 
 **It does not adapt to the environment it finds.** Run against staging, it fails at the first check, on purpose: a gate that relaxed its rules when the site said `staging` would wave through a production machine whose `WP_ENVIRONMENT_TYPE` was simply wrong — and that is the misconfiguration most worth catching, because the page cache and the indexing guard key off the same value.
 
@@ -166,11 +168,26 @@ A host that runs its cron every minute, as above, can keep that default: the win
 
 **Scale-to-zero deployments must arrange an external scheduler.** A stopped machine runs no event and records no heartbeat, so this check fails — correctly, because its scheduled events genuinely are not running. See [the scheduler contract](./docker-image#scale-to-zero-and-the-scheduler-you-then-owe-the-site).
 
+### Error reporting
+
+A [reporter](./error-reporting) whose backend is not configured sends nothing, and nothing says so: the Sentry and OpenTelemetry reporters do nothing when their SDK did not start. The `error-reporting` check finds that.
+
+| Result | When                                                                                                                                                                                                                               |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fail` | A discovered reporter extends `SentryReporter`, and the current Sentry hub has no client with a DSN. Or a discovered reporter extends `OpenTelemetryReporter`, and the tracer provider of OpenTelemetry is the no-op one (no SDK). |
+| `warn` | The site has no error reporting at all: no reporter, and no Sentry client that wp-sentry or `\Sentry\init()` started. A warning does not fail the profile. A new project sees it until it adds a reporter.                         |
+| `pass` | Each Sentry or OpenTelemetry reporter has its backend. Another reporter passes: the check cannot know where it sends.                                                                                                              |
+
+The details give the discovered reporter classes, `sentry_client` and `opentelemetry_sdk`.
+
+The check runs under WP-CLI, so it sees the SDK as the CLI starts it. wp-sentry starts in the CLI too. The OpenTelemetry SDK autoloader reads the `OTEL_*` variables from the environment of the process: set them for the CLI too, not only for PHP-FPM. With the [runtime image](./docker-image), set them in the environment of the container: PHP-FPM and the CLI both get it. On a host where PHP-FPM gets them from its pool configuration, export them in the deploy script too.
+
 ### What it cannot prove
 
 - **That no CDN or web server adds an `X-Robots-Tag`.** `indexing` reads WordPress and Føhn. A deployment that needs the end-to-end guarantee has to inspect the public HTTP response.
 - **That every scheduled callback succeeded.** The heartbeat says a real cron ran the heartbeat event. A job that throws on every run can leave a fresh heartbeat behind it; Action Scheduler monitoring is a separate concern.
 - **That the keys are secret.** `salts` checks that they exist, differ and are not placeholders. It cannot know whether one was committed to a repository.
+- **That an exception reaches the backend.** `error-reporting` checks that the SDK has a DSN or a tracer provider. It sends nothing, so it cannot know whether the DSN is valid or the network reaches the collector.
 
 ### Secrets
 

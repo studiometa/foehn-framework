@@ -37,9 +37,9 @@ final readonly class ReportRenderer
     }
 
     /**
-     * One row per check, then the evidence behind each failure.
+     * One row per check, then the evidence behind each failure and each warning.
      *
-     * Details are printed for failing checks only. A passing check's evidence is
+     * Details are printed for failing and warning checks only. A passing check's evidence is
      * noise in a log that is read when something broke — and it is in the report
      * either way, which is where anybody looking for it should go.
      */
@@ -65,7 +65,9 @@ final readonly class ReportRenderer
         }
 
         foreach ($report->checks as $check) {
-            if ($check->status !== VerificationStatus::Fail || $check->details === []) {
+            $shown = $check->status === VerificationStatus::Fail || $check->status === VerificationStatus::Warn;
+
+            if (!$shown || $check->details === []) {
                 continue;
             }
 
@@ -81,8 +83,9 @@ final readonly class ReportRenderer
 
         $this->cli->line('');
         $this->cli->log(sprintf(
-            '%d passed, %d failed, %d ignored.',
+            '%d passed, %d warned, %d failed, %d ignored.',
             $summary['passed'],
+            $summary['warned'],
             $summary['failed'],
             $summary['ignored'],
         ));

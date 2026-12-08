@@ -36,6 +36,14 @@ final readonly class VerificationResult
     /**
      * @param array<string, mixed> $details
      */
+    public static function warn(string $name, string $summary, array $details = []): self
+    {
+        return new self($name, VerificationStatus::Warn, $summary, $details);
+    }
+
+    /**
+     * @param array<string, mixed> $details
+     */
     public static function fail(string $name, string $summary, array $details = []): self
     {
         return new self($name, VerificationStatus::Fail, $summary, $details);

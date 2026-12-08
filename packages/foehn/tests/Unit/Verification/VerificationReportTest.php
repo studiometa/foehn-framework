@@ -12,7 +12,7 @@ describe('VerificationReport: the shape CI reads', function () {
         $report = testVerificationReport(VerificationResult::pass('a-check', 'Fine.'))->toArray();
 
         expect(array_keys($report))->toBe(['schema', 'profile', 'status', 'summary', 'checks']);
-        expect(array_keys($report['summary']))->toBe(['passed', 'failed', 'ignored']);
+        expect(array_keys($report['summary']))->toBe(['passed', 'warned', 'failed', 'ignored']);
         expect(array_keys($report['checks'][0]))->toBe(['name', 'status', 'summary', 'details']);
     });
 
@@ -28,9 +28,10 @@ describe('VerificationReport: the shape CI reads', function () {
             VerificationResult::pass('a', 'Fine.'),
             VerificationResult::fail('b', 'Broken.'),
             new VerificationResult('c', VerificationStatus::Ignored, 'Not ours.'),
+            VerificationResult::warn('d', 'Worth a look.'),
         );
 
-        expect($report->summary())->toBe(['passed' => 1, 'failed' => 1, 'ignored' => 1]);
+        expect($report->summary())->toBe(['passed' => 1, 'warned' => 1, 'failed' => 1, 'ignored' => 1]);
     });
 
     it('fails as a whole when one check fails', function () {
@@ -43,11 +44,12 @@ describe('VerificationReport: the shape CI reads', function () {
             ->toBe(VerificationStatus::Fail);
     });
 
-    it('passes when nothing failed, ignored findings included', function () {
+    it('passes when nothing failed, warnings and ignored findings included', function () {
         expect(
             testVerificationReport(
                 VerificationResult::pass('a', 'Fine.'),
                 new VerificationResult('b', VerificationStatus::Ignored, 'Not ours.'),
+                VerificationResult::warn('c', 'Worth a look.'),
             )->status(),
         )
             ->toBe(VerificationStatus::Pass);
