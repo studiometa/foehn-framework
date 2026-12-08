@@ -6,14 +6,27 @@ namespace Studiometa\Foehn\Integrations\Sentry;
 
 use Sentry\EventHint;
 use Sentry\ExceptionMechanism;
+use Sentry\MonitorConfig;
+use Sentry\MonitorSchedule;
+use Sentry\MonitorScheduleUnit;
 use Sentry\SentrySdk;
 use Sentry\State\Scope;
+use Sentry\Tracing\SpanContext;
+use Sentry\Tracing\SpanStatus;
+use Sentry\Tracing\TransactionContext;
+use Sentry\Tracing\TransactionSource;
 use Studiometa\Foehn\Config\FoehnConfig;
 use Studiometa\Foehn\Contracts\ExceptionReporter;
+use Studiometa\Foehn\Contracts\TracesJobs;
+use Studiometa\Foehn\Jobs\CronMonitor;
+use Studiometa\Foehn\Jobs\JobRun;
 use Throwable;
 
+use function Sentry\withMonitor;
+
 /**
- * Sends the reported exceptions to Sentry, through the SDK that is already started.
+ * Sends the reported exceptions to Sentry, and traces the runs of jobs and crons,
+ * through the SDK that is already started.
  *
  * A project turns it on with a class of one line in its app directory:
  *
@@ -29,8 +42,12 @@ use Throwable;
  * it does nothing. The event has the context in a `foehn` context, the tags
  * `foehn.source` and `job.class`, and a mechanism that is handled for `report()` and
  * unhandled for the other sources (`wp-cli`, `job`, `cron`).
+ *
+ * Each run of a job or a cron is a transaction (op `queue.process` or `cron.run`, named
+ * after the handler class), or a child span when a transaction already runs. A cron with
+ * `#[AsCron(monitor: ...)]` also sends cron check-ins: in progress, then ok or error.
  */
-abstract class SentryReporter implements ExceptionReporter
+abstract class SentryReporter implements ExceptionReporter, TracesJobs
 {
     public function __construct(FoehnConfig $config)
     {
@@ -73,11 +90,131 @@ abstract class SentryReporter implements ExceptionReporter
         });
     }
 
+    public function trace(JobRun $run, callable $work): void
+    {
+        if (!static::sdkLoaded() || SentrySdk::getCurrentHub()->getClient() === null) {
+            $work();
+
+            return;
+        }
+
+        if ($run->monitor === null) {
+            self::traceRun($run, $work);
+
+            return;
+        }
+
+        withMonitor(
+            $run->monitor->slug,
+            static fn() => self::traceRun($run, $work),
+            new MonitorConfig(self::schedule($run->monitor), timezone: self::timezone()),
+        );
+    }
+
     /**
      * Whether the Sentry SDK is installed.
      */
     protected static function sdkLoaded(): bool
     {
         return class_exists(SentrySdk::class);
+    }
+
+    /**
+     * Run the work in a transaction, or in a child span of the span that runs.
+     *
+     * @param callable(): void $work
+     */
+    private static function traceRun(JobRun $run, callable $work): void
+    {
+        $hub = SentrySdk::getCurrentHub();
+        $parent = $hub->getSpan();
+        $op = $run->source === 'cron' ? 'cron.run' : 'queue.process';
+        $data = array_filter(
+            [
+                'messaging.system' => 'action_scheduler',
+                'messaging.destination.name' => $run->group,
+                'messaging.message.id' => $run->actionId === null ? null : (string) $run->actionId,
+                'job.hook' => $run->hook,
+            ],
+            static fn(?string $value): bool => $value !== null,
+        );
+        $tags = ['foehn.source' => $run->source, 'job.class' => $run->className];
+
+        if ($parent === null) {
+            $context = TransactionContext::make();
+            $context->setName($run->className);
+            $context->setSource(TransactionSource::task());
+            $context->setOp($op);
+            $context->setData($data);
+            $context->setTags($tags);
+            $span = $hub->startTransaction($context);
+        } else {
+            $context = SpanContext::make();
+            $context->setOp($op);
+            $context->setDescription($run->className);
+            $context->setData($data);
+            $context->setTags($tags);
+            $span = $parent->startChild($context);
+        }
+
+        $hub->setSpan($span);
+
+        try {
+            $work();
+            $span->setStatus(SpanStatus::ok());
+        } catch (Throwable $e) {
+            $span->setStatus(SpanStatus::internalError());
+
+            throw $e;
+        } finally {
+            $span->finish();
+            $hub->setSpan($parent);
+        }
+    }
+
+    /**
+     * The schedule of the monitor: the cron expression, or the interval in whole minutes.
+     */
+    private static function schedule(CronMonitor $monitor): MonitorSchedule
+    {
+        if ($monitor->expression !== null) {
+            return MonitorSchedule::crontab($monitor->expression);
+        }
+
+        return MonitorSchedule::interval(
+            (int) ceil((int) $monitor->intervalSeconds / 60),
+            MonitorScheduleUnit::minute(),
+        );
+    }
+
+    /**
+     * The timezone of the site, in which `SiteTimezoneCronSchedule` reads a cron
+     * expression, as a name that Sentry accepts.
+     *
+     * A site set to a UTC offset has no zone name: a whole number of hours becomes its
+     * `Etc/GMT` zone (`+02:00` gives `Etc/GMT-2`). Another offset gives null, and Sentry
+     * reads the expression in UTC.
+     */
+    private static function timezone(): ?string
+    {
+        $name = wp_timezone()->getName();
+        $matches = [];
+
+        if (preg_match('/^([+-])(\d{2}):(\d{2})$/', $name, $matches) !== 1) {
+            return $name;
+        }
+
+        if ($matches[3] !== '00') {
+            return null;
+        }
+
+        $hours = (int) $matches[2];
+
+        if ($hours === 0) {
+            return 'UTC';
+        }
+
+        // The sign of an Etc/GMT zone is the opposite of the sign of its offset.
+        return sprintf('Etc/GMT%s%d', $matches[1] === '+' ? '-' : '+', $hours);
     }
 }
