@@ -4,4 +4,4 @@
 
 ### Changed
 
-- **Breaking:** the verification report has schema `2`. A check can have the status `warn`, which does not fail the report, and the summary counts it as `warned`. A tool that reads the report must accept the new schema. No Rector rule applies this change.
+- **Breaking:** the verification report has schema `2`. A check can have the status `warn`, which does not fail the report, and the summary counts it as `warned`. A tool that reads the report must accept the new schema. `rector/upgrade.php` does not apply this change, because it changes behavior, not code.

@@ -194,13 +194,15 @@ Check your `debug.log` after loading any page. If you see the message, you're al
 
 ## Update Føhn
 
-Read the `**Breaking:**` entries of the [changelog](https://github.com/studiometa/foehn-framework/blob/main/CHANGELOG.md) for each version between yours and the new one. When a version renames a class, a method or an argument, Føhn ships a [Rector](https://getrector.com) set for it in `vendor/studiometa/foehn/rector/<version>.php`. The changelog entry says when the set applies a change.
+Read the `**Breaking:**` entries of the [changelog](https://github.com/studiometa/foehn-framework/blob/main/CHANGELOG.md) for each version between yours and the new one. Føhn ships one [Rector](https://getrector.com) config, `vendor/studiometa/foehn/rector/upgrade.php`, that applies the mechanical part of these changes. Each breaking entry says whether `rector/upgrade.php` applies it.
 
-Install Rector in the project once, then run the set of each version, in order, after `composer update`:
+Install Rector in the project once. Then run the config once after `composer update`:
 
 ```bash
 composer require --dev rector/rector
-vendor/bin/rector process --config=vendor/studiometa/foehn/rector/0.14.0.php theme/
+vendor/bin/rector process --config=vendor/studiometa/foehn/rector/upgrade.php theme/
 ```
 
-Add `--dry-run` to see the changes first. The set uses only the built-in rules of Rector, and changes only the code it is sure of. Make the other breaking changes by hand, as their changelog entries say.
+You do not give your old version. The config includes the set of each release, and a set changes only code from before its release. A second run changes nothing. Add `--dry-run` to see the changes first.
+
+The sets import names: the first run also replaces the fully qualified class names of the project with `use` statements. Make the other breaking changes by hand, as their changelog entries say.
