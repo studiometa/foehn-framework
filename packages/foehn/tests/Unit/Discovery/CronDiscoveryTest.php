@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Studiometa\Foehn\Attributes\AsCron;
 use Studiometa\Foehn\Discovery\CronDiscovery;
 use Studiometa\Foehn\Discovery\DiscoveryProblems;
 use Studiometa\Foehn\Jobs\JobRegistry;
@@ -11,6 +12,8 @@ use Tempest\Container\GenericContainer;
 use Tests\Fixtures\CronCustomHookFixture;
 use Tests\Fixtures\CronExpressionFixture;
 use Tests\Fixtures\CronFixture;
+use Tests\Fixtures\CronMonitorFixture;
+use Tests\Fixtures\CronMonitorSlugFixture;
 use Tests\Fixtures\InvalidCronExpressionFixture;
 use Tests\Fixtures\InvalidCronFixture;
 use Tests\Fixtures\NoAttributeFixture;
@@ -302,6 +305,76 @@ describe('CronDiscovery', function () {
         expect($this->problems->all()[0]['fix'])->toContain('`0 0 * * *`');
     });
 
+    it('keeps no monitor when the attribute asks for none', function () {
+        $this->discovery->discover($this->location, new \Tempest\Reflection\ClassReflector(CronFixture::class));
+
+        expect(iterator_to_array($this->discovery->getItems())[0]['monitor'])->toBeNull();
+    });
+
+    it('takes the monitor slug from the hook name with monitor: true', function () {
+        $this->discovery->discover($this->location, new \Tempest\Reflection\ClassReflector(CronMonitorFixture::class));
+
+        expect(iterator_to_array($this->discovery->getItems())[0]['monitor'])
+            ->toBe('foehn-tests-fixtures-cron_monitor_fixture');
+        expect($this->problems->all())->toBe([]);
+    });
+
+    it('keeps the monitor slug that the attribute gives', function () {
+        $this->discovery->discover(
+            $this->location,
+            new \Tempest\Reflection\ClassReflector(CronMonitorSlugFixture::class),
+        );
+
+        expect(iterator_to_array($this->discovery->getItems())[0]['monitor'])->toBe('nightly-import');
+    });
+
+    it('cuts the slug of a long custom hook to 50 characters', function () {
+        $cron = new
+            #[AsCron(3600, hook: 'my_plugin/Import Every Product Of The Catalogue From The ERP', monitor: true)]
+            class {
+                public function __invoke(): void {}
+            };
+
+        $this->discovery->discover($this->location, new \Tempest\Reflection\ClassReflector($cron::class));
+
+        expect(iterator_to_array($this->discovery->getItems())[0]['monitor'])
+            ->toBe('my_plugin-import-every-product-of-the-catalogue-fr');
+    });
+
+    it('reports a monitor with an interval below one minute, and keeps the cron with no monitor', function () {
+        $cron = new
+            #[AsCron(30, hook: 'my_plugin/poll', monitor: true)]
+            class {
+                public function __invoke(): void {}
+            };
+
+        $this->discovery->discover($this->location, new \Tempest\Reflection\ClassReflector($cron::class));
+
+        expect($this->discovery->getItems())->toHaveCount(1);
+        expect(iterator_to_array($this->discovery->getItems())[0]['monitor'])->toBeNull();
+        expect($this->problems->all()[0]['attribute'])->toBe('#[AsCron]');
+        expect($this->problems->all()[0]['reason'])
+            ->toBe(
+                $cron::class
+                . ' has #[AsCron] with monitor and an interval of 30 seconds, so Sentry does not monitor it:'
+                . ' a Sentry cron monitor needs one minute or more.',
+            );
+        expect($this->problems->all()[0]['fix'])->toBe('Use an interval of 60 seconds or more, or remove `monitor`.');
+    });
+
+    it('reports a monitor slug that Sentry does not accept, and keeps the cron with no monitor', function () {
+        $cron = new
+            #[AsCron(3600, hook: 'my_plugin/sync', monitor: 'Nightly Sync')]
+            class {
+                public function __invoke(): void {}
+            };
+
+        $this->discovery->discover($this->location, new \Tempest\Reflection\ClassReflector($cron::class));
+
+        expect(iterator_to_array($this->discovery->getItems())[0]['monitor'])->toBeNull();
+        expect($this->problems->all()[0]['reason'])->toContain('with the monitor slug "Nightly Sync"');
+    });
+
     it('does nothing on apply when no items discovered', function () {
         $this->discovery->apply();
 
@@ -332,6 +405,10 @@ describe('CronDiscovery', function () {
 
     it('supports caching', function () {
         $this->discovery->discover($this->location, new \Tempest\Reflection\ClassReflector(CronFixture::class));
+        $this->discovery->discover(
+            $this->location,
+            new \Tempest\Reflection\ClassReflector(CronMonitorSlugFixture::class),
+        );
 
         expect($this->discovery->getItems()->getForLocation($this->location))->not->toBeEmpty();
 

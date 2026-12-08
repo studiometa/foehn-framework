@@ -19,7 +19,7 @@ final class JobRegistry
     private array $handlers = [];
 
     /**
-     * @var array<string, list<array{className: class-string, group: string}>>
+     * @var array<string, list<array{className: class-string, group: string, monitor: CronMonitor|null}>>
      */
     private array $crons = [];
 
@@ -70,19 +70,19 @@ final class JobRegistry
     }
 
     /**
-     * Register a cron class for its hook. Several classes can share a hook.
+     * Register a cron class for its hook, with its Sentry cron monitor. Several classes can share a hook.
      *
      * @param class-string $className
      */
-    public function registerCron(string $hook, string $className, string $group): void
+    public function registerCron(string $hook, string $className, string $group, ?CronMonitor $monitor = null): void
     {
-        $this->crons[$hook][] = ['className' => $className, 'group' => $group];
+        $this->crons[$hook][] = ['className' => $className, 'group' => $group, 'monitor' => $monitor];
     }
 
     /**
      * Get the crons registered for a hook, in the order of their registration.
      *
-     * @return list<array{className: class-string, group: string}>
+     * @return list<array{className: class-string, group: string, monitor: CronMonitor|null}>
      */
     public function getCrons(string $hook): array
     {
