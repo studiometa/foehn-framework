@@ -185,20 +185,63 @@ describe('WebRootGenerator', function () {
 
         expect(is_link($this->root . '/web/wp-content/mu-plugins/_custom'))->toBeTrue();
         expect($this->root . '/web/wp-content/mu-plugins/00-loader.php')->toBeFile();
-        expect(file_get_contents($this->root . '/web/wp-content/mu-plugins/00-loader.php'))
-            ->toContain("__DIR__ . '/_custom'");
     });
 
-    it('leaves mu-plugins alone when the project has none', function () {
+    it('writes the loader when the project has no mu-plugins directory', function () {
         $root = makeProjectRoot('theme');
 
         try {
             new WebRootGenerator($this->io, $root, InstallerConfig::fromArray([], $root), null)->generate();
 
-            expect(file_exists($root . '/web/wp-content/mu-plugins/00-loader.php'))->toBeFalse();
+            expect(file_exists($root . '/web/wp-content/mu-plugins/_custom'))->toBeFalse();
+            expect(runMuPluginLoader($root))->toBe('');
         } finally {
             removeDirectory($root);
         }
+    });
+
+    it('loads the file named after each Composer mu-plugin folder', function () {
+        ($this->generate)();
+        writeMuPlugin($this->root, 's3-uploads/s3-uploads.php', 's3-uploads', header: false);
+        writeMuPlugin($this->root, 's3-uploads/inc/namespace.php', 'inc');
+
+        expect(runMuPluginLoader($this->root))->toBe('s3-uploads');
+    });
+
+    it('loads the first file of a folder with a plugin header', function () {
+        ($this->generate)();
+        writeMuPlugin($this->root, 'cache/a-helpers.php', 'helpers', header: false);
+        writeMuPlugin($this->root, 'cache/b-plugin.php', 'b-plugin');
+        writeMuPlugin($this->root, 'cache/c-plugin.php', 'c-plugin');
+
+        expect(runMuPluginLoader($this->root))->toBe('b-plugin');
+    });
+
+    it('skips a folder with no plugin file', function () {
+        ($this->generate)();
+        writeMuPlugin($this->root, 'library/library.inc', 'library');
+        writeMuPlugin($this->root, 'library/helpers.php', 'helpers', header: false);
+        mkdir($this->root . '/web/wp-content/mu-plugins/empty');
+
+        expect(runMuPluginLoader($this->root))->toBe('');
+    });
+
+    it('skips dot folders, and does not load _custom as a Composer folder', function () {
+        ($this->generate)();
+        writeMuPlugin($this->root, '.hidden/.hidden.php', 'hidden');
+        writeMuPlugin($this->root, 'zz-plugin/zz-plugin.php', 'zz-plugin');
+        file_put_contents($this->root . '/mu-plugins/_custom.php', "<?php\necho \"_custom\\n\";\n");
+
+        expect(runMuPluginLoader($this->root))->toBe("zz-plugin\n_custom");
+    });
+
+    it('loads the Composer mu-plugins by folder name, then the files of _custom', function () {
+        ($this->generate)();
+        file_put_contents($this->root . '/mu-plugins/project.php', "<?php\necho \"project\\n\";\n");
+        writeMuPlugin($this->root, 's3-uploads/s3-uploads.php', 's3-uploads');
+        writeMuPlugin($this->root, 'action-scheduler/action-scheduler.php', 'action-scheduler');
+
+        expect(runMuPluginLoader($this->root))->toBe("action-scheduler\ns3-uploads\nproject");
     });
 
     it('copies .env.example to .env on a first install', function () {

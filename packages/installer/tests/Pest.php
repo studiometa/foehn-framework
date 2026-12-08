@@ -115,6 +115,32 @@ function runMaintenanceDropIn(string $root): string
 }
 
 /**
+ * Write a file in `web/wp-content/mu-plugins/` that prints its label when it is loaded.
+ */
+function writeMuPlugin(string $root, string $path, string $label, bool $header = true): void
+{
+    $file = $root . '/web/wp-content/mu-plugins/' . $path;
+
+    if (!is_dir(dirname($file))) {
+        mkdir(dirname($file), 0o755, true);
+    }
+
+    $docblock = $header ? "/**\n * Plugin Name: {$label}\n */\n" : '';
+    file_put_contents($file, "<?php\n{$docblock}echo \"{$label}\\n\";\n");
+}
+
+/**
+ * Run the generated mu-plugin loader and return what it printed.
+ */
+function runMuPluginLoader(string $root): string
+{
+    $output = [];
+    exec('php ' . escapeshellarg($root . '/web/wp-content/mu-plugins/00-loader.php') . ' 2>&1', $output);
+
+    return implode("\n", $output);
+}
+
+/**
  * An IO that records what the installer reported, so tests can assert on the
  * warnings a silent skip would otherwise hide.
  */
