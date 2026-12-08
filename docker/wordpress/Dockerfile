@@ -127,8 +127,17 @@ ENV WEB_DOCUMENT_ROOT=/app/web \
 
 # NGINX creates only the last level of a `proxy_cache_path`, so its parent has to
 # exist — without it the media cache is a boot-time `emerg` and nothing serves.
-RUN mkdir -p /var/cache/nginx \
-    && chown -R application:application /var/cache/nginx
+#
+# The NGINX workers run as `application`, the user of PHP-FPM, and not as the
+# `nginx` user of the base image. NGINX writes a cache file 0600 in a directory
+# 0700, so only its own user can delete it. Føhn deletes the cache file of a
+# deleted media or of a forgotten transform (`ProxyCacheConfig`), from PHP. The
+# workers also write their temporary files, so these directories change owner too.
+RUN sed -i 's/^user nginx;/user application;/' /opt/docker/etc/nginx/nginx.conf \
+    && grep -qx 'user application;' /opt/docker/etc/nginx/nginx.conf \
+    && mkdir -p /var/cache/nginx \
+    && chown -R application:application /var/cache/nginx \
+    && chown application:application /var/lib/nginx /var/lib/nginx/tmp /run/nginx /var/log/nginx
 
 WORKDIR /app
 

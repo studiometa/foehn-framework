@@ -57,6 +57,10 @@ location ^~ /wp-content/uploads/ {
     proxy_hide_header Server-Timing;
 
     proxy_cache uploads_cache;
+    # The object path, as for `/_image/`. Føhn computes this key to purge a
+    # deleted media (`ProxyCacheConfig`). The default key has `$request_uri`,
+    # so a query string would give a new entry, which Føhn cannot find.
+    proxy_cache_key $proxy_host$uri;
     proxy_cache_valid 200 206 30d;
     proxy_cache_valid 404 1m;
     # The bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and
