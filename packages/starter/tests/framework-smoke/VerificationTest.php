@@ -267,6 +267,7 @@ describe('verify --profile=production: a site that is not production', function 
             'cron-heartbeat',
             'debug',
             'environment',
+            'error-reporting',
             'indexing',
             'migrations-pending',
             'page-cache-snippet',
