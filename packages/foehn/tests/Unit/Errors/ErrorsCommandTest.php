@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\ErrorsConfig;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Errors\BrowserErrorStore;
 use Studiometa\Foehn\Errors\ErrorLog;
@@ -58,7 +58,7 @@ describe('wp foehn errors', function () {
         $this->command = new ErrorsCommand(
             new WpCli(),
             $this->log,
-            new FoehnConfig(recordErrors: true),
+            new ErrorsConfig(recordErrors: true),
             new BrowserErrorStore(errorLogDirectory()),
         );
     });
@@ -88,13 +88,13 @@ describe('wp foehn errors', function () {
         new ErrorsCommand(
             new WpCli(),
             $this->log,
-            new FoehnConfig(),
+            new ErrorsConfig(),
             new BrowserErrorStore(errorLogDirectory()),
         )([], []);
 
         expect(errorsOutput())->toBe([
             'No errors recorded.',
-            'Errors are not recorded in the production environment. Set recordErrors: true in app/foehn.config.php to record them.',
+            'Errors are not recorded in the production environment. Set recordErrors: true in app/errors.config.php to record them.',
         ]);
     });
 
@@ -207,7 +207,7 @@ describe('wp foehn errors --browser', function () {
         $this->command = new ErrorsCommand(
             new WpCli(),
             new ErrorLog(errorLogDirectory()),
-            new FoehnConfig(recordErrors: false, recordBrowserErrors: true),
+            new ErrorsConfig(recordErrors: false, recordBrowserErrors: true),
             $this->store,
         );
     });
@@ -345,7 +345,7 @@ describe('wp foehn errors --browser', function () {
         $command = new ErrorsCommand(
             new WpCli(),
             new ErrorLog(errorLogDirectory()),
-            new FoehnConfig(recordBrowserErrors: false),
+            new ErrorsConfig(recordBrowserErrors: false),
             $this->store,
         );
 

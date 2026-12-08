@@ -3,8 +3,13 @@
 declare(strict_types=1);
 
 use Studiometa\Foehn\Config\ConfigLoader;
+use Studiometa\Foehn\Config\DiscoveryConfig;
+use Studiometa\Foehn\Config\ErrorsConfig;
+use Studiometa\Foehn\Config\FoehnConfig;
 use Studiometa\Foehn\Config\RestConfig;
 use Studiometa\Foehn\Config\TimberConfig;
+use Studiometa\Foehn\Config\TraceConfig;
+use Tempest\Discovery\DiscoveryCacheStrategy;
 use Tempest\Discovery\DiscoveryLocation;
 
 beforeEach(function () {
@@ -46,6 +51,35 @@ describe('ConfigLoader', function () {
         $this->loader->load([$this->location]);
 
         expect($this->container->get(TimberConfig::class)->templatesDir)->toBe(['production-views']);
+    });
+
+    it('changes only the config an environment file returns', function () {
+        $this->container->config(new FoehnConfig(debug: true));
+        $this->container->config(new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::FULL));
+        $this->container->config(new ErrorsConfig());
+        $this->container->config(new TraceConfig());
+
+        $GLOBALS['wp_stub_environment_type'] = 'staging';
+
+        $this->loader->load([$this->location]);
+
+        // trace.staging.config.php changes the trace config…
+        expect($this->container->get(TraceConfig::class)->traceRequests)->toBeTrue();
+        // …and the configs of the other files and the defaults keep their values.
+        expect($this->container->get(ErrorsConfig::class)->recordBrowserErrors)->toBeTrue();
+        expect($this->container->get(ErrorsConfig::class)->recordErrors)->toBeNull();
+        expect($this->container->get(FoehnConfig::class)->debug)->toBeTrue();
+        expect($this->container->get(DiscoveryConfig::class)->cacheStrategy)->toBe(DiscoveryCacheStrategy::FULL);
+    });
+
+    it('leaves a config alone in an environment that has no file for it', function () {
+        $this->container->config(new TraceConfig());
+
+        $GLOBALS['wp_stub_environment_type'] = 'production';
+
+        $this->loader->load([$this->location]);
+
+        expect($this->container->get(TraceConfig::class)->traceRequests)->toBeNull();
     });
 
     it('lets the project override what a package ships', function () {

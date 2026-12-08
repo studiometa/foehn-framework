@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\TraceConfig;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Errors\ErrorLog;
 use Studiometa\Foehn\Trace\TraceCommand;
@@ -81,7 +81,7 @@ describe('wp foehn trace', function () {
         $this->directory = errorLogDirectory();
         $this->store = new TraceStore($this->directory . '/traces');
         $this->log = new ErrorLog($this->directory . '/errors');
-        $this->command = new TraceCommand(new WpCli(), $this->store, $this->log, new FoehnConfig(traceRequests: true));
+        $this->command = new TraceCommand(new WpCli(), $this->store, $this->log, new TraceConfig(traceRequests: true));
     });
 
     afterEach(function () {
@@ -193,7 +193,7 @@ describe('wp foehn trace', function () {
     it('says why a response has no trace', function (array $headers, ?bool $traced, string $message) {
         $GLOBALS['wp_stub_home_url'] = 'https://site.test';
         $GLOBALS['wp_stub_remote_headers'] = $headers;
-        $command = new TraceCommand(new WpCli(), $this->store, $this->log, new FoehnConfig(traceRequests: $traced));
+        $command = new TraceCommand(new WpCli(), $this->store, $this->log, new TraceConfig(traceRequests: $traced));
 
         $command(['/about/'], []);
 
@@ -202,7 +202,7 @@ describe('wp foehn trace', function () {
         'not traced' => [
             [],
             false,
-            'Requests are not traced in the production environment. Set traceRequests: true in app/foehn.config.php to trace them.',
+            'Requests are not traced in the production environment. Set traceRequests: true in app/trace.config.php to trace them.',
         ],
         'page cache' => [
             ['X-Foehn-Cache' => 'HIT'],
@@ -240,13 +240,13 @@ describe('wp foehn trace', function () {
     });
 
     it('says when nothing is traced, and when tracing is off', function () {
-        $command = new TraceCommand(new WpCli(), $this->store, $this->log, new FoehnConfig());
+        $command = new TraceCommand(new WpCli(), $this->store, $this->log, new TraceConfig());
 
         $command([], []);
 
         expect(traceOutput())->toBe([
             'No requests traced.',
-            'Requests are not traced in the production environment. Set traceRequests: true in app/foehn.config.php to trace them.',
+            'Requests are not traced in the production environment. Set traceRequests: true in app/trace.config.php to trace them.',
         ]);
     });
 

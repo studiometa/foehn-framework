@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\DiscoveryConfig;
 use Studiometa\Foehn\Console\Commands\DiscoveryGenerateCommand;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Discovery\DiscoveryLocations;
@@ -16,13 +16,13 @@ use Tests\Fixtures\App\CacheableHooks;
 beforeEach(function () {
     wp_stub_reset();
 
-    $this->config = new FoehnConfig(
-        discoveryCacheStrategy: DiscoveryCacheStrategy::FULL,
-        discoveryCachePath: sys_get_temp_dir() . '/foehn-tests/generate',
+    $this->config = new DiscoveryConfig(
+        cacheStrategy: DiscoveryCacheStrategy::FULL,
+        cachePath: sys_get_temp_dir() . '/foehn-tests/generate',
     );
 
     $this->pool = new ArrayAdapter();
-    $this->cache = new DiscoveryCache($this->config->discoveryCacheStrategy, $this->pool);
+    $this->cache = new DiscoveryCache($this->config->cacheStrategy, $this->pool);
     $this->container = bootTestContainer();
 
     // A directory holding a single hook class, so the command has something real to
@@ -93,15 +93,15 @@ describe('discovery:generate', function () {
     });
 
     it('defaults to a full cache when none is configured', function () {
-        $config = new FoehnConfig(discoveryCacheStrategy: DiscoveryCacheStrategy::NONE);
+        $config = new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::NONE);
 
-        (new DiscoveryGenerateCommand(
+        new DiscoveryGenerateCommand(
             new WpCli(),
             new DiscoveryCache(DiscoveryCacheStrategy::NONE, $this->pool),
             $this->pool,
             $this->runner,
             $config,
-        ))([], []);
+        )([], []);
 
         $logged = implode("\n", array_column(array_column(wp_stub_get_calls('wp_cli_log'), 'args'), 'message'));
 

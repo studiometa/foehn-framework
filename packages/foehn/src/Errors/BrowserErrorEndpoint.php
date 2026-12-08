@@ -6,7 +6,7 @@ namespace Studiometa\Foehn\Errors;
 
 use Studiometa\Foehn\Assets\ViteManifest;
 use Studiometa\Foehn\Attributes\AsRestRoute;
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\ErrorsConfig;
 use Studiometa\Foehn\Contracts\Multilingual;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -16,7 +16,7 @@ use function Studiometa\Foehn\multilingual;
 /**
  * `POST /wp-json/foehn/v1/browser-errors`: the reports of the browser error collector.
  *
- * Registered only when `FoehnConfig::recordsBrowserErrors()` is true. It accepts the
+ * Registered only when `ErrorsConfig::recordsBrowserErrors()` is true. It accepts the
  * `text/plain` body that `navigator.sendBeacon()` sends, and JSON. It refuses a body
  * larger than `MAX_BODY` bytes (413) and an `Origin` that is not a host of the site
  * (403): the host of `home_url()`, and on a multilingual site the host of each language,
@@ -30,7 +30,7 @@ final readonly class BrowserErrorEndpoint
 
     public function __construct(
         private BrowserErrorStore $store,
-        private FoehnConfig $config,
+        private ErrorsConfig $config,
     ) {}
 
     #[AsRestRoute(

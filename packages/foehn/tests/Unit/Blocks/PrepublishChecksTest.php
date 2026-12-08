@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Blocks\PrepublishChecks;
 use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\PrepublishChecksConfig;
 use Studiometa\Foehn\Discovery\BlockDiscovery;
 use Studiometa\Foehn\Discovery\DiscoveryProblems;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
@@ -30,6 +31,7 @@ beforeEach(function () {
     $this->makeChecks = function (
         FoehnConfig $config = new FoehnConfig(),
         ?BlockDiscovery $discovery = null,
+        PrepublishChecksConfig $checks = new PrepublishChecksConfig(),
     ): PrepublishChecks {
         $runner = testDiscoveryRunner(new GenericContainer());
 
@@ -38,7 +40,7 @@ beforeEach(function () {
         ]);
         new ReflectionProperty(DiscoveryRunner::class, 'discovered')->setValue($runner, true);
 
-        return new PrepublishChecks($runner, $config);
+        return new PrepublishChecks($runner, $config, $checks);
     };
 
     $this->payload = function (): array {
@@ -124,7 +126,7 @@ describe('PrepublishChecks', function () {
     });
 
     it('blocks publication when the config asks for it', function () {
-        ($this->makeChecks)(new FoehnConfig(blockPublicationOnAccessibilityIssues: true))->enqueue();
+        ($this->makeChecks)(checks: new PrepublishChecksConfig(blockPublication: true))->enqueue();
 
         expect(($this->payload)()['blockPublication'])->toBeTrue();
     });

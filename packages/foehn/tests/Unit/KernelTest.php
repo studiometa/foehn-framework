@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Studiometa\Foehn\Config\FoehnConfig;
 use Studiometa\Foehn\Kernel;
 use Timber\Timber;
 
@@ -43,17 +42,6 @@ describe('Kernel configuration', function () {
         expect($kernel->getAppPath())->toBe('/path/to/app');
     });
 
-    it('returns the Foehn config', function () {
-        $reflection = new ReflectionClass(Kernel::class);
-        $kernel = $reflection->newInstanceWithoutConstructor();
-
-        $config = FoehnConfig::fromArray(['discovery_cache' => 'full']);
-        $configProperty = $reflection->getProperty('foehnConfig');
-        $configProperty->setValue($kernel, $config);
-
-        expect($kernel->getFoehnConfig())->toBe($config);
-    });
-
     it('tracks booted state', function () {
         $reflection = new ReflectionClass(Kernel::class);
         $kernel = $reflection->newInstanceWithoutConstructor();
@@ -83,7 +71,7 @@ describe('Kernel Timber initialization', function () {
     });
 
     it('registers TimberConfig in container with defaults', function () {
-        $kernel = Kernel::boot(dirname(__DIR__, 2) . '/src', []);
+        $kernel = Kernel::boot(dirname(__DIR__, 2) . '/src');
 
         $config = Kernel::get(\Studiometa\Foehn\Config\TimberConfig::class);
         expect($config)->toBeInstanceOf(\Studiometa\Foehn\Config\TimberConfig::class);
@@ -103,7 +91,7 @@ describe('Kernel Timber initialization', function () {
     });
 
     it('registers RestConfig in container with defaults', function () {
-        $kernel = Kernel::boot(dirname(__DIR__, 2) . '/src', []);
+        $kernel = Kernel::boot(dirname(__DIR__, 2) . '/src');
 
         $config = Kernel::get(\Studiometa\Foehn\Config\RestConfig::class);
         expect($config)->toBeInstanceOf(\Studiometa\Foehn\Config\RestConfig::class);
@@ -111,7 +99,7 @@ describe('Kernel Timber initialization', function () {
     });
 
     it('shares section state and rendering services through singletons', function () {
-        Kernel::boot(dirname(__DIR__, 2) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 2) . '/src');
 
         foreach ([
             \Studiometa\Foehn\Views\Sections\SectionRequest::class,
@@ -130,14 +118,14 @@ describe('Kernel block editor assets', function () {
     });
 
     it('registers BlockEditorAssets in container', function () {
-        Kernel::boot(dirname(__DIR__, 2) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 2) . '/src');
 
         $assets = Kernel::get(\Studiometa\Foehn\Blocks\BlockEditorAssets::class);
         expect($assets)->toBeInstanceOf(\Studiometa\Foehn\Blocks\BlockEditorAssets::class);
     });
 
     it('always registers the enqueue_block_editor_assets action', function () {
-        Kernel::boot(dirname(__DIR__, 2) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 2) . '/src');
 
         $actions = array_filter(
             wp_stub_get_calls('add_action'),
@@ -149,7 +137,7 @@ describe('Kernel block editor assets', function () {
     });
 
     it('always registers the block schedule filters', function () {
-        Kernel::boot(dirname(__DIR__, 2) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 2) . '/src');
 
         $hooks = array_column(array_column(wp_stub_get_calls('add_filter'), 'args'), 'hook');
 
@@ -157,7 +145,7 @@ describe('Kernel block editor assets', function () {
     });
 
     it('always registers the cron heartbeat event', function () {
-        Kernel::boot(dirname(__DIR__, 2) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 2) . '/src');
 
         $actions = array_filter(
             wp_stub_get_calls('add_action'),
@@ -168,7 +156,7 @@ describe('Kernel block editor assets', function () {
     });
 
     it('resolves and runs BlockEditorAssets from the registered callback', function () {
-        Kernel::boot(dirname(__DIR__, 2) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 2) . '/src');
 
         $actions = array_values(array_filter(
             wp_stub_get_calls('add_action'),
@@ -192,7 +180,7 @@ describe('Kernel respects user config files', function () {
 
     it('does not overwrite user-defined configs already in container', function () {
         // Boot kernel
-        $kernel = Kernel::boot(dirname(__DIR__, 2) . '/src', []);
+        $kernel = Kernel::boot(dirname(__DIR__, 2) . '/src');
 
         // Get the container
         $container = Kernel::container();
@@ -209,12 +197,17 @@ describe('Kernel respects user config files', function () {
     });
 
     it('registers all default config classes', function () {
-        Kernel::boot(dirname(__DIR__, 2) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 2) . '/src');
 
         $container = Kernel::container();
 
         foreach ([
             \Studiometa\Foehn\Config\FoehnConfig::class,
+            \Studiometa\Foehn\Config\DiscoveryConfig::class,
+            \Studiometa\Foehn\Config\ImageConfig::class,
+            \Studiometa\Foehn\Config\ErrorsConfig::class,
+            \Studiometa\Foehn\Config\TraceConfig::class,
+            \Studiometa\Foehn\Config\PrepublishChecksConfig::class,
             \Studiometa\Foehn\Config\TimberConfig::class,
             \Studiometa\Foehn\Config\RestConfig::class,
             \Studiometa\Foehn\Config\PageCacheConfig::class,
@@ -222,5 +215,28 @@ describe('Kernel respects user config files', function () {
         ] as $class) {
             expect($container->get($class))->toBeInstanceOf($class);
         }
+    });
+
+    it('reads the discovery cache from discovery.config.php', function () {
+        $path = sys_get_temp_dir() . '/foehn-tests/discovery-cache-' . bin2hex(random_bytes(4));
+
+        Kernel::boot(testConfigApp('discovery', sprintf(
+            'new Studiometa\\Foehn\\Config\\DiscoveryConfig(cacheStrategy: Tempest\\Discovery\\DiscoveryCacheStrategy::FULL, cachePath: %s)',
+            var_export($path, true),
+        )));
+
+        expect(Kernel::get(\Tempest\Discovery\DiscoveryCache::class)->strategy)
+            ->toBe(\Tempest\Discovery\DiscoveryCacheStrategy::FULL);
+        expect(Kernel::get(\Studiometa\Foehn\Config\DiscoveryConfig::class)->getCachePath())->toBe($path);
+    });
+
+    it('reads the image transformer from image.config.php', function () {
+        Kernel::boot(testConfigApp(
+            'image',
+            'new Studiometa\\Foehn\\Config\\ImageConfig(transformer: Studiometa\\Foehn\\Images\\NullTransformer::class)',
+        ));
+
+        expect(Kernel::get(\Studiometa\Foehn\Config\ImageConfig::class)->transformer)
+            ->toBe(\Studiometa\Foehn\Images\NullTransformer::class);
     });
 });

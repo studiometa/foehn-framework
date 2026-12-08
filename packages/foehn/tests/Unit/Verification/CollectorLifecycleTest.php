@@ -19,7 +19,7 @@ describe('Kernel: the diagnostics collector', function () {
     });
 
     it('registers one collector for the whole process', function () {
-        Kernel::boot(dirname(__DIR__, 3) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 3) . '/src');
 
         expect(Kernel::get(DiagnosticsCollector::class))->toBe(Kernel::get(DiagnosticsCollector::class));
     });
@@ -28,13 +28,13 @@ describe('Kernel: the diagnostics collector', function () {
         // The command is resolved from the container by CliCommandDiscovery, so a
         // dependency it cannot autowire is a failure nothing but a real `wp foehn verify`
         // would show.
-        Kernel::boot(dirname(__DIR__, 3) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 3) . '/src');
 
         expect(Kernel::get(VerifyCommand::class))->toBeInstanceOf(VerifyCommand::class);
     });
 
     it('does not start it outside WP-CLI', function () {
-        Kernel::boot(dirname(__DIR__, 3) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 3) . '/src');
 
         // An HTTP request would pay for an error handler and three hooks that no command
         // will ever read.
@@ -49,7 +49,7 @@ describe('Kernel: the diagnostics collector', function () {
         $script = <<<'PHP'
             require %s;
             define('WP_CLI', true);
-            Studiometa\Foehn\Kernel::boot(%s, []);
+            Studiometa\Foehn\Kernel::boot(%s);
             $collector = Studiometa\Foehn\Kernel::get(
                 Studiometa\Foehn\Verification\Updates\DiagnosticsCollector::class,
             );

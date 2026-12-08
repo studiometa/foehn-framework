@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\ErrorsConfig;
 use Studiometa\Foehn\Contracts\Multilingual;
 use Studiometa\Foehn\Errors\BrowserErrorEndpoint;
 use Studiometa\Foehn\Errors\BrowserErrorStore;
@@ -116,7 +116,7 @@ describe('BrowserErrorEndpoint', function () {
         $GLOBALS['wp_stub_template_directory_uri'] = 'https://site.test/wp-content/themes/theme';
         $this->directory = errorLogDirectory();
         $this->store = new BrowserErrorStore($this->directory);
-        $this->endpoint = new BrowserErrorEndpoint($this->store, new FoehnConfig(recordBrowserErrors: true));
+        $this->endpoint = new BrowserErrorEndpoint($this->store, new ErrorsConfig(recordBrowserErrors: true));
     });
 
     afterEach(function () {
@@ -198,7 +198,7 @@ describe('BrowserErrorEndpoint', function () {
     it('is registered only when browser errors are recorded', function () {
         expect($this->endpoint->isEnabled())->toBeTrue();
         expect(
-            new BrowserErrorEndpoint($this->store, new FoehnConfig(recordBrowserErrors: false))->isEnabled(),
+            new BrowserErrorEndpoint($this->store, new ErrorsConfig(recordBrowserErrors: false))->isEnabled(),
         )->toBeFalse();
     });
 });

@@ -199,6 +199,21 @@ function testAppPath(): string
 }
 
 /**
+ * An app directory with one config file, `<name>.config.php`, that returns $expression.
+ *
+ * Outside the repository, so the kernel reads this file and no other project file.
+ */
+function testConfigApp(string $name, string $expression): string
+{
+    $path = sys_get_temp_dir() . '/foehn-tests/config-app-' . bin2hex(random_bytes(4));
+
+    mkdir($path, 0o777, true);
+    file_put_contents($path . '/' . $name . '.config.php', '<?php return ' . $expression . ';');
+
+    return $path;
+}
+
+/**
  * A fixture directory, used as an app path.
  *
  * Unlike testAppPath(), this one is inside the repository, so the locations built

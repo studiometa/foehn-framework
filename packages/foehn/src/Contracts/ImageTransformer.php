@@ -9,7 +9,7 @@ namespace Studiometa\Foehn\Contracts;
  *
  * One interface, several providers: a self-hosted transformer, a SaaS one, or
  * none at all. A theme asks for a size and does not learn which. Swapping
- * provider is a line in `foehn.config.php`, not an edit to every template — and
+ * provider is a line in `image.config.php`, not an edit to every template — and
  * a project can run one locally and another in production.
  *
  * The transform is a plain array so it can travel through a Twig call. Drivers

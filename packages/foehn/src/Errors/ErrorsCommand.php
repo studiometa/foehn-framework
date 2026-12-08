@@ -6,7 +6,7 @@ namespace Studiometa\Foehn\Errors;
 
 use Studiometa\Foehn\Assets\ViteManifest;
 use Studiometa\Foehn\Attributes\AsCliCommand;
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\ErrorsConfig;
 use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Helpers\Env;
@@ -25,7 +25,7 @@ use Studiometa\Foehn\Helpers\Env;
         controller, the view and its context keys.
 
         Errors are recorded in the `local` and `development` environments. Set
-        `recordErrors` in `app/foehn.config.php` (FoehnConfig) to change this. The
+        `recordErrors` in `app/errors.config.php` (ErrorsConfig) to change this. The
         log is `wp-content/cache/foehn/errors/errors.jsonl`, one JSON object per
         line, in at most 3 files of 256 KB.
 
@@ -38,7 +38,7 @@ use Studiometa\Foehn\Helpers\Env;
           the pages sends the uncaught errors, the unhandled rejections, the
           failed resources and the CSP violations of the theme's own code to the
           site. It is on in the `local`, `development` and `staging`
-          environments; set `recordBrowserErrors` in `app/foehn.config.php` to
+          environments; set `recordBrowserErrors` in `app/errors.config.php` to
           change this. The site groups them by fingerprint in
           `wp-content/cache/foehn/errors/browser-issues.json` and keeps samples in
           `browser-errors.jsonl` beside it, for 7 days. The frames of a sample of
@@ -117,7 +117,7 @@ final readonly class ErrorsCommand implements CliCommandInterface
     public function __construct(
         private WpCli $cli,
         private ErrorLog $log,
-        private FoehnConfig $config,
+        private ErrorsConfig $config,
         private BrowserErrorStore $browserErrors,
     ) {}
 
@@ -280,7 +280,7 @@ final readonly class ErrorsCommand implements CliCommandInterface
 
         if (!$this->config->recordsErrors()) {
             $this->cli->log(sprintf(
-                'Errors are not recorded in the %s environment. Set recordErrors: true in app/foehn.config.php to record them.',
+                'Errors are not recorded in the %s environment. Set recordErrors: true in app/errors.config.php to record them.',
                 Env::get(),
             ));
         }
@@ -300,7 +300,7 @@ final readonly class ErrorsCommand implements CliCommandInterface
             $this->config->recordsBrowserErrors()
                 ? sprintf('The pages send their errors to %s. %s', $this->browserErrors->samples()->file(), $vite)
                 : sprintf(
-                    'The pages do not send their errors in the %s environment: set recordBrowserErrors: true in app/foehn.config.php to collect them. %s',
+                    'The pages do not send their errors in the %s environment: set recordBrowserErrors: true in app/errors.config.php to collect them. %s',
                     Env::get(),
                     $vite,
                 ),
