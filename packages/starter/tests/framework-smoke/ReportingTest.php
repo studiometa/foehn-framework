@@ -11,15 +11,17 @@ use Studiometa\Foehn\Smoke\Support\Site;
  * site can show is that discovery finds a reporter in `theme/app/Reporters/`, that
  * `report()` reaches it, that an exception WP-CLI catches around a command reaches it in
  * production, where the error recorder is off, and that the exception of a job or a cron
- * that Action Scheduler runs reaches it. The starter ships no reporter, no job and no
- * cron, so this file copies them in, with Action Scheduler, and removes them afterwards.
+ * that Action Scheduler runs reaches it. It also shows that a class of one line that
+ * extends a Sentry or OpenTelemetry adapter is discovered, and does nothing on a site
+ * without the SDK. The starter ships no reporter, no job and no cron, so this file copies
+ * them in, with Action Scheduler, and removes them afterwards.
  */
-
-const REPORTER_FIXTURE = 'theme/app/Reporters/SmokeReporter.php';
 
 /** The fixtures this file copies into the theme, by their path in the starter. */
 const REPORTING_FIXTURES = [
-    REPORTER_FIXTURE => 'SmokeReporter.php',
+    'theme/app/Reporters/SmokeReporter.php' => 'SmokeReporter.php',
+    'theme/app/Reporters/SmokeSentry.php' => 'SmokeSentry.php',
+    'theme/app/Reporters/SmokeOpenTelemetry.php' => 'SmokeOpenTelemetry.php',
     'theme/app/Jobs/SmokeFailingJob.php' => 'SmokeFailingJob.php',
     'theme/app/Jobs/SmokeFailingJobHandler.php' => 'SmokeFailingJobHandler.php',
     'theme/app/Jobs/SmokeFailingCron.php' => 'SmokeFailingCron.php',
@@ -144,6 +146,24 @@ it('gives an exception from report() to the reporter, and records it as handled'
     expect($errors[0]['message'] ?? null)->toBe('Reporting smoke report');
     expect($errors[0]['handled'] ?? null)->toBeTrue();
     expect($errors[0]['source'] ?? null)->toBe('report');
+});
+
+it('discovers a class that extends an adapter, which does nothing without the SDK', function () {
+    $result = json_decode(
+        (string) Site::wp('wp eval-file tests/framework-smoke/fixtures/reporting-adapters.php'),
+        true,
+    );
+
+    expect($result)->toBe([
+        'sentry' => false,
+        'openTelemetry' => false,
+        'reporters' => [
+            'App\\Reporters\\SmokeOpenTelemetry',
+            'App\\Reporters\\SmokeReporter',
+            'App\\Reporters\\SmokeSentry',
+        ],
+    ]);
+    expect(array_column(smokeReports(), 'message'))->toBe(['Reporting smoke adapters']);
 });
 
 it('gives an exception that WP-CLI catches to the reporter in production', function () {
