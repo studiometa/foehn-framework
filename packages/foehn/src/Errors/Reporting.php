@@ -133,7 +133,7 @@ final class Reporting
             return $this->reporters;
         }
 
-        $this->reporters = [];
+        $reporters = [];
 
         foreach ($this->reporterClasses() as $className) {
             try {
@@ -143,11 +143,11 @@ final class Reporting
             }
 
             if ($reporter instanceof ExceptionReporter) {
-                $this->reporters[] = $reporter;
+                $reporters[] = $reporter;
             }
         }
 
-        return $this->reporters;
+        return $this->reporters = $reporters;
     }
 
     /**
