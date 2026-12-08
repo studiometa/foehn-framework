@@ -3,7 +3,11 @@
 declare(strict_types=1);
 
 use Studiometa\Foehn\Discovery\ExceptionReporterDiscovery;
+use Studiometa\Foehn\Integrations\OpenTelemetry\OpenTelemetryReporter;
+use Studiometa\Foehn\Integrations\Sentry\SentryReporter;
 use Tempest\Reflection\ClassReflector;
+use Tests\Fixtures\Integrations\OpenTelemetry\OpenTelemetry;
+use Tests\Fixtures\Integrations\Sentry\Sentry;
 use Tests\Fixtures\Reporters\BaseReporter;
 use Tests\Fixtures\Reporters\RecordingReporter;
 use Tests\Fixtures\Reporters\ReportLog;
@@ -33,6 +37,17 @@ describe('ExceptionReporterDiscovery', function () {
         $this->discovery->discover($this->location, new ClassReflector(TaggedReporter::class));
 
         expect($this->discovery->getItems())->toHaveCount(0);
+    });
+
+    it('skips the adapters that Føhn ships, and keeps the class of one line that extends one', function () {
+        foreach ([SentryReporter::class, OpenTelemetryReporter::class, Sentry::class, OpenTelemetry::class] as $class) {
+            $this->discovery->discover($this->location, new ClassReflector($class));
+        }
+
+        expect(iterator_to_array($this->discovery->getItems()))->toBe([
+            ['className' => Sentry::class],
+            ['className' => OpenTelemetry::class],
+        ]);
     });
 
     it('registers nothing on apply', function () {
