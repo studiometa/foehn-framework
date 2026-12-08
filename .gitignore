@@ -32,3 +32,7 @@ pi-task.md
 # A local Composer override, never committed. CI points the starter at the
 # monorepo packages with `composer config repositories.*` instead (see ci.yml).
 packages/starter/composer.local.*
+
+# The split workflow and CI copy the root CHANGELOG.md into each package, so that
+# vendor/studiometa/<package>/CHANGELOG.md exists. The monorepo keeps one file.
+packages/*/CHANGELOG.md
