@@ -43,6 +43,28 @@ describe('ErrorLogLogger', function () {
         ]);
     });
 
+    it('writes the message of each level method', function () {
+        $levels = ['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug'];
+        $previous = ini_set('error_log', $this->file);
+
+        try {
+            $logger = new ErrorLogLogger();
+
+            foreach ($levels as $level) {
+                $logger->{$level}($level . ' message');
+            }
+        } finally {
+            ini_set('error_log', (string) $previous);
+        }
+
+        $lines = array_map(
+            static fn(string $line): string => (string) preg_replace('/^\[[^\]]+\] /', '', $line),
+            file($this->file, FILE_IGNORE_NEW_LINES) ?: [],
+        );
+
+        expect($lines)->toBe(array_map(static fn(string $level): string => "[foehn] {$level} message", $levels));
+    });
+
     it('loads and logs when a plugin loaded psr/log v1, v2 or v3 first', function (int $version) {
         $command = sprintf(
             '%s %s %d %s 2>&1',
