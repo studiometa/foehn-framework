@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use Studiometa\Foehn\Contracts\ProvidesContext;
+use Studiometa\Foehn\Discovery\ExceptionReporterDiscovery;
 use Studiometa\Foehn\Errors\ErrorLog;
 use Studiometa\Foehn\Errors\ErrorRecorder;
 use Studiometa\Foehn\Errors\Reporting;
+use Tempest\Discovery\DiscoveryItems;
 use Tests\Fixtures\Reporters\OrderFailed;
 use Tests\Fixtures\Reporters\RecordingReporter;
 use Tests\Fixtures\Reporters\ReportLog;
@@ -129,6 +132,67 @@ describe('Reporting', function () {
 
     it('says whether discovery found a reporter', function () {
         expect(testReporting($this->recorder)->hasReporters())->toBeTrue();
+    });
+
+    it('leaves out an item that does not name an ExceptionReporter the container can build', function () {
+        $container = bootTestContainer();
+        $runner = testDiscoveryRunner($container, testFixturePath('Reporters'));
+        $runner->getDiscoveries()[ExceptionReporterDiscovery::class]->setItems(new DiscoveryItems([
+            'app' => [
+                'not-an-array',
+                ['className' => 7],
+                ['className' => 'Tests\Fixtures\Reporters\Missing'],
+                ['className' => stdClass::class],
+                ['className' => RecordingReporter::class],
+            ],
+        ]));
+
+        new Reporting($runner, $container, $this->recorder)->report(new RuntimeException('Filtered'));
+
+        expect(array_column(ReportLog::$reports, 'reporter'))->toBe([RecordingReporter::class]);
+    });
+
+    it('has no reporter and still records when discovery fails', function () {
+        $this->recorder->start();
+        $broken = function (): Reporting {
+            $container = bootTestContainer();
+            $container->singleton(ExceptionReporterDiscovery::class, fn() => throw new RuntimeException('Broken'));
+
+            return new Reporting(
+                testDiscoveryRunner($container, testFixturePath('Reporters')),
+                $container,
+                $this->recorder,
+            );
+        };
+
+        $broken()->report(new RuntimeException('Recorded'));
+
+        expect($broken()->hasReporters())->toBeFalse();
+        expect(array_column($this->log->entries(), 'message'))->toBe(['Recorded']);
+        expect(ReportLog::$reports)->toBe([]);
+    });
+
+    it('reports with the context of the caller when the context of the exception throws', function () {
+        $exception = new class('No context') extends RuntimeException implements ProvidesContext {
+            public function context(): array
+            {
+                throw new LogicException('Broken context');
+            }
+        };
+
+        testReporting($this->recorder)->report($exception, ['order' => 7]);
+
+        expect(ReportLog::$reports[0]['context'])->toBe(['order' => 7]);
+    });
+
+    it('records the source as report when the source is not a scalar', function () {
+        $this->recorder->start();
+
+        testReporting($this->recorder, withReporters: false)->report(new RuntimeException('No source'), [
+            'source' => null,
+        ]);
+
+        expect($this->log->entries()[0]['source'])->toBe('report');
     });
 });
 
