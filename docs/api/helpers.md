@@ -79,6 +79,30 @@ Action Scheduler stores the public properties of the job. They must be scalar va
 function dispatch(object $job, ?int $delay = null): void
 ```
 
+## report()
+
+Report an exception that the code caught, and go on. Each [reporter](/guide/error-reporting) gets it, with the context and `source: report`. When the error recorder runs, `wp foehn errors` shows it as handled. With no reporter and the recorder off, it does nothing. It never throws.
+
+```php
+use function Studiometa\Foehn\report;
+
+try {
+    $rates = $client->fetchRates();
+} catch (RuntimeException $e) {
+    report($e, ['currency' => 'EUR']);
+    $rates = [];
+}
+```
+
+### Signature
+
+```php
+/**
+ * @param array<string, scalar|null> $context
+ */
+function report(Throwable $e, array $context = []): void
+```
+
 ## Usage Examples
 
 ### Getting Services
