@@ -69,6 +69,24 @@ describe('starter packaging', function () {
         expect($smoke)->toContain('bootstrap="vendor/autoload.php"');
     });
 
+    // Après `composer update`, l'analyse statique liste le code que la mise à jour
+    // a cassé, avant que le site tourne. Le projet reçoit l'outil, sa configuration
+    // et les stubs WordPress ; Føhn est lu dans vendor/.
+    it('livre l\'analyse statique', function () use ($racine) {
+        $composer = json_decode((string) file_get_contents($racine . '/composer.json'), true);
+        $attributs = (string) file_get_contents($racine . '/.gitattributes');
+        $mago = (string) file_get_contents($racine . '/mago.toml');
+
+        expect($composer['require-dev'] ?? [])
+            ->toHaveKey('carthage-software/mago')
+            ->toHaveKey('php-stubs/wordpress-stubs');
+        expect($composer['scripts'] ?? [])->toHaveKey('analyse')->toHaveKey('lint');
+        // Sans cette autorisation, `composer install` s'arrête sur le plugin de Mago.
+        expect($composer['config']['allow-plugins'] ?? [])->toHaveKey('carthage-software/mago');
+        expect($attributs)->not->toContain('mago.toml');
+        expect($mago)->toContain('paths = ["theme/app"]')->toContain('includes = ["vendor"]')->not->toContain('../');
+    });
+
     // Une version exacte, pas une plage : `composer create-project` doit installer
     // une combinaison que quelqu'un a fait tourner, pas ce que la plage admet ce
     // jour-là. Une plage remise à la place d'un pin ne casserait rien tout de

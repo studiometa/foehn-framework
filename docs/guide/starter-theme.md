@@ -168,6 +168,14 @@ Do not load your stubs after the Føhn file. A function that Føhn already defin
 
 The Føhn stubs record their calls. `wp_stub_reset()` clears the recorded calls and the stored values, `wp_stub_get_calls('add_action')` returns the calls of one function, and `wp_stub_set_conditional('is_single', true)` sets the answer of a conditional tag. The other `wp_stub_*` helpers and the values that the stubs return can change in a release. When a test depends on one exact return value, define that function in `tests/php/stubs.php`.
 
+## Static Analysis
+
+`composer analyse` runs `mago analyse` on `theme/app/`, with the configuration in `mago.toml`. It reads the code in `vendor/` and the WordPress stubs of `php-stubs/wordpress-stubs`, and it has no baseline. After `composer update`, it lists each class that uses a Føhn class, interface or method that the update removed or changed, before the site runs.
+
+`composer lint` runs `mago lint` and `mago fmt --check`. `composer fix` corrects what they report.
+
+To check the code that calls a plugin, add the plugin folder to `includes` in `mago.toml`, for example `web/wp-content/plugins`.
+
 ## Customizing the Starter
 
 ### Rename the Theme

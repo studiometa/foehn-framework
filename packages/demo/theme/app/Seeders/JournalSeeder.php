@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Demo\Seeders;
 
 use RuntimeException;
+use SensitiveParameter;
 use Studiometa\Foehn\Attributes\AsSeeder;
 use Studiometa\Foehn\Contracts\SeederInterface;
 use Studiometa\Foehn\Seeders\Upsert;
@@ -27,6 +28,7 @@ use Studiometa\Foehn\Seeders\Upsert;
 final class JournalSeeder implements SeederInterface
 {
     /** The password of the protected post. The README gives it. */
+    // @mago-expect lint:no-literal-password
     public const string PASSWORD = 'foehn';
 
     public function run(): void
@@ -193,8 +195,14 @@ final class JournalSeeder implements SeederInterface
      * @param array{string, string, string} $english Slug, title and content
      * @param array{string, string, string} $french Slug, title and content
      */
-    private function post(array $terms, array $tags, array $english, array $french, string $password = ''): void
-    {
+    private function post(
+        array $terms,
+        array $tags,
+        array $english,
+        array $french,
+        #[SensitiveParameter]
+        string $password = '',
+    ): void {
         $ids = [];
 
         foreach (['en' => $english, 'fr' => $french] as $language => [$slug, $title, $content]) {

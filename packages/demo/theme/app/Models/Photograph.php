@@ -74,6 +74,6 @@ final class Photograph extends Image
      */
     public function orientation(): string
     {
-        return $this->height() > $this->width() ? 'portrait' : 'landscape';
+        return ($this->height() ?? 0) > ($this->width() ?? 0) ? 'portrait' : 'landscape';
     }
 }

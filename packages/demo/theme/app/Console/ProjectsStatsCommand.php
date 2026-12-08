@@ -42,18 +42,18 @@ final readonly class ProjectsStatsCommand implements CliCommandInterface
      */
     public function __invoke(array $args, array $assocArgs): void
     {
-        $rows = array_map(
-            static fn(Project $project): array => [
-                'series' => $project->title(),
-                'year' => (string) ($project->year() ?? ''),
-                'photographs' => $project->photographCount(),
-                'order' => $project->menu_order,
-            ],
-            Project::query()
-                ->orderBy('menu_order', 'ASC')
-                ->set('lang', multilingual()?->defaultLanguage() ?? '')
-                ->get(),
-        );
+        /** @var list<Project> $projects Timber maps the `project` post type to Project. */
+        $projects = Project::query()
+            ->orderBy('menu_order', 'ASC')
+            ->set('lang', multilingual()?->defaultLanguage() ?? '')
+            ->get();
+
+        $rows = array_map(static fn(Project $project): array => [
+            'series' => $project->title(),
+            'year' => (string) ($project->year() ?? ''),
+            'photographs' => $project->photographCount(),
+            'order' => $project->menu_order,
+        ], $projects);
 
         $this->cli->table($rows, ['series', 'year', 'photographs', 'order']);
         $this->cli->log(sprintf(

@@ -30,7 +30,7 @@ final class ProjectJsonLd implements JsonLdProviderInterface
             return [];
         }
 
-        $url = (string) $project->link();
+        $url = $project->link();
 
         $series = Schema::creativeWorkSeries()
             ->identifier($url . '#series')
@@ -42,12 +42,15 @@ final class ProjectJsonLd implements JsonLdProviderInterface
                 ->contentUrl($photograph->src())
                 ->creditText($photograph->credit()?->title), $project->photographs()));
 
-        if ($project->location() !== null) {
-            $series->locationCreated(Schema::place()->name($project->location()));
+        $location = $project->location();
+        $client = $project->client();
+
+        if ($location !== null) {
+            $series->locationCreated(Schema::place()->name($location));
         }
 
-        if ($project->client() !== null) {
-            $series->sponsor(Schema::organization()->name($project->client()));
+        if ($client !== null) {
+            $series->sponsor(Schema::organization()->name($client));
         }
 
         return [$series];

@@ -24,11 +24,14 @@ final class ProjectPressFields implements AcfFieldGroupInterface
 {
     public static function fields(): FieldsBuilder
     {
-        return new FieldsBuilder('project_press')
-            ->addTextarea('press_quote', ['label' => 'Quote', 'rows' => 3])
-            ->addText('press_source', ['label' => 'Source'])
+        $fields = new FieldsBuilder('project_press');
+        $fields->addTextarea('press_quote', ['label' => 'Quote', 'rows' => 3]);
+        $fields->addText('press_source', ['label' => 'Source']);
+        $fields
             ->addGroup('press_link', ['label' => 'Article'])
             ->addFields(new ButtonLinkBuilder(styles: ['link' => 'Text link', 'button' => 'Button'], sizes: null))
             ->endGroup();
+
+        return $fields;
     }
 }

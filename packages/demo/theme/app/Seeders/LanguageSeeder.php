@@ -41,9 +41,11 @@ final class LanguageSeeder implements SeederInterface
         $model = PLL()->model;
 
         foreach (self::LANGUAGES as $order => $language) {
-            if (!$model->languages->get($language['slug'])) {
-                $model->languages->add([...$language, 'term_group' => $order, 'no_default_cat' => true]);
+            if ($model->languages->get($language['slug'])) {
+                continue;
             }
+
+            $model->languages->add([...$language, 'term_group' => $order, 'no_default_cat' => true]);
         }
 
         // Polylang saves its options at shutdown.

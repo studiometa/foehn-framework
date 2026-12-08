@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Demo\Hooks;
 
+use stdClass;
 use Studiometa\Foehn\Attributes\AsFilter;
 
 /**
@@ -17,48 +18,48 @@ use Studiometa\Foehn\Attributes\AsFilter;
 final class LabelHooks
 {
     #[AsFilter('post_type_labels_post')]
-    public function post(object $labels): object
+    public function post(stdClass $labels): stdClass
     {
         return self::names($labels, __('Posts', 'demo-theme'), __('Post', 'demo-theme'));
     }
 
     #[AsFilter('post_type_labels_page')]
-    public function page(object $labels): object
+    public function page(stdClass $labels): stdClass
     {
         return self::names($labels, __('Pages', 'demo-theme'), __('Page', 'demo-theme'));
     }
 
     #[AsFilter('post_type_labels_project')]
-    public function project(object $labels): object
+    public function project(stdClass $labels): stdClass
     {
         return self::names($labels, __('Projects', 'demo-theme'), __('Project', 'demo-theme'));
     }
 
     #[AsFilter('post_type_labels_place')]
-    public function place(object $labels): object
+    public function place(stdClass $labels): stdClass
     {
         return self::names($labels, __('Venues', 'demo-theme'), __('Venue', 'demo-theme'));
     }
 
     #[AsFilter('taxonomy_labels_project_category')]
-    public function projectCategory(object $labels): object
+    public function projectCategory(stdClass $labels): stdClass
     {
         return self::names($labels, __('Series', 'demo-theme'), __('Series', 'demo-theme'));
     }
 
     #[AsFilter('taxonomy_labels_place_type')]
-    public function placeType(object $labels): object
+    public function placeType(stdClass $labels): stdClass
     {
         return self::names($labels, __('Venue types', 'demo-theme'), __('Venue type', 'demo-theme'));
     }
 
     #[AsFilter('taxonomy_labels_venue_region')]
-    public function venueRegion(object $labels): object
+    public function venueRegion(stdClass $labels): stdClass
     {
         return self::names($labels, __('Regions', 'demo-theme'), __('Region', 'demo-theme'));
     }
 
-    private static function names(object $labels, string $name, string $singularName): object
+    private static function names(stdClass $labels, string $name, string $singularName): stdClass
     {
         $labels->name = $name;
         $labels->singular_name = $singularName;

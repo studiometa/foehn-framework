@@ -23,7 +23,7 @@ final class BlockMarkup
         $attributes = array_filter($attributes, static fn(mixed $value): bool => $value !== null);
         $json = $attributes === []
             ? ''
-            : ' ' . wp_json_encode($attributes, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            : ' ' . (string) wp_json_encode($attributes, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         if ($html === '') {
             return "<!-- wp:{$name}{$json} /-->";

@@ -158,12 +158,16 @@ A change to the data that a release needs, such as a renamed meta key or a moved
 ## Tests
 
 ```bash
+composer analyse         # Mago static analysis of theme/app, with no baseline
+composer lint            # Mago lint and format check (`composer fix` corrects them)
 composer test            # unit tests, against WordPress function stubs
 composer test:smoke      # the site in a started ddev: home page, active theme
 ./tests/smoke/run.sh     # the site in a started ddev: boot, discovery cache, assets, password form
 ```
 
 The unit tests pass even when WordPress cannot boot, because they run against function stubs. The smoke tests ask the real site. Add a test to `tests/smoke/` for each page a release must not break.
+
+`composer analyse` reads `mago.toml`. It checks `theme/app/` against the code in `vendor/`, with the WordPress stubs of `php-stubs/wordpress-stubs`. After `composer update`, it lists each class that uses a Føhn class, interface or method that the update removed or changed. To read the plugins of the site too, add `web/wp-content/plugins` to `includes`.
 
 ## License
 

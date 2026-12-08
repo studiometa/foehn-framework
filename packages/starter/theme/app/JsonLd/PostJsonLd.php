@@ -24,7 +24,7 @@ final class PostJsonLd implements JsonLdProviderInterface
 {
     public function nodes(WP_Post $post): array
     {
-        $url = (string) get_permalink($post);
+        $url = get_permalink($post);
         $published = get_post_datetime($post, 'date', 'gmt');
         $modified = get_post_datetime($post, 'modified', 'gmt');
 
@@ -33,7 +33,7 @@ final class PostJsonLd implements JsonLdProviderInterface
             ->url($url)
             ->mainEntityOfPage($url)
             ->headline(get_the_title($post))
-            ->author(Schema::person()->name((string) get_the_author_meta('display_name', (int) $post->post_author)));
+            ->author(Schema::person()->name(get_the_author_meta('display_name', (int) $post->post_author)));
 
         if ($published !== false) {
             $node->datePublished($published);

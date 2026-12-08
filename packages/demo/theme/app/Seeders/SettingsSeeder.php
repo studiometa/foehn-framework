@@ -8,6 +8,7 @@ use PLL_MO;
 use RuntimeException;
 use Studiometa\Foehn\Attributes\AsSeeder;
 use Studiometa\Foehn\Contracts\SeederInterface;
+use WP_Post;
 
 /**
  * The site options: title, front page, permalinks, timezone and the theme settings,
@@ -32,11 +33,13 @@ final class SettingsSeeder implements SeederInterface
             throw new RuntimeException('the Home page does not exist. Run PageSeeder first.');
         }
 
+        $journal = get_page_by_path('journal');
+
         update_option('blogname', 'Føhn');
         update_option('blogdescription', self::TAGLINE['en']);
         update_option('show_on_front', 'page');
         update_option('page_on_front', $home->ID);
-        update_option('page_for_posts', get_page_by_path('journal')?->ID ?? 0);
+        update_option('page_for_posts', $journal instanceof WP_Post ? $journal->ID : 0);
         update_option('permalink_structure', '/%postname%/');
         // The studio is in Strasbourg. A cron expression of Demo\Jobs runs in this
         // timezone, not in UTC.
