@@ -71,6 +71,11 @@ location ^~ /_image/ {
     proxy_hide_header x-tigris-regions;
     proxy_hide_header x-tigris-served-from;
     proxy_hide_header Server-Timing;
+    proxy_hide_header x-amz-replication-status;
+    proxy_hide_header x-amz-meta-mtime;
+    proxy_hide_header x-amz-meta-server-side-encryption;
+    proxy_hide_header x-request-id;
+    proxy_hide_header x-rustfs-effective-ec-block-size;
 
     # A transform in the cache of nginx does not go to the bucket again. It
     # shares the zone of the media proxy (`conf.d/uploads-cache.conf`).
