@@ -40,6 +40,7 @@ use Studiometa\Foehn\Seeders\SeedCommand;
 use Studiometa\Foehn\Skills\AgentsMdCommand;
 use Studiometa\Foehn\Skills\SkillCommand;
 use Studiometa\Foehn\Trace\TraceCommand;
+use Studiometa\Foehn\Upgrade\UpgradeCommand;
 use Studiometa\Foehn\Verification\VerifyCommand;
 
 /**
@@ -87,6 +88,7 @@ function foehnCommandsWrite(): array
         TraceCommand::class => false,
         InspectCommand::class => false,
         SkillCommand::class => false,
+        UpgradeCommand::class => false,
         VerifyCommand::class => false,
         MigrateStatusCommand::class => false,
     ];
