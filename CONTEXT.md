@@ -6,11 +6,11 @@ The terms Føhn's own code uses, so that a name means one thing everywhere. Arch
 
 **Attribute** — a `#[As…]` class in `src/Attributes/`. A `final readonly class` whose constructor promotes every parameter, so the constructor signature is the whole declaration. Nothing else in Føhn may assume an attribute's shape independently: the constructor is the single source of both its arguments and their defaults.
 
-**Discovery** — a `Tempest\Discovery\Discovery` implementation that finds one kind of attribute and registers it with WordPress. It has exactly two moments: `discover()`, which inspects one class, and `apply()`, which registers what was found, at a WordPress lifecycle phase the `DiscoveryRunner` chooses. Scanning, locations and caching come from `tempest/discovery`; the phase is what Føhn adds, because Tempest applies everything at once and WordPress will not take a post type before `init`.
+**Discovery** — a `Tempest\Discovery\Discovery` implementation that finds one kind of attribute and registers it with WordPress. It has exactly two moments: `discover()`, which inspects one class, and `apply()`, which registers what was found, at the WordPress lifecycle phase that its `#[AsDiscovery(phase: ...)]` declares. Scanning, locations and caching come from `tempest/discovery`; the phase is what Føhn adds, because Tempest applies everything at once and WordPress will not take a post type before `init`.
 
 **Discovery item** — what `discover()` records: the attribute instance, plus the reflection facts that are not in the attribute (the class name, a method name, whether the class implements an interface). One shape, whether the item was just scanned or restored from the cache. Values derived from the attribute are computed in `apply()`, never stored. Whatever goes in has to survive a `var_export()` round trip, since that is how it reaches the cache.
 
-**Discovery phase** — `early` (`after_setup_theme`), `main` (`init`) or `late` (`wp_loaded`). Which phase a discovery applies in is declared once, in `DiscoveryRunner::getDiscoveryPhases()`.
+**Discovery phase** — `early` (`after_setup_theme`), `main` (`init`) or `late` (`wp_loaded`). A discovery declares its phase with `#[AsDiscovery(phase: ...)]`. With no attribute, it applies in `main`.
 
 **Discovery location** — a directory to scan, with the PSR-4 namespace its classes are named for. `DiscoveryLocations` builds the list from Composer's `installed.json`, so it holds the project's own namespaces and every installed package that opts into discovery — which is how the framework's own Twig extensions and CLI commands are found. Cached items stay grouped by location.
 
