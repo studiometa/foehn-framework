@@ -4,52 +4,56 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Discovery\CronDiscovery;
 use Studiometa\Foehn\Discovery\DiscoveryProblems;
+use Studiometa\Foehn\Jobs\JobRegistry;
+use Studiometa\Foehn\Jobs\JobRunner;
 use Tests\Fixtures\CronFixture;
 
 beforeEach(function () {
     wp_stub_reset();
     $this->container = bootTestContainer();
     $this->location = testDiscoveryLocation();
-    $this->discovery = new CronDiscovery(new DiscoveryProblems());
+    $this->registry = new JobRegistry();
+    $this->runner = new JobRunner($this->registry, $this->container);
+    $this->discovery = new CronDiscovery($this->registry, $this->runner, new DiscoveryProblems());
 });
 
 afterEach(fn() => tearDownTestContainer());
 
 describe('CronDiscovery apply callback', function () {
-    it('invokes the cron handler when the action callback fires', function () {
-        // Register a trackable fixture in the container
-        $invoked = false;
-        $fixture = new class($invoked) {
-            private bool $invoked;
+    it('registers JobRunner::runCron(), not a closure, for the hook of the cron', function () {
+        $this->discovery->discover($this->location, new \Tempest\Reflection\ClassReflector(CronFixture::class));
+        $this->discovery->apply();
 
-            public function __construct(bool &$invoked)
-            {
-                $this->invoked = &$invoked;
-            }
+        $callbacks = array_column(array_column(wp_stub_get_calls('add_action'), 'args'), 'callback', 'hook');
+
+        expect($callbacks['foehn/tests/fixtures/cron_fixture'])->toBe([$this->runner, 'runCron']);
+        expect($callbacks['action_scheduler_begin_execute'])->toBe([$this->runner, 'beginAction']);
+        expect($this->registry->getCron('foehn/tests/fixtures/cron_fixture'))->toBe([
+            'className' => CronFixture::class,
+            'group' => 'foehn',
+        ]);
+    });
+
+    it('invokes the cron class when the action fires', function () {
+        $invoked = false;
+        $instance = new class($invoked) {
+            public function __construct(
+                private bool &$invoked,
+            ) {}
 
             public function __invoke(): void
             {
                 $this->invoked = true;
             }
         };
-
-        $this->container->singleton(CronFixture::class, fn() => $fixture);
+        $this->container->singleton(CronFixture::class, fn() => $instance);
 
         $this->discovery->discover($this->location, new \Tempest\Reflection\ClassReflector(CronFixture::class));
         $this->discovery->apply();
 
-        // Capture the add_action callback and invoke it
-        $actionCalls = wp_stub_get_calls('add_action');
-        $cronActions = array_values(array_filter(
-            $actionCalls,
-            fn($call) => $call['args']['hook'] === 'foehn/tests/fixtures/cron_fixture',
-        ));
-
-        expect($cronActions)->toHaveCount(1);
-
-        // Invoke the registered closure — this exercises the get() + $instance() path
-        $callback = $cronActions[0]['args']['callback'];
-        $callback();
+        $callbacks = array_column(array_column(wp_stub_get_calls('add_action'), 'args'), 'callback', 'hook');
+        $GLOBALS['wp_stub_current_action'] = 'foehn/tests/fixtures/cron_fixture';
+        $callbacks['foehn/tests/fixtures/cron_fixture']();
 
         expect($invoked)->toBeTrue();
     });

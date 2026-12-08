@@ -12,12 +12,12 @@ use Studiometa\Foehn\Attributes\AsCron;
 use Studiometa\Foehn\Attributes\AsDiscovery;
 use Studiometa\Foehn\Discovery\Concerns\IsWpDiscovery;
 use Studiometa\Foehn\Jobs\HookNameResolver;
+use Studiometa\Foehn\Jobs\JobRegistry;
+use Studiometa\Foehn\Jobs\JobRunner;
 use Studiometa\Foehn\Jobs\SiteTimezoneCronSchedule;
 use Tempest\Discovery\Discovery;
 use Tempest\Discovery\DiscoveryLocation;
 use Tempest\Reflection\ClassReflector;
-
-use function Tempest\Container\get;
 
 /**
  * Discovers classes marked with #[AsCron] attribute
@@ -29,6 +29,8 @@ class CronDiscovery implements Discovery
     use IsWpDiscovery;
 
     public function __construct(
+        private readonly JobRegistry $jobRegistry,
+        private readonly JobRunner $runner,
         private readonly DiscoveryProblems $problems,
     ) {}
 
@@ -126,18 +128,16 @@ class CronDiscovery implements Discovery
     {
         /** @var AsCron $attribute */
         $attribute = $item['attribute'];
-        /** @var string $className */
+        /** @var class-string $className */
         $className = $item['className'];
 
         $hook = HookNameResolver::forCron($className, $attribute->hook);
         $group = $attribute->group;
 
-        // Register the callback
-        add_action($hook, static function () use ($className): void {
-            /** @var callable $instance */
-            $instance = get($className);
-            $instance();
-        });
+        // The runner finds the class from the hook that runs.
+        $this->jobRegistry->registerCron($hook, $className, $group);
+        add_action($hook, [$this->runner, 'runCron']);
+        $this->runner->listen();
 
         // Before the data store is ready, the queries below answer "nothing scheduled"
         // while a save to the store still works: each request would add an action.

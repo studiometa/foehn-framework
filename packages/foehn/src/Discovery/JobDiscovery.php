@@ -10,12 +10,10 @@ use Studiometa\Foehn\Attributes\AsJob;
 use Studiometa\Foehn\Discovery\Concerns\IsWpDiscovery;
 use Studiometa\Foehn\Jobs\HookNameResolver;
 use Studiometa\Foehn\Jobs\JobRegistry;
-use Studiometa\Foehn\Jobs\JobSerializer;
+use Studiometa\Foehn\Jobs\JobRunner;
 use Tempest\Discovery\Discovery;
 use Tempest\Discovery\DiscoveryLocation;
 use Tempest\Reflection\ClassReflector;
-
-use function Tempest\Container\get;
 
 /**
  * Discovers classes marked with #[AsJob] attribute
@@ -28,6 +26,7 @@ final class JobDiscovery implements Discovery
 
     public function __construct(
         private readonly JobRegistry $jobRegistry,
+        private readonly JobRunner $runner,
         private readonly DiscoveryProblems $problems,
     ) {}
 
@@ -140,12 +139,8 @@ final class JobDiscovery implements Discovery
         // Register the DTO→handler mapping in the registry
         $this->jobRegistry->register($dtoClass, $handlerClass, $hook, $group);
 
-        // Register the WordPress action callback
-        add_action($hook, static function (array $payload) use ($handlerClass): void {
-            $job = JobSerializer::deserialize($payload);
-            /** @var callable $handler */
-            $handler = get($handlerClass);
-            $handler($job);
-        });
+        // The runner finds the handler from the class of the job in the payload.
+        add_action($hook, [$this->runner, 'runJob']);
+        $this->runner->listen();
     }
 }

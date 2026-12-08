@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Studiometa\Foehn\Discovery\DiscoveryProblems;
 use Studiometa\Foehn\Discovery\JobDiscovery;
 use Studiometa\Foehn\Jobs\JobRegistry;
+use Studiometa\Foehn\Jobs\JobRunner;
+use Tempest\Container\GenericContainer;
 use Tests\Fixtures\InvalidJobHandlerFixture;
 use Tests\Fixtures\JobHandlerBuiltinParamFixture;
 use Tests\Fixtures\JobHandlerCustomHookFixture;
@@ -15,7 +17,11 @@ use Tests\Fixtures\NoAttributeFixture;
 beforeEach(function () {
     $this->location = testDiscoveryLocation();
     $this->registry = new JobRegistry();
-    $this->discovery = new JobDiscovery($this->registry, $this->problems = new DiscoveryProblems());
+    $this->discovery = new JobDiscovery(
+        $this->registry,
+        new JobRunner($this->registry, new GenericContainer()),
+        $this->problems = new DiscoveryProblems(),
+    );
 });
 
 describe('JobDiscovery', function () {
@@ -134,7 +140,11 @@ describe('JobDiscovery', function () {
 
         $restored = restoreThroughCacheFile(
             $this->discovery,
-            new JobDiscovery(new JobRegistry(), new DiscoveryProblems()),
+            new JobDiscovery(
+                new JobRegistry(),
+                new JobRunner(new JobRegistry(), new GenericContainer()),
+                new DiscoveryProblems(),
+            ),
             $this->location,
         );
 
