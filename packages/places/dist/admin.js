@@ -23,7 +23,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	value: n,
 	enumerable: !0
 }) : o, n)), d = (e) => a.call(e, "module.exports") ? e["module.exports"] : l(t({}, "__esModule", { value: !0 }), e);
-// node_modules/@studiometa/js-toolkit/dist/utils/memo.js
+// ../../node_modules/@studiometa/js-toolkit/dist/utils/memo.js
 function f(e) {
 	return typeof e == "object" && !!e || typeof e == "function";
 }
@@ -36,7 +36,7 @@ function p(e) {
 		t?.clear(), n = void 0;
 	}, r;
 }
-// node_modules/@studiometa/js-toolkit/dist/utils/strings.js
+// ../../node_modules/@studiometa/js-toolkit/dist/utils/strings.js
 var m = /([\p{Ll}\d])(\p{Lu})/gu, h = /(\p{Lu})([\p{Lu}][\p{Ll}])/gu, g = /[^\p{L}\d]+/giu, _ = "$1\0$2";
 function v(e) {
 	let t = e.trim().replace(m, _).replace(h, _).replace(g, "\0"), n = 0, r = t.length;
@@ -93,7 +93,7 @@ function pe(e, t, n) {
 function me(e, t) {
 	return e !== t;
 }
-// node_modules/@studiometa/js-toolkit/dist/shared-runtime.js
+// ../../node_modules/@studiometa/js-toolkit/dist/shared-runtime.js
 var he = Symbol.for("@studiometa/js-toolkit/runtime"), ge = 1, _e = "[@studiometa/js-toolkit/runtime]";
 function ve(e) {
 	throw Error(`${_e} ${e}`);
@@ -118,7 +118,7 @@ function C(e, t, n, r = globalThis) {
 		value: o
 	}), o;
 }
-// node_modules/@studiometa/js-toolkit/dist/diagnostics.js
+// ../../node_modules/@studiometa/js-toolkit/dist/diagnostics.js
 function be() {
 	return C("diagnostics:warnings", 1, () => ({ owners: /* @__PURE__ */ new WeakMap() })).owners;
 }
@@ -178,7 +178,7 @@ function T(e, t, n, r, i) {
 	let s = `${n}\0${t}`;
 	if (!o.has(s)) return o.add(s), Ce(n, r, i);
 }
-// node_modules/@studiometa/js-toolkit/dist/scheduler.js
+// ../../node_modules/@studiometa/js-toolkit/dist/scheduler.js
 var we = 5, Te = 1, Ee = 40, De = 1e3 / 60, Oe = ["read", "write"], ke = [], E;
 function Ae(e) {
 	E || (E = new MessageChannel(), E.port1.onmessage = () => ke.shift()?.()), ke.push(e), E.port2.postMessage(null);
@@ -395,7 +395,7 @@ function Ke(e) {
 	let t = () => Pe.delete(e);
 	e.then(t, t);
 }
-// node_modules/@studiometa/js-toolkit/dist/services/service.js
+// ../../node_modules/@studiometa/js-toolkit/dist/services/service.js
 function qe({ props: e, start: t, hasProps: n }) {
 	let r = /* @__PURE__ */ new Set(), i = "idle", a = null;
 	function o(e) {
@@ -426,7 +426,7 @@ function qe({ props: e, start: t, hasProps: n }) {
 		}
 	};
 }
-// node_modules/@studiometa/js-toolkit/dist/services/breakpoint.js
+// ../../node_modules/@studiometa/js-toolkit/dist/services/breakpoint.js
 var Je = {
 	xxs: "0rem",
 	xs: "30rem",
@@ -495,7 +495,7 @@ function et() {
 function tt() {
 	return j.service ??= et(), j.service;
 }
-// node_modules/@studiometa/js-toolkit/dist/events.js
+// ../../node_modules/@studiometa/js-toolkit/dist/events.js
 var nt = Object.freeze({
 	mounted: "js-toolkit:component:mounted",
 	unmounted: "js-toolkit:component:unmounted"
@@ -565,14 +565,14 @@ function dt(e, t) {
 		}
 	}), n;
 }
-// node_modules/@studiometa/js-toolkit/dist/component-brand.js
+// ../../node_modules/@studiometa/js-toolkit/dist/component-brand.js
 var ft = Symbol.for("@studiometa/js-toolkit/base");
 function F(e) {
 	if (typeof e != "function") return !1;
 	let t = e, n = t.config;
 	return t[ft] === !0 && typeof t.prototype == "object" && t.prototype !== null && typeof n == "object" && !!n && typeof n.name == "string";
 }
-// node_modules/@studiometa/js-toolkit/dist/responsive-options.js
+// ../../node_modules/@studiometa/js-toolkit/dist/responsive-options.js
 var pt = /* @__PURE__ */ C("responsive-options", 2, () => ({
 	scopedAttributes: p((e) => M().map((t) => ae(e, t))),
 	observed: /* @__PURE__ */ new Set(),
@@ -627,7 +627,7 @@ function bt(e, t) {
 		}
 	}
 }
-// node_modules/@studiometa/js-toolkit/dist/component-declarations.js
+// ../../node_modules/@studiometa/js-toolkit/dist/component-declarations.js
 function xt(e) {
 	return (e ?? "").split(/\s+/).filter(Boolean);
 }
@@ -641,7 +641,7 @@ function Ct(e) {
 function wt(e) {
 	return ht(S).some((t) => e.hasAttribute(t));
 }
-// node_modules/@studiometa/js-toolkit/dist/children-watchers.js
+// ../../node_modules/@studiometa/js-toolkit/dist/children-watchers.js
 var Tt = /* @__PURE__ */ C("children-watchers", 1, () => ({
 	watcherIndex: /* @__PURE__ */ new Set(),
 	isUnmountListenerAttached: !1
@@ -656,18 +656,18 @@ function Dt(e) {
 function Ot(e) {
 	Et.add(new WeakRef(e)), Tt.isUnmountListenerAttached || (Tt.isUnmountListenerAttached = !0, document.addEventListener(N.component.unmounted, Dt));
 }
-// node_modules/@studiometa/js-toolkit/dist/document-order.js
+// ../../node_modules/@studiometa/js-toolkit/dist/document-order.js
 function kt(e, t) {
 	let n = e.compareDocumentPosition(t);
 	return n & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : n & Node.DOCUMENT_POSITION_PRECEDING ? 1 : 0;
 }
-// node_modules/@studiometa/js-toolkit/dist/protocol-symbols.js
+// ../../node_modules/@studiometa/js-toolkit/dist/protocol-symbols.js
 var At = Symbol.for("@studiometa/js-toolkit/handler-registrations"), R = Symbol.for("@studiometa/js-toolkit/instances");
-// node_modules/@studiometa/js-toolkit/dist/utils/selectors.js
+// ../../node_modules/@studiometa/js-toolkit/dist/utils/selectors.js
 function jt(e) {
 	return [S, ...ht(S)].map((t) => `[${CSS.escape(t)}~="${e}"]`).join(",");
 }
-// node_modules/@studiometa/js-toolkit/dist/Base.js
+// ../../node_modules/@studiometa/js-toolkit/dist/Base.js
 var Mt = /^on[A-Z]/, Nt = 0, Pt = /* @__PURE__ */ new Set([
 	"blur",
 	"focus",
@@ -1353,7 +1353,7 @@ function yn(e, t, { mount: n, unmount: r }) {
 		eagerWork: a.promise
 	};
 }
-// node_modules/@studiometa/js-toolkit/dist/registry.js
+// ../../node_modules/@studiometa/js-toolkit/dist/registry.js
 gt(S);
 var K = /* @__PURE__ */ C("registry", 2, () => ({
 	registry: /* @__PURE__ */ new Map(),
@@ -1567,7 +1567,7 @@ function qn(e) {
 	let t = Un(e);
 	Wn(t), Gn(t), Kn(e);
 }
-// node_modules/@studiometa/ui-mapbox/dist/AbstractMapboxMapChild.js
+// ../../node_modules/@studiometa/ui-mapbox/dist/AbstractMapboxMapChild.js
 var Jn = "mapbox-map:connected", Yn = class extends un {
 	static config = { name: "AbstractMapboxMapChild" };
 	__readyMapboxMap;
@@ -3629,7 +3629,7 @@ function Br() {
 function Vr() {
 	throw Error("[@studiometa/ui-mapbox] mapbox-gl has not been resolved yet. Await resolveMapboxGl() (or call provideMapboxGl()) before reading it synchronously.");
 }
-// node_modules/@studiometa/ui-mapbox/dist/MapboxGeocoder.js
+// ../../node_modules/@studiometa/ui-mapbox/dist/MapboxGeocoder.js
 var Hr = class extends Yn {
 	static config = {
 		name: "MapboxGeocoder",
