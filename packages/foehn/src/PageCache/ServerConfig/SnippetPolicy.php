@@ -6,6 +6,7 @@ namespace Studiometa\Foehn\PageCache\ServerConfig;
 
 use Studiometa\Foehn\Config\PageCacheConfig;
 use Studiometa\Foehn\Config\PageCacheStorage;
+use Studiometa\Foehn\Helpers\BucketOrigin;
 use Studiometa\Foehn\PageCache\QueryKey;
 use Studiometa\Foehn\Views\Sections\SectionRequest;
 

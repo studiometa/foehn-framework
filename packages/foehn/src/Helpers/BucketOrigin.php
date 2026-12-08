@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Studiometa\Foehn\PageCache\ServerConfig;
-
-use Studiometa\Foehn\Helpers\UploadsBucket;
+namespace Studiometa\Foehn\Helpers;
 
 /**
  * Where nginx reads the uploads bucket: scheme, host, path prefix and resolver.
@@ -18,6 +16,9 @@ use Studiometa\Foehn\Helpers\UploadsBucket;
  * - else `S3_UPLOADS_ENDPOINT`, with the bucket in the path when `S3_UPLOADS_PATH_STYLE`
  *   is true, and in the hostname when it is not;
  * - `S3_UPLOADS_PROXY_RESOLVER` for the resolver, `1.1.1.1 8.8.8.8` by default.
+ *
+ * The page cache snippet uses it for its nginx rules. The proxy cache purge uses it to
+ * find the key that nginx gave to an object (see {@see self::proxyCacheKey()}).
  */
 final readonly class BucketOrigin
 {
@@ -79,6 +80,26 @@ final readonly class BucketOrigin
             && preg_match('/^[A-Za-z0-9.:\[\] =-]+$/D', $origin->resolver) === 1;
 
         return $valid ? $origin : null;
+    }
+
+    /**
+     * The nginx cache key of an object of the bucket: `$proxy_host$uri`.
+     *
+     * The rules of Føhn (the runtime image, the Forge example, the guides) use
+     * `proxy_cache_key $proxy_host$uri;`. After `rewrite … break`, `$uri` is the path of
+     * the object as nginx asks for it: the path prefix of a path-style bucket, then the
+     * object key. `$proxy_host` is the host of the upstream, with its port only when the
+     * port is not the default port of the scheme. nginx removes `:80` from `http` and
+     * `:443` from `https`, and this method does the same.
+     *
+     * @param string $objectKey The key in the bucket, for example `uploads/2016/06/photo.jpg`.
+     */
+    public function proxyCacheKey(string $objectKey): string
+    {
+        $default = $this->scheme === 'https' ? ':443' : ':80';
+        $host = str_ends_with($this->host, $default) ? substr($this->host, 0, -strlen($default)) : $this->host;
+
+        return $host . $this->prefix . '/' . ltrim($objectKey, '/');
     }
 
     /**
