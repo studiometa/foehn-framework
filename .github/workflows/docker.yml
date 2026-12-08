@@ -331,6 +331,7 @@ jobs:
             mkdir -p /srv/media/cache/glide/2026/08/photo.jpg /srv/media/uploads/2026/08
             echo transform >/srv/media/cache/glide/2026/08/photo.jpg/600x400-crop-webp
             echo original >/srv/media/uploads/2026/08/photo.jpg
+            echo original >/srv/media/uploads/2026/08/fresh.jpg
             cat >/etc/nginx/conf.d/default.conf <<"EOF"
           server {
               listen 80;
@@ -434,7 +435,8 @@ jobs:
           }
           check_headers / 200
           check_headers /app.css 200
-          fresh="/wp-content/uploads/2026/08/photo.jpg?fresh=1"
+          # Another object: the cache key has no query string, so `?x=1` would be a HIT.
+          fresh="/wp-content/uploads/2026/08/fresh.jpg"
           check_headers "$fresh" 200
           sleep 1
           logs="$(docker logs media 2>&1)"
