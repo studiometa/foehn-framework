@@ -20,8 +20,6 @@ final class GlobalContextProvider implements ContextProviderInterface
 {
     public function provide(TemplateContext $context): TemplateContext
     {
-        return $context
-            ->with('current_year', date('Y'))
-            ->with('is_home', is_front_page());
+        return $context->with('current_year', date('Y'))->with('is_home', is_front_page());
     }
 }

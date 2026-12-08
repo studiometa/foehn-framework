@@ -1,0 +1,60 @@
+php-version = "8.5"
+
+[source]
+paths = ["theme/app"]
+includes = ["vendor"]
+
+[formatter]
+print-width = 120
+
+[linter.rules]
+cyclomatic-complexity = { threshold = 55 }  # WP template hierarchy + opt-in hooks are complex
+kan-defect = { threshold = 5.0 }            # Increased for complex discoveries
+halstead = { effort-threshold = 10000, volume-threshold = 2000, difficulty-threshold = 17 }
+# BypassReason has one case per way a page can fail to be cacheable. Folding them
+# together is exactly the loss of diagnostics the enum exists to prevent.
+too-many-enum-cases = { threshold = 40 }
+too-many-methods = { threshold = 25 }       # Query builders need many fluent methods
+too-many-properties = { threshold = 15 }    # Builders wrap many WP register args
+
+# Disable rules that don't fit WordPress/attribute patterns
+literal-named-argument = { enabled = false }    # WP functions use positional args
+no-else-clause = { level = "help" }             # Keep as suggestion only
+no-empty = { enabled = false }                  # empty() is common in WP
+no-boolean-flag-parameter = { enabled = false } # Common pattern for preview mode
+excessive-parameter-list = { enabled = false }  # Attributes need many params
+no-shorthand-ternary = { enabled = false }      # Valid pattern
+prefer-first-class-callable = { enabled = false } # Not always clearer
+
+# Enable disabled-by-default rules
+no-redundant-use = { enabled = true }
+no-variable-variable = { enabled = true }
+no-redundant-readonly = { enabled = true }
+sensitive-parameter = { enabled = true }
+
+[analyzer]
+# Ignore common false positives with Tempest Discovery patterns (mixed iterators)
+# and WordPress's dynamic array structures
+ignore = [
+    "mixed-assignment",
+    "mixed-array-access",
+    "mixed-array-assignment",
+    "mixed-argument",
+    "mixed-return-statement",
+    "mixed-operand",
+    "mixed-method-access",
+    "mixed-property-access",
+    "less-specific-nested-argument-type",
+    "less-specific-argument",
+    "less-specific-return-statement",
+    "docblock-type-mismatch",
+    "possibly-invalid-argument",
+    "invalid-class-string-expression",
+    "string-member-selector",
+    "redundant-docblock-type",
+    "redundant-type-comparison",  # WP runtime types differ from stubs
+    "redundant-condition",        # Intentional defensive code for WP
+    "non-existent-method",        # Traits calling methods from other traits
+    "non-documented-method",      # ACF Builder uses __call() extensively
+    "template-constraint-violation",  # WP_REST_Request::get_param() has complex generics
+]
