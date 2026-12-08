@@ -50,7 +50,8 @@ describe('AgentsBlock::render()', function () {
             ->toContain('wp foehn seed')
             ->toContain('wp foehn errors')
             ->toContain('wp foehn trace <path>')
-            ->toContain('wp foehn log');
+            ->toContain('wp foehn log')
+            ->toContain('Before you update Føhn, read `wp foehn skill foehn --reference=upgrading`');
     });
 
     it('gives one line for each skill and each reference, with the command that prints it', function () {
