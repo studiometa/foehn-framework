@@ -1,0 +1,3 @@
+### Changed
+
+- `wp foehn salts:generate` no longer stops with an error when keys are set. Without `--force`, it writes only the keys that are missing, empty or still start with `change-me-`, and keeps the others. When all eight are set, it writes nothing and exits with status `0`. It now also runs in production without `--force`, because it changes no key that is set, so a deploy script can run `wp foehn salts:generate --yes` on each deploy. `--force` still rotates all eight keys, after a confirmation that `--yes` skips. The starter README and the deploy script of the demo now run it in the release step. See [Security Keys](https://studiometa.github.io/foehn-framework/guide/cli-commands#security-keys).

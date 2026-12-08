@@ -34,6 +34,13 @@ describe('Salts', function () {
         expect(array_unique($values))->toHaveCount(count(Salts::NAMES));
     });
 
+    it('keeps given values in their place, and ignores unknown names', function () {
+        $salts = Salts::generate()->with(['NONCE_KEY' => 'kept', 'OTHER' => 'ignored']);
+
+        expect(array_keys($salts->values))->toBe(Salts::NAMES);
+        expect($salts->values['NONCE_KEY'])->toBe('kept');
+    });
+
     it('never repeats a value between sets', function () {
         // Two installs of the same project must not end up signing with the same
         // keys, which is exactly what the old md5(__DIR__) fallback did.

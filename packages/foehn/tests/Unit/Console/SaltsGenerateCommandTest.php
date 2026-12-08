@@ -60,14 +60,35 @@ describe('salts:generate', function () {
         expect(file_get_contents($this->env))->toMatch('/^AUTH_KEY="[^"]{64,}"$/m');
     });
 
-    it('refuses to replace keys that are set, without being told twice', function () {
-        file_put_contents($this->env, "AUTH_KEY=\"mine\"\n");
+    it('keeps the keys that are set and writes only the others', function () {
+        file_put_contents($this->env, "AUTH_KEY=\"mine\"\nNONCE_KEY=\"\"\nAUTH_SALT='change-me-1'\n");
 
         ($this->command)([], []);
 
-        // Replacing keys ends every session signed with the old ones.
-        expect(file_get_contents($this->env))->toContain('AUTH_KEY="mine"');
-        expect(wp_stub_get_calls('wp_cli_error'))->toHaveCount(1);
+        $contents = file_get_contents($this->env);
+
+        expect($contents)->toContain('AUTH_KEY="mine"');
+        expect(preg_match_all('/^[A-Z_]+="[^"]{64,}"$/m', $contents))->toBe(7);
+        expect(preg_match_all('/^NONCE_KEY=/m', $contents))->toBe(1);
+        expect(preg_match_all('/^AUTH_SALT=/m', $contents))->toBe(1);
+        expect(wp_stub_get_calls('wp_cli_error'))->toBe([]);
+        expect(wp_stub_get_calls('wp_cli_success')[0]['args']['message'])->toBe(
+            "Wrote SECURE_AUTH_KEY, LOGGED_IN_KEY, NONCE_KEY, AUTH_SALT, SECURE_AUTH_SALT, LOGGED_IN_SALT, NONCE_SALT to {$this->env}.",
+        );
+    });
+
+    it('writes nothing and succeeds when all the keys are set', function () {
+        ($this->command)([], []);
+        $first = file_get_contents($this->env);
+
+        wp_stub_reset();
+        ($this->command)([], ['yes' => true]);
+
+        expect(file_get_contents($this->env))->toBe($first);
+        expect(wp_stub_get_calls('wp_cli_error'))->toBe([]);
+        expect(wp_stub_get_calls('wp_cli_success')[0]['args']['message'])->toBe(
+            "All 8 security keys are set in {$this->env}. Nothing to do.",
+        );
     });
 
     it('replaces them when forced', function () {
@@ -105,14 +126,30 @@ describe('salts:generate', function () {
         expect(file_get_contents($this->php))->not->toBe($first);
     });
 
-    it('refuses to replace a PHP file without being told twice', function () {
+    it('keeps a PHP file whose keys are all set', function () {
         ($this->command)([], ['file' => 'config/wordpress-salts.config.php']);
         $first = file_get_contents($this->php);
 
+        wp_stub_reset();
         ($this->command)([], ['file' => 'config/wordpress-salts.config.php']);
 
         expect(file_get_contents($this->php))->toBe($first);
-        expect(wp_stub_get_calls('wp_cli_error'))->toHaveCount(1);
+        expect(wp_stub_get_calls('wp_cli_error'))->toBe([]);
+        expect(wp_stub_get_calls('wp_cli_success')[0]['args']['message'])->toContain('Nothing to do.');
+    });
+
+    it('fills a PHP file that misses a key, and keeps the others', function () {
+        ($this->command)([], ['file' => 'config/wordpress-salts.config.php']);
+        $without = preg_replace("/^define\('NONCE_SALT'.*\n/m", '', file_get_contents($this->php));
+        file_put_contents($this->php, $without);
+
+        wp_stub_reset();
+        ($this->command)([], ['file' => 'config/wordpress-salts.config.php']);
+
+        expect(file_get_contents($this->php))
+            ->toStartWith($without)
+            ->toMatch("/^define\('NONCE_SALT', '[^']{64,}'\);\n\z/m");
+        expect(wp_stub_get_calls('wp_cli_success')[0]['args']['message'])->toBe("Wrote NONCE_SALT to {$this->php}.");
     });
 
     it('says nothing about permissions on a file only its owner can read', function () {
@@ -176,6 +213,17 @@ describe('salts:generate', function () {
 
         expect($this->env)->not->toBeFile();
         expect($log)->toBe("Would write 8 security keys to {$this->env}.");
+    });
+
+    it('names the missing keys a dry run would write', function () {
+        file_put_contents($this->env, implode("\n", array_map(
+            static fn(string $name): string => $name === 'NONCE_SALT' ? 'NONCE_SALT=' : "{$name}=\"set\"",
+            Salts::NAMES,
+        )));
+
+        ($this->command)([], ['dry-run' => true]);
+
+        expect(wp_stub_get_calls('wp_cli_log')[0]['args']['message'])->toBe("Would write NONCE_SALT to {$this->env}.");
     });
 
     it('names the keys a forced dry run would replace, and keeps them', function () {
