@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Discovery\CronDiscovery;
 use Studiometa\Foehn\Discovery\DiscoveryProblems;
+use Studiometa\Foehn\Jobs\CronMonitor;
 use Studiometa\Foehn\Jobs\JobRegistry;
 use Studiometa\Foehn\Jobs\JobRunner;
 use Tests\Fixtures\CronFixture;
+use Tests\Fixtures\CronMonitorFixture;
+use Tests\Fixtures\CronMonitorSlugFixture;
 
 beforeEach(function () {
     wp_stub_reset();
@@ -31,7 +34,23 @@ describe('CronDiscovery apply callback', function () {
         expect($this->registry->getCrons('foehn/tests/fixtures/cron_fixture'))->toBe([[
             'className' => CronFixture::class,
             'group' => 'foehn',
+            'monitor' => null,
         ]]);
+    });
+
+    it('registers the cron monitor with the schedule of the attribute', function () {
+        loadActionSchedulerSchedules();
+        $this->discovery->discover($this->location, new \Tempest\Reflection\ClassReflector(CronMonitorFixture::class));
+        $this->discovery->discover(
+            $this->location,
+            new \Tempest\Reflection\ClassReflector(CronMonitorSlugFixture::class),
+        );
+        $this->discovery->apply();
+
+        expect($this->registry->getCrons('foehn/tests/fixtures/cron_monitor_fixture')[0]['monitor'] ?? null)
+            ->toEqual(new CronMonitor('foehn-tests-fixtures-cron_monitor_fixture', 3600, null));
+        expect($this->registry->getCrons('foehn/tests/fixtures/cron_monitor_slug_fixture')[0]['monitor'] ?? null)
+            ->toEqual(new CronMonitor('nightly-import', null, '0 3 * * *'));
     });
 
     it('invokes the cron class when the action fires', function () {

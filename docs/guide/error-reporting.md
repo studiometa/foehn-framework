@@ -182,6 +182,47 @@ Action Scheduler catches each exception of an action, wraps it in a new `Excepti
 
 `JobRunner::runJob()` and `JobRunner::runCron()` are the callbacks of the hooks, so an OpenTelemetry hook on these methods watches each run with no code in the project.
 
+## Traces of jobs and crons
+
+The Sentry and OpenTelemetry reporters also trace each run of a job or a cron. They implement `Studiometa\Foehn\Contracts\TracesJobs`, and `JobRunner` runs the handler inside the trace of each discovered reporter that implements it. The exception is reported inside the trace, so the error links to the run. Without the reporter, or without the SDK, nothing is traced.
+
+### Sentry
+
+Each run is a transaction:
+
+| Field  | Value                                                                                                                              |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Op     | `queue.process` for a job, `cron.run` for a cron                                                                                   |
+| Name   | The handler class or the cron class                                                                                                |
+| Status | `ok`, or `internal_error` when the run throws                                                                                      |
+| Data   | `messaging.system: action_scheduler`, `messaging.destination.name` (the group), `messaging.message.id` (the action ID), `job.hook` |
+| Tags   | `foehn.source` (`job` or `cron`) and `job.class`                                                                                   |
+
+When a transaction already runs, for example the transaction of a WP-CLI command, the run is a child span of it, with the same op and data, and the class as its description. Sentry sends the transactions that `traces_sample_rate` (or `traces_sampler`) keeps.
+
+A cron with `#[AsCron(monitor: ...)]` also sends cron check-ins: `in_progress`, then `ok` or `error`. See [Sentry Cron Monitors](/guide/cron#sentry-cron-monitors).
+
+### OpenTelemetry
+
+Each run is a `CONSUMER` span named `process {hook}`, the child of the current span, with these attributes:
+
+| Attribute                    | Value                                      |
+| ---------------------------- | ------------------------------------------ |
+| `messaging.system`           | `action_scheduler`                         |
+| `messaging.operation.type`   | `process`                                  |
+| `messaging.destination.name` | The Action Scheduler group                 |
+| `messaging.message.id`       | The ID of the Action Scheduler action      |
+| `foehn.source`               | `job` or `cron`                            |
+| `foehn.job.class`            | The handler class or the cron class        |
+| `foehn.job.hook`             | The hook                                   |
+| `error.type`                 | The class of the exception, when it throws |
+
+The span is the current span while the handler runs: the reporter records the exception on it, and sets its status to error.
+
+### A tracer never breaks a run
+
+A tracer that throws before it runs the handler, or that does not run it, gets the handler run with no trace. A tracer that throws after the handler does not change the result. The handler runs once, and Action Scheduler gets its exception.
+
 ## A reporter never breaks the request
 
 Each reporter runs in a `try`, with its PHP warnings silenced. A reporter that throws or warns is skipped, and the next reporter runs. The request, the command or the job goes on.
@@ -192,6 +233,7 @@ Each reporter runs in a `try`, with its PHP warnings silenced. A reporter that t
 - WP-CLI catches a command exception, so no global handler sees it. Føhn reports it once, from its WP-CLI logger.
 - Action Scheduler catches a job or cron exception, so no global handler sees it. Føhn reports it once, from `JobRunner`. A job that WP-CLI then sees, for example with `wp eval 'do_action(...)'`, is not reported again.
 - Each exception object reaches each reporter once per request, for example with `report($e)` and then a second `report($e)` in the code that called it. Do not call `report($e)` and then `throw $e`: the uncaught exception also goes to the handlers of the error tracker.
+- An `error` check-in of a Sentry cron monitor is not an error event. The exception of the cron reaches Sentry once, through the reporter.
 - Do not turn on two reporters for one backend. See [One reporter for each backend](#one-reporter-for-each-backend).
 - Do not add a reporter that calls `do_action('sentry/captureException')` together with a reporter that calls the Sentry SDK: both would send the exception.
 

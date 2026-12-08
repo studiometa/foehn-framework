@@ -42,9 +42,20 @@ use Studiometa\Foehn\Jobs\CronInterval;
  *         public function __invoke(): void { ... }
  *     }
  *
+ *     // A Sentry cron monitor, with a slug from the hook name
+ *     #[AsCron(CronInterval::Daily, monitor: true)]
+ *     final class ImportProducts
+ *     {
+ *         public function __invoke(): void { ... }
+ *     }
+ *
  * Available schedules: CronInterval::Hourly, CronInterval::TwiceDaily,
  * CronInterval::Daily, CronInterval::Weekly, any integer (seconds), or a cron
  * expression with five fields (minute, hour, day of month, month, day of week).
+ *
+ * `monitor` asks the Sentry adapter for a cron monitor: a check-in when each run starts
+ * and ends. `true` takes the slug from the hook name, a string is the slug. Each
+ * monitor uses Sentry quota, so it is per class: nothing monitors every cron.
  */
 #[Attribute(Attribute::TARGET_CLASS)]
 final readonly class AsCron
@@ -96,6 +107,7 @@ final readonly class AsCron
      * @param CronInterval|int|string $schedule Recurrence interval (enum or custom seconds) or cron expression
      * @param string $group Action Scheduler group for admin UI filtering
      * @param string|null $hook Custom hook name (defaults to class-derived name)
+     * @param bool|string $monitor A Sentry cron monitor: `true` for a slug from the hook name, or the slug
      *
      * @throws InvalidArgumentException When $schedule is not a valid cron expression
      */
@@ -103,6 +115,7 @@ final readonly class AsCron
         public CronInterval|int|string $schedule,
         public string $group = 'foehn',
         public ?string $hook = null,
+        public bool|string $monitor = false,
     ) {
         if (is_string($schedule)) {
             $this->intervalSeconds = null;

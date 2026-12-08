@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use OpenTelemetry\API\Logs\Severity;
+use OpenTelemetry\API\Trace\SpanKind;
 use OpenTelemetry\API\Trace\StatusCode;
 use OpenTelemetry\SDK\Logs\Exporter\InMemoryExporter as InMemoryLogExporter;
 use OpenTelemetry\SDK\Logs\LoggerProvider;
@@ -15,6 +16,8 @@ use OpenTelemetry\SDK\Trace\SpanProcessor\SimpleSpanProcessor;
 use OpenTelemetry\SDK\Trace\TracerProvider;
 use Studiometa\Foehn\Config\FoehnConfig;
 use Studiometa\Foehn\Contracts\ExceptionReporter;
+use Studiometa\Foehn\Integrations\OpenTelemetry\OpenTelemetryReporter;
+use Studiometa\Foehn\Jobs\JobRun;
 use Tests\Fixtures\Integrations\OpenTelemetry\OpenTelemetry;
 use Tests\Fixtures\Integrations\OpenTelemetry\OpenTelemetryWithoutApi;
 
@@ -145,5 +148,110 @@ describe('OpenTelemetryReporter', function () {
         expect($notices)->toBe([
             '[Foehn] ' . OpenTelemetryWithoutApi::class . ' reports nothing: open-telemetry/api is not installed.',
         ]);
+    });
+});
+
+/**
+ * Trace a run with an SDK that exports in memory, and return the exported spans. The
+ * work reports its exception through the reporter, as `JobRunner` does inside the traces.
+ *
+ * @return list<ImmutableSpan>
+ */
+function traceRun(OpenTelemetryReporter $reporter, JobRun $run, ?Throwable $exception = null): array
+{
+    $spans = new InMemorySpanExporter();
+    $sdk = Sdk::builder()
+        ->setTracerProvider(new TracerProvider(new SimpleSpanProcessor($spans)))
+        ->setLoggerProvider(LoggerProvider::builder()->build())
+        ->buildAndRegisterGlobal();
+
+    try {
+        $reporter->trace($run, static function () use ($reporter, $run, $exception): void {
+            if ($exception === null) {
+                return;
+            }
+
+            $reporter->report($exception, ['source' => $run->source]);
+
+            throw $exception;
+        });
+    } catch (Throwable $e) {
+        if ($e !== $exception) {
+            throw $e;
+        }
+    } finally {
+        $sdk->detach();
+    }
+
+    /** @var list<ImmutableSpan> $exported */
+    $exported = $spans->getSpans();
+
+    return $exported;
+}
+
+describe('OpenTelemetryReporter traces', function () {
+    it('makes a consumer span for each run, with the messaging attributes', function () {
+        $spans = traceRun(
+            new OpenTelemetry(new FoehnConfig()),
+            new JobRun('job', 'App\Jobs\ImportProductsHandler', 'foehn/app/jobs/import_products', 'imports', 17),
+        );
+
+        expect($spans)->toHaveCount(1);
+        expect($spans[0]->getName())->toBe('process foehn/app/jobs/import_products');
+        expect($spans[0]->getKind())->toBe(SpanKind::KIND_CONSUMER);
+        expect($spans[0]->getInstrumentationScope()->getName())->toBe('studiometa/foehn');
+        expect($spans[0]->getStatus()->getCode())->toBe(StatusCode::STATUS_UNSET);
+        expect($spans[0]->getAttributes()->toArray())->toBe([
+            'messaging.system' => 'action_scheduler',
+            'messaging.operation.type' => 'process',
+            'messaging.destination.name' => 'imports',
+            'messaging.message.id' => '17',
+            'foehn.source' => 'job',
+            'foehn.job.class' => 'App\Jobs\ImportProductsHandler',
+            'foehn.job.hook' => 'foehn/app/jobs/import_products',
+        ]);
+    });
+
+    it('records the exception of a failed run on its span, with error.type and an error status', function () {
+        $spans = traceRun(
+            new OpenTelemetry(new FoehnConfig()),
+            new JobRun('cron', 'App\Jobs\Cleanup', 'foehn/app/jobs/cleanup'),
+            new LogicException('Cleanup failed'),
+        );
+
+        expect($spans)->toHaveCount(1);
+        expect($spans[0]->getAttributes()->get('error.type'))->toBe(LogicException::class);
+        expect($spans[0]->getAttributes()->has('messaging.destination.name'))->toBeFalse();
+        expect($spans[0]->getStatus()->getCode())->toBe(StatusCode::STATUS_ERROR);
+        expect($spans[0]->getStatus()->getDescription())->toBe('Cleanup failed');
+        expect($spans[0]->getEvents()[0]->getAttributes()->get('exception.message'))->toBe('Cleanup failed');
+    });
+
+    it('throws the exception of the run again', function () {
+        $exception = new RuntimeException('Import failed');
+
+        expect(fn() => new OpenTelemetry(new FoehnConfig())->trace(
+            new JobRun('job', 'App\Jobs\ImportProductsHandler', 'foehn/app/jobs/import_products'),
+            static fn() => throw $exception,
+        ))
+            ->toThrow($exception);
+    });
+
+    it('runs the work with no span without the API', function () {
+        $ran = false;
+        $spans = traceRun(
+            new OpenTelemetryWithoutApi(new FoehnConfig()),
+            new JobRun('cron', 'App\Jobs\Cleanup', 'foehn/app/jobs/cleanup'),
+        );
+
+        new OpenTelemetryWithoutApi(new FoehnConfig())->trace(
+            new JobRun('cron', 'App\Jobs\Cleanup', 'foehn/app/jobs/cleanup'),
+            static function () use (&$ran): void {
+                $ran = true;
+            },
+        );
+
+        expect($spans)->toBe([]);
+        expect($ran)->toBeTrue();
     });
 });

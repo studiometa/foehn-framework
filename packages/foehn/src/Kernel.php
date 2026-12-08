@@ -99,7 +99,7 @@ final class Kernel
      * discovery's items change: a cache written against the old shape is then
      * ignored instead of restored.
      */
-    private const DISCOVERY_CACHE_VERSION = 'foehn.discovery.v3';
+    private const DISCOVERY_CACHE_VERSION = 'foehn.discovery.v4';
 
     private static ?self $instance = null;
 

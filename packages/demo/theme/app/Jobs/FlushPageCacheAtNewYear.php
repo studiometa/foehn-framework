@@ -18,8 +18,13 @@ use Studiometa\Foehn\Attributes\AsCron;
  * 1 January is 23:00 UTC on 31 December. The action is the public one of the page
  * cache, so this class needs no reference to the cache. With `warmAfterPurge` on, the
  * flush queues the warm-up of the sitemap.
+ *
+ * `monitor: true` asks a Sentry reporter (a class that extends `SentryReporter`) for a
+ * Sentry cron monitor, with the slug `foehn-demo-jobs-flush_page_cache_at_new_year`, the
+ * same expression and the site timezone. A run that does not start or that fails then
+ * opens a Sentry issue. The demo has no Sentry reporter, so the flag does nothing here.
  */
-#[AsCron('0 0 1 1 *', group: 'demo')]
+#[AsCron('0 0 1 1 *', group: 'demo', monitor: true)]
 final class FlushPageCacheAtNewYear
 {
     public function __invoke(): void

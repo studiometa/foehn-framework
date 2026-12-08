@@ -11,6 +11,7 @@ use InvalidArgumentException;
 use Studiometa\Foehn\Attributes\AsCron;
 use Studiometa\Foehn\Attributes\AsDiscovery;
 use Studiometa\Foehn\Discovery\Concerns\IsWpDiscovery;
+use Studiometa\Foehn\Jobs\CronMonitor;
 use Studiometa\Foehn\Jobs\HookNameResolver;
 use Studiometa\Foehn\Jobs\JobRegistry;
 use Studiometa\Foehn\Jobs\JobRunner;
@@ -89,7 +90,80 @@ class CronDiscovery implements Discovery
         $this->addItem($location, [
             'attribute' => $attribute,
             'className' => $class->getName(),
+            'monitor' => $this->monitorSlug($location, $class->getName(), $attribute),
         ]);
+    }
+
+    /**
+     * The slug of the Sentry cron monitor that the attribute asks for, or null.
+     *
+     * A monitor that Sentry cannot accept is a discovery problem: the cron still runs,
+     * with no monitor.
+     *
+     * @param class-string $className
+     */
+    private function monitorSlug(DiscoveryLocation $location, string $className, AsCron $attribute): ?string
+    {
+        if ($attribute->monitor === false) {
+            return null;
+        }
+
+        if ($attribute->intervalSeconds !== null && $attribute->intervalSeconds < CronMonitor::MIN_INTERVAL) {
+            $this->problems->report(
+                $location,
+                $className,
+                '#[AsCron]',
+                sprintf(
+                    '%s has #[AsCron] with monitor and an interval of %d seconds, so Sentry does not monitor it: a Sentry cron monitor needs one minute or more.',
+                    $className,
+                    $attribute->intervalSeconds,
+                ),
+                'Use an interval of 60 seconds or more, or remove `monitor`.',
+            );
+
+            return null;
+        }
+
+        if ($attribute->monitor === true) {
+            $hook = HookNameResolver::forCron($className, $attribute->hook);
+            $slug = CronMonitor::slugFromHook($hook);
+
+            if (CronMonitor::isValidSlug($slug)) {
+                return $slug;
+            }
+
+            $this->problems->report(
+                $location,
+                $className,
+                '#[AsCron]',
+                sprintf(
+                    '%s has #[AsCron] with monitor: true and the hook "%s", so Sentry does not monitor it: the hook has no letter or digit to make a slug from.',
+                    $className,
+                    $hook,
+                ),
+                'Give the slug, for example `monitor: \'nightly-import\'`, or a hook name with letters or digits.',
+            );
+
+            return null;
+        }
+
+        if (!CronMonitor::isValidSlug($attribute->monitor)) {
+            $this->problems->report(
+                $location,
+                $className,
+                '#[AsCron]',
+                sprintf(
+                    '%s has #[AsCron] with the monitor slug "%s", so Sentry does not monitor it: a slug has 1 to 50 lowercase letters, digits, `_` or `-`.',
+                    $className,
+                    $attribute->monitor,
+                ),
+                'Write the slug in lowercase letters, digits, `_` and `-`, or use `monitor: true` for a slug from the hook name.',
+            );
+
+            return null;
+        }
+
+        return $attribute->monitor;
     }
 
     /**
@@ -131,11 +205,15 @@ class CronDiscovery implements Discovery
         /** @var class-string $className */
         $className = $item['className'];
 
+        /** @var string|null $slug */
+        $slug = $item['monitor'] ?? null;
+
         $hook = HookNameResolver::forCron($className, $attribute->hook);
         $group = $attribute->group;
+        $monitor = $slug === null ? null : new CronMonitor($slug, $attribute->intervalSeconds, $attribute->expression);
 
-        // The runner finds the classes from the hook that runs.
-        $this->jobRegistry->registerCron($hook, $className, $group);
+        // The runner finds the classes and their monitors from the hook that runs.
+        $this->jobRegistry->registerCron($hook, $className, $group, $monitor);
         add_action($hook, [$this->runner, 'runCron']);
         $this->runner->listen();
 

@@ -16,17 +16,19 @@ final readonly class AsCron
         public CronInterval|int|string $schedule,
         public string $group = 'foehn',
         public ?string $hook = null,
+        public bool|string $monitor = false,
     ) {}
 }
 ```
 
 ## Parameters
 
-| Parameter  | Type                        | Default   | Description                                                                                                  |
-| ---------- | --------------------------- | --------- | ------------------------------------------------------------------------------------------------------------ |
-| `schedule` | `CronInterval\|int\|string` | —         | An interval (`CronInterval` case or seconds) or a cron expression (required)                                 |
-| `group`    | `string`                    | `'foehn'` | The Action Scheduler group, to filter in the admin                                                           |
-| `hook`     | `?string`                   | `null`    | The action hook. `null` makes it from the class name: `App\Jobs\SyncStock` gives `foehn/app/jobs/sync_stock` |
+| Parameter  | Type                        | Default   | Description                                                                                                                                                                                               |
+| ---------- | --------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schedule` | `CronInterval\|int\|string` | —         | An interval (`CronInterval` case or seconds) or a cron expression (required)                                                                                                                              |
+| `group`    | `string`                    | `'foehn'` | The Action Scheduler group, to filter in the admin                                                                                                                                                        |
+| `hook`     | `?string`                   | `null`    | The action hook. `null` makes it from the class name: `App\Jobs\SyncStock` gives `foehn/app/jobs/sync_stock`                                                                                              |
+| `monitor`  | `bool\|string`              | `false`   | A [Sentry cron monitor](/guide/cron#sentry-cron-monitors). `true` takes the slug from the hook: `foehn/app/jobs/sync_stock` gives `foehn-app-jobs-sync_stock`, cut to 50 characters. A string is the slug |
 
 ## Properties
 
@@ -55,6 +57,8 @@ The constructor sets two read-only properties from `schedule`:
 - Action Scheduler is active. Without it, Føhn schedules nothing.
 
 When the class has no public `__invoke()`, or the expression is not valid, Føhn does not schedule it and `wp foehn inspect problems` reports it.
+
+`monitor` with an interval below 60 seconds, or a slug that is not 1 to 50 lowercase letters, digits, `_` or `-`, is a problem too. Føhn schedules the class, with no monitor.
 
 ## Usage
 
@@ -85,6 +89,13 @@ final class SyncStock
 // At 06:30 from Monday to Friday, in the site timezone
 #[AsCron('30 6 * * 1-5')]
 final class SendDigest
+{
+    public function __invoke(): void {}
+}
+
+// Every night at 03:00, with a Sentry cron monitor named nightly-import
+#[AsCron('0 3 * * *', monitor: 'nightly-import')]
+final class ImportProducts
 {
     public function __invoke(): void {}
 }

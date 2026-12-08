@@ -852,6 +852,17 @@ $results->same(
             ->format('m-d H:i e'),
 );
 
+$newYearMonitor =
+    Kernel::get(Studiometa\Foehn\Jobs\JobRegistry::class)->getCrons(
+        'foehn/demo/jobs/flush_page_cache_at_new_year',
+    )[0]['monitor'] ?? null;
+
+$results->same(
+    'it has a Sentry cron monitor with the slug from its hook and its expression',
+    ['foehn-demo-jobs-flush_page_cache_at_new_year', '0 0 1 1 *'],
+    $newYearMonitor === null ? null : [$newYearMonitor->slug, $newYearMonitor->expression],
+);
+
 // ──────────────────────────────────────────────
 // Venue locator (studiometa/foehn-places)
 //

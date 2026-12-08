@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Errors\ErrorLog;
 use Studiometa\Foehn\Errors\Reporting;
+use Studiometa\Foehn\Jobs\CronMonitor;
 use Studiometa\Foehn\Jobs\JobRegistry;
 use Studiometa\Foehn\Jobs\JobRunner;
 use Studiometa\Foehn\Jobs\JobSerializer;
@@ -12,6 +13,7 @@ use Tests\Fixtures\JobDtoFixture;
 use Tests\Fixtures\JobHandlerFixture;
 use Tests\Fixtures\Reporters\RecordingReporter;
 use Tests\Fixtures\Reporters\ReportLog;
+use Tests\Fixtures\Tracers\TraceLog;
 
 /**
  * A class that throws when it runs, as a failing job handler or cron does.
@@ -241,6 +243,18 @@ describe('JobRunner', function () {
         expect(recordedReports()[0]['context']['source'])->toBe('job');
     });
 
+    it('traces no run when no reporter traces', function () {
+        TraceLog::reset();
+        $this->container->singleton(CronFixture::class, fn() => new class {
+            public function __invoke(): void {}
+        });
+        $GLOBALS['wp_stub_current_action'] = 'foehn/cleanup';
+
+        $this->runner->runCron();
+
+        expect(TraceLog::$events)->toBe([]);
+    });
+
     it('registers the Action Scheduler listeners once', function () {
         $this->runner->listen();
         $this->runner->listen();
@@ -255,5 +269,109 @@ describe('JobRunner', function () {
             ['action_scheduler_after_execute', [$this->runner, 'endAction']],
             ['action_scheduler_failed_execution', [$this->runner, 'endAction']],
         ]);
+    });
+});
+
+describe('JobRunner traces', function () {
+    beforeEach(function () {
+        wp_stub_reset();
+        TraceLog::reset();
+        $this->directory = errorLogDirectory();
+        $this->recorder = testErrorRecorder($this->directory);
+        $this->container = bootTestContainer();
+        $this->container->singleton(
+            Reporting::class,
+            fn() => new Reporting(
+                testDiscoveryRunner($this->container, testFixturePath('Tracers')),
+                $this->container,
+                $this->recorder,
+            ),
+        );
+        $this->registry = new JobRegistry();
+        $this->runner = new JobRunner($this->registry, $this->container);
+        $this->registry->register(JobDtoFixture::class, JobHandlerFixture::class, 'foehn/import', 'imports');
+        $this->registry->registerCron(
+            'foehn/cleanup',
+            CronFixture::class,
+            'maintenance',
+            new CronMonitor('foehn-cleanup', 86400),
+        );
+        $this->container->singleton(JobHandlerFixture::class, fn() => new class {
+            public function __invoke(JobDtoFixture $job): void
+            {
+                TraceLog::$events[] = 'job ' . $job->importId;
+            }
+        });
+        $GLOBALS['wp_stub_current_action'] = 'foehn/cleanup';
+    });
+
+    afterEach(function () {
+        $this->recorder->stop();
+        removeErrorLogDirectory($this->directory);
+        TraceLog::reset();
+        tearDownTestContainer();
+    });
+
+    it('runs a job inside the trace of each tracer, the first one outermost', function () {
+        $this->runner->beginAction(17);
+
+        $this->runner->runJob(JobSerializer::serialize(new JobDtoFixture(42, 'csv')));
+
+        expect(TraceLog::$events)->toBe([
+            'alpha begin job ' . JobHandlerFixture::class . ' foehn/import imports 17 -',
+            'beta begin',
+            'job 42',
+            'beta end ok',
+            'alpha end ok',
+        ]);
+    });
+
+    it('gives the tracers the cron monitor, and reports the exception inside the traces', function () {
+        $this->container->singleton(CronFixture::class, fn() => throwingJobClass(new LogicException('Cleanup failed')));
+
+        expect(fn() => $this->runner->runCron())->toThrow(LogicException::class, 'Cleanup failed');
+        expect(TraceLog::$events)->toBe([
+            'alpha begin cron ' . CronFixture::class . ' foehn/cleanup maintenance - foehn-cleanup',
+            'beta begin',
+            'alpha report Cleanup failed',
+            'beta report Cleanup failed',
+            'beta end error',
+            'alpha end error',
+        ]);
+    });
+
+    it('runs the work once, with no trace, when a tracer throws before it', function () {
+        TraceLog::$failure = 'before';
+
+        $this->runner->runJob(JobSerializer::serialize(new JobDtoFixture(1, 'csv')));
+
+        expect(array_values(array_filter(
+            TraceLog::$events,
+            static fn(string $event): bool => !str_starts_with($event, 'alpha begin'),
+        )))->toBe(['beta begin', 'job 1', 'beta end ok']);
+    });
+
+    it('runs the work once when a tracer never calls it', function () {
+        TraceLog::$failure = 'skip';
+
+        $this->runner->runJob(JobSerializer::serialize(new JobDtoFixture(1, 'csv')));
+
+        expect(array_slice(TraceLog::$events, 1))->toBe(['beta begin', 'job 1', 'beta end ok']);
+    });
+
+    it('ends the run without an exception when a tracer throws after the work', function () {
+        TraceLog::$failure = 'after';
+
+        $this->runner->runJob(JobSerializer::serialize(new JobDtoFixture(1, 'csv')));
+
+        expect(array_slice(TraceLog::$events, 1))->toBe(['beta begin', 'job 1', 'beta end ok', 'alpha end ok']);
+    });
+
+    it('throws the exception of the work again when a tracer drops it', function () {
+        TraceLog::$failure = 'swallow';
+        $exception = new RuntimeException('Dropped');
+        $this->container->singleton(CronFixture::class, fn() => throwingJobClass($exception));
+
+        expect(fn() => $this->runner->runCron())->toThrow($exception);
     });
 });

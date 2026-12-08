@@ -117,6 +117,51 @@ Føhn looks for pending actions of the hook in this group only.
 
 An exception of the class marks the action failed in Action Scheduler, and the next run is still scheduled. Føhn also gives the exception to the [reporters](/guide/error-reporting#job-and-cron-failures), with `source: cron`, and to `wp foehn errors` when the error recorder runs.
 
+A reporter sees a run that fails. It does not see a run that does not start: a real cron that stopped, or Action Scheduler that is off. A Sentry cron monitor sees both.
+
+## Sentry Cron Monitors
+
+`monitor` asks for a [Sentry cron monitor](https://docs.sentry.io/product/crons/). Sentry then opens an issue when a run does not start in time, or when it fails.
+
+```php
+// The slug comes from the hook: foehn-app-jobs-import_products
+#[AsCron(CronInterval::Daily, monitor: true)]
+final class ImportProducts
+{
+    public function __invoke(): void {}
+}
+
+// The slug is nightly-import
+#[AsCron('0 3 * * *', monitor: 'nightly-import')]
+final class ImportOrders
+{
+    public function __invoke(): void {}
+}
+```
+
+It needs the [Sentry reporter](/guide/error-reporting#turn-on-sentry-or-opentelemetry): a class of one line that extends `SentryReporter`, and the Sentry SDK started with a DSN. Without them, `monitor` does nothing.
+
+For each run, the reporter sends a check-in `in_progress`, runs the class, then sends `ok` or `error`. The check-in has the configuration of the monitor, so Sentry makes the monitor on the first run, with no setup in Sentry:
+
+| `#[AsCron]`             | Sentry schedule                                  | Timezone          |
+| ----------------------- | ------------------------------------------------ | ----------------- |
+| A cron expression       | `crontab`, the same expression                   | The site timezone |
+| An interval, in seconds | `interval`, in minutes, rounded up (`5400` → 90) | The site timezone |
+
+The site timezone is the one that reads the expression (see [Timezone](#timezone)). A site set to a UTC offset (`UTC+2`) gives Sentry `Etc/GMT-2`. An offset that is not a whole number of hours (`UTC+5:30`) has no such zone: Sentry then reads the expression in UTC, and the monitor expects the runs at the wrong time. Set a city in **Settings → General** instead.
+
+- `true` takes the slug from the hook: lowercase, each other character than a letter, a digit, `_` or `-` becomes `-`, and the slug is cut to 50 characters. `foehn/app/jobs/import_products` gives `foehn-app-jobs-import_products`.
+- A string is the slug. It has 1 to 50 lowercase letters, digits, `_` or `-`.
+- Sentry cannot monitor an interval below one minute.
+
+A slug that is not valid, a hook with no letter or digit to make a slug from, or an interval below 60 seconds, is a [problem](/guide/troubleshooting): Føhn schedules the class with no monitor, and `wp foehn inspect problems` tells why.
+
+::: warning Sentry quota
+Each monitor counts in the cron monitor quota of the Sentry plan. Set `monitor` on the crons whose missed runs need an alert, not on all of them. There is no switch that monitors every cron.
+:::
+
+An `error` check-in is not an error event: the exception reaches Sentry once, through the reporter.
+
 ## See Also
 
 - [#[AsCron]](/api/as-cron): every argument of the attribute
