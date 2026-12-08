@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Images;
 
+use League\Flysystem\FilesystemOperator;
+use Studiometa\Foehn\Config\ProxyCacheConfig;
 use Studiometa\Foehn\Contracts\ImageTransformer;
+use Studiometa\Foehn\ProxyCache\UploadsProxyCache;
 use Throwable;
 
 use function Studiometa\Foehn\multilingual;
@@ -41,6 +44,8 @@ final readonly class GlideTransformer implements ImageTransformer
 
     public function __construct(
         private GlideConfig $config,
+        /** The nginx proxy cache in front of the bucket. The default purges nothing. */
+        private UploadsProxyCache $proxyCache = new UploadsProxyCache(new ProxyCacheConfig()),
     ) {}
 
     public function config(): GlideConfig
@@ -128,6 +133,15 @@ final readonly class GlideTransformer implements ImageTransformer
         );
     }
 
+    /**
+     * Delete the transforms of an image in the bucket, then in the nginx proxy cache.
+     *
+     * The order is important. A request between a purge and the delete in the bucket
+     * gets the old transform from the bucket, and nginx keeps it 30 more days. So the
+     * transforms are listed first, deleted in the bucket, and purged from nginx last.
+     * The list costs one more request to the bucket, so it is made only when a purge
+     * can do something.
+     */
     public function forget(string $src): void
     {
         $chemin = $this->config->relativePath($src);
@@ -142,12 +156,38 @@ final readonly class GlideTransformer implements ImageTransformer
             // which transforms were ever asked for.
             $cache = $this->config->cacheFilesystem();
 
-            if ($cache->directoryExists($chemin)) {
-                $cache->deleteDirectory($chemin);
+            if (!$cache->directoryExists($chemin)) {
+                return;
             }
+
+            $transforms = $this->proxyCache->enabled() ? $this->objectKeys($cache, $chemin) : [];
+
+            $cache->deleteDirectory($chemin);
+
+            $this->proxyCache->forget($transforms);
         } catch (Throwable) {
             // A cache that cannot be pruned is a stale image, not a broken page.
         }
+    }
+
+    /**
+     * The bucket keys of the transforms under a directory of the cache.
+     *
+     * @return list<string>
+     */
+    private function objectKeys(FilesystemOperator $cache, string $directory): array
+    {
+        $keys = [];
+
+        foreach ($cache->listContents($directory, true) as $item) {
+            if (!$item->isFile()) {
+                continue;
+            }
+
+            $keys[] = GlideConfig::CACHE_PREFIX . '/' . $item->path();
+        }
+
+        return $keys;
     }
 
     /**

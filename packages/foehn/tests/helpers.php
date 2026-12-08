@@ -942,6 +942,22 @@ function pageCacheBucketEnv(array $variables = []): void
 }
 
 /**
+ * Write a cache file for a key, as nginx does, and give its path.
+ */
+function proxyCacheEntry(string $root, string $key): string
+{
+    $file = new \Studiometa\Foehn\ProxyCache\NginxProxyCache($root)->path($key);
+
+    if (!is_dir(dirname($file))) {
+        mkdir(dirname($file), 0o777, true);
+    }
+
+    file_put_contents($file, 'cached');
+
+    return $file;
+}
+
+/**
  * A `wpdb` over the stubbed options, for {@see \Studiometa\Foehn\PageCache\ScheduleStore}.
  *
  * It answers the two queries the store makes. `get_col()` returns the values of the

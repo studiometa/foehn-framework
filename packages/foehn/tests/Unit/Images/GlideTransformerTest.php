@@ -5,11 +5,15 @@ declare(strict_types=1);
 use Aws\MockHandler;
 use Aws\Result;
 use Aws\S3\S3Client;
+use League\Flysystem\Filesystem;
+use League\Flysystem\Local\LocalFilesystemAdapter;
+use Studiometa\Foehn\Config\ProxyCacheConfig;
 use Studiometa\Foehn\Contracts\ImageTransformer;
 use Studiometa\Foehn\Helpers\UploadsBucket;
 use Studiometa\Foehn\Images\GlideConfig;
 use Studiometa\Foehn\Images\GlideTransformer;
 use Studiometa\Foehn\Images\NullTransformer;
+use Studiometa\Foehn\ProxyCache\UploadsProxyCache;
 
 describe('NullTransformer', function () {
     // The default changes nothing: a template written against the interface renders
@@ -165,6 +169,85 @@ describe('GlideTransformer', function () {
         $remonte = 'http://example.com/wp-content/uploads/../../wp-config.php';
 
         expect(new GlideTransformer(new GlideConfig())->url($remonte, ['w' => 100]))->toBe($remonte);
+    });
+});
+
+/**
+ * A cache on local disk that notes, when a directory is deleted, whether the nginx
+ * cache file is still there.
+ */
+final class OrderSpyAdapter extends LocalFilesystemAdapter
+{
+    /** @var list<bool> */
+    public array $nginxFileOnDelete = [];
+
+    public function __construct(
+        string $location,
+        private readonly string $nginxFile,
+    ) {
+        parent::__construct($location);
+    }
+
+    public function deleteDirectory(string $path): void
+    {
+        $this->nginxFileOnDelete[] = file_exists($this->nginxFile);
+
+        parent::deleteDirectory($path);
+    }
+}
+
+describe('GlideTransformer::forget', function () {
+    $media = 'http://example.com/wp-content/uploads/2016/06/photo.jpg';
+
+    beforeEach(function () {
+        $this->root = sys_get_temp_dir() . '/foehn-glide-forget-' . uniqid();
+        $this->zone = $this->root . '/nginx';
+        mkdir($this->root . '/glide/2016/06/photo.jpg', 0o777, true);
+        file_put_contents($this->root . '/glide/2016/06/photo.jpg/600x400-crop-webp', 'image');
+        file_put_contents($this->root . '/glide/2016/06/photo.jpg/1200x--max-avif', 'image');
+
+        // The bucket that nginx reads. The cache filesystem itself is on local disk.
+        pageCacheBucketEnv(['S3_UPLOADS_BUCKET' => 'site', 'S3_UPLOADS_ENDPOINT' => 'https://fly.storage.tigris.dev']);
+
+        $this->crop = proxyCacheEntry(
+            $this->zone,
+            'site.fly.storage.tigris.dev/cache/glide/2016/06/photo.jpg/600x400-crop-webp',
+        );
+        $this->avif = proxyCacheEntry(
+            $this->zone,
+            'site.fly.storage.tigris.dev/cache/glide/2016/06/photo.jpg/1200x--max-avif',
+        );
+        $this->other = proxyCacheEntry($this->zone, 'site.fly.storage.tigris.dev/cache/glide/2016/06/other.jpg/600x--');
+
+        $this->adapter = new OrderSpyAdapter($this->root . '/glide', $this->crop);
+        $this->config = new GlideConfig();
+        new ReflectionProperty(GlideConfig::class, 'cache')->setValue($this->config, new Filesystem($this->adapter));
+    });
+
+    afterEach(function () {
+        pageCacheBucketEnv();
+        removeTestDirectory($this->root);
+    });
+
+    // A purge before the delete in the bucket lets a request put the old transform
+    // back in the nginx cache for 30 days.
+    it('deletes the transforms in the bucket first, then purges them from nginx', function () use ($media) {
+        $proxyCache = new UploadsProxyCache(new ProxyCacheConfig(directory: $this->zone));
+
+        new GlideTransformer($this->config, $proxyCache)->forget($media);
+
+        expect($this->adapter->nginxFileOnDelete)->toBe([true]);
+        expect(is_dir($this->root . '/glide/2016/06/photo.jpg'))->toBeFalse();
+        expect(file_exists($this->crop))->toBeFalse();
+        expect(file_exists($this->avif))->toBeFalse();
+        expect(file_exists($this->other))->toBeTrue();
+    });
+
+    it('purges nothing without a proxy cache directory', function () use ($media) {
+        new GlideTransformer($this->config)->forget($media);
+
+        expect(is_dir($this->root . '/glide/2016/06/photo.jpg'))->toBeFalse();
+        expect(file_exists($this->crop))->toBeTrue();
     });
 });
 
