@@ -560,6 +560,25 @@ return new PageCacheConfig(
 
 The jobs go through Action Scheduler, in the `foehn-page-cache` group. Each URL is queued once for each request, and the same `warmExclude` and storage rules apply. Without Action Scheduler, nothing is queued: Føhn does not make warm requests during the request that saved the post. In an environment that `environments` does not list, nothing is queued either: `wp foehn cache:clear` still empties the cache there, but it does not queue a warm-up.
 
+## Speculative loading
+
+WordPress 6.8 and later add speculation rules to each page. The browser then prefetches a page before the visitor opens it. The WordPress default is `conservative`: the browser prefetches a link only when the visitor presses on it. WordPress does not change this default when a site has a page cache.
+
+With the page cache on, a prefetch is a hit on a stored file, so it costs almost nothing on the server. Use `moderate`: the browser prefetches a link when the pointer stays on it for a short time, so the next page opens sooner.
+
+Set the `WP_SPECULATIVE_LOADING_DEFAULT_EAGERNESS` constant (WordPress 7.1 and later) in the environment where the cache is on. The starter and the demo set it in `config/wordpress.production.config.php`:
+
+```php
+<?php
+// config/wordpress.production.config.php
+
+define('WP_SPECULATIVE_LOADING_DEFAULT_EAGERNESS', 'moderate');
+```
+
+Use a constant, not a line in `.env`. WordPress reads the environment variable with `getenv()`, and the generated `wp-config.php` loads `.env` without `putenv()`, so WordPress does not see a value from `.env`. A real environment variable of the server or the container works too, but the constant wins over it.
+
+The constant changes only the default. A plugin that sets an eagerness with the `wp_speculation_rules_configuration` filter still wins.
+
 ## Commands
 
 | Command                                        | What it does                                                                                                |
