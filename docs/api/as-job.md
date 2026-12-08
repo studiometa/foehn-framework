@@ -69,8 +69,13 @@ dispatch(new ProcessImport(42), delay: 300);
 
 `dispatch()` throws a `RuntimeException` when no `#[AsJob]` class handles the job.
 
+## Failures
+
+An exception of the handler marks the action failed in Action Scheduler. Føhn also gives it to the [reporters](/guide/error-reporting#job-and-cron-failures), with `source: job`, and to `wp foehn errors` when the error recorder runs. Action Scheduler does not run a failed action again.
+
 ## Related
 
 - [`dispatch()`](./helpers#dispatch)
 - [`#[AsCron]`](./as-cron)
 - [Guide: Cron Jobs](/guide/cron)
+- [Guide: Error Reporting](/guide/error-reporting)

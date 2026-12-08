@@ -24,7 +24,9 @@ use function Studiometa\Foehn\report;
  *
  * Such a copy is a fault of the transformer or of the network, not of the photograph.
  * The handler gives it to `report()`, which sends it to Demo\Reporters\LogReporter,
- * and goes on: the job does not fail for a colour that only decorates the page.
+ * and goes on: the job does not fail for a colour that only decorates the page. Any
+ * other exception fails the job: Føhn gives it to LogReporter with `source: job`, and
+ * Action Scheduler marks the action failed.
  */
 #[AsJob(group: 'demo')]
 final readonly class MeasurePlaceholderColorHandler

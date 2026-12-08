@@ -9,8 +9,9 @@ use Throwable;
 /**
  * Sends an exception that code caught to an error tracker, such as Sentry or OpenTelemetry.
  *
- * A reporter gets the exceptions that `Studiometa\Foehn\report()` reports and the
- * exceptions that WP-CLI catches around a command. It never gets an uncaught exception,
+ * A reporter gets the exceptions that `Studiometa\Foehn\report()` reports, the
+ * exceptions that WP-CLI catches around a command and the exceptions of the `#[AsJob]`
+ * handlers and the `#[AsCron]` classes. It never gets an uncaught exception,
  * a fatal error or a PHP warning: the error tracker gets those through its own handlers.
  *
  * There is no attribute. Discovery keeps every concrete class that implements this
@@ -26,8 +27,10 @@ interface ExceptionReporter
     /**
      * Send the exception.
      *
-     * @param array<string, scalar|null> $context Flat: `source` (`report`, `wp-cli`), the
-     *     context of the exception (see ProvidesContext) and the context of the caller
+     * @param array<string, scalar|null> $context Flat: `source` (`report`, `wp-cli`, `job`,
+     *     `cron`), the context of the exception (see ProvidesContext) and the context of
+     *     the caller. A job or a cron adds `job.class`, `job.hook`, `job.group` and
+     *     `action_id`.
      */
     public function report(Throwable $e, array $context): void;
 }

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Discovery\CronDiscovery;
 use Studiometa\Foehn\Discovery\DiscoveryProblems;
+use Studiometa\Foehn\Jobs\JobRegistry;
+use Studiometa\Foehn\Jobs\JobRunner;
 use Studiometa\Foehn\Jobs\SiteTimezoneCronSchedule;
+use Tempest\Container\GenericContainer;
 use Tests\Fixtures\CronCustomHookFixture;
 use Tests\Fixtures\CronExpressionFixture;
 use Tests\Fixtures\CronFixture;
@@ -24,7 +27,11 @@ beforeEach(function () {
     wp_stub_reset();
     loadActionSchedulerSchedules();
     $this->location = testDiscoveryLocation();
-    $this->discovery = new CronDiscovery($this->problems = new DiscoveryProblems());
+    $this->discovery = new CronDiscovery(
+        $this->registry = new JobRegistry(),
+        new JobRunner($this->registry, new GenericContainer()),
+        $this->problems = new DiscoveryProblems(),
+    );
 });
 
 describe('CronDiscovery', function () {
@@ -304,7 +311,11 @@ describe('CronDiscovery', function () {
 
     it('does nothing when Action Scheduler is not available', function () {
         // Create a subclass that reports AS as unavailable
-        $unavailableDiscovery = new class(new DiscoveryProblems()) extends CronDiscovery {
+        $unavailableDiscovery = new class(
+            new JobRegistry(),
+            new JobRunner(new JobRegistry(), new GenericContainer()),
+            new DiscoveryProblems(),
+        ) extends CronDiscovery {
             protected function isActionSchedulerAvailable(): bool
             {
                 return false;
@@ -326,7 +337,11 @@ describe('CronDiscovery', function () {
 
         $restored = restoreThroughCacheFile(
             $this->discovery,
-            new CronDiscovery(new DiscoveryProblems()),
+            new CronDiscovery(
+                new JobRegistry(),
+                new JobRunner(new JobRegistry(), new GenericContainer()),
+                new DiscoveryProblems(),
+            ),
             $this->location,
         );
 

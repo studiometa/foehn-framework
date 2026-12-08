@@ -9,12 +9,25 @@ use Studiometa\Foehn\Smoke\Support\Site;
  *
  * The unit suite proves what `Reporting` does with fixture reporters. What only a real
  * site can show is that discovery finds a reporter in `theme/app/Reporters/`, that
- * `report()` reaches it, and that an exception WP-CLI catches around a command reaches
- * it in production, where the error recorder is off. The starter ships no reporter, so
- * this file copies one in and removes it afterwards.
+ * `report()` reaches it, that an exception WP-CLI catches around a command reaches it in
+ * production, where the error recorder is off, and that the exception of a job or a cron
+ * that Action Scheduler runs reaches it. The starter ships no reporter, no job and no
+ * cron, so this file copies them in, with Action Scheduler, and removes them afterwards.
  */
 
 const REPORTER_FIXTURE = 'theme/app/Reporters/SmokeReporter.php';
+
+/** The fixtures this file copies into the theme, by their path in the starter. */
+const REPORTING_FIXTURES = [
+    REPORTER_FIXTURE => 'SmokeReporter.php',
+    'theme/app/Jobs/SmokeFailingJob.php' => 'SmokeFailingJob.php',
+    'theme/app/Jobs/SmokeFailingJobHandler.php' => 'SmokeFailingJobHandler.php',
+    'theme/app/Jobs/SmokeFailingCron.php' => 'SmokeFailingCron.php',
+];
+
+const SMOKE_JOB_HOOK = 'foehn/app/jobs/smoke_failing_job';
+
+const SMOKE_CRON_HOOK = 'foehn/app/jobs/smoke_failing_cron';
 
 /**
  * What the fixture reporter got, in order.
@@ -29,16 +42,48 @@ function smokeReports(): array
 }
 
 /**
- * Remove what the file wrote: the reporter, its directory and its option.
+ * The IDs of the Action Scheduler actions of a hook with a status.
+ *
+ * @return list<int>
+ */
+function smokeActions(string $hook, string $status): array
+{
+    $ids = (string) Site::wp(sprintf(
+        'wp action-scheduler action list --hook=%s --status=%s --field=id',
+        escapeshellarg($hook),
+        escapeshellarg($status),
+    ));
+
+    return array_map(intval(...), array_values(array_filter(explode("\n", trim($ids)))));
+}
+
+/**
+ * Remove what the file wrote: the fixtures, the directories it made, the actions of the
+ * fixtures and the option of the reporter.
  */
 function reportingCleanUp(): void
 {
-    if (is_file(Site::path(REPORTER_FIXTURE))) {
-        unlink(Site::path(REPORTER_FIXTURE));
+    foreach ([SMOKE_JOB_HOOK, SMOKE_CRON_HOOK] as $hook) {
+        Site::wp(sprintf(
+            'wp eval %s',
+            escapeshellarg(sprintf(
+                'if (function_exists("as_unschedule_all_actions")) { as_unschedule_all_actions("%s"); }',
+                $hook,
+            )),
+        ));
     }
 
-    if (is_dir(dirname(Site::path(REPORTER_FIXTURE)))) {
-        rmdir(dirname(Site::path(REPORTER_FIXTURE)));
+    foreach (array_keys(REPORTING_FIXTURES) as $fixture) {
+        if (is_file(Site::path($fixture))) {
+            unlink(Site::path($fixture));
+        }
+    }
+
+    // The starter has neither directory: remove them when the fixtures left them empty.
+    foreach (['theme/app/Reporters', 'theme/app/Jobs'] as $directory) {
+        if (is_dir(Site::path($directory)) && scandir(Site::path($directory)) === ['.', '..']) {
+            rmdir(Site::path($directory));
+        }
     }
 
     Site::wp('wp option delete foehn_smoke_reports');
@@ -49,9 +94,17 @@ beforeAll(function () {
         return;
     }
 
+    smokeActivatePlugin('action-scheduler');
     reportingCleanUp();
-    mkdir(dirname(Site::path(REPORTER_FIXTURE)), 0o775, true);
-    copy(__DIR__ . '/fixtures/SmokeReporter.php', Site::path(REPORTER_FIXTURE));
+
+    foreach (REPORTING_FIXTURES as $fixture => $source) {
+        if (!is_dir(dirname(Site::path($fixture)))) {
+            mkdir(dirname(Site::path($fixture)), 0o775, true);
+        }
+
+        copy(__DIR__ . '/fixtures/' . $source, Site::path($fixture));
+    }
+
     Site::wp('wp foehn discovery:clear');
 });
 
@@ -61,6 +114,7 @@ afterAll(function () {
     }
 
     reportingCleanUp();
+    smokeUninstallPlugin('action-scheduler');
     Site::wp('wp foehn discovery:clear');
     Site::run('wp foehn errors --clear');
 });
@@ -111,4 +165,68 @@ it('does not give an uncaught exception to the reporter', function () {
 
     expect($result['status'])->not->toBe(0, $result['output']);
     expect(smokeReports())->toBe([]);
+});
+
+it('gives the exception of a job to the reporter once, and Action Scheduler marks the action failed', function () {
+    // Due in an hour, so that no queue run takes it before the test runs it.
+    $dispatch = Site::run(
+        "wp eval 'Studiometa\\Foehn\\dispatch(new App\\Jobs\\SmokeFailingJob(\"Reporting smoke job\"), 3600);'",
+    );
+
+    expect($dispatch['status'])->toBe(0, $dispatch['output']);
+
+    $pending = smokeActions(SMOKE_JOB_HOOK, 'pending');
+
+    expect($pending)->toHaveCount(1);
+
+    // A command of Action Scheduler: its runner catches the exception, so WP-CLI does
+    // not get it, and the reporter must still get it once.
+    Site::run('wp action-scheduler action run ' . $pending[0]);
+
+    $failed = smokeActions(SMOKE_JOB_HOOK, 'failed');
+
+    expect($failed)->toHaveCount(1);
+    expect(smokeReports())->toBe([[
+        'class' => RuntimeException::class,
+        'message' => 'Reporting smoke job',
+        'context' => [
+            'source' => 'job',
+            'job.class' => 'App\\Jobs\\SmokeFailingJobHandler',
+            'job.hook' => SMOKE_JOB_HOOK,
+            'job.group' => 'smoke',
+            'action_id' => $failed[0],
+        ],
+    ]]);
+
+    $errors = json_decode((string) Site::wp('wp foehn errors --format=json'), true);
+    $errors = is_array($errors) ? $errors : [];
+
+    expect($errors[0]['class'] ?? null)->toBe(RuntimeException::class);
+    expect($errors[0]['message'] ?? null)->toBe('Reporting smoke job');
+    expect($errors[0]['handled'] ?? null)->toBeTrue();
+    expect($errors[0]['source'] ?? null)->toBe('job');
+});
+
+it('gives the exception of a cron to the reporter, and Action Scheduler marks the action failed', function () {
+    // Føhn schedules the cron when WordPress loads. Its next run is on 1 January.
+    $pending = smokeActions(SMOKE_CRON_HOOK, 'pending');
+
+    expect($pending)->toHaveCount(1);
+
+    Site::run('wp action-scheduler action run ' . $pending[0]);
+
+    $failed = smokeActions(SMOKE_CRON_HOOK, 'failed');
+
+    expect($failed)->toHaveCount(1);
+    expect(smokeReports())->toBe([[
+        'class' => LogicException::class,
+        'message' => 'Reporting smoke cron',
+        'context' => [
+            'source' => 'cron',
+            'job.class' => 'App\\Jobs\\SmokeFailingCron',
+            'job.hook' => SMOKE_CRON_HOOK,
+            'job.group' => 'smoke',
+            'action_id' => $failed[0],
+        ],
+    ]]);
 });

@@ -45,7 +45,7 @@ final readonly class EntryBuilder
      * The entry of an exception.
      *
      * @param string|null $source What caught and reported the exception (`report`,
-     *     `wp-cli`), or null for an uncaught exception
+     *     `wp-cli`, `job`, `cron`), or null for an uncaught exception
      * @return array<string, mixed>
      */
     public function fromThrowable(Throwable $throwable, ?string $source = null): array

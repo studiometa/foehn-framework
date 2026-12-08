@@ -17,8 +17,9 @@ use WeakMap;
  * Gives an exception that code caught to each discovered ExceptionReporter, and to the
  * error recorder when it runs.
  *
- * It gets the exceptions of `Studiometa\Foehn\report()` and the exceptions that WP-CLI
- * catches around a command (see `WpCliLogger`). It never gets an uncaught exception, a
+ * It gets the exceptions of `Studiometa\Foehn\report()`, the exceptions that WP-CLI
+ * catches around a command (see `WpCliLogger`) and the exceptions of jobs and crons (see
+ * `Jobs\JobRunner`). It never gets an uncaught exception, a
  * fatal error or a PHP warning: an error tracker gets those through its own handlers,
  * which `ErrorRecorder` keeps in the chain.
  *
@@ -55,7 +56,7 @@ final class Reporting
      * Never throws.
      *
      * @param array<string, scalar|null> $context Flat. `source` says what caught the
-     *     exception (`report`, `wp-cli`). It wins over the context of the exception.
+     *     exception (`report`, `wp-cli`, `job`, `cron`). It wins over the context of the exception.
      */
     public function report(Throwable $e, array $context = []): void
     {

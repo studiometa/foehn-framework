@@ -113,6 +113,10 @@ When an instance runs, it has no pending action. Føhn then waits: Action Schedu
 
 Føhn looks for pending actions of the hook in this group only.
 
+## Failures
+
+An exception of the class marks the action failed in Action Scheduler, and the next run is still scheduled. Føhn also gives the exception to the [reporters](/guide/error-reporting#job-and-cron-failures), with `source: cron`, and to `wp foehn errors` when the error recorder runs.
+
 ## See Also
 
 - [#[AsCron]](/api/as-cron): every argument of the attribute
