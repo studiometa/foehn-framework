@@ -1,6 +1,6 @@
 # Browser Errors
 
-The error log holds the errors of PHP. The errors of the JavaScript that runs in the page go to the browser console, which an agent in a terminal cannot read. Two sources write them to logs, and `wp foehn errors --browser` prints both, merged by time:
+The [error log](/guide/troubleshooting#the-error-log) holds the errors of PHP. The errors of the JavaScript that runs in the page go to the browser console, which an agent in a terminal cannot read. Two sources write them to logs, and `wp foehn errors --browser` prints both, merged by time:
 
 - **The browser error collector**, on a site with built assets: a preview, a staging site, or production when a project turns it on. A small script in the pages sends the errors of the theme's own code to the site.
 - **The Vite dev server**, while `npm run dev` runs: the console errors and warnings of the pages it serves.
@@ -27,7 +27,11 @@ Anyone can post to the endpoint of the collector, so a message, a URL or a stack
 `ErrorsConfig::$recordBrowserErrors` decides. With the default, `null`, the collector runs when the environment is `local`, `development` or `staging`, and not in `production`. Set it to `true` to run it in production, and to `false` to never run it:
 
 ```php
+<?php
 // app/errors.config.php
+
+use Studiometa\Foehn\Config\ErrorsConfig;
+
 return new ErrorsConfig(recordBrowserErrors: true);
 ```
 
@@ -154,4 +158,11 @@ The Vite plugin maps lines back through the source map of the module, so a TypeS
 
 ## The command
 
-`--browser` reads the browser logs in place of the error log. `--limit`, `--since`, `--format=json` and `--clear` work as for the error log. `--level` takes `error`, `rejection`, `resource`, `csp` and `console`. `--group` prints the issues (20 by default) and `--fingerprint=<id>` the samples of one issue; both imply `--browser`. `--request` does not apply: a browser entry has no request id.
+`--browser` reads the browser logs in place of the error log. `--limit`, `--since`, `--format=json` and `--clear` work as for [the error log](/guide/troubleshooting#the-command). `--level` takes `error`, `rejection`, `resource`, `csp` and `console`. `--group` prints the issues (20 by default) and `--fingerprint=<id>` the samples of one issue; both imply `--browser`. `--request` does not apply: a browser entry has no request id.
+
+## Related
+
+- [Problems and Errors](/guide/troubleshooting)
+- [Error Reporting](/guide/error-reporting)
+- [Diagnostic Commands](/guide/cli-diagnostics#errors)
+- [ErrorsConfig](/api/errors-config)

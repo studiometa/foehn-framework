@@ -498,46 +498,114 @@ public function compose(array $block, array $fields): array
 
 ## Logging
 
-Føhn ships no logger. `error_log()` writes to the WordPress debug log when `WP_DEBUG` and `WP_DEBUG_LOG` are on, and `wp foehn log` reads that log. See [The debug log](/guide/troubleshooting#the-debug-log).
+Føhn gives a PSR-3 logger from its container. Inject `Psr\Log\LoggerInterface`: you get the logger that Føhn uses for its own messages. By default, it is `ErrorLogLogger`, which writes to `error_log()`, and `wp foehn log` reads that log. `LoggerConfig` names another class. See [Logger](/guide/error-reporting#logger).
 
 ```php
-error_log('Import finished: ' . $count . ' products');
-```
+<?php
 
-To use a logger class, install a package for it, for example `tempest/log`, and configure it first. Føhn does not install it.
+namespace App\Imports;
 
-## Validation
+use Psr\Log\LoggerInterface;
 
-For data validation, we recommend using a dedicated third-party package:
+final readonly class ProductImport
+{
+    public function __construct(
+        private LoggerInterface $logger,
+    ) {}
 
-- **[rakit/validation](https://github.com/rakit/validation)** — Laravel-style validation
-- **[respect/validation](https://github.com/Respect/Validation)** — Fluent validation library
-
-### Example with rakit/validation
-
-```bash
-composer require rakit/validation
-```
-
-```php
-use Rakit\Validation\Validator;
-
-$validator = new Validator();
-
-$validation = $validator->make($request->get_params(), [
-    'name' => 'required|min:2',
-    'email' => 'required|email',
-    'message' => 'required|min:10',
-]);
-
-$validation->validate();
-
-if ($validation->fails()) {
-    $errors = $validation->errors()->firstOfAll();
-    return new WP_REST_Response(['errors' => $errors], 422);
+    public function finish(int $count): void
+    {
+        $this->logger->info('Import finished: {count} products', ['count' => $count]);
+    }
 }
+```
 
-$data = $validation->getValidData();
+## Multilingual
+
+### multilingual()
+
+The adapter of the multilingual plugin of the site, or `null` on a site with one language. Polylang is the plugin that Føhn supports now. See [Multilingual](./multilingual).
+
+```php
+use function Studiometa\Foehn\multilingual;
+
+$language = multilingual()?->currentLanguage() ?? 'en';
+```
+
+```php
+function multilingual(): ?\Studiometa\Foehn\Contracts\Multilingual
+```
+
+### languages()
+
+The language switcher of the current request, for a theme that writes its own markup. Each item has `code`, `name`, `url`, `current` and `translated`. A language with no translation of the page has `translated` false and links to its home page. The list is empty on a site with one language. Twig has the same function. See [Language switcher](/guide/polylang#language-switcher).
+
+```php
+/**
+ * @return list<array{code: string, name: string, url: string, current: bool, translated: bool}>
+ */
+function languages(): array
+```
+
+## breadcrumbs()
+
+The breadcrumb trail of the current request, for a theme that writes its own markup. Each item has a plain-text `label` and a `url`. The last item, the current page, has no URL. The items come from Rank Math. The list is empty when Rank Math or its breadcrumbs are off. Twig has the same function. See [Rank Math](/guide/rank-math).
+
+```php
+/**
+ * @return list<array{label: string, url: string|null}>
+ */
+function breadcrumbs(): array
+```
+
+## Uploads bucket
+
+These classes of `Studiometa\Foehn\Helpers` read the bucket of `humanmade/s3-uploads`. The Glide transforms, the page cache in the bucket and the nginx proxy cache purge use them, so they all reach the same bucket.
+
+### UploadsBucket
+
+| Method        | Returns                                                                                                                                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name()`      | The value of `S3_UPLOADS_BUCKET`, or `null` when the uploads stay on the local disk                                                                                                |
+| `objectAcl()` | The ACL of each upload: `S3_UPLOADS_OBJECT_ACL`, or `public-read`                                                                                                                  |
+| `client()`    | An `Aws\S3\S3Client` for the bucket. It is the client of the plugin when the plugin is loaded, so it has the endpoint and the settings of the `s3_uploads_s3_client_params` filter |
+
+### BucketOrigin
+
+Where nginx reads the bucket: scheme, host, path prefix and resolver. It moved from `Studiometa\Foehn\PageCache\ServerConfig\BucketOrigin` to `Studiometa\Foehn\Helpers\BucketOrigin` in 0.14.0.
+
+| Member                                     | Description                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fromEnvironment(): ?self`                 | The origin from the same variables as the runtime image: `S3_UPLOADS_PROXY_HOST` and `S3_UPLOADS_PROXY_SCHEME`, else `S3_UPLOADS_ENDPOINT` with `S3_UPLOADS_PATH_STYLE`. `S3_UPLOADS_PROXY_RESOLVER` is the resolver, `1.1.1.1 8.8.8.8` by default. `null` when there is not enough to reach the bucket, or when a value cannot go into an nginx directive |
+| `$scheme`, `$host`, `$prefix`, `$resolver` | The parts of the origin. `$prefix` is the bucket as the first path segment of a path-style bucket, or empty                                                                                                                                                                                                                                                |
+| `proxyCacheKey(string $objectKey)`         | The key that nginx gives to an object in its proxy cache                                                                                                                                                                                                                                                                                                   |
+| `toArray()`                                | The four values                                                                                                                                                                                                                                                                                                                                            |
+
+### Quietly
+
+`Quietly::run(Closure $operation)` runs a filesystem call and keeps its PHP warning from the error handler of the site. A cache write or delete can race with another request and return `false`: the caller handles that, and an error tracker does not report the warning. The page cache, the proxy cache purge and the verification report use it.
+
+```php
+use Studiometa\Foehn\Helpers\Quietly;
+
+$deleted = Quietly::run(static fn(): bool => unlink($path));
+```
+
+## GlideTransformer::config()
+
+`Studiometa\Foehn\Images\GlideTransformer::config()` gives the `GlideConfig` of the transformer, for code that needs the size grid, the maximum size or the Glide server. Get the transformer from the container when `ImageConfig` names it. See [GlideConfig](./glide-config).
+
+```php
+use Studiometa\Foehn\Contracts\ImageTransformer;
+use Studiometa\Foehn\Images\GlideTransformer;
+
+use function Studiometa\Foehn\app;
+
+$transformer = app(ImageTransformer::class);
+
+if ($transformer instanceof GlideTransformer) {
+    $step = $transformer->config()->step();
+}
 ```
 
 ## Related

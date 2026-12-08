@@ -19,7 +19,7 @@ Instead of duplicating these fields in every block, create a **Field Fragment** 
 
 ## Built-in Fragments
 
-Føhn provides common fragments out of the box:
+The ACF package ships four fragments. The [parameters of each one](#customizing-built-in-fragments) are below.
 
 | Fragment                 | Description                          | Field names                                            |
 | ------------------------ | ------------------------------------ | ------------------------------------------------------ |
@@ -142,6 +142,16 @@ All built-in fragments accept constructor parameters for customization. The exam
 
 ### ButtonLinkBuilder
 
+| Parameter  | Type                     | Default                           | Description                                                                           |
+| ---------- | ------------------------ | --------------------------------- | ------------------------------------------------------------------------------------- |
+| `name`     | `string`                 | `'button'`                        | Name of the builder of the fragment. It does not prefix the field names.              |
+| `label`    | `string`                 | `'Button'`                        | Label of the fragment.                                                                |
+| `styles`   | `array<string, string>`  | `primary`, `secondary`, `outline` | Choices of the `style` field. The first one is its default value.                     |
+| `sizes`    | `?array<string, string>` | `small`, `medium`, `large`        | Choices of the `size` field. `null` removes the field. Its default value is `medium`. |
+| `required` | `bool`                   | `false`                           | Makes the `link` field required.                                                      |
+
+Fields: `link` (link, returns an array), `style` (select), `size` (select).
+
 ```php
 use Studiometa\Foehn\Acf\Fragments\ButtonLinkBuilder;
 
@@ -163,6 +173,16 @@ use Studiometa\Foehn\Acf\Fragments\ButtonLinkBuilder;
 ```
 
 ### ResponsiveImageBuilder
+
+| Parameter             | Type     | Default                               | Description                                                              |
+| --------------------- | -------- | ------------------------------------- | ------------------------------------------------------------------------ |
+| `name`                | `string` | `'image'`                             | Name of the builder of the fragment. It does not prefix the field names. |
+| `label`               | `string` | `'Image'`                             | Label of the fragment.                                                   |
+| `required`            | `bool`   | `false`                               | Makes the `desktop` field required.                                      |
+| `desktopInstructions` | `string` | `'Recommended: 1920×1080px'`          | Instructions of the `desktop` field.                                     |
+| `mobileInstructions`  | `string` | `'Leave empty to use desktop image.'` | Instructions of the `mobile` field.                                      |
+
+Fields: `desktop` and `mobile` (image, return format `id`). In an ACF block, [field transformation](/guide/acf-blocks#automatic-field-transformation) gives a `Timber\Image`.
 
 ```php
 use Studiometa\Foehn\Acf\Fragments\ResponsiveImageBuilder;
@@ -186,6 +206,17 @@ use Studiometa\Foehn\Acf\Fragments\ResponsiveImageBuilder;
 
 ### SpacingBuilder
 
+| Parameter     | Type                    | Default                                      | Description                                                              |
+| ------------- | ----------------------- | -------------------------------------------- | ------------------------------------------------------------------------ |
+| `name`        | `string`                | `'spacing'`                                  | Name of the builder of the fragment. It does not prefix the field names. |
+| `label`       | `string`                | `'Spacing'`                                  | Label of the fragment.                                                   |
+| `sizes`       | `array<string, string>` | `none`, `small`, `medium`, `large`, `xlarge` | Choices of the two fields.                                               |
+| `default`     | `string`                | `'medium'`                                   | Default value of the two fields.                                         |
+| `topLabel`    | `string`                | `'Padding Top'`                              | Label of the `top` field.                                                |
+| `bottomLabel` | `string`                | `'Padding Bottom'`                           | Label of the `bottom` field.                                             |
+
+Fields: `top` and `bottom` (select).
+
 ```php
 use Studiometa\Foehn\Acf\Fragments\SpacingBuilder;
 
@@ -208,6 +239,16 @@ use Studiometa\Foehn\Acf\Fragments\SpacingBuilder;
 ```
 
 ### BackgroundBuilder
+
+| Parameter        | Type                    | Default                  | Description                                                              |
+| ---------------- | ----------------------- | ------------------------ | ------------------------------------------------------------------------ |
+| `name`           | `string`                | `'background'`           | Name of the builder of the fragment. It does not prefix the field names. |
+| `label`          | `string`                | `'Background'`           | Label of the fragment.                                                   |
+| `types`          | `array<string, string>` | `none`, `color`, `image` | Choices of the `type` field.                                             |
+| `default`        | `string`                | `'none'`                 | Default value of the `type` field.                                       |
+| `defaultOpacity` | `int`                   | `50`                     | Default value of the `overlay_opacity` field, from 0 to 100.             |
+
+Fields: `type` (button group), `color` (color picker, when `type` is `color`), `image` (image, return format `id`, when `type` is `image`), `overlay` (true/false, default `true`, when `type` is `image`), `overlay_opacity` (range, when `overlay` is on).
 
 ```php
 use Studiometa\Foehn\Acf\Fragments\BackgroundBuilder;

@@ -199,12 +199,18 @@ For the same reason it carries no filesystem paths and no timestamps. The heartb
 
 ```bash
 composer install --no-dev --optimize-autoloader
-wp foehn cache:config --server=nginx --write
+wp foehn salts:generate --yes
+wp foehn migrate --force
 wp foehn cache:clear
+wp foehn cache:warm --sync
 
 # Refuse to finish the deploy on unsafe production configuration.
 wp foehn verify --profile=production
+
+wp foehn cache:config --server=nginx --write
 ```
+
+This is the order of the [deploy script of the demo](https://github.com/studiometa/foehn-framework/blob/main/packages/demo/config/forge/deploy.sh). `salts:generate --yes` writes only the security keys that are missing. `migrate --force` runs before `verify`, because the production profile fails on a pending migration. See [Deploy Commands](/guide/cli-deploy).
 
 Exit `1` means a check failed and the deploy should stop. Exit `2` means the gate could not run at all, which is not a passing site either. A WordPress that cannot boot fails before the command exists, so the script must treat a missing command as its own infrastructure failure.
 
@@ -225,7 +231,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Update WordPress core and plugins
-        run: composer update roots/wordpress "wpackagist-plugin/*"
+        run: composer update johnpbloch/wordpress "wpackagist-plugin/*"
 
       - name: Boot the site
         run: ./bin/ci-install.sh
@@ -259,4 +265,5 @@ Keep the passing reports too. The artifact from the last good run is what makes 
 ## See also
 
 - [CLI Commands](/guide/cli-commands) — the other built-in commands
+- [Deploy Commands](/guide/cli-deploy) — the commands of a deploy
 - [Discovery Cache](/guide/discovery-cache) — the cold and warm states a verification run covers

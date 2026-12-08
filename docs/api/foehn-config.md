@@ -22,13 +22,13 @@ final readonly class FoehnConfig
 }
 ```
 
-## Properties
+## Constructor parameters
 
-| Property       | Type             | Default | Description                                                                                                                                      |
-| -------------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `debug`        | `bool`           | `false` | Raise PHP warnings: each class discovery skips, a discovery cache it cannot write, a missing block editor registrar or pre-publish checks script |
-| `hooks`        | `class-string[]` | `[]`    | Opt-in hook classes to activate                                                                                                                  |
-| `cliNamespace` | `string`         | `'app'` | The WP-CLI command the project's `#[AsCliCommand]` classes go under: `wp app <name>`                                                             |
+| Parameter      | Type             | Default | Description                                                                           |
+| -------------- | ---------------- | ------- | ------------------------------------------------------------------------------------- |
+| `debug`        | `bool`           | `false` | Raise PHP notices and warnings for problems that Føhn skips. See [Debug mode](#debug) |
+| `hooks`        | `class-string[]` | `[]`    | Opt-in hook classes to activate                                                       |
+| `cliNamespace` | `string`         | `'app'` | The WP-CLI command the project's `#[AsCliCommand]` classes go under: `wp app <name>`  |
 
 ## Usage
 
@@ -83,9 +83,23 @@ hooks: [
 
 These classes are not auto-discovered — they must be explicitly listed.
 
-### Debug Mode
+### Debug mode {#debug}
 
-When enabled, discovery failures (reflection errors, missing classes) are logged via `trigger_error()`. The default is `false`. To follow `WP_DEBUG`, write `debug: WP_DEBUG`.
+Føhn skips a feature that cannot work, and the site continues: a class that breaks the contract of its attribute, a script that `composer install` did not write, a WordPress API that does not exist yet. With `debug` off, the skip makes no noise. With `debug` on, Føhn raises a PHP notice or warning with `trigger_error()` for each skip, so a developer sees it in the debug log or on the page:
+
+| Notice or warning                                                                               | Source                                    |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Each class that discovery skips, on each request. See [Problems](/guide/troubleshooting)        | `DiscoveryRunner`                         |
+| A discovery cache that Føhn cannot write, or that names a class that does not exist             | `DiscoveryRunner`                         |
+| A block editor registrar that is not found                                                      | `BlockEditorAssets`                       |
+| The pre-publish checks script or the block schedule panel that `composer install` did not write | `PrepublishChecks`, `BlockSchedule`       |
+| `icon()` on a WordPress with no Icons API, and a theme icon that cannot be registered           | `IconExtension`, `ThemeIcons`             |
+| A Sentry or OpenTelemetry reporter whose SDK is not installed, so it reports nothing            | `SentryReporter`, `OpenTelemetryReporter` |
+| A facet taxonomy of the place search that is not a taxonomy of `place`                          | `PlaceSearch` (`studiometa/foehn-places`) |
+
+`debug` does not change what WordPress shows: `WP_DEBUG` and `WP_DEBUG_DISPLAY` do. It does not turn on the error log or the request traces: [`ErrorsConfig`](./errors-config) and [`TraceConfig`](./trace-config) do. `wp foehn inspect problems` and `wp foehn discovery:status` show the skipped classes with `debug` off too.
+
+The default is `false`. To follow `WP_DEBUG`, write `debug: WP_DEBUG`. Keep it off in production: the warnings of each request fill the log.
 
 ### CLI Namespace
 
@@ -93,26 +107,29 @@ When enabled, discovery failures (reflection errors, missing classes) are logged
 
 ## All Config Classes
 
-All Føhn config classes follow the same pattern — discoverable via `*.config.php` files:
+Each config class has its own file. The `ConfigLoader` of Føhn reads every `*.config.php` file of the app directory and binds the object that each file returns:
 
-| Config Class                                           | Config file                        | Purpose                                                         |
-| ------------------------------------------------------ | ---------------------------------- | --------------------------------------------------------------- |
-| `FoehnConfig`                                          | `app/foehn.config.php`             | Debug mode, opt-in hooks, CLI namespace                         |
-| [`DiscoveryConfig`](./discovery-config)                | `app/discovery.config.php`         | Discovery cache strategy and path                               |
-| [`ImageConfig`](./image-config)                        | `app/image.config.php`             | The image transformer of `image_url()`                          |
-| [`LoggerConfig`](./logger-config)                      | `app/logger.config.php`            | The PSR-3 logger of the messages of Føhn                        |
-| [`ErrorsConfig`](./errors-config)                      | `app/errors.config.php`            | The PHP error log and the browser error collector               |
-| [`TraceConfig`](./trace-config)                        | `app/trace.config.php`             | The request traces of `wp foehn trace`                          |
-| [`PrepublishChecksConfig`](./prepublish-checks-config) | `app/prepublish-checks.config.php` | Whether accessibility issues block publication                  |
-| `TimberConfig`                                         | `app/timber.config.php`            | Template directories                                            |
-| `AcfConfig`                                            | `app/acf.config.php`               | ACF field transformation. Needs `studiometa/foehn-acf`          |
-| `RestConfig`                                           | `app/rest.config.php`              | REST API permissions                                            |
-| `QueryFiltersConfig`                                   | `app/query-filters.config.php`     | [Query filters](/guide/query-filters#queryfiltersconfig)        |
-| `PageCacheConfig`                                      | `app/page-cache.config.php`        | [Page cache](./page-cache-config)                               |
-| `DatabaseExportConfig`                                 | `app/db-export.config.php`         | [Database export](/guide/database-export#declaring-your-tables) |
-| `GlideConfig`                                          | `app/glide.config.php`             | [Image transforms](/guide/images)                               |
+| Config class                                           | Config file                        | Purpose                                                    |
+| ------------------------------------------------------ | ---------------------------------- | ---------------------------------------------------------- |
+| `FoehnConfig`                                          | `app/foehn.config.php`             | Debug mode, opt-in hooks, CLI namespace                    |
+| [`DiscoveryConfig`](./discovery-config)                | `app/discovery.config.php`         | Discovery cache strategy and path                          |
+| [`TimberConfig`](./timber-config)                      | `app/timber.config.php`            | Template directories                                       |
+| [`RestConfig`](./rest-config)                          | `app/rest.config.php`              | REST API permissions                                       |
+| [`ImageConfig`](./image-config)                        | `app/image.config.php`             | The image transformer of `image_url()`                     |
+| [`GlideConfig`](./glide-config)                        | `app/glide.config.php`             | The Glide transforms                                       |
+| [`ProxyCacheConfig`](./proxy-cache-config)             | `app/proxy-cache.config.php`       | The purge of the nginx proxy cache of media and transforms |
+| [`PageCacheConfig`](./page-cache-config)               | `app/page-cache.config.php`        | The static page cache                                      |
+| [`QueryFiltersConfig`](./query-filters-config)         | `app/query-filters.config.php`     | The query filters of archives                              |
+| [`PrepublishChecksConfig`](./prepublish-checks-config) | `app/prepublish-checks.config.php` | Whether accessibility issues block publication             |
+| [`DatabaseExportConfig`](./database-export-config)     | `app/db-export.config.php`         | The tables of `wp foehn db:export`                         |
+| [`LoggerConfig`](./logger-config)                      | `app/logger.config.php`            | The PSR-3 logger of the messages of Føhn                   |
+| [`ErrorsConfig`](./errors-config)                      | `app/errors.config.php`            | The PHP error log and the browser error collector          |
+| [`TraceConfig`](./trace-config)                        | `app/trace.config.php`             | The request traces of `wp foehn trace`                     |
+| [`AcfConfig`](./acf-config)                            | `app/acf.config.php`               | ACF field transformation. Needs `studiometa/foehn-acf`     |
+| [`PlacesConfig`](./places-config)                      | `app/places.config.php`            | The place locator. Needs `studiometa/foehn-places`         |
+| [`SearchConfig`](./search-config)                      | `app/search.config.php`            | The search indexes. Needs `studiometa/foehn-search`        |
 
-The file name is free: Føhn loads every `*.config.php` file of the app directory and binds each object it returns. The names above are the convention.
+The file name is free: the names above are the convention. A file name can end with an environment, such as `foehn.local.config.php`. See [Configuration](/guide/configuration).
 
 ## Related
 

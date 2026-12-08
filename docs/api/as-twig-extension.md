@@ -152,14 +152,18 @@ final class PriceExtension extends AbstractExtension
 
 ## Built-in Extensions
 
-Føhn provides built-in extensions that you can use as examples:
+Føhn registers these extensions. Do not give a function or a filter of your project the same name as one of theirs.
 
 - `TwigToolkitExtension` — HTML helpers from `studiometa/twig-toolkit`
 - `InteractivityExtension` — Helpers for WordPress Interactivity API
 - `VideoEmbedExtension` — Video URL transformation utilities
 - `QueryExtension` — URL query helpers for filter UIs (`query_get`, `query_url`, …)
 - `BlockMarkupExtension` — Block markup helpers (`wp_block`, `wp_block_start`, `wp_block_end`)
-- `ImageExtension` — Image transformation (`image_url`)
+- `ImageExtension` — Image transformation (`image_url`, `image_sources`, `figure_glide_attr`)
+- `BlockEditorExtension` — Editing in place on the block editor canvas (`block_editable`, `is_block_editor`)
+- `IconExtension` — Registered SVG icons (`icon`)
+- `BreadcrumbsExtension` — The breadcrumb trail of the request (`breadcrumbs`)
+- `LanguagesExtension` — The language switcher of the request (`languages`)
 - `FacetExtension` — Taxonomy filter options with counts (`facet`)
 - `SectionExtension` — Sections rendered on their own (`foehn_section`, `foehn_section_url`)
 

@@ -1,8 +1,8 @@
 # Cron Jobs
 
-Føhn provides `#[AsCron]` for jobs that run again and again. Action Scheduler runs them. Without Action Scheduler, Føhn schedules nothing.
+A site has work that must run on a schedule: import a feed each night, clean old data each week, warm a cache each hour. WP-Cron runs scheduled events, but each event needs code to schedule it, to change its schedule and to remove it. Put `#[AsCron]` on a class with an `__invoke()` method, and Føhn schedules it with Action Scheduler and keeps the schedule in sync with the attribute. Without Action Scheduler, Føhn schedules nothing.
 
-For a job that runs one time, in the background, use `#[AsJob]` and [`dispatch()`](/api/helpers#dispatch).
+For work that runs one time, in the background, use a [job](/guide/jobs). Jobs and crons share the queue of Action Scheduler.
 
 ## Installing Action Scheduler
 
@@ -106,10 +106,7 @@ When an instance runs, it has no pending action. Føhn then waits: Action Schedu
 #[AsCron(CronInterval::Hourly, group: 'my-plugin', hook: 'my_plugin/sync_inventory')]
 ```
 
-| Argument | Default                         | Description                                        |
-| -------- | ------------------------------- | -------------------------------------------------- |
-| `group`  | `'foehn'`                       | The Action Scheduler group, to filter in the admin |
-| `hook`   | A name made from the class name | The action hook that runs the job                  |
+`group` is the Action Scheduler group (`'foehn'` by default), to filter in **Tools → Scheduled Actions**. `hook` is the action hook. By default it is made from the class name: `App\Jobs\ImportProducts` gives `foehn/app/jobs/import_products`. See the [`#[AsCron]` reference](/api/as-cron).
 
 Føhn looks for pending actions of the hook in this group only.
 

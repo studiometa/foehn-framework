@@ -2,6 +2,10 @@
 
 Interface for ACF (Advanced Custom Fields) field groups.
 
+::: tip Package
+This interface comes from `studiometa/foehn-acf`. Install it with `composer require studiometa/foehn-acf`. Field groups work with the free version of ACF.
+:::
+
 ## Signature
 
 ```php
@@ -103,12 +107,12 @@ public static function fields(): FieldsBuilder
 
 ## Comparison with AcfBlockInterface
 
-| Feature            | `AcfFieldGroupInterface`   | `AcfBlockInterface`              |
-| ------------------ | -------------------------- | -------------------------------- |
-| Purpose            | Post/page/taxonomy fields  | Gutenberg block fields           |
-| Methods            | `fields()` only            | `fields()`, `compose()`, `render()` |
-| Location           | Set via attribute          | Automatically set to block       |
-| Rendering          | WordPress handles display  | Class handles rendering          |
+| Feature   | `AcfFieldGroupInterface`  | `AcfBlockInterface`                 |
+| --------- | ------------------------- | ----------------------------------- |
+| Purpose   | Post/page/taxonomy fields | Gutenberg block fields              |
+| Methods   | `fields()` only           | `fields()`, `compose()`, `render()` |
+| Location  | Set via attribute         | Automatically set to block          |
+| Rendering | WordPress handles display | Class handles rendering             |
 
 ## Accessing Field Values
 

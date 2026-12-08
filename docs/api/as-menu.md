@@ -17,10 +17,10 @@ final readonly class AsMenu
 
 ## Parameters
 
-| Parameter     | Type     | Default | Description                              |
-| ------------- | -------- | ------- | ---------------------------------------- |
-| `location`    | `string` | —       | Menu location slug (required)            |
-| `description` | `string` | —       | Human-readable label shown in admin (required) |
+| Parameter     | Type     | Default  | Description                         |
+| ------------- | -------- | -------- | ----------------------------------- |
+| `location`    | `string` | required | Menu location slug                  |
+| `description` | `string` | required | Human-readable label shown in admin |
 
 ## Usage
 

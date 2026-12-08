@@ -18,11 +18,11 @@ final readonly class ImageConfig
 }
 ```
 
-## Properties
+## Constructor parameters
 
-| Property      | Type                 | Default | Description                                                                                                            |
-| ------------- | -------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `transformer` | `class-string\|null` | `null`  | A class that implements `ImageTransformer`, for example `GlideTransformer::class`. `null` gives back the URL unchanged |
+| Parameter     | Type                 | Default | Description                                                                                                                                   |
+| ------------- | -------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transformer` | `class-string\|null` | `null`  | A class that implements [`ImageTransformer`](./image-transformer), for example `GlideTransformer::class`. `null` gives back the URL unchanged |
 
 ## Usage
 
@@ -42,3 +42,4 @@ return new ImageConfig(transformer: GlideTransformer::class);
 
 - [Guide: Images](/guide/images)
 - [GlideConfig](./glide-config)
+- [ImageTransformer](./image-transformer)

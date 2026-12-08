@@ -1,6 +1,10 @@
 # Template Controllers
 
-Template controllers provide full control over template rendering. Use `#[AsTemplateController]` to handle specific WordPress templates.
+WordPress picks a PHP file for each request, such as `single.php` or `archive-product.php`, and that file prepares the data and prints the page. In a Timber theme, each of these files repeats the same steps: read the context, add data, render a Twig view.
+
+A template controller replaces the PHP file. It is a class with `#[AsTemplateController]`, which names the WordPress templates it handles. When WordPress chooses one of these templates, the controller receives the context of the request as a `TemplateContext`, adds data, and returns the HTML. When it returns `null`, WordPress includes its own template file.
+
+`wp foehn make:controller single-product` creates a controller. See [Scaffolding Commands](/guide/cli-scaffolding).
 
 ## Basic Template Controller
 
@@ -44,178 +48,30 @@ final class SingleController implements TemplateControllerInterface
 
 ## TemplateContext
 
-The `handle()` method receives a typed `TemplateContext` object that provides:
-
-- **Typed properties** for Timber globals (`post`, `posts`, `site`, `user`)
-- **Safe casting** for custom post types
-- **Immutable updates** via `with()` and `merge()`
-- **DTO support** for type-safe custom data
-
-### Typed Properties
-
-```php
-public function handle(TemplateContext $context): ?string
-{
-    // Typed access to Timber globals
-    $post = $context->post;     // ?Post
-    $posts = $context->posts;   // ?PostCollectionInterface
-    $site = $context->site;     // Site
-    $user = $context->user;     // ?User
-
-    return $this->view->render('single', $context);
-}
-```
-
-### Custom Post Type Casting
-
-Use `post()` method to safely cast to your custom post type:
+`handle()` receives a `TemplateContext`: the Timber context of the request, with typed properties (`post`, `posts`, `site`, `user`). It is immutable: `with()`, `merge()` and `withDto()` return a new context. `post()` casts the post to your model class, and gives `null` when the post is of another class.
 
 ```php
 use App\Models\Product;
 
 public function handle(TemplateContext $context): ?string
 {
-    // Returns ?Product with full IDE support
     $product = $context->post(Product::class);
 
     if ($product === null) {
-        return null; // Let WordPress handle it
+        return null; // WordPress includes its own template
     }
 
-    // Full autocomplete for Product methods
-    $context = $context->with('price', $product->formattedPrice());
-
-    return $this->view->render('single-product', $context);
-}
-```
-
-### Typed Posts Collection
-
-Use `posts()` method to validate the collection contains your expected post type:
-
-```php
-use App\Models\Product;
-
-#[AsTemplateController('archive-product')]
-final class ProductArchiveController implements TemplateControllerInterface
-{
-    public function handle(TemplateContext $context): ?string
-    {
-        // Returns ?PostCollectionInterface<Product>
-        $products = $context->posts(Product::class);
-
-        if ($products === null) {
-            return null;
-        }
-
-        // All items in $products are Product instances
-        foreach ($products as $product) {
-            $product->formattedPrice(); // IDE support
-        }
-
-        return $this->view->render('archive-product', $context);
-    }
-}
-```
-
-### Adding Data (Immutable)
-
-The context is immutable. Use `with()` or `merge()` to add data:
-
-```php
-public function handle(TemplateContext $context): ?string
-{
-    // Single key
-    $context = $context->with('featured', $this->getFeatured());
-
-    // Multiple keys
-    $context = $context->merge([
-        'categories' => $this->getCategories(),
-        'tags' => $this->getTags(),
-    ]);
-
-    // Chained
     $context = $context
-        ->with('hero', $this->getHeroData())
-        ->with('testimonials', $this->getTestimonials());
+        ->with('price', $product->formattedPrice())
+        ->merge(['related' => $product->related(4)]);
 
-    return $this->view->render('home', $context);
+    return $this->view->render('pages/single-product', $context);
 }
 ```
 
-### Dynamic Keys
+`withDto()` adds the properties of a DTO to the context, with the snake_case keys of [`HasToArray`](/api/has-to-array): a property `averageRating` is <code v-pre>{{ average_rating }}</code> in Twig. `dto()` gives the DTO back, typed.
 
-Access dynamic keys (from context providers, etc.) via `get()` or array syntax:
-
-```php
-public function handle(TemplateContext $context): ?string
-{
-    // Via get() method
-    $pagination = $context->get('pagination');
-    $customData = $context->get('custom_key', 'default');
-
-    // Via ArrayAccess
-    $pagination = $context['pagination'];
-
-    // Check existence
-    if ($context->has('pagination')) {
-        // ...
-    }
-
-    return $this->view->render('archive', $context);
-}
-```
-
-### Typed DTOs
-
-For complex page data, use typed DTOs with `withDto()`:
-
-```php
-use Studiometa\Foehn\Contracts\Arrayable;
-use Studiometa\Foehn\Concerns\HasToArray;
-
-final readonly class ProductPageData implements Arrayable
-{
-    use HasToArray;
-
-    public function __construct(
-        public PostCollection $related,
-        public array $categories,
-        public ?float $averageRating,
-    ) {}
-}
-
-public function handle(TemplateContext $context): ?string
-{
-    $product = $context->post(Product::class);
-
-    $pageData = new ProductPageData(
-        related: $product->related(4),
-        categories: $product->categories(),
-        averageRating: $product->averageRating(),
-    );
-
-    // DTO properties are flattened for Twig access
-    $context = $context->withDto($pageData);
-
-    // Later, retrieve the typed DTO if needed
-    $data = $context->dto(ProductPageData::class);
-    $data->averageRating; // ?float with IDE support
-
-    return $this->view->render('single-product', $context);
-}
-```
-
-In Twig, DTO properties are directly accessible:
-
-```twig
-<h1>{{ post.title }}</h1>
-<p>Rating: {{ averageRating }}</p>
-
-{% for item in related %}
-    <a href="{{ item.link }}">{{ item.title }}</a>
-{% endfor %}
-```
+See [`TemplateContext` API](/api/template-controller-interface#templatecontext-api) for all the methods.
 
 ## Template Matching
 

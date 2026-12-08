@@ -28,6 +28,8 @@ final readonly class AsJob
 - The job is an object that holds data only. Action Scheduler stores its public properties, so they must be scalar values or arrays: give an ID, not a post or a service.
 - Action Scheduler is active. Without it, `dispatch()` throws a `RuntimeException`.
 
+The rules of the payload, the hook names and the failures are in the [Jobs guide](/guide/jobs).
+
 When the handler has no public `__invoke()`, or its parameter is not typed with a class, Føhn registers nothing and `wp foehn inspect problems` reports it.
 
 ## Usage
@@ -77,5 +79,7 @@ An exception of the handler marks the action failed in Action Scheduler. Føhn a
 
 - [`dispatch()`](./helpers#dispatch)
 - [`#[AsCron]`](./as-cron)
+- [Guide: Jobs](/guide/jobs)
 - [Guide: Cron Jobs](/guide/cron)
+- [`JobDispatcher`](./job-dispatcher)
 - [Guide: Error Reporting](/guide/error-reporting)

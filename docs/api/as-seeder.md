@@ -45,12 +45,12 @@ A class with `#[AsSeeder]` and without the interface is skipped. `wp foehn inspe
 public static function post(string $type, string $slug, array $data = [], array $meta = []): int
 ```
 
-| Parameter | Type                   | Description                                                  |
-| --------- | ---------------------- | ------------------------------------------------------------ |
-| `$type`   | `string`               | The post type                                                |
-| `$slug`   | `string`               | The post name. A second run finds the post by type and slug. |
-| `$data`   | `array<string, mixed>` | Fields for `wp_insert_post()`, such as `post_title`          |
-| `$meta`   | `array<string, mixed>` | Meta key and value pairs, written with `update_post_meta()`  |
+| Parameter | Type                   | Default  | Description                                                  |
+| --------- | ---------------------- | -------- | ------------------------------------------------------------ |
+| `$type`   | `string`               | required | The post type                                                |
+| `$slug`   | `string`               | required | The post name. A second run finds the post by type and slug. |
+| `$data`   | `array<string, mixed>` | `[]`     | Fields for `wp_insert_post()`, such as `post_title`          |
+| `$meta`   | `array<string, mixed>` | `[]`     | Meta key and value pairs, written with `update_post_meta()`  |
 
 It updates the post of this type with this slug, in any status, or creates it with the `publish` status. It returns the post ID. It throws a `RuntimeException` when WordPress refuses the post.
 

@@ -2,6 +2,10 @@
 
 Register a class as an ACF (Advanced Custom Fields) options page.
 
+::: tip Package
+This attribute comes from `studiometa/foehn-acf`. Install it with `composer require studiometa/foehn-acf`. Options pages need ACF Pro.
+:::
+
 ## Signature
 
 ```php
@@ -32,20 +36,20 @@ final readonly class AsAcfOptionsPage
 
 ## Parameters
 
-| Parameter        | Type      | Default        | Description                                    |
-| ---------------- | --------- | -------------- | ---------------------------------------------- |
-| `pageTitle`      | `string`  | —              | Page title displayed on the page (required)    |
-| `menuTitle`      | `?string` | `$pageTitle`   | Title displayed in admin menu                  |
-| `menuSlug`       | `?string` | sanitized title| URL slug for the page                          |
-| `capability`     | `string`  | `'edit_posts'` | Required capability to view page               |
-| `position`       | `?int`    | `null`         | Menu position (null = bottom)                  |
-| `parentSlug`     | `?string` | `null`         | Parent page slug (for sub-pages)               |
-| `iconUrl`        | `?string` | `null`         | Menu icon (dashicon, URL, or base64 SVG)       |
-| `redirect`       | `bool`    | `true`         | Redirect to first child page                   |
-| `postId`         | `?string` | `$menuSlug`    | Custom post_id for `get_field()`               |
-| `autoload`       | `bool`    | `true`         | Autoload options for better performance        |
-| `updateButton`   | `?string` | `null`         | Custom text for save button                    |
-| `updatedMessage` | `?string` | `null`         | Custom message after saving                    |
+| Parameter        | Type      | Default         | Description                                                                                                                                            |
+| ---------------- | --------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pageTitle`      | `string`  | —               | Page title displayed on the page (required)                                                                                                            |
+| `menuTitle`      | `?string` | `$pageTitle`    | Title displayed in admin menu                                                                                                                          |
+| `menuSlug`       | `?string` | sanitized title | URL slug for the page                                                                                                                                  |
+| `capability`     | `string`  | `'edit_posts'`  | Required capability to view page                                                                                                                       |
+| `position`       | `?int`    | `null`          | Menu position (null = bottom)                                                                                                                          |
+| `parentSlug`     | `?string` | `null`          | Parent page slug (for sub-pages)                                                                                                                       |
+| `iconUrl`        | `?string` | `null`          | Menu icon (dashicon, URL, or base64 SVG)                                                                                                               |
+| `redirect`       | `bool`    | `true`          | Redirect to first child page                                                                                                                           |
+| `postId`         | `?string` | `$menuSlug`     | The post ID that ACF stores the values under. Read them with this ID, not `'options'`. See [Read the values](/guide/acf-options-pages#read-the-values) |
+| `autoload`       | `bool`    | `true`          | Autoload options for better performance                                                                                                                |
+| `updateButton`   | `?string` | `null`          | Custom text for save button                                                                                                                            |
+| `updatedMessage` | `?string` | `null`          | Custom message after saving                                                                                                                            |
 
 ## Usage
 

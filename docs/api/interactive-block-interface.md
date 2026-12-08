@@ -21,8 +21,7 @@ interface InteractiveBlockInterface extends BlockInterface
 
     /**
      * Define initial context for this block instance.
-     * This context is specific to each block instance and
-     * will be serialized to data-wp-context attribute.
+     * This context is specific to each block instance.
      *
      * @param array<string, mixed> $attributes Block attributes
      * @return array<string, mixed> Per-instance context data
@@ -35,7 +34,7 @@ interface InteractiveBlockInterface extends BlockInterface
 
 ### initialState()
 
-Define global state shared across all block instances. This is registered once with the Interactivity API.
+Define global state shared across all block instances. The framework registers it with `wp_interactivity_state()` when the block renders, on each render, under the `interactivityNamespace` of `#[AsBlock]` (default: the block name). It registers it only when `#[AsBlock]` has `interactivity: true` and the array is not empty.
 
 ```php
 public static function initialState(): array
@@ -49,7 +48,7 @@ public static function initialState(): array
 
 ### initialContext()
 
-Define per-instance context. This is serialized to `data-wp-context` on the block wrapper.
+Define per-instance context. The framework does not call this method and does not write `data-wp-context`. Give the context to the template from `compose()`, and print it with the Twig function `wp_context()`, as in the [template](#template) below.
 
 ```php
 public function initialContext(array $attributes): array

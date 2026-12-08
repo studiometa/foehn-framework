@@ -39,7 +39,7 @@ final readonly class AsPostMeta
 
 | Parameter       | Type                | Default        | Description                                                                                                                  |
 | --------------- | ------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `key`           | `string`            | _required_     | The meta key                                                                                                                 |
+| `key`           | `string`            | required       | The meta key                                                                                                                 |
 | `type`          | `string`            | `'string'`     | `string`, `boolean`, `integer`, `number`, `array` or `object`                                                                |
 | `single`        | `bool`              | `true`         | `false` registers a repeatable field                                                                                         |
 | `showInRest`    | `bool`              | `true`         | On by default: without REST the field is invisible to the editor and to bindings                                             |
@@ -57,33 +57,12 @@ final readonly class AsPostMeta
 ## Usage
 
 ```php
-<?php
-
-namespace App\Models;
-
-use Studiometa\Foehn\Attributes\AsPostMeta;
-use Studiometa\Foehn\Attributes\AsPostType;
-use Studiometa\Foehn\Models\Post;
-
 #[AsPostType(name: 'product', singular: 'Product', plural: 'Products')]
 #[AsPostMeta(key: 'price', type: 'number', description: 'Price in euros')]
-#[AsPostMeta(key: 'sku', showInRest: false, sanitize: 'sanitizeSku')]
-#[AsPostMeta(key: 'gallery', type: 'integer', single: false)]
-final class Product extends Post
-{
-    public function price(): ?float
-    {
-        $price = $this->meta('price');
-
-        return $price ? (float) $price : null;
-    }
-
-    public static function sanitizeSku(mixed $value): string
-    {
-        return strtoupper((string) $value);
-    }
-}
+final class Product extends Post {}
 ```
+
+[Custom Fields](/guide/post-types#custom-fields) has a full model with accessors, a sanitizer and a repeatable field.
 
 ## Subtype inference
 

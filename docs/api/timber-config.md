@@ -22,9 +22,9 @@ final readonly class TimberConfig
 
 ## Properties
 
-| Property       | Type       | Default          | Description                          |
-| -------------- | ---------- | ---------------- | ------------------------------------ |
-| `templatesDir` | `string[]` | `['templates']`  | Timber templates directory names     |
+| Property       | Type       | Default         | Description                      |
+| -------------- | ---------- | --------------- | -------------------------------- |
+| `templatesDir` | `string[]` | `['templates']` | Timber templates directory names |
 
 ## Usage
 
@@ -41,7 +41,7 @@ return new TimberConfig(
 );
 ```
 
-Tempest's auto-discovery will find this file and register it in the container. Føhn will use it during Timber initialization.
+The `ConfigLoader` of Føhn reads the `*.config.php` files of each discovery location, such as the `app/` directory of the theme, and registers the object in the container. Føhn reads it when it initializes Timber. A file named for an environment, such as `timber.production.config.php`, applies only in that environment. See [Configuration](/guide/configuration).
 
 ### Multiple Template Directories
 

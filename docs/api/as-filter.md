@@ -18,11 +18,13 @@ final readonly class AsFilter
 
 ## Parameters
 
-| Parameter      | Type     | Default | Description                              |
-| -------------- | -------- | ------- | ---------------------------------------- |
-| `hook`         | `string` | —       | The WordPress filter hook name           |
-| `priority`     | `int`    | `10`    | Priority for the hook                    |
-| `acceptedArgs` | `int`    | `1`     | Number of arguments the callback accepts |
+| Parameter      | Type     | Default  | Description                              |
+| -------------- | -------- | -------- | ---------------------------------------- |
+| `hook`         | `string` | required | The WordPress filter hook name           |
+| `priority`     | `int`    | `10`     | Priority for the hook                    |
+| `acceptedArgs` | `int`    | `1`      | Number of arguments the callback accepts |
+
+Discovery registers the hook on `after_setup_theme`, at priority `1`. A hook that fires earlier never runs. See [How discovery registers hooks](/guide/hooks#how-discovery-registers-hooks).
 
 ## Usage
 

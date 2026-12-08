@@ -1,6 +1,8 @@
 # Twig Extensions
 
-Føhn uses Timber which provides Twig as its templating engine. You can extend Twig with custom functions, filters, and more using the `#[AsTwigExtension]` attribute.
+A template needs a helper that Twig does not have: a price format, a phone number, a URL of the theme. In plain Timber, you add it with the `timber/twig` filter, in a file that grows with each helper.
+
+In Føhn, a Twig extension is a class. It extends `Twig\Extension\AbstractExtension` and has the `#[AsTwigExtension]` attribute. Discovery adds it to the Twig environment of Timber, and the container builds it, so it can receive services in its constructor. Føhn also adds its own [built-in extensions](#built-in-extensions).
 
 ## Creating an Extension
 
@@ -50,13 +52,13 @@ Functions are called with <code v-pre>{{ function_name(args) }}</code>:
 public function getFunctions(): array
 {
     return [
-        new TwigFunction('icon', [$this, 'renderIcon'], ['is_safe' => ['html']]),
+        new TwigFunction('sprite_icon', [$this, 'renderSpriteIcon'], ['is_safe' => ['html']]),
         new TwigFunction('site_url', fn() => home_url()),
         new TwigFunction('current_year', fn() => date('Y')),
     ];
 }
 
-public function renderIcon(string $name, string $class = ''): string
+public function renderSpriteIcon(string $name, string $class = ''): string
 {
     return sprintf(
         '<svg class="icon icon-%s %s"><use href="#icon-%s"></use></svg>',
@@ -66,6 +68,8 @@ public function renderIcon(string $name, string $class = ''): string
     );
 }
 ```
+
+Do not use the name of a built-in function, such as `icon`: see [Built-in Extensions](#built-in-extensions).
 
 ::: tip is_safe option
 Use `'is_safe' => ['html']` when your function returns HTML that should not be escaped.
@@ -228,12 +232,15 @@ The `{% html_element %}` tag allows dynamic element rendering:
 {% end_html_element %}
 ```
 
-| Function             | Description                         |
-| -------------------- | ----------------------------------- |
-| `html_classes`       | Build class attribute conditionally |
-| `html_styles`        | Build style attribute conditionally |
-| `html_attributes`    | Render multiple HTML attributes     |
-| `{% html_element %}` | Dynamic element tag with attributes |
+| Helper                                                 | Description                                                                                                       |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `html_classes()`                                       | Build a class attribute conditionally                                                                             |
+| `html_styles()`                                        | Build a style attribute conditionally                                                                             |
+| `html_attributes()`                                    | Print several HTML attributes                                                                                     |
+| `merge_html_attributes(attributes, default, required)` | Merge attribute arrays: `default` applies when a key is missing, `required` always applies and cannot be replaced |
+| `twig_toolkit_url(url)`                                | Parse a URL into an object (`spatie/url`) that you change, such as `twig_toolkit_url(url).withQuery(...)`         |
+| `twig_toolkit_without('key', …)` (filter)              | The array without the keys you name                                                                               |
+| `{% html_element %}`                                   | Dynamic element tag with attributes                                                                               |
 
 ### InteractivityExtension
 
@@ -261,6 +268,8 @@ Available functions:
 | `wp_class`       | Generate `data-wp-class--{class}`         |
 | `wp_text`        | Generate `data-wp-text` directive         |
 
+`wp_context` is also a filter. The filter gives the JSON only, without the attribute name: <code v-pre>data-wp-context='{{ context|wp_context }}'</code>.
+
 ### BlockEditorExtension
 
 Functions for a block drawn on the block editor canvas. See [Block Editor: the canvas](./block-editor#the-canvas).
@@ -280,7 +289,7 @@ Both print nothing and return false on the site.
 
 ### VideoEmbedExtension
 
-Video URL utilities:
+Video URL utilities. Each helper is a filter and also a function with the same name: `video_embed(url, options)`, `video_id(url)`, `video_platform(url)` and `video_is_supported(url)`.
 
 ```twig
 {# Convert watch URL to embed URL #}
@@ -380,7 +389,7 @@ See [Query Filters](/guide/query-filters).
 
 ### SectionExtension
 
-`foehn_section()` declares a part of the page that a request can render alone. `foehn_section_url()` gives the URL of that request:
+`foehn_section()` declares a part of the page that a request can render alone. `foehn_section_url(selection, targetUrl = null)` gives the URL of that request. `selection` is one section name, or several names separated by commas (`'list,count'`). Without `targetUrl`, the URL is the current request:
 
 ```twig
 {{ foehn_section('archive-results', { posts }) }}
@@ -471,8 +480,8 @@ final class ThemeExtension extends AbstractExtension
     public function getFunctions(): array
     {
         return [
-            // SVG icon helper
-            new TwigFunction('icon', [$this, 'icon'], ['is_safe' => ['html']]),
+            // SVG sprite helper (the built-in icon() prints registered icons)
+            new TwigFunction('sprite_icon', [$this, 'spriteIcon'], ['is_safe' => ['html']]),
 
             // Asset URL helper
             new TwigFunction('asset', [$this, 'asset']),
@@ -496,7 +505,7 @@ final class ThemeExtension extends AbstractExtension
         ];
     }
 
-    public function icon(string $name, array $attrs = []): string
+    public function spriteIcon(string $name, array $attrs = []): string
     {
         $class = 'icon icon-' . $name;
 
@@ -574,9 +583,9 @@ final class ThemeExtension extends AbstractExtension
 Usage in templates:
 
 ```twig
-{# Icons #}
-{{ icon('arrow-right') }}
-{{ icon('menu', { class: 'w-6 h-6', 'aria-hidden': 'true' }) }}
+{# Icons of a sprite #}
+{{ sprite_icon('arrow-right') }}
+{{ sprite_icon('menu', { class: 'w-6 h-6', 'aria-hidden': 'true' }) }}
 
 {# Assets #}
 <img src="{{ asset('images/logo.svg') }}" alt="Logo">

@@ -70,7 +70,7 @@ public static function attributes(): array
 
 ### compose()
 
-Transform attributes into template context. Called before rendering.
+Transform attributes into template context. The framework never calls `compose()` on a native block: `render()` calls it, as in the example of `render()` below.
 
 ```php
 public function compose(array $attributes, string $content, WP_Block $block): array

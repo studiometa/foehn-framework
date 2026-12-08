@@ -2,76 +2,289 @@
 
 A new post type, block or hook needs a class, an attribute and often a template. The `make:*` commands write them for you, with the names, the folder and the parent class that the project already uses. They never ask a question, so a script or a coding agent can run them. See [CLI Commands](/guide/cli-commands) for the global options and the production rules.
 
-## Føhn commands
+```bash
+wp foehn make:post-type event --rewrite-slug=events --meta=start_date,venue,capacity:integer
+wp foehn make:block counter --interactive
+wp foehn make:hooks seo --dry-run
+```
+
+Each command takes the [global options](/guide/cli-commands#global-options): `--dry-run`, `--force` and `--format=json`. Each command is guarded in production. The tables below give the other options.
+
+## Content
+
+### make:post-type {#post-types}
+
+Writes a model that registers a post type and its meta fields. See [Post Types](/guide/post-types).
 
 ```bash
-# Generate a Timber model (with optional post type)
-wp foehn make:model Product
-wp foehn make:model Product --post-type
-
-# Generate a post type, with meta fields and a URL slug
-wp foehn make:post-type product
 wp foehn make:post-type event --rewrite-slug=events --meta=start_date,venue,capacity:integer
+```
 
-# Generate a taxonomy
-wp foehn make:taxonomy ProductCategory --post-types=product
+| Option                  | Default               | Effect                                                                                                                                                                                                                                                                                                                            |
+| ----------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<name>`                | Required              | The post type slug, such as `event` or `team-member`                                                                                                                                                                                                                                                                              |
+| `--class=<class>`       | The PascalCase name   | The class name: `event` gives `Event`                                                                                                                                                                                                                                                                                             |
+| `--singular=<label>`    | The humanized name    | The singular label                                                                                                                                                                                                                                                                                                                |
+| `--plural=<label>`      | The singular with `s` | The plural label                                                                                                                                                                                                                                                                                                                  |
+| `--rewrite-slug=<slug>` | The name              | The URL slug of the single pages and the archive, as `rewriteSlug` of `#[AsPostType]`                                                                                                                                                                                                                                             |
+| `--meta=<fields>`       | None                  | Meta fields, comma-separated, each `key` or `key:type`. The type is `string` (default), `integer`, `number` or `boolean`. Each field gets a `#[AsPostMeta]` and an accessor that reads it: `start_date` gives `startDate(): ?string`. The post type then supports `custom-fields`, so the block editor reads and saves the fields |
 
-# Generate a native block
-wp foehn make:block Counter --interactive
+The class extends `Studiometa\Foehn\Models\Post`, which adds the query methods to `Timber\Post`, unless the project's post types share another parent (see [Where a generated class goes](#where-a-generated-class-goes)).
 
-# Generate a template controller
-wp foehn make:controller single-product
+- Store a date as a string in `Y-m-d`, or `Y-m-d H:i:s`, so a `meta_query` can compare it with the type `DATE` or `DATETIME`.
+- An `array` or `object` field needs a REST schema. Declare it with `#[AsPostMeta]` by hand.
+- No accessor is written when its name is a method of the parent class: a field `date` would replace `Timber\Post::date()`, which Timber and the templates call. The field is declared, and a note says to read it with `post.meta('date')` or to give the accessor another name.
 
-# Generate a hooks class
-wp foehn make:hooks Seo
+The notes name the Twig files to create. For each of `single-<name>` and `archive-<name>`, they give the template controller that claims it, and a file next to the views of the same kind in the theme: the views of the other post types (`pages/single-project.twig`), or else the generic one (`pages/single.twig`). The controller picks the view at runtime, so read its `render()` or `renderFirst()` call to confirm. The notes also say where editors edit the meta fields (the Custom Fields panel, or blocks bound with `core/post-meta`), and that the rewrite rules need `wp foehn rewrite:flush`.
 
-# Generate a context provider
-wp foehn make:context-provider Header
+### make:model
 
-# Generate a context provider
-wp foehn make:context GlobalContext --global
-wp foehn make:context ProductContext --templates=single-product,archive-product
+Writes a Timber model class. With `--post-type`, the model also registers its post type, as `make:post-type` does, but without meta fields or a rewrite slug.
 
-# Generate a block pattern
-wp foehn make:pattern HeroWithCta
+```bash
+wp foehn make:model Product
+wp foehn make:model Product --post-type --slug=product
+```
 
-# Generate a shortcode
-wp foehn make:shortcode Button
+| Option               | Default               | Effect                                      |
+| -------------------- | --------------------- | ------------------------------------------- |
+| `<name>`             | Required              | The class name, such as `Product`           |
+| `--post-type`        | Off                   | Add `#[AsPostType]` to register a post type |
+| `--slug=<slug>`      | The kebab-case name   | The post type slug, with `--post-type`      |
+| `--singular=<label>` | The humanized name    | The singular label, with `--post-type`      |
+| `--plural=<label>`   | The singular with `s` | The plural label, with `--post-type`        |
 
-# Generate a navigation menu
+### make:taxonomy
+
+Writes a term class that registers a taxonomy. See [Taxonomies](/guide/taxonomies).
+
+```bash
+wp foehn make:taxonomy product_category --post-types=product --hierarchical
+```
+
+| Option                 | Default                      | Effect                                          |
+| ---------------------- | ---------------------------- | ----------------------------------------------- |
+| `<name>`               | Required                     | The taxonomy slug, such as `genre`              |
+| `--class=<class>`      | The PascalCase name + `Term` | The class name: `genre` gives `GenreTerm`       |
+| `--singular=<label>`   | The humanized name           | The singular label                              |
+| `--plural=<label>`     | The singular with `s`        | The plural label                                |
+| `--post-types=<types>` | `post`                       | The post types of the taxonomy, comma-separated |
+| `--hierarchical`       | Off                          | Make the taxonomy hierarchical, like categories |
+
+### make:menu
+
+Writes a class that registers a menu location. See [Menus](/guide/menus).
+
+```bash
 wp foehn make:menu HeaderMenu --location=header
-wp foehn make:menu FooterMenu --description="Footer Navigation"
+```
 
-# Generate an image size
+| Option                 | Default                                      | Effect                               |
+| ---------------------- | -------------------------------------------- | ------------------------------------ |
+| `<name>`               | Required                                     | The class name, such as `HeaderMenu` |
+| `--location=<slug>`    | The kebab-case name without `Menu`: `header` | The menu location                    |
+| `--description=<text>` | The humanized name                           | The description shown in the admin   |
+
+### make:image-size
+
+Writes a class that registers an image size. See [#[AsImageSize]](/api/as-image-size).
+
+```bash
 wp foehn make:image-size CardImage --width=400 --height=300 --crop
-wp foehn make:image-size HeroImage --width=1920 --height=0
+```
 
-# Generate a seeder
+| Option               | Default                                               | Effect                                |
+| -------------------- | ----------------------------------------------------- | ------------------------------------- |
+| `<name>`             | Required                                              | The class name, such as `CardImage`   |
+| `--width=<px>`       | `800`                                                 | The width. `0` keeps the proportions  |
+| `--height=<px>`      | `0`                                                   | The height. `0` keeps the proportions |
+| `--crop`             | Off                                                   | Crop to the exact size                |
+| `--size-name=<name>` | The kebab-case name without `Image` or `Size`: `card` | The name of the size in WordPress     |
+
+### make:seeder
+
+Writes a seeder. See [Seeders](/guide/seeders).
+
+```bash
 wp foehn make:seeder events --description="Sample events" --order=20
+```
 
-# Generate a migration, named with the date of today
+| Option                 | Default                        | Effect                                               |
+| ---------------------- | ------------------------------ | ---------------------------------------------------- |
+| `<name>`               | Required                       | The seeder name, such as `events`. `Seeder` is added |
+| `--class=<class>`      | The PascalCase name + `Seeder` | The class name                                       |
+| `--order=<n>`          | `10`                           | The run order. A lower number runs first             |
+| `--description=<text>` | The humanized name             | What the seeder writes. `wp foehn inspect` shows it  |
+
+### make:migration
+
+Writes a migration, with the date of today in its name. See [Migrations](/guide/migrations).
+
+```bash
 wp foehn make:migration rename-event-date
 ```
 
-## ACF commands
+| Option   | Default  | Effect                                                                                                                  |
+| -------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `<name>` | Required | What the migration does. `rename-event-date` gives the class `RenameEventDate` and the name `<today>_rename_event_date` |
 
-With [`studiometa/foehn-acf`](/guide/acf-blocks), the ACF commands go under `wp foehn-acf`:
+## Hooks, views and routes
+
+### make:hooks
+
+Writes a class for `#[AsAction]` and `#[AsFilter]` methods. See [Hooks](/guide/hooks).
 
 ```bash
-# Generate an ACF block
-wp foehn-acf make:acf-block Hero
+wp foehn make:hooks seo
+```
 
-# Generate an ACF field group
+| Option            | Default                       | Effect                                 |
+| ----------------- | ----------------------------- | -------------------------------------- |
+| `<name>`          | Required                      | The name, such as `seo` or `admin`     |
+| `--class=<class>` | The PascalCase name + `Hooks` | The class name: `seo` gives `SeoHooks` |
+
+### make:controller
+
+Writes a template controller and names the Twig template to create. See [Template Controllers](/guide/template-controllers).
+
+```bash
+wp foehn make:controller single-product
+wp foehn make:controller posts --templates=single-post,archive-post
+```
+
+| Option               | Default                            | Effect                                                                            |
+| -------------------- | ---------------------------------- | --------------------------------------------------------------------------------- |
+| `<name>`             | Required                           | The controller name, such as `single` or `page-contact`                           |
+| `--class=<class>`    | The PascalCase name + `Controller` | The class name                                                                    |
+| `--templates=<list>` | The name                           | The templates the controller handles, comma-separated. Wildcards work: `single-*` |
+
+### make:context-provider and make:context
+
+Both commands write a context provider with the same stub. See [Context Providers](/guide/context-providers). They differ in their defaults:
+
+| Command                 | Class name                                            | Templates without `--templates`                                                                                              | Folder              |
+| ----------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `make:context-provider` | The PascalCase name + `ContextProvider`, or `--class` | The name and the name with `-*`: `header` gives `header`, `header-*`                                                         | `ContextProviders/` |
+| `make:context`          | The PascalCase name, with no suffix and no `--class`  | A guess from the name without `Context`, `Composer` or `Provider`: `SingleContext` gives `single`, `GlobalContext` gives `*` | `Context/`          |
+
+`make:context` also takes `--global`, the same as `--templates=*`. The folder is the default when the project has no context provider: see [Where a generated class goes](#where-a-generated-class-goes).
+
+```bash
+wp foehn make:context-provider header
+wp foehn make:context GlobalContext --global
+wp foehn make:context ProductContext --templates=single-product,archive-product
+```
+
+| Option               | Commands                | Default   | Effect                                                                          |
+| -------------------- | ----------------------- | --------- | ------------------------------------------------------------------------------- |
+| `<name>`             | Both                    | Required  | The provider name                                                               |
+| `--class=<class>`    | `make:context-provider` | See above | The class name                                                                  |
+| `--templates=<list>` | Both                    | See above | The templates the provider adds data to, comma-separated. `*` is every template |
+| `--global`           | `make:context`          | Off       | The same as `--templates=*`                                                     |
+
+### make:shortcode
+
+Writes a shortcode class. The tag is the name as you give it, so write it in lowercase. See [Shortcodes](/guide/shortcodes).
+
+```bash
+wp foehn make:shortcode button
+```
+
+| Option            | Default                          | Effect                                           |
+| ----------------- | -------------------------------- | ------------------------------------------------ |
+| `<tag>`           | Required                         | The shortcode tag, such as `button`              |
+| `--class=<class>` | The PascalCase tag + `Shortcode` | The class name: `button` gives `ButtonShortcode` |
+
+## Blocks
+
+### make:block
+
+Writes a native block and names its Twig template. See [Native Blocks](/guide/native-blocks).
+
+```bash
+wp foehn make:block hero
+wp foehn make:block counter --interactive
+```
+
+| Option               | Default                       | Effect                                                                                           |
+| -------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------ |
+| `<name>`             | Required                      | The block name without namespace, such as `hero`                                                 |
+| `--class=<class>`    | The PascalCase name + `Block` | The class name                                                                                   |
+| `--title=<title>`    | The humanized name            | The block title                                                                                  |
+| `--category=<slug>`  | `theme`                       | The block category                                                                               |
+| `--namespace=<name>` | `theme`                       | The block namespace: the block is `theme/hero`                                                   |
+| `--interactive`      | Off                           | Write an interactive block, with the Interactivity API. The notes name the view script to create |
+
+### make:pattern
+
+Writes a block pattern. See [Block Patterns](/guide/block-patterns).
+
+```bash
+wp foehn make:pattern hero-with-cta --categories=featured,banner
+```
+
+| Option                 | Default                         | Effect                                  |
+| ---------------------- | ------------------------------- | --------------------------------------- |
+| `<name>`               | Required                        | The pattern name without namespace      |
+| `--class=<class>`      | The PascalCase name + `Pattern` | The class name                          |
+| `--title=<title>`      | The humanized name              | The pattern title                       |
+| `--description=<text>` | `A custom block pattern.`       | The pattern description                 |
+| `--categories=<list>`  | `featured`                      | The pattern categories, comma-separated |
+| `--namespace=<name>`   | `theme`                         | The pattern namespace                   |
+
+## ACF commands
+
+With [`studiometa/foehn-acf`](/guide/acf-blocks), the ACF commands go under `wp foehn-acf`.
+
+### make:acf-block
+
+```bash
+wp foehn-acf make:acf-block hero --fields=text,wysiwyg,image,cta
+```
+
+| Option              | Default                       | Effect                                                                                                      |
+| ------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `<name>`            | Required                      | The block name, such as `hero`                                                                              |
+| `--class=<class>`   | The PascalCase name + `Block` | The class name                                                                                              |
+| `--title=<title>`   | The humanized name            | The block title                                                                                             |
+| `--category=<slug>` | `widgets`                     | The block category                                                                                          |
+| `--mode=<mode>`     | `preview`                     | The display mode: `preview`, `edit` or `auto`                                                               |
+| `--fields=<list>`   | None                          | Fields to write, comma-separated: `text`, `wysiwyg`, `image`, `gallery`, `url`, `cta`, `select`, `repeater` |
+
+### make:field-group
+
+```bash
 wp foehn-acf make:field-group ProductFields --post-type=product
 wp foehn-acf make:field-group PageFields --page-template=front-page
 wp foehn-acf make:field-group CategoryFields --taxonomy=category
+```
 
-# Generate an ACF options page
+| Option                       | Default            | Effect                                                     |
+| ---------------------------- | ------------------ | ---------------------------------------------------------- |
+| `<name>`                     | Required           | The class name, such as `ProductFields`                    |
+| `--post-type=<type>`         | `post`             | Show the group on this post type                           |
+| `--page-template=<template>` | None               | Show the group on this page template. Wins over the others |
+| `--taxonomy=<taxonomy>`      | None               | Show the group on the terms of this taxonomy               |
+| `--title=<title>`            | The humanized name | The title of the group in the admin                        |
+
+With no location option, the group shows on `post`.
+
+### make:options-page
+
+```bash
 wp foehn-acf make:options-page ThemeSettings
 wp foehn-acf make:options-page FooterSettings --parent=theme-settings
 ```
 
-## Where a Generated Class Goes
+| Option                | Default                   | Effect                                    |
+| --------------------- | ------------------------- | ----------------------------------------- |
+| `<name>`              | Required                  | The class name, such as `ThemeSettings`   |
+| `--title=<title>`     | The humanized name        | The page title                            |
+| `--menu-title=<text>` | The title                 | The menu title                            |
+| `--parent=<slug>`     | None                      | The slug of a parent menu, for a sub-page |
+| `--icon=<dashicon>`   | `dashicons-admin-generic` | The icon of a top-level menu              |
+
+## Where a generated class goes
 
 A scaffolding command puts its class next to the classes of the same kind the project already declares. It reads them from discovery: a post type goes where the project's `#[AsPostType]` classes are, a block where its `#[AsBlock]` classes are, and so on.
 
@@ -81,30 +294,7 @@ A scaffolding command puts its class next to the classes of the same kind the pr
 
 Only the classes under the app directory count, not the classes of the framework or of a package. When the project declares nothing of the kind, the command uses its default directory (`Models/` for a post type, `Blocks/` for a block…) and the stub's parent class. Run `wp foehn discovery:clear` first if the discovery cache is older than the classes you just added.
 
-## Post Types
-
-`make:post-type` writes a model that registers the post type and its meta fields:
-
-```bash
-wp foehn make:post-type event --rewrite-slug=events --meta=start_date,venue,capacity:integer
-```
-
-| Option                   | Effect                                                                                                                                                                                                                                                                                                                             |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--class=<class>`        | The class name. Default: the PascalCase name (`event` gives `Event`).                                                                                                                                                                                                                                                              |
-| `--singular`, `--plural` | The labels. Default: the humanized name, and the singular with `s`.                                                                                                                                                                                                                                                                |
-| `--rewrite-slug=<slug>`  | The URL slug of the single pages and the archive, as `rewriteSlug` of `#[AsPostType]`. Default: the name.                                                                                                                                                                                                                          |
-| `--meta=<fields>`        | Meta fields, comma-separated, each `key` or `key:type`. The type is `string` (default), `integer`, `number` or `boolean`. Each field gets a `#[AsPostMeta]` and an accessor that reads it: `start_date` gives `startDate(): ?string`. The post type then supports `custom-fields`, so the block editor reads and saves the fields. |
-
-The class extends `Studiometa\Foehn\Models\Post`, which adds the query methods to `Timber\Post`, unless the project's post types share another parent (see above).
-
-- Store a date as a string in `Y-m-d`, or `Y-m-d H:i:s`, so a `meta_query` can compare it with the type `DATE` or `DATETIME`.
-- An `array` or `object` field needs a REST schema. Declare it with `#[AsPostMeta]` by hand.
-- No accessor is written when its name is a method of the parent class: a field `date` would replace `Timber\Post::date()`, which Timber and the templates call. The field is declared, and a note says to read it with `post.meta('date')` or to give the accessor another name.
-
-The notes name the Twig files to create. For each of `single-<name>` and `archive-<name>`, they give the template controller that claims it, and a file next to the views of the same kind in the theme: the views of the other post types (`pages/single-project.twig`), or else the generic one (`pages/single.twig`). The controller picks the view at runtime, so read its `render()` or `renderFirst()` call to confirm. The notes also say where editors edit the meta fields (the Custom Fields panel, or blocks bound with `core/post-meta`), and that the rewrite rules need `wp foehn rewrite:flush`.
-
-## Scripts and Coding Agents
+## Scripts and coding agents
 
 A scaffolding command never asks a question. Every value has a default or comes from an option, so a script or a coding agent can run it without a terminal:
 

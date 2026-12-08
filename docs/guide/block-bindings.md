@@ -62,11 +62,7 @@ final readonly class ReadingTime implements BlockBindingInterface
 <!-- /wp:paragraph -->
 ```
 
-| Argument      | Default    | Notes                                                                    |
-| ------------- | ---------- | ------------------------------------------------------------------------ |
-| `name`        | _required_ | `namespace/name`. WordPress requires the slash; Føhn refuses one without |
-| `label`       | _required_ | Shown in the editor's binding UI                                         |
-| `usesContext` | `[]`       | Block context keys the value needs                                       |
+The attribute takes a `name` (`namespace/name`), a `label` and the `usesContext` keys. See [`#[AsBlockBinding]`](/api/as-block-binding#parameters) for the parameters and their defaults.
 
 ## Three things about `value()`
 

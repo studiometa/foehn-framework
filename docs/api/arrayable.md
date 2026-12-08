@@ -40,7 +40,7 @@ final readonly class CardContext implements Arrayable
 }
 ```
 
-The `HasToArray` trait provides a reflection-based `toArray()` that converts public properties to snake_case keys and recursively flattens nested `Arrayable` objects.
+The `HasToArray` trait provides a reflection-based `toArray()` that converts public properties to snake_case keys, and calls `toArray()` on the `Arrayable` properties and on the `Arrayable` items of an array property (one level of the array only). See [HasToArray](./has-to-array).
 
 ## Related
 

@@ -199,8 +199,8 @@ Each setting gets a native Customizer control of its control type, with its labe
 
 | Argument      | Default                | Description                                      |
 | ------------- | ---------------------- | ------------------------------------------------ |
-| `id`          | _required_             | The section id, and the option group             |
-| `title`       | _required_             | The section heading                              |
+| `id`          | required               | The section id, and the option group             |
+| `title`       | required               | The section heading                              |
 | `description` | `''`                   | Shown at the top of the section                  |
 | `panel`       | `null`                 | The id of the panel the section sits in          |
 | `priority`    | `160`                  | Where in the Customizer. Site Identity is `20`   |

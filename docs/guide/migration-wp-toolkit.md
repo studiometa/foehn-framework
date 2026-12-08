@@ -8,27 +8,27 @@ Føhn replaces wp-toolkit's Manager pattern with attribute-based auto-discovery 
 
 ### Concept Mapping
 
-| wp-toolkit                           | Føhn                                  | Notes                                |
-| ------------------------------------ | ------------------------------------- | ------------------------------------ |
-| `ThemeManager::init()`               | `Kernel::boot()`                      | Single entry point                   |
-| `PostTypeManager`                    | `#[AsPostType]` on Timber\Post class  | Auto-registers Timber classmap       |
-| `TaxonomyManager`                    | `#[AsTaxonomy]` on Timber\Term class  | Auto-registers Timber classmap       |
-| `BlockManager`                       | `#[AsAcfBlock]` + `AcfBlockInterface` | Fields, compose, render in one class |
-| `ManagerInterface::run()`            | Attribute + auto-discovery            | No manual registration needed        |
-| Manual `add_action()`/`add_filter()` | `#[AsAction]`/`#[AsFilter]`           | On class methods                     |
-| Manual `register_nav_menus()`        | `#[AsMenu]`                           | Auto-adds to Timber context          |
-| Manual `add_image_size()`            | `#[AsImageSize]`                      | Auto-enables `post-thumbnails`       |
-| Repository classes                   | Use Timber directly                   | Timber is the data layer             |
-| `timber/context` filter              | `#[AsContextProvider]`                | Scoped to specific templates         |
-| Manual `template_include` filter     | `#[AsTemplateController]`             | WordPress template hierarchy support |
-| Manual `register_rest_route()`       | `#[AsRestRoute]`                      | DI + permission management           |
-| Manual `add_shortcode()`             | `#[AsShortcode]`                      | DI support                           |
-| Manual `register_block_pattern()`    | `#[AsBlockPattern]`                   | Twig templates for patterns          |
-| Manual Twig extension registration   | `#[AsTwigExtension]`                  | Priority-based ordering              |
-| No equivalent                        | `#[AsBlock]`                          | Native Gutenberg + Interactivity API |
-| No equivalent                        | `#[AsCliCommand]`                     | WP-CLI commands with DI              |
-| No equivalent                        | `#[AsAcfFieldGroup]`                  | Standalone ACF field groups          |
-| No equivalent                        | `#[AsAcfOptionsPage]`                 | ACF options pages with fields        |
+| wp-toolkit                           | Føhn                                     | Notes                                |
+| ------------------------------------ | ---------------------------------------- | ------------------------------------ |
+| `ThemeManager::init()`               | `Kernel::boot()`                         | Single entry point                   |
+| `PostTypeManager`                    | `#[AsPostType]` on a `Models\Post` class | Auto-registers Timber classmap       |
+| `TaxonomyManager`                    | `#[AsTaxonomy]` on Timber\Term class     | Auto-registers Timber classmap       |
+| `BlockManager`                       | `#[AsAcfBlock]` + `AcfBlockInterface`    | Fields, compose, render in one class |
+| `ManagerInterface::run()`            | Attribute + auto-discovery               | No manual registration needed        |
+| Manual `add_action()`/`add_filter()` | `#[AsAction]`/`#[AsFilter]`              | On class methods                     |
+| Manual `register_nav_menus()`        | `#[AsMenu]`                              | Auto-adds to Timber context          |
+| Manual `add_image_size()`            | `#[AsImageSize]`                         | Auto-enables `post-thumbnails`       |
+| Repository classes                   | Use Timber directly                      | Timber is the data layer             |
+| `timber/context` filter              | `#[AsContextProvider]`                   | Scoped to specific templates         |
+| Manual `template_include` filter     | `#[AsTemplateController]`                | WordPress template hierarchy support |
+| Manual `register_rest_route()`       | `#[AsRestRoute]`                         | DI + permission management           |
+| Manual `add_shortcode()`             | `#[AsShortcode]`                         | DI support                           |
+| Manual `register_block_pattern()`    | `#[AsBlockPattern]`                      | Twig templates for patterns          |
+| Manual Twig extension registration   | `#[AsTwigExtension]`                     | Priority-based ordering              |
+| No equivalent                        | `#[AsBlock]`                             | Native Gutenberg + Interactivity API |
+| No equivalent                        | `#[AsCliCommand]`                        | WP-CLI commands with DI              |
+| No equivalent                        | `#[AsAcfFieldGroup]`                     | Standalone ACF field groups          |
+| No equivalent                        | `#[AsAcfOptionsPage]`                    | ACF options pages with fields        |
 
 ### What's Removed
 
@@ -37,7 +37,7 @@ These wp-toolkit patterns are intentionally not carried over:
 | Deprecated Pattern     | Replacement                                               |
 | ---------------------- | --------------------------------------------------------- |
 | Repository classes     | Use `Timber::get_posts()` / `Timber::get_post()` directly |
-| `BaseModel` classes    | Extend `Timber\Post` or `Timber\Term` directly            |
+| `BaseModel` classes    | Extend `Studiometa\Foehn\Models\Post` or `Timber\Term`    |
 | Manual service locator | Tempest's DI container (constructor injection)            |
 | `$theme->register()`   | Auto-discovery (no registration needed)                   |
 
@@ -126,7 +126,7 @@ class ProductPostType extends PostTypeManager
 namespace App\Models;
 
 use Studiometa\Foehn\Attributes\AsPostType;
-use Timber\Post;
+use Studiometa\Foehn\Models\Post;
 
 #[AsPostType(
     name: 'product',
@@ -149,7 +149,7 @@ final class Product extends Post
 
 **Key changes:**
 
-- Class extends `Timber\Post` directly (auto-registered in Timber's classmap)
+- Class extends `Studiometa\Foehn\Models\Post`, which extends `Timber\Post` and adds `query()`, `find()` and the other query methods. Føhn adds the class to Timber's classmap
 - No manual `register_post_type()` call
 - Labels are auto-generated from `singular`/`plural`
 - Custom methods are available in Twig: <code v-pre>{{ post.price }}</code>
@@ -703,8 +703,10 @@ final class Product {}
 
 // ✅ Correct
 #[AsPostType(name: 'product', singular: 'Product', plural: 'Products')]
-final class Product extends \Timber\Post {}
+final class Product extends \Studiometa\Foehn\Models\Post {}
 ```
+
+`Studiometa\Foehn\Models\Post` extends `Timber\Post`. A class that extends `Timber\Post` directly also registers, but it has no `query()` or `find()`.
 
 ### 3. ACF block fields method must be static
 
@@ -775,7 +777,7 @@ Føhn registers the classmap automatically when using `#[AsPostType]` or `#[AsTi
 
 ### Phase 2: Content Types
 
-- [ ] Migrate post types to `#[AsPostType]` on `Timber\Post` subclasses
+- [ ] Migrate post types to `#[AsPostType]` on `Studiometa\Foehn\Models\Post` subclasses
 - [ ] Migrate taxonomies to `#[AsTaxonomy]` on `Timber\Term` subclasses
 - [ ] Remove old PostType/Taxonomy Manager classes
 - [ ] Remove manual Timber classmap filters

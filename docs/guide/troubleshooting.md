@@ -6,24 +6,27 @@ Føhn reports what goes wrong in the commands you already run: `wp foehn inspect
 
 A class that carries an attribute but breaks the contract of that attribute is not registered. Discovery skips it, records why, and registers every other class. One broken class does not stop the site.
 
-| Attribute                                                       | What makes discovery skip the class                                                                 |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `#[AsPostType]`                                                 | The class does not extend `Timber\Post`                                                             |
-| `#[AsTaxonomy]`                                                 | The class does not extend `Timber\Term`                                                             |
-| `#[AsTimberModel]`                                              | The class extends neither `Timber\Post` nor `Timber\Term`                                           |
-| `#[AsBlock]`, `#[AsContextProvider]`, `#[AsTemplateController]` | The class does not implement the interface of the attribute                                         |
-| `#[AsBlockBinding]`                                             | The class does not implement the interface, or the source name has no namespace                     |
-| `#[AsSettingsPage]`, `#[AsCustomizerSection]`                   | The class does not implement `SettingsInterface`                                                    |
-| `#[AsCliCommand]`, `#[AsSeeder]`                                | The class does not implement the interface of the attribute                                         |
-| `#[AsTwigExtension]`                                            | The class does not extend `Twig\Extension\AbstractExtension`                                        |
-| `#[AsCron]`                                                     | The class has no public `__invoke()` method, or the cron expression is not valid                    |
-| `#[AsJob]`                                                      | `__invoke()` is missing, or it does not take one parameter typed with a class                       |
-| `#[AsRewriteRule]`                                              | `after` is not `top` or `bottom`                                                                    |
-| `#[AsPostMeta]`                                                 | The type, the object type, the REST schema or the sanitizer is not valid (only that key is skipped) |
-| `#[AsAcfBlock]`, `#[AsAcfFieldGroup]`                           | The class does not implement the interface of the attribute                                         |
-| `hooks` in `foehn.config.php`                                   | The class does not exist                                                                            |
+| Attribute                                                       | What makes discovery skip the class                                                                                                                   |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#[AsPostType]`                                                 | The class does not extend `Timber\Post`                                                                                                               |
+| `#[AsTaxonomy]`                                                 | The class does not extend `Timber\Term`                                                                                                               |
+| `#[AsTimberModel]`                                              | The class extends neither `Timber\Post` nor `Timber\Term`                                                                                             |
+| `#[AsBlock]`, `#[AsContextProvider]`, `#[AsTemplateController]` | The class does not implement the interface of the attribute                                                                                           |
+| `#[AsBlockBinding]`                                             | The class does not implement the interface, or the source name has no namespace                                                                       |
+| `#[AsSettingsPage]`, `#[AsCustomizerSection]`                   | The class does not implement `SettingsInterface`                                                                                                      |
+| `#[AsCliCommand]`, `#[AsSeeder]`                                | The class does not implement the interface of the attribute                                                                                           |
+| `#[AsCliCommand]`                                               | The class is in a package that has no valid WP-CLI namespace. See [The namespace of a package](/guide/custom-cli-commands#the-namespace-of-a-package) |
+| `#[AsJsonLd]`                                                   | The class does not implement `JsonLdProviderInterface`                                                                                                |
+| `#[AsTwigExtension]`                                            | The class does not extend `Twig\Extension\AbstractExtension`                                                                                          |
+| `#[AsCron]`                                                     | The class has no public `__invoke()` method, or the cron expression is not valid                                                                      |
+| `#[AsCron]` with `monitor`                                      | The interval is shorter than 60 seconds, or the monitor slug is not valid. Only the Sentry monitor is dropped: the cron still runs                    |
+| `#[AsJob]`                                                      | `__invoke()` is missing, or it does not take one parameter typed with a class                                                                         |
+| `#[AsRewriteRule]`                                              | `after` is not `top` or `bottom`                                                                                                                      |
+| `#[AsPostMeta]`                                                 | The type, the object type, the REST schema or the sanitizer is not valid (only that key is skipped)                                                   |
+| `#[AsAcfBlock]`, `#[AsAcfFieldGroup]`                           | The class does not implement the interface of the attribute                                                                                           |
+| `hooks` in `foehn.config.php`                                   | The class does not exist                                                                                                                              |
 
-The records are discovery items, so the [discovery cache](/guide/discovery-cache) stores them with the rest: a request served from the cache knows what the scan skipped. When `debug` is on in the [configuration](/guide/configuration), each one is also raised as a PHP warning on every request.
+The records are discovery items, so the [discovery cache](/guide/discovery-cache) stores them with the rest: a request served from the cache knows what the scan skipped. When [`debug`](/api/foehn-config#debug) is on, each one is also raised as a PHP warning on every request.
 
 ## Reading the problems
 
@@ -161,7 +164,11 @@ The log is `wp-content/cache/foehn/errors/errors.jsonl`, one JSON object per lin
 `ErrorsConfig::$recordErrors` decides. With the default, `null`, errors are recorded when the environment (`WP_ENVIRONMENT_TYPE`) is `local` or `development`. Set it to `true` to record them in another environment, such as a staging site, and to `false` to never record them:
 
 ```php
+<?php
 // app/errors.staging.config.php
+
+use Studiometa\Foehn\Config\ErrorsConfig;
+
 return new ErrorsConfig(recordErrors: true);
 ```
 

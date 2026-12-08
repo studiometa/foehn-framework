@@ -2,6 +2,21 @@
 
 A deploy changes the code, and WordPress and Føhn keep data derived from the code: the discovery cache, the rewrite rules, the page cache, the database schema. These commands rebuild that data. A deploy script runs them in production, in the order that [In a deployment script](/guide/verification#in-a-deployment-script) gives. See [CLI Commands](/guide/cli-commands) for the production rules.
 
+## Order in a deploy
+
+After `composer install`, the deploy script of the demo (`packages/demo/config/forge/deploy.sh`) runs:
+
+```bash
+wp foehn salts:generate --yes                   # the security keys that .env does not set yet
+wp foehn migrate --force                        # the migrations of the release
+wp foehn cache:clear                            # the pages of the previous release
+wp foehn cache:warm --sync                      # render the sitemap now
+wp foehn verify --profile=production            # the release gate
+wp foehn cache:config --server=nginx            # the page cache rules of this release
+```
+
+`composer install` clears the discovery cache, so the deploy does not run `discovery:clear`. A site with [search](/guide/search) also runs `wp foehn-search reindex` when the document classes change.
+
 ## Migrations
 
 ```bash

@@ -1,6 +1,6 @@
 # Taxonomies
 
-Føhn uses `#[AsTaxonomy]` to register custom taxonomies.
+Content needs groups of its own: the categories of a product, the type of an event, the city of an office. WordPress registers such groups with `register_taxonomy()` on `init`, and Timber needs a class map entry to give you your own term class. With Føhn, put `#[AsTaxonomy]` on a class that extends `Timber\Term`, and discovery does both.
 
 ## Basic Taxonomy
 
@@ -24,6 +24,16 @@ final class ProductCategory extends Term
 {
 }
 ```
+
+This registers the `product_category` taxonomy for the `product` post type, and maps `ProductCategory` in the Timber class map. The parameters of the attribute and their defaults are in the [`#[AsTaxonomy]` reference](/api/as-taxonomy).
+
+## Generate a Taxonomy
+
+```bash
+wp foehn make:taxonomy genre --post-types=book --hierarchical
+```
+
+The command writes the class in `app/Taxonomies/`, or next to the taxonomies the project already declares. See [Scaffolding Commands](/guide/cli-scaffolding). Flush the rewrite rules after you add a taxonomy: `wp foehn rewrite:flush`.
 
 ## Full Configuration
 
@@ -91,7 +101,7 @@ final class Location extends Term {}
 
 ## Advanced Configuration
 
-For complex taxonomies, implement `ConfiguresTaxonomy` interface:
+For arguments that the attribute does not have, implement the [`ConfiguresTaxonomy`](/api/configures-taxonomy) interface:
 
 ```php
 <?php
@@ -181,22 +191,6 @@ app/
     ├── EventType.php
     └── Location.php
 ```
-
-## Attribute Parameters
-
-| Parameter         | Type                    | Default    | Description                                        |
-| ----------------- | ----------------------- | ---------- | -------------------------------------------------- |
-| `name`            | `string`                | _required_ | Taxonomy slug                                      |
-| `postTypes`       | `string[]`              | `[]`       | Associated post types                              |
-| `singular`        | `?string`               | `null`     | Singular label                                     |
-| `plural`          | `?string`               | `null`     | Plural label                                       |
-| `public`          | `bool`                  | `true`     | Public visibility                                  |
-| `hierarchical`    | `bool`                  | `false`    | Hierarchical (like categories)                     |
-| `showInRest`      | `bool`                  | `true`     | REST API & Gutenberg support                       |
-| `showAdminColumn` | `bool`                  | `true`     | Show in admin list                                 |
-| `rewriteSlug`     | `?string`               | `null`     | Custom URL slug (shorthand for `rewrite`)          |
-| `labels`          | `array<string, string>` | `[]`       | Custom labels (merged with auto-generated ones)    |
-| `rewrite`         | `array\|false\|null`    | `null`     | Full rewrite config, `false` to disable, or `null` |
 
 ## See Also
 

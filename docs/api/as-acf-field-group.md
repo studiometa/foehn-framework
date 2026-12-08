@@ -2,6 +2,10 @@
 
 Register a class as an ACF (Advanced Custom Fields) field group for post types, page templates, taxonomies, or options pages.
 
+::: tip Package
+This attribute comes from `studiometa/foehn-acf`. Install it with `composer require studiometa/foehn-acf`. Field groups work with the free version of ACF.
+:::
+
 ## Signature
 
 ```php
@@ -24,17 +28,17 @@ final readonly class AsAcfFieldGroup
 
 ## Parameters
 
-| Parameter               | Type       | Default     | Description                                           |
-| ----------------------- | ---------- | ----------- | ----------------------------------------------------- |
-| `name`                  | `string`   | —           | Unique field group name (required)                    |
-| `title`                 | `string`   | —           | Display title in admin (required)                     |
-| `location`              | `array`    | —           | Location rules (required)                             |
-| `position`              | `string`   | `'normal'`  | Position: `acf_after_title`, `normal`, `side`         |
-| `menuOrder`             | `int`      | `0`         | Order in admin                                        |
-| `style`                 | `string`   | `'default'` | Style: `default`, `seamless`                          |
-| `labelPlacement`        | `string`   | `'top'`     | Label placement: `top`, `left`                        |
-| `instructionPlacement`  | `string`   | `'label'`   | Instruction placement: `label`, `field`               |
-| `hideOnScreen`          | `string[]` | `[]`        | Elements to hide: `the_content`, `excerpt`, etc.      |
+| Parameter              | Type       | Default     | Description                                                                                                    |
+| ---------------------- | ---------- | ----------- | -------------------------------------------------------------------------------------------------------------- |
+| `name`                 | `string`   | —           | Required, but not read. The field group key comes from the name of the `FieldsBuilder` that `fields()` returns |
+| `title`                | `string`   | —           | Display title in admin (required)                                                                              |
+| `location`             | `array`    | —           | Location rules (required). See [Location Syntax](#location-syntax)                                             |
+| `position`             | `string`   | `'normal'`  | Position: `acf_after_title`, `normal`, `side`                                                                  |
+| `menuOrder`            | `int`      | `0`         | Order in admin                                                                                                 |
+| `style`                | `string`   | `'default'` | Style: `default`, `seamless`                                                                                   |
+| `labelPlacement`       | `string`   | `'top'`     | Label placement: `top`, `left`                                                                                 |
+| `instructionPlacement` | `string`   | `'label'`   | Instruction placement: `label`, `field`                                                                        |
+| `hideOnScreen`         | `string[]` | `[]`        | Elements to hide: `the_content`, `excerpt`, etc.                                                               |
 
 ## Location Syntax
 

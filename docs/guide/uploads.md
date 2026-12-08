@@ -45,7 +45,7 @@ S3_UPLOADS_DISABLE_REPLACE_UPLOAD_URL=true
 
 ```nginx
 # http context, once for the server.
-proxy_cache_path /var/cache/nginx/media levels=1:2 keys_zone=media:16m inactive=30d max_size=1g;
+proxy_cache_path /var/cache/nginx/uploads levels=1:2 keys_zone=media:16m inactive=30d max_size=1g;
 ```
 
 ```nginx
@@ -72,18 +72,30 @@ location ^~ /wp-content/uploads/ {
     proxy_cache_lock on;
     proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
 
-    # The headers of the storage provider (AWS, Tigris).
-    proxy_hide_header x-amz-acl;
-    proxy_hide_header x-amz-content-sha256;
+    # The headers of the storage provider (AWS, Tigris, OVH, RustFS).
     proxy_hide_header x-amz-id-2;
     proxy_hide_header x-amz-request-id;
+    proxy_hide_header x-amz-version-id;
+    proxy_hide_header x-amz-server-side-encryption;
+    proxy_hide_header x-amz-storage-class;
+    proxy_hide_header Set-Cookie;
+    proxy_hide_header x-amz-acl;
+    proxy_hide_header x-amz-content-sha256;
+    proxy_hide_header x-tigris-read-source;
     proxy_hide_header x-tigris-regions;
     proxy_hide_header x-tigris-served-from;
     proxy_hide_header Server-Timing;
+    proxy_hide_header x-amz-replication-status;
+    proxy_hide_header x-amz-meta-mtime;
+    proxy_hide_header x-amz-meta-server-side-encryption;
+    proxy_hide_header x-request-id;
+    proxy_hide_header x-rustfs-effective-ec-block-size;
 
     expires 30d;
 }
 ```
+
+The `proxy_hide_header` lines are the list of the runtime image. [The nginx cache in front of the bucket](./images#the-nginx-cache-in-front-of-the-bucket) says which provider sends each header.
 
 The nginx cache keeps each media 30 days, so a media costs one bucket request. The rule uses `rewrite … break` and not a `proxy_pass` with a path: after the rewrite, `$uri` is the object path, so the key `$proxy_host$uri` is the key that Føhn computes to [purge a deleted media](./images#purge-of-the-nginx-cache). `proxy_ignore_headers` is necessary for this: the bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and nginx obeys it before `proxy_cache_valid`, so each entry goes back to the bucket after one hour. The directive changes only the nginx cache, not what the browser gets. The location has no `add_header`, so it gets the headers of the `server` level (see below). [The nginx cache in front of the bucket](./images#the-nginx-cache-in-front-of-the-bucket) gives the reasons, and the way to log the cache status.
 
@@ -125,11 +137,11 @@ S3_UPLOADS_PATH_STYLE=false
 S3_UPLOADS_CHECKSUMS=true
 ```
 
-| Variable                | What it decides                                                                                                             |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `S3_UPLOADS_ENDPOINT`   | The API endpoint. Nothing else here applies without it, and without it the plugin talks to AWS.                             |
-| `S3_UPLOADS_PATH_STYLE` | Bucket in the path (`endpoint/bucket/key`) rather than in the hostname. MinIO and Ceph want `true`; R2 and Scaleway do not. |
-| `S3_UPLOADS_CHECKSUMS`  | Set `false` against a provider that rejects the integrity headers AWS SDK 3.337 made the default.                           |
+| Variable                | Default             | What it decides                                                                                                             |
+| ----------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `S3_UPLOADS_ENDPOINT`   | none: AWS           | The API endpoint. Nothing else here applies without it, and without it the plugin talks to AWS.                             |
+| `S3_UPLOADS_PATH_STYLE` | `false`             | Bucket in the path (`endpoint/bucket/key`) rather than in the hostname. MinIO and Ceph want `true`; R2 and Scaleway do not. |
+| `S3_UPLOADS_CHECKSUMS`  | the AWS SDK default | Set `false` against a provider that rejects the integrity headers AWS SDK 3.337 made the default.                           |
 
 Getting `S3_UPLOADS_CHECKSUMS` wrong shows up as uploads failing with an error that never mentions checksums, so it is worth trying first when a provider that should work does not.
 

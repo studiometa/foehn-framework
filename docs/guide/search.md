@@ -23,7 +23,7 @@ Loupe is made for fewer than about 50,000 documents. Above that, use a search se
 
 ## Make a post type searchable
 
-Add a class with `#[AsSearchDocument]` that implements `SearchDocumentInterface`. It turns one published post into the fields of a search document. `Document::fromPost()` gives the default fields: the title, the excerpt and the content as plain text, the names of the terms of its public taxonomies (not the `language` of Polylang, for example), and the date.
+Add a class with [`#[AsSearchDocument]`](/api/as-search-document) that implements [`SearchDocumentInterface`](/api/search-document-interface). One class for each post type. It turns one published post into the fields of a search document. `Document::fromPost()` gives the default fields: the title, the excerpt and the content as plain text, the names of the terms of its public taxonomies (not the `language` of Polylang, for example), and the date.
 
 ```php
 <?php
@@ -48,7 +48,7 @@ final class ProductDocument implements SearchDocumentInterface
 }
 ```
 
-Return `null` to keep a post out of the index. A post that is not published or has a password is never in the index. The index adds `id` and `post_type` itself.
+Return `null` to keep a post out of the index. A class with the attribute that does not implement the interface is ignored. A post that is not published or has a password is never in the index. The index adds `id` and `post_type` itself.
 
 Then build the index:
 
@@ -56,7 +56,7 @@ Then build the index:
 wp foehn-search reindex
 ```
 
-Run it after the first install, and after a change of a document class or of `searchableAttributes`. The command is `wp foehn-search reindex`, because the commands of a package go under the name of the package (see [CLI Commands](/guide/cli-commands)).
+Run it after the first install, and after a change of a document class or of `searchableAttributes`. The command is `wp foehn-search reindex`, because the commands of a package go under the name of the package (see [Command Namespace](/guide/custom-cli-commands#command-namespace)).
 
 ## Index updates
 
@@ -70,10 +70,13 @@ With `?s=`, the index does the text match only. It gives every matching id, the 
 
 - the taxonomy filters of the URL, such as `?s=bread&category_name=news`, and the [query filters](/guide/query-filters);
 - the pages;
-- the language, with Polylang or WPML;
 - the counts of [`Facets`](/guide/query-filters#facets), each facet counted with its own filter lifted.
 
 The index gives every result: there is no cap below `maxResults` (50,000, the size Loupe is made for). `Facets` stops counting above 2,000 results, as on any archive.
+
+The language is not a filter of WordPress here. Each language has its own index, and the ids come from the index of the current language. So the query removes the `lang` query var and the `language` clause of the tax query that Polylang adds: they would drop the posts of the post types that Polylang does not translate, which have no language. See [Languages](#languages).
+
+The query also gets the query var `SearchQuery::QUERY_VAR` (`foehn_search`) set to `true`. It marks a query whose text match the index did, so WordPress does not add its own `LIKE` search, and it stays on the copies of the query that `Facets` makes. Read it to know if the index answered a query: `$query->get(SearchQuery::QUERY_VAR) === true`.
 
 An empty search (`?s=`) gives no result, not every post.
 
@@ -117,6 +120,14 @@ use function Tempest\Container\get;
 $ids = get(SearchQuery::class)->idsOf('product', 'sourdouhg'); // [12, 7], or null
 ```
 
+`SearchIndex::ids(string $language, string $query, ?string $postType = null)` is the method under it. It gives every matching id of one index, the most relevant first, on all the pages of the result. An empty query gives `[]`. With a post type, it gives only the posts of that post type. It does not check that the post type has a search document.
+
+```php
+use Studiometa\Foehn\Search\SearchIndex;
+
+$ids = get(SearchIndex::class)->ids('fr', 'pain', 'product');
+```
+
 ## Suggestions
 
 `GET /wp-json/foehn-search/v1/suggestions?q=brea` gives the best matches while a visitor types:
@@ -144,13 +155,7 @@ return new SearchConfig(
 );
 ```
 
-| Option                 | Default                                    | Description                                                            |
-| ---------------------- | ------------------------------------------ | ---------------------------------------------------------------------- |
-| `directory`            | `storage/search` in the project root       | Where the indexes are stored, one directory for each language.         |
-| `searchableAttributes` | `['title', 'terms', 'excerpt', 'content']` | The fields the search reads. A match in an earlier field ranks higher. |
-| `maxResults`           | `50000`                                    | The most results one search gives.                                     |
-| `suggestions`          | `5`                                        | The number of suggestions.                                             |
-| `suggestionsMaxAge`    | `300`                                      | The `max-age` of the suggestions, in seconds.                          |
+Each option, with its default, is on the [`SearchConfig`](/api/search-config) page.
 
 The default directory is beside the web root, so the web server does not serve it. Add `/storage/` to `.gitignore`. The directory must be writable by PHP and must survive a deploy: on a container host, put it on a volume, and run `wp foehn-search reindex` when the volume is new.
 

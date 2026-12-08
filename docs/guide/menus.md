@@ -1,6 +1,6 @@
 # Menus
 
-Føhn uses `#[AsMenu]` to register WordPress navigation menu locations with automatic Timber context integration.
+A theme shows menus that editors build in **Appearance → Menus**: a header, a footer, a mobile menu. WordPress needs each location registered with `register_nav_menus()`, and each template needs the menu in its context. With Føhn, one class with `#[AsMenu]` declares a location, and discovery registers it and adds the menu to the Timber context of every page.
 
 ## Basic Menu
 
@@ -19,7 +19,15 @@ use Studiometa\Foehn\Attributes\AsMenu;
 final class PrimaryMenu {}
 ```
 
-This registers a menu location and automatically adds it to Timber's context when a menu is assigned.
+This registers the `primary` location. Every template then reads the menu assigned to it as `menus.primary`. The parameters of the attribute are in the [`#[AsMenu]` reference](/api/as-menu).
+
+## Generate a Menu
+
+```bash
+wp foehn make:menu HeaderMenu --location=header
+```
+
+The command writes the class in `app/Menus/`. See [Scaffolding Commands](/guide/cli-scaffolding). The starter creates the menus of its sample content in a seeder: see [Seeders](/guide/seeders).
 
 ## Multiple Menus
 
@@ -166,13 +174,6 @@ app/
 └── Hooks/
     └── ...
 ```
-
-## Attribute Parameters
-
-| Parameter     | Type     | Default    | Description                    |
-| ------------- | -------- | ---------- | ------------------------------ |
-| `location`    | `string` | _required_ | Menu location slug             |
-| `description` | `string` | _required_ | Label shown in WordPress admin |
 
 ## See Also
 

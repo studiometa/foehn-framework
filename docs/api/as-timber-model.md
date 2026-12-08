@@ -9,6 +9,8 @@ Register a Timber class map for a post type or taxonomy without registering the 
 
 namespace Studiometa\Foehn\Attributes;
 
+use Attribute;
+
 #[Attribute(Attribute::TARGET_CLASS)]
 final readonly class AsTimberModel
 {
@@ -17,7 +19,7 @@ final readonly class AsTimberModel
      */
     public function __construct(
         public string $name,
-    );
+    ) {}
 }
 ```
 
@@ -31,11 +33,15 @@ Common scenarios:
 - Adding methods to post types registered by plugins (WooCommerce, etc.)
 - Mapping taxonomies like `category` or `post_tag`
 
+`wp foehn make:model Article` writes a model class without an attribute: add `#[AsTimberModel]` to it. See [Scaffolding Commands](/guide/cli-scaffolding).
+
 For **custom** post types and taxonomies, use [`#[AsPostType]`](./as-post-type) or [`#[AsTaxonomy]`](./as-taxonomy) instead — they handle both registration and Timber mapping.
 
 ## Examples
 
 ### Extending Posts
+
+Føhn already maps `post` to `Studiometa\Foehn\Models\Post`. Extend that class, not `Timber\Post`: your class replaces it for `post`, and a class that extends `Timber\Post` loses `query()`, `find()` and the other query methods.
 
 ```php
 <?php
@@ -43,7 +49,7 @@ For **custom** post types and taxonomies, use [`#[AsPostType]`](./as-post-type) 
 namespace App\Models;
 
 use Studiometa\Foehn\Attributes\AsTimberModel;
-use Timber\Post;
+use Studiometa\Foehn\Models\Post;
 
 #[AsTimberModel(name: 'post')]
 final class Article extends Post
@@ -141,7 +147,7 @@ final class Category extends Term
 namespace App\Models;
 
 use Studiometa\Foehn\Attributes\AsTimberModel;
-use Timber\Post;
+use Studiometa\Foehn\Models\Post;
 
 #[AsTimberModel(name: 'product')]
 final class Product extends Post
@@ -208,9 +214,9 @@ Timber then builds every `place` post with the project class, in `Timber::get_po
 
 ## Parameters
 
-| Parameter | Type     | Required | Description                       |
-| --------- | -------- | -------- | --------------------------------- |
-| `name`    | `string` | Yes      | Post type or taxonomy slug to map |
+| Parameter | Type     | Default    | Description                       |
+| --------- | -------- | ---------- | --------------------------------- |
+| `name`    | `string` | _required_ | Post type or taxonomy slug to map |
 
 ## Requirements
 

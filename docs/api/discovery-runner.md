@@ -14,6 +14,7 @@ use Studiometa\Foehn\Config\FoehnConfig;
 use Tempest\Container\Container;
 use Tempest\Discovery\Discovery;
 use Tempest\Discovery\DiscoveryCache;
+use Tempest\Discovery\DiscoveryLocation;
 
 final class DiscoveryRunner
 {
@@ -35,8 +36,24 @@ final class DiscoveryRunner
 
     /** @return array<class-string<Discovery>, int> */
     public function warmCache(DiscoveryCache $cache): array;
+
+    /** @return list<array{class: string, attribute: string, reason: string, fix: string|null}> */
+    public function problems(): array;
+
+    public function wasRestoredFromCache(DiscoveryLocation $location): bool;
 }
 ```
+
+## Methods
+
+| Method                                                                  | Description                                                                                                                                            |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `runEarlyDiscoveries()`, `runMainDiscoveries()`, `runLateDiscoveries()` | Call `apply()` on the discoveries of the phase. The kernel calls them                                                                                  |
+| `hasRun()`                                                              | Whether a phase ran                                                                                                                                    |
+| `getDiscoveries()`                                                      | The discoveries, by class, with their items. It discovers first when it has not                                                                        |
+| `warmCache()`                                                           | Scan each location and write the cache. Returns the number of items of each discovery. `wp foehn discovery:generate` calls it                          |
+| `problems()`                                                            | The classes discovery skipped, with the reason and the fix. Recorded on each request, also with `debug` off, and restored from the cache with the rest |
+| `wasRestoredFromCache()`                                                | Whether a location was restored from the cache rather than scanned. `wp foehn discovery:list` uses it to explain a list with no item                   |
 
 ## Which discoveries run
 
@@ -54,11 +71,13 @@ wp_loaded         → runLateDiscoveries()  → DiscoveryPhase::Late
 
 `Kernel` registers all three at priority 1. Each phase runs at most once; a second call is a no-op, which is what `hasRun()` reports.
 
-| Phase   | Framework discoveries                                                                                                                                                                                                                                                                                                                    |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Early` | `CliCommandDiscovery`, `HookDiscovery`, `ImageSizeDiscovery`, `ShortcodeDiscovery`, `TimberModelDiscovery`, `TwigExtensionDiscovery`                                                                                                                                                                                                     |
-| `Main`  | `AcfBlockDiscovery`, `AcfFieldGroupDiscovery`, `AcfOptionsPageDiscovery`, `BlockBindingDiscovery`, `BlockCategoryDiscovery`, `BlockDiscovery`, `BlockPatternDiscovery`, `CronDiscovery`, `JobDiscovery`, `MenuDiscovery`, `PostMetaDiscovery`, `PostTypeDiscovery`, `RewriteRuleDiscovery`, `SettingsPageDiscovery`, `TaxonomyDiscovery` |
-| `Late`  | `ContextProviderDiscovery`, `JsonLdDiscovery`, `RestRouteDiscovery`, `TemplateControllerDiscovery`                                                                                                                                                                                                                                       |
+| Phase   | `studiometa/foehn`                                                                                                                                                                                                                                                                                                                                                                       | Packages                                                                                                                                                 |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Early` | `CliCommandDiscovery`, `HookDiscovery`, `ImageSizeDiscovery`, `ShortcodeDiscovery`, `TimberModelDiscovery`, `TwigExtensionDiscovery`                                                                                                                                                                                                                                                     | —                                                                                                                                                        |
+| `Main`  | `BlockBindingDiscovery`, `BlockCategoryDiscovery`, `BlockDiscovery`, `BlockPatternDiscovery`, `CronDiscovery`, `CustomizerSectionDiscovery`, `DiscoveryProblems`, `ExceptionReporterDiscovery`, `JobDiscovery`, `MenuDiscovery`, `MigrationDiscovery`, `PostMetaDiscovery`, `PostTypeDiscovery`, `RewriteRuleDiscovery`, `SeederDiscovery`, `SettingsPageDiscovery`, `TaxonomyDiscovery` | `AcfBlockDiscovery`, `AcfFieldGroupDiscovery`, `AcfOptionsPageDiscovery` (`studiometa/foehn-acf`); `SearchDocumentDiscovery` (`studiometa/foehn-search`) |
+| `Late`  | `ContextProviderDiscovery`, `JsonLdDiscovery`, `RestRouteDiscovery`, `TemplateControllerDiscovery`                                                                                                                                                                                                                                                                                       | —                                                                                                                                                        |
+
+Some discoveries register nothing with WordPress in `apply()`. `DiscoveryProblems` holds the classes that the other discoveries skipped. `ExceptionReporterDiscovery`, `MigrationDiscovery` and `SeederDiscovery` keep class names that `report()`, `wp foehn migrate` and `wp foehn seed` read when they run.
 
 ## How a request builds them
 
@@ -71,6 +90,7 @@ Both passes read the discovery cache: a location whose entry is warm is restored
 
 ## Related
 
+- [Guide: Discovery](/guide/discovery)
 - [#[AsDiscovery]](./as-discovery)
 - [Guide: Custom Discovery](/guide/custom-discovery)
 - [Guide: Discovery Cache](/guide/discovery-cache)

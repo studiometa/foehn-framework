@@ -1,6 +1,8 @@
 # ACF Blocks
 
-Føhn provides `#[AsAcfBlock]` for creating ACF blocks with type-safe fields using `stoutlogic/acf-builder`.
+An editor needs a block with a repeater, a media picker or conditional fields, and you do not want to write a React edit component for it. An ACF block gives that editing UI from a list of fields in PHP.
+
+`#[AsAcfBlock]` declares the block on a class. The class gives its fields with `stoutlogic/acf-builder`, makes the template context in `compose()` and renders a view in `render()`. Discovery registers the block and its field group on `acf/init`. The block name gets the `acf/` prefix: `name: 'hero'` gives `acf/hero`.
 
 ## Requirements
 
@@ -10,7 +12,7 @@ ACF is an optional package. Custom fields do not need it: [`#[AsPostMeta]`](/api
 composer require studiometa/foehn-acf
 ```
 
-- [ACF Pro](https://www.advancedcustomfields.com/pro/) installed and active
+- [ACF Pro](https://www.advancedcustomfields.com/pro/) installed and active. Blocks and options pages need ACF Pro. Field groups on posts and terms work with the free version of ACF.
 - `studiometa/foehn-acf`, which brings `stoutlogic/acf-builder` with it
 
 Nothing registers when ACF is absent: each discovery guards on the function it needs. The classes keep their `Studiometa\Foehn\` namespaces, so a project upgrading from 0.4 changes one Composer requirement and no imports.
@@ -23,7 +25,7 @@ The `foehn-acf` package adds a generator for the class:
 wp foehn-acf make:acf-block Hero --dry-run
 ```
 
-Remove `--dry-run` to write the file. See [CLI Commands](/guide/cli-commands).
+Remove `--dry-run` to write the file. See [ACF commands](/guide/cli-scaffolding#acf-commands).
 
 ## Basic ACF Block
 
@@ -64,7 +66,6 @@ final readonly class HeroBlock implements AcfBlockInterface
             'title' => $fields['title'] ?? '',
             'content' => $fields['content'] ?? '',
             'background' => $fields['background'] ?? null,
-            'block_id' => $block['id'] ?? '',
         ];
     }
 
@@ -101,6 +102,20 @@ final readonly class HeroBlock implements AcfBlockInterface
 ```
 
 On the site, Føhn puts the block supports on the first tag of the rendered markup, as the editor does: the classes and inline styles of the alignment, colors, spacing, typography and border supports, the anchor `id` and the custom class. The template keeps its own classes, a support style comes after its own style, and the anchor replaces its `id`. Do not print these attributes in the template, and do not call `get_block_wrapper_attributes()`. In the editor preview ACF puts them on its own wrapper, so the template is rendered unchanged there.
+
+## What the renderer adds
+
+`compose()` returns an array or an [`Arrayable`](/api/arrayable) DTO. The renderer converts a DTO with `toArray()`. Then it adds these keys to the context, and replaces a key of the same name that `compose()` returned:
+
+| Key           | Value                                                                                                      |
+| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `block`       | The block array that ACF gives to the render callback.                                                     |
+| `block_id`    | The block ID of ACF, or a `uniqid('block-')` when ACF gives none.                                          |
+| `block_name`  | The full block name, such as `acf/hero`.                                                                   |
+| `block_class` | `wp-block-acf-<name>`, then `align<value>` when the block is aligned, then the custom class of the editor. |
+| `is_preview`  | `true` in the editor preview.                                                                              |
+| `align`       | The alignment, or `''`.                                                                                    |
+| `anchor`      | The anchor, or `''`.                                                                                       |
 
 ## Field Values
 
@@ -371,7 +386,7 @@ public static function fields(): FieldsBuilder
 
 ## Field Validation
 
-Føhn provides a `ValidatesFields` trait for optional field validation and sanitization in your `compose()` method.
+The `ValidatesFields` trait of the framework adds optional field validation and sanitization to your `compose()` method.
 
 ### Using the Trait
 
@@ -521,19 +536,7 @@ templates/blocks/
 
 ## Attribute Parameters
 
-| Parameter     | Type       | Default     | Description                        |
-| ------------- | ---------- | ----------- | ---------------------------------- |
-| `name`        | `string`   | _required_  | Block name (without `acf/` prefix) |
-| `title`       | `string`   | _required_  | Display title                      |
-| `category`    | `string`   | `'widgets'` | Block category                     |
-| `icon`        | `?string`  | `null`      | Dashicon or SVG                    |
-| `description` | `?string`  | `null`      | Block description                  |
-| `keywords`    | `string[]` | `[]`        | Search keywords                    |
-| `mode`        | `string`   | `'preview'` | `'preview'`, `'edit'`, or `'auto'` |
-| `supports`    | `array`    | `[]`        | Block supports                     |
-| `template`    | `?string`  | `null`      | Custom template path               |
-| `postTypes`   | `string[]` | `[]`        | Allowed post types                 |
-| `parent`      | `?string`  | `null`      | Parent block name                  |
+The parameters of `#[AsAcfBlock]` and their defaults are on the [API page](/api/as-acf-block#parameters).
 
 ## See Also
 

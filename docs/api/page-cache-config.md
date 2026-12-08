@@ -40,9 +40,9 @@ final readonly class PageCacheConfig
 }
 ```
 
-## Properties
+## Constructor parameters
 
-| Property                  | Type                                                | Default                  | Description                                                                      |
+| Parameter                 | Type                                                | Default                  | Description                                                                      |
 | ------------------------- | --------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------- |
 | `enabled`                 | `bool`                                              | `false`                  | Master switch. Nothing is written or served while this is false.                 |
 | `path`                    | `string\|null`                                      | `null`                   | Cache root. Defaults to `WP_CONTENT_DIR . '/cache/foehn/pages'`.                 |
@@ -83,6 +83,8 @@ Environment-suffixed files work as they do for every other config object, and th
 ```php
 <?php
 // app/page-cache.production.config.php
+
+use Studiometa\Foehn\Config\PageCacheConfig;
 
 return new PageCacheConfig(enabled: true, ttl: 8 * HOUR_IN_SECONDS);
 ```
@@ -203,18 +205,21 @@ Left at `null` this follows `WP_DEBUG`, which is the right default: the headers 
 
 ## Methods
 
-| Method                                    | Returns                 | Description                                                                |
-| ----------------------------------------- | ----------------------- | -------------------------------------------------------------------------- |
-| `getPath()`                               | `string`                | The resolved cache root.                                                   |
-| `getCacheControl()`                       | `string`                | The `Cache-Control` value of a hit, validated.                             |
-| `getResponseHeaders()`                    | `array<string, string>` | The `responseHeaders`, validated.                                          |
-| `wantsDebugHeaders()`                     | `bool`                  | Whether the `X-Foehn-Cache` headers are emitted.                           |
-| `allowsEnvironment(?string $environment)` | `bool`                  | Whether caching is allowed in an environment. Defaults to the current one. |
-| `PageCacheConfig::environment()`          | `string`                | The environment, resolved without needing WordPress loaded.                |
-| `excludesPath(string $path)`              | `bool`                  | Whether a cache key path is under one of the `excludedPaths` prefixes.     |
-| `excludesFromWarmup(string $url)`         | `bool`                  | Whether a URL matches one of the `warmExclude` patterns.                   |
+| Method                                        | Returns                 | Description                                                                                                                                        |
+| --------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getPath()`                                   | `string`                | The resolved cache root.                                                                                                                           |
+| `getCacheQueryArgs()`                         | `array<string, string>` | The keyed args as `name => pattern`, sorted by name, without the entries the cache cannot honour. Every reader builds the filename from this list. |
+| `getIgnoredQueryArgs()`                       | `list<string>`          | The ignored args, without a name that is also keyed and without the reserved names (`foehn_sections`).                                             |
+| `PageCacheConfig::variableName(string $name)` | `string`                | Static. The name of the nginx variable of an arg: `-` becomes `_`. Two args that give one variable, such as `a-b` and `a_b`, are both dropped.     |
+| `getCacheControl()`                           | `string`                | The `Cache-Control` value of a hit, validated.                                                                                                     |
+| `getResponseHeaders()`                        | `array<string, string>` | The `responseHeaders`, validated.                                                                                                                  |
+| `wantsDebugHeaders()`                         | `bool`                  | Whether the `X-Foehn-Cache` headers are emitted.                                                                                                   |
+| `allowsEnvironment(?string $environment)`     | `bool`                  | Whether caching is allowed in an environment. Defaults to the current one.                                                                         |
+| `PageCacheConfig::environment()`              | `string`                | The environment, resolved without needing WordPress loaded.                                                                                        |
+| `excludesPath(string $path)`                  | `bool`                  | Whether a cache key path is under one of the `excludedPaths` prefixes.                                                                             |
+| `excludesFromWarmup(string $url)`             | `bool`                  | Whether a URL matches one of the `warmExclude` patterns.                                                                                           |
 
-`environment()` is static and deliberately does not depend on WordPress being booted: the drop-in has to answer the same question before `wp-settings.php` has finished. It prefers `wp_get_environment_type()`, falls back to the `WP_ENVIRONMENT_TYPE` constant, then the environment variable, then `production` — as WordPress does.
+`environment()` is static and deliberately does not depend on WordPress being booted: the drop-in has to answer the same question before `wp-settings.php` has finished. It prefers `wp_get_environment_type()`, falls back to the `WP_ENVIRONMENT_TYPE` constant, then the `WP_ENVIRONMENT_TYPE` environment variable, then the `WP_ENV` environment variable (the Bedrock alias), then `production`. An empty value counts as absent.
 
 ## See also
 

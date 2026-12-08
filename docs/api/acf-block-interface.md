@@ -2,6 +2,10 @@
 
 Interface for ACF (Advanced Custom Fields) blocks.
 
+::: tip Package
+This interface comes from `studiometa/foehn-acf`. Install it with `composer require studiometa/foehn-acf`. ACF blocks need ACF Pro.
+:::
+
 ## Signature
 
 ```php
@@ -58,7 +62,7 @@ public static function fields(): FieldsBuilder
 
 ### compose()
 
-Transform ACF field values into template context.
+Transform ACF field values into template context. Return an array or an [`Arrayable`](./arrayable) DTO. The renderer converts a DTO with `toArray()`, then adds `block`, `block_id`, `block_name`, `block_class`, `is_preview`, `align` and `anchor`. A key of the same name that `compose()` returns is replaced. See [What the renderer adds](/guide/acf-blocks#what-the-renderer-adds).
 
 ```php
 public function compose(array $block, array $fields): array
@@ -67,8 +71,6 @@ public function compose(array $block, array $fields): array
         'title' => $fields['title'] ?? '',
         'content' => $fields['content'] ?? '',
         'background' => $fields['background'] ?? null,
-        'block_id' => $block['id'] ?? '',
-        'block_classes' => $block['className'] ?? '',
     ];
 }
 ```

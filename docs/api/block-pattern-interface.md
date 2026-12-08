@@ -86,7 +86,7 @@ final class LatestPosts implements BlockPatternInterface
 ### Template
 
 ```twig
-{# patterns/latest-posts.twig #}
+{# templates/patterns/latest-posts.twig #}
 <!-- wp:columns -->
 <div class="wp-block-columns">
     {% for post in posts %}

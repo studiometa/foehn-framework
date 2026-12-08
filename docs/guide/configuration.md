@@ -1,6 +1,6 @@
 # Configuration
 
-Each config class is customized by creating a `*.config.php` file in your app directory.
+Each part of Føhn reads its settings from one config class: `DiscoveryConfig` for the discovery cache, `PageCacheConfig` for the page cache, and so on. All settings have a default, so a project changes only what it needs. To change a setting, return a config object from a `*.config.php` file in your app directory.
 
 ## How Config Files Work
 
@@ -27,13 +27,15 @@ To read a setting, inject its config class in a constructor, or get it from the 
 
 A file can be named for an environment, and is then read only in that one, as reported by [`wp_get_environment_type()`](https://developer.wordpress.org/reference/functions/wp_get_environment_type/):
 
-| File                              | Read when the environment is |
-| --------------------------------- | ---------------------------- |
-| `discovery.config.php`            | always                       |
-| `discovery.local.config.php`      | `local`                      |
-| `discovery.dev.config.php`        | `development`                |
-| `discovery.staging.config.php`    | `staging`                    |
-| `discovery.production.config.php` | `production`                 |
+| File                              | Also accepted                      | Read when the environment is |
+| --------------------------------- | ---------------------------------- | ---------------------------- |
+| `discovery.config.php`            |                                    | always                       |
+| `discovery.local.config.php`      |                                    | `local`                      |
+| `discovery.dev.config.php`        | `discovery.development.config.php` | `development`                |
+| `discovery.staging.config.php`    | `discovery.stg.config.php`         | `staging`                    |
+| `discovery.production.config.php` | `discovery.prod.config.php`        | `production`                 |
+
+When WordPress is not loaded, the environment is `production`, as WordPress does by default.
 
 The environment's own file wins over the plain file beside it, so the plain one holds what every environment shares:
 
@@ -80,11 +82,11 @@ return new FoehnConfig(
 );
 ```
 
-| Property       | Type             | Default | Description                                                                                                         |
-| -------------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `debug`        | `bool`           | `false` | Raise PHP warnings: each class discovery skips, a discovery cache it cannot write, a missing block editor registrar |
-| `hooks`        | `class-string[]` | `[]`    | Opt-in hook classes                                                                                                 |
-| `cliNamespace` | `string`         | `'app'` | The WP-CLI command the project's `#[AsCliCommand]` classes go under: `wp app <name>`                                |
+| Property       | Type             | Default | Description                                                                                    |
+| -------------- | ---------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `debug`        | `bool`           | `false` | Show the notices of Føhn as PHP warnings. See [`debug`](/api/foehn-config#debug) for the list. |
+| `hooks`        | `class-string[]` | `[]`    | Opt-in hook classes                                                                            |
+| `cliNamespace` | `string`         | `'app'` | The WP-CLI command the project's `#[AsCliCommand]` classes go under: `wp app <name>`           |
 
 See [FoehnConfig API](/api/foehn-config) for details.
 
@@ -124,6 +126,28 @@ return new ImageConfig(transformer: GlideTransformer::class);
 | `transformer` | `?class-string` | `null`  | The `ImageTransformer` class `image_url()` uses. `null` gives back the URL unchanged |
 
 See [ImageConfig API](/api/image-config) and [Images](/guide/images) for details.
+
+### GlideConfig — Image Transforms
+
+Sets the options of the Glide transformer: the image library, the quality and the grid of sizes. It applies when `ImageConfig` uses `GlideTransformer`.
+
+```php
+<?php
+// app/glide.config.php
+
+use Studiometa\Foehn\Images\GlideConfig;
+
+return new GlideConfig(driver: 'imagick', quality: 80);
+```
+
+| Property  | Type     | Default | Description                                              |
+| --------- | -------- | ------- | -------------------------------------------------------- |
+| `driver`  | `string` | `'gd'`  | `gd` or `imagick`                                        |
+| `quality` | `int`    | `82`    | Quality of lossy formats                                 |
+| `step`    | `int`    | `100`   | Widths and heights round up to a multiple of this value  |
+| `maxSize` | `int`    | `2600`  | The largest width or height. A larger request is refused |
+
+See [GlideConfig API](/api/glide-config) and [Images](/guide/images#configuring-glide) for details.
 
 ### LoggerConfig — PSR-3 Logger
 
@@ -329,6 +353,42 @@ return new DatabaseExportConfig(
 
 See [Guide: Database Export](/guide/database-export#declaring-your-tables) for details.
 
+### PlacesConfig — Place Locator
+
+Sets the post type, the map and the search of the place locator. The class comes from `studiometa/foehn-places`, which also ships its default.
+
+```php
+<?php
+// app/places.config.php
+
+use Studiometa\Foehn\Places\Config\PlacesConfig;
+
+return new PlacesConfig(
+    archiveSlug: 'venues',
+    singular: 'Venue',
+    plural: 'Venues',
+    center: [2.35, 46.6],
+    zoom: 4.5,
+);
+```
+
+See [PlacesConfig API](/api/places-config) and [Place Locator](/guide/places) for all the properties.
+
+### SearchConfig — Search
+
+Sets where the search indexes are stored and which attributes are searched. The class comes from `studiometa/foehn-search`.
+
+```php
+<?php
+// app/search.config.php
+
+use Studiometa\Foehn\Search\Config\SearchConfig;
+
+return new SearchConfig(searchableAttributes: ['title', 'terms', 'excerpt', 'content']);
+```
+
+See [SearchConfig API](/api/search-config) and [Search](/guide/search#configuration) for all the properties.
+
 ## Override Priority
 
 When multiple sources provide the same config:
@@ -337,26 +397,6 @@ When multiple sources provide the same config:
 2. **Config file** (`app/*.config.php`)
 3. **Package config file** — defaults an installed package ships
 4. **Defaults** — built-in defaults from the config class constructor
-
-## Environment-Specific Configuration
-
-Use PHP logic in your config files for environment-specific settings:
-
-```php
-<?php
-// app/discovery.config.php
-
-use Studiometa\Foehn\Config\DiscoveryConfig;
-use Tempest\Discovery\DiscoveryCacheStrategy;
-
-$isDev = defined('WP_DEBUG') && WP_DEBUG;
-
-return new DiscoveryConfig(
-    cacheStrategy: $isDev
-        ? DiscoveryCacheStrategy::NONE
-        : DiscoveryCacheStrategy::FULL,
-);
-```
 
 ## File Structure Example
 
@@ -376,6 +416,9 @@ theme/
 │   ├── query-filters.config.php # Query filter rules
 │   ├── page-cache.config.php    # Page cache
 │   ├── db-export.config.php     # Database export
+│   ├── glide.config.php         # Glide image transforms
+│   ├── places.config.php        # Place locator (studiometa/foehn-places)
+│   ├── search.config.php        # Search (studiometa/foehn-search)
 │   ├── proxy-cache.production.config.php # nginx proxy cache purge
 │   ├── discovery.production.config.php # Read in production only
 │   ├── Hooks/
@@ -397,5 +440,17 @@ theme/
 - [API: AcfConfig](/api/acf-config)
 - [API: RestConfig](/api/rest-config)
 - [API: PageCacheConfig](/api/page-cache-config)
+- [API: GlideConfig](/api/glide-config)
+- [API: ProxyCacheConfig](/api/proxy-cache-config)
+- [API: QueryFiltersConfig](/api/query-filters-config)
+- [API: DatabaseExportConfig](/api/database-export-config)
+- [API: PlacesConfig](/api/places-config)
+- [API: SearchConfig](/api/search-config)
 - [Guide: Section Rendering](/guide/section-rendering)
-- [Guide: Theme Conventions](/guide/theme-conventions)
+- [Guide: Directory Structure](/guide/theme-conventions)
+
+## Next steps
+
+- [Directory Structure](/guide/theme-conventions): where each class and template goes.
+- [Discovery](/guide/discovery): how Føhn finds your classes.
+- [Hooks](/guide/hooks): your first class with an attribute.

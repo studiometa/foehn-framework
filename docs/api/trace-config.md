@@ -19,9 +19,9 @@ final readonly class TraceConfig
 }
 ```
 
-## Properties
+## Constructor parameters
 
-| Property        | Type         | Default | Description                                                                                                   |
+| Parameter       | Type         | Default | Description                                                                                                   |
 | --------------- | ------------ | ------- | ------------------------------------------------------------------------------------------------------------- |
 | `traceRequests` | `bool\|null` | `null`  | Store a trace of each front-end request for `wp foehn trace`. `null` traces them in `local` and `development` |
 

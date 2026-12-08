@@ -18,7 +18,7 @@ composer require studiometa/foehn-acf
 
 `studiometa/foehn-acf` requires the exact same version of `studiometa/foehn`. Upgrade the two packages together, for example `composer require studiometa/foehn:<version> studiometa/foehn-acf:<version>`.
 
-ACF Pro is a WordPress plugin and is not a Composer dependency of this package. Nothing here registers anything when ACF is absent: each discovery guards on the function it needs.
+ACF is a WordPress plugin and is not a Composer dependency of this package. Field groups work with the free version of ACF. Blocks and options pages need ACF Pro. Nothing here registers anything when ACF is absent: each discovery guards on the function it needs.
 
 ## Why it is a package
 
@@ -38,13 +38,9 @@ The two do not conflict at the storage layer. ACF stores its values in ordinary 
 
 Plus the `wp foehn-acf make:acf-block`, `make:field-group` and `make:options-page` commands, the four field fragment builders, and `AcfOptionsService`.
 
-## Upgrading from Føhn 0.4
+## Upgrading
 
-The classes keep their namespaces, so no imports change. Add the requirement:
-
-```bash
-composer require studiometa/foehn-acf
-```
+Update this package and `studiometa/foehn` together, then follow the [Upgrading](https://studiometa.github.io/foehn-framework/guide/upgrading) guide.
 
 ## License
 

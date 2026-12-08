@@ -57,31 +57,30 @@ final class ThemeHooks
 
 ## Features
 
-- **Hooks** — `#[AsAction]` and `#[AsFilter]` for WordPress hooks
-- **Post Types** — `#[AsPostType]` with Timber integration and fluent queries
-- **Taxonomies** — `#[AsTaxonomy]` with hierarchical support
-- **Views** — `#[AsContextProvider]` and `#[AsTemplateController]`
-- **ACF** — `#[AsAcfBlock]`, `#[AsAcfFieldGroup]` and `#[AsAcfOptionsPage]`, from the separate `studiometa/foehn-acf` package
-- **Native Blocks** — `#[AsBlock]` with Interactivity API support
-- **Block Patterns** — `#[AsBlockPattern]` with Twig templates
-- **REST API** — `#[AsRestRoute]` for custom endpoints
-- **Shortcodes** — `#[AsShortcode]` for shortcode handlers
-- **Caching** — Injectable PSR-16 `CacheInterface` with tagged cache support
-- **CLI** — `#[AsCliCommand]` for WP-CLI commands
-- **Seeders** — `#[AsSeeder]` classes that write sample content with `wp foehn seed`
-- **Page cache** — static HTML pages that nginx or Apache serves, with `PageCacheConfig`
-- **Debugging** — `wp foehn inspect`, `errors`, `log` and `trace` show what the project declares and what a request ran
+- **Hooks**: `#[AsAction]` and `#[AsFilter]` for WordPress hooks. See [Hooks](/guide/hooks).
+- **Post types and taxonomies**: `#[AsPostType]`, `#[AsPostMeta]` and `#[AsTaxonomy]`, with Timber models and fluent queries. See [Post Types](/guide/post-types), [Taxonomies](/guide/taxonomies) and [Querying Posts](/guide/querying-posts).
+- **Views**: `#[AsContextProvider]`, `#[AsTemplateController]` and section rendering. See [Context Providers](/guide/context-providers) and [Template Controllers](/guide/template-controllers).
+- **Blocks**: `#[AsBlock]` with the Interactivity API, block patterns, block bindings and scheduled blocks. See [Native Blocks](/guide/native-blocks).
+- **ACF**: `#[AsAcfBlock]`, `#[AsAcfFieldGroup]` and `#[AsAcfOptionsPage]`, from the separate `studiometa/foehn-acf` package. See [ACF Blocks](/guide/acf-blocks).
+- **Images**: `image_url()` with on-demand transforms through Glide, and an nginx cache. See [Images](/guide/images).
+- **REST API and routing**: `#[AsRestRoute]` and `#[AsRewriteRule]`. See [REST API](/guide/rest-api).
+- **Crons and jobs**: `#[AsCron]` for recurring tasks and `#[AsJob]` for background work, on Action Scheduler. See [Cron](/guide/cron) and [Jobs](/guide/jobs).
+- **Caching**: a PSR-16 `CacheInterface` with tags, and a static page cache that nginx or Apache serves. See [Caching](/guide/caching) and [Page Cache](/guide/page-cache).
+- **Search and places**: native search with Loupe (`studiometa/foehn-search`), and a place locator with a map (`studiometa/foehn-places`). See [Search](/guide/search) and [Place Locator](/guide/places).
+- **Seeders and migrations**: `#[AsSeeder]` for sample content, `MigratesUp` for changes to the data of a site. See [Seeders](/guide/seeders) and [Migrations](/guide/migrations).
+- **Error reporting**: reporters for Sentry and OpenTelemetry, and the failures of jobs and crons. See [Error Reporting](/guide/error-reporting).
+- **Debugging**: `wp foehn inspect`, `errors`, `log` and `trace` show what the project declares and what a request ran. See [Diagnostic Commands](/guide/cli-diagnostics).
+- **Upgrades**: `wp foehn upgrade` prints the changes of an update, and a Rector config applies the mechanical part. See [Upgrading](/guide/upgrading).
 
 ## Requirements
 
 - PHP 8.5+
-- WordPress 6.4+
+- WordPress 7.0+
 - Composer
 
-## Next Steps
+## Next steps
 
-1. **New project?** Start with the [Starter Theme](./starter-theme) — a working WordPress theme in minutes, with nothing in it you have to delete
-1. **Want to see everything first?** Read the [Demo Project](./demo) — one worked example of every attribute, and the theme the end-to-end tests run against
-1. **Existing theme?** Follow the [Manual Installation](./installation) guide
-1. Learn about [Hooks](./hooks), [Post Types](./post-types), and [Query Posts](./querying-posts)
-1. Build [ACF Blocks](./acf-blocks) with [Arrayable DTOs](./arrayable-dtos)
+- **New project?** Start with the [Starter Theme](/guide/starter-theme): a working WordPress theme in minutes, with nothing in it you have to delete.
+- **Want to see everything first?** Read the [Demo Project](/guide/demo): one worked example of each attribute, and the theme the end-to-end tests run against.
+- **Existing theme?** Follow the [Manual Installation](/guide/installation) guide.
+- Then read [Configuration](/guide/configuration), [Directory Structure](/guide/theme-conventions) and [Discovery](/guide/discovery).

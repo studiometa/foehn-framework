@@ -219,3 +219,5 @@ Every section response carries `X-Robots-Tag: noindex, nofollow`, cached or not.
 | `500`  | The page or a selected section could not render                     |
 
 All errors are HTML. Error responses do not include exception details.
+
+When the page or a section throws an exception during a section request, Føhn gives the exception to `report()` with the context `sections` (the names of the request, such as `list,count`), and writes one line to the PSR-3 logger. So the [reporters](/guide/error-reporting) receive it, and a site without a reporter still shows why the section answered `500`.

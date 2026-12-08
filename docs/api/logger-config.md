@@ -18,11 +18,11 @@ final readonly class LoggerConfig
 }
 ```
 
-## Properties
+## Constructor parameters
 
-| Property | Type                                  | Default | Description                                                                                              |
-| -------- | ------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
-| `logger` | `class-string<LoggerInterface>\|null` | `null`  | A class that implements `Psr\Log\LoggerInterface`. The container makes it. `null` gives `ErrorLogLogger` |
+| Parameter | Type                                  | Default | Description                                                                                              |
+| --------- | ------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `logger`  | `class-string<LoggerInterface>\|null` | `null`  | A class that implements `Psr\Log\LoggerInterface`. The container makes it. `null` gives `ErrorLogLogger` |
 
 ## Usage
 

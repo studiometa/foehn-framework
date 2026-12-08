@@ -83,12 +83,12 @@ The skills come from two places:
 - every Composer package in `vendor/composer/installed.json` that has a `skills/<name>/SKILL.md` file. No package list is built in, so a third-party package that ships a skill is listed too;
 - `node_modules/@studiometa/foehn-vite-plugin/skills`, when the Vite plugin is installed.
 
-| Option               | Effect                                                                                                                            |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `<name>`             | Print the `SKILL.md` of this skill. Without it, the command lists the skills.                                                     |
-| `--reference=<file>` | Print a file of the skill's `references/` directory instead. `blocks`, `blocks.md` and `references/blocks.md` give the same file. |
-| `--list-references`  | List the reference files of the skill.                                                                                            |
-| `--format=json`      | Print a list as JSON.                                                                                                             |
+| Option               | Default | Effect                                                                                                                            |
+| -------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `<name>`             | none    | Print the `SKILL.md` of this skill. Without it, the command lists the skills.                                                     |
+| `--reference=<file>` | none    | Print a file of the skill's `references/` directory instead. `blocks`, `blocks.md` and `references/blocks.md` give the same file. |
+| `--list-references`  | off     | List the reference files of the skill.                                                                                            |
+| `--format=json`      | `table` | Print a list as JSON.                                                                                                             |
 
 The table gives the skill `name`, the `package`, its installed `version` and the first sentence of the `description` (from the `SKILL.md` frontmatter). The JSON gives the full `description` and also the `path` of the file relative to the project root, such as `vendor/studiometa/foehn/skills/foehn/SKILL.md`. An agent can read that path directly when WordPress cannot boot.
 
@@ -124,10 +124,10 @@ The block is between two markers:
 
 The index is built from the same sources as `wp foehn skill`, so it follows `composer update` and `npm update` when you run the command again. Commit the change. The block has no version numbers, so it changes only when a skill, a reference or the list of installed packages changes. A Markdown formatter such as Prettier or oxfmt leaves the block as it is.
 
-| Option      | Effect                                                                                                       |
-| ----------- | ------------------------------------------------------------------------------------------------------------ |
-| `--dry-run` | Write nothing. Print the block and say what the command would do.                                            |
-| `--force`   | Run in the production environment. See [Production Environment](/guide/cli-commands#production-environment). |
+| Option      | Default | Effect                                                                                                       |
+| ----------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| `--dry-run` | off     | Write nothing. Print the block and say what the command would do.                                            |
+| `--force`   | off     | Run in the production environment. See [Production Environment](/guide/cli-commands#production-environment). |
 
 Composer does not run the command after `composer install` or `composer update`. It needs WordPress, which Composer does not boot, and a deploy that runs `composer install` would change a committed file on the server.
 
@@ -159,13 +159,13 @@ Without a ref, the CLI installs the skills from `main`. `main` can describe attr
 
 ```bash
 composer show studiometa/foehn | grep versions
-npx skills add studiometa/foehn-framework#0.8.1
+npx skills add studiometa/foehn-framework#<version>
 ```
 
-Replace `0.8.1` with your version. Tags have no `v` prefix: use `#0.8.1`, not `#v0.8.1`. A tree URL works too:
+Replace `<version>` with your version, such as `0.14.0`. Tags have no `v` prefix: use `#0.14.0`, not `#v0.14.0`. A tree URL works too:
 
 ```bash
-npx skills add https://github.com/studiometa/foehn-framework/tree/0.8.1
+npx skills add https://github.com/studiometa/foehn-framework/tree/<version>
 ```
 
 The CLI records the ref in `skills-lock.json`. `npx skills update` keeps that ref. To move to a new release, after `composer update studiometa/foehn`, run `add` again with the new tag:

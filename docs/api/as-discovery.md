@@ -78,6 +78,7 @@ final class WidgetDiscovery implements Discovery
 
 ## Related
 
+- [Guide: Discovery](/guide/discovery)
 - [Guide: Custom Discovery](/guide/custom-discovery)
 - [DiscoveryRunner](./discovery-runner)
 - [Guide: Discovery Cache](/guide/discovery-cache)

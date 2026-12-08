@@ -330,3 +330,14 @@ find web/wp-content/plugins -path '*/vendor/psr/log' -type d
 ```
 
 A copy whose namespace is prefixed (for example `Vendor_Prefix\Psr\Log`) does not matter.
+
+## Related
+
+- [ExceptionReporter](/api/exception-reporter)
+- [ProvidesContext](/api/provides-context)
+- [TracesJobs](/api/traces-jobs)
+- [LoggerConfig](/api/logger-config)
+- [ErrorsConfig](/api/errors-config)
+- [Problems and Errors](/guide/troubleshooting)
+- [Browser Errors](/guide/browser-errors)
+- [Jobs](/guide/jobs)

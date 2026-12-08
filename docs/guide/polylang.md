@@ -38,12 +38,15 @@ $multilingual?->switcher();                 // the language switcher of the curr
 
 ## What Føhn does automatically
 
-| Feature         | Effect with Polylang                                                                    | Details                                         |
-| --------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Twig            | `languages()` gives the language switcher of the current page.                          | [Language switcher](#language-switcher)         |
-| Page cache      | A saved post also purges its translations and the home page of each of their languages. | [Page cache](#page-cache)                       |
-| Settings pages  | A setting declared `translatable` stores one value for each language.                   | [Translatable settings](#translatable-settings) |
-| Database export | Nothing to do: Polylang has no tables of its own.                                       | [Database export](#database-export)             |
+| Feature         | Effect with Polylang                                                                    | Details                                             |
+| --------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Twig            | `languages()` gives the language switcher of the current page.                          | [Language switcher](#language-switcher)             |
+| Page cache      | A saved post also purges its translations and the home page of each of their languages. | [Page cache](#page-cache)                           |
+| Settings pages  | A setting declared `translatable` stores one value for each language.                   | [Translatable settings](#translatable-settings)     |
+| Database export | Nothing to do: Polylang has no tables of its own.                                       | [Database export](#database-export)                 |
+| Images          | `/_image/` URLs have no language prefix, on the host of the page.                       | [Images and other routes](#images-and-other-routes) |
+| Browser errors  | The collector accepts the reports of the host of each language.                         | [Images and other routes](#images-and-other-routes) |
+| Places, search  | Each language has its own places and its own search index.                              | [Places and search](#places-and-search)             |
 
 ## Language switcher
 
@@ -133,6 +136,18 @@ Only `Setting::string()` takes `translatable`, and not with `options`: a select 
 ## Database export
 
 Polylang keeps the languages and the links between translations in taxonomies (`language`, `term_language`, `post_translations`, `term_translations`) and its settings in the `polylang` option. [`wp foehn db:export`](/guide/database-export) keeps the core tables, so no rule is necessary.
+
+## Images and other routes
+
+Some routes have one place for the whole site, whatever the language:
+
+- **Images.** A [`/_image/`](/guide/images) URL never has the language prefix: a French page links to `/_image/…`, not `/fr/_image/…`. The path comes from the `home` option, which Polylang does not change. The scheme and the host come from the home page of the current language, so with a domain or a subdomain for each language, a page links to the images of its own host. The rewrite rule answers on every host of the site.
+- **Browser errors.** The [browser error collector](/guide/browser-errors) refuses a report whose `Origin` is not a host of the site. The hosts are the host of `home_url()` and the host of the home page of each language, so a site with one domain for each language works.
+
+## Places and search
+
+- **[Places](/guide/places).** The search of the place locator gives the published places of the current language only, also in the facet counts. The address search in the editor uses the content language, and on the site the language of the page.
+- **[Search](/guide/search).** Each language has its own index, with the stemming of that language. A post goes into the index of its language. The search page and the suggestions read the index of the current language. A post of a post type that Polylang does not translate goes into the index of each language.
 
 ## Package translations
 

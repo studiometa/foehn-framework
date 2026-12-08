@@ -1,6 +1,10 @@
 # Context Providers
 
-Context providers automatically inject data into specific templates. Use `#[AsContextProvider]` to define providers.
+Some data appears on many pages: the site name in the header, the menus, a newsletter form in the footer. If each template controller adds it, the same code is in many places, and a template without a controller does not get it.
+
+A context provider adds data to the context of the views it matches, each time one of them renders. It is a class with `#[AsContextProvider]`, which names the views, and a `provide()` method that returns the changed context. A provider runs each time `ViewEngineInterface::render()` renders a view that it matches: from a template controller, a block or any other class.
+
+`wp foehn make:context-provider header` creates a provider for the view `header` and the views `header-*`. `wp foehn make:context GlobalContext --global` creates one for all views. See [Scaffolding Commands](/guide/cli-scaffolding).
 
 A provider matches a **view name**: the name of the Twig file passed to `ViewEngine::render()`, such as `pages/single` or `blocks/hero`. It does not match the WordPress template name that a [template controller](./template-controllers) claims, such as `single-product`. A controller that handles `single-product` can render `pages/single-product` or `pages/single`, and a provider for `pages/single-product` only runs when that view is the one rendered.
 
@@ -36,7 +40,7 @@ The `provide()` method receives a typed `TemplateContext` object - the same one 
 - **Immutable updates** via `with()`, `merge()`, `withDto()`
 - **Post type casting** via `$context->post(Product::class)`
 
-See [Template Controllers](./template-controllers#templatecontext) for full `TemplateContext` documentation.
+See [`TemplateContext` API](/api/template-controller-interface#templatecontext-api) for all the methods.
 
 ## Template Matching
 

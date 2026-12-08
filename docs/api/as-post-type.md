@@ -31,7 +31,7 @@ final readonly class AsPostType
 
 | Parameter      | Type                    | Default                            | Description                                        |
 | -------------- | ----------------------- | ---------------------------------- | -------------------------------------------------- |
-| `name`         | `string`                | —                                  | Post type slug (required)                          |
+| `name`         | `string`                | required                           | Post type slug                                     |
 | `singular`     | `?string`               | `null`                             | Singular label                                     |
 | `plural`       | `?string`               | `null`                             | Plural label                                       |
 | `public`       | `bool`                  | `true`                             | Whether publicly visible                           |

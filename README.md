@@ -14,13 +14,16 @@ A modern WordPress framework powered by [Tempest](https://github.com/tempestphp/
 
 This monorepo contains the following packages:
 
-| Package                                            | Description                                               | Packagist                                                                                                                             |
-| -------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| [`studiometa/foehn`](packages/foehn)               | Core framework — auto-discovery, DI, blocks, hooks        | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn)](https://packagist.org/packages/studiometa/foehn)                     |
-| [`studiometa/foehn-acf`](packages/acf)             | ACF integration — blocks, field groups, options pages     | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-acf)](https://packagist.org/packages/studiometa/foehn-acf)             |
-| [`studiometa/foehn-installer`](packages/installer) | Composer plugin — generates web root, symlinks, wp-config | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-installer)](https://packagist.org/packages/studiometa/foehn-installer) |
-| [`studiometa/foehn-starter`](packages/starter)     | Starter theme — the minimum a new project needs           | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-starter)](https://packagist.org/packages/studiometa/foehn-starter)     |
-| [`studiometa/foehn-demo`](packages/demo)           | Demo theme — every feature, and the end-to-end tests      | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-demo)](https://packagist.org/packages/studiometa/foehn-demo)           |
+| Package                                                 | Description                                               | Packagist                                                                                                                             |
+| ------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [`studiometa/foehn`](packages/foehn)                    | Core framework — auto-discovery, DI, blocks, hooks        | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn)](https://packagist.org/packages/studiometa/foehn)                     |
+| [`studiometa/foehn-acf`](packages/acf)                  | ACF integration — blocks, field groups, options pages     | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-acf)](https://packagist.org/packages/studiometa/foehn-acf)             |
+| [`studiometa/foehn-places`](packages/places)            | Place locator — post type, geocoder, map, spatial search  | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-places)](https://packagist.org/packages/studiometa/foehn-places)       |
+| [`studiometa/foehn-search`](packages/search)            | Native search with Loupe, in SQLite                       | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-search)](https://packagist.org/packages/studiometa/foehn-search)       |
+| [`studiometa/foehn-installer`](packages/installer)      | Composer plugin — generates web root, symlinks, wp-config | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-installer)](https://packagist.org/packages/studiometa/foehn-installer) |
+| [`studiometa/foehn-starter`](packages/starter)          | Starter theme — the minimum a new project needs           | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-starter)](https://packagist.org/packages/studiometa/foehn-starter)     |
+| [`studiometa/foehn-demo`](packages/demo)                | Demo theme — every feature, and the end-to-end tests      | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-demo)](https://packagist.org/packages/studiometa/foehn-demo)           |
+| [`@studiometa/foehn-vite-plugin`](packages/vite-plugin) | Vite plugin for Føhn themes                               | [![Latest](https://img.shields.io/npm/v/@studiometa/foehn-vite-plugin)](https://www.npmjs.com/package/@studiometa/foehn-vite-plugin)  |
 
 ## Quick Start
 
@@ -53,42 +56,43 @@ Kernel::boot(__DIR__ . '/app');
 - 🔌 **WordPress native** — Works with Timber, ACF, and Gutenberg blocks
 - ⚡ **Minimal boilerplate** — One line to boot your theme
 - 📦 **Project generator** — Full web root generation via Composer plugin
-- 🏗️ **Starter theme** — Complete example with models, hooks, templates
+- 🏗️ **Starter theme** — The minimum a new project needs: the boot, the configuration, the templates and the front-end build. It has no models. The demo has one example of each feature
 - 🐳 **Runtime image** — [`ghcr.io/studiometa/foehn-wordpress`](https://studiometa.github.io/foehn-framework/guide/docker-image), NGINX and PHP with Føhn's serving rules already installed
 
 ## Available Attributes
 
-| Attribute                 | Description                                           |
-| ------------------------- | ----------------------------------------------------- |
-| `#[AsAction]`             | Register a WordPress action hook                      |
-| `#[AsFilter]`             | Register a WordPress filter hook                      |
-| `#[AsPostType]`           | Register a custom post type                           |
-| `#[AsTaxonomy]`           | Register a custom taxonomy                            |
-| `#[AsPostMeta]`           | Register a meta key, with its REST schema             |
-| `#[AsTimberModel]`        | Register a Timber class map                           |
-| `#[AsBlock]`              | Register a native Gutenberg block                     |
-| `#[AsBlockCategory]`      | Register a block category                             |
-| `#[AsBlockBinding]`       | Register a block bindings source                      |
-| `#[AsBlockPattern]`       | Register a block pattern                              |
-| `#[AsContextProvider]`    | Add data to specific views                            |
-| `#[AsTemplateController]` | Handle template rendering                             |
-| `#[AsJsonLd]`             | Add schema.org JSON-LD to the pages of a post type    |
-| `#[AsTwigExtension]`      | Register a Twig extension                             |
-| `#[AsShortcode]`          | Register a shortcode                                  |
-| `#[AsRestRoute]`          | Register a REST API endpoint                          |
-| `#[AsRewriteRule]`        | Register a rewrite rule and the class that answers    |
-| `#[AsSettingsPage]`       | Register an admin page with the Settings API          |
-| `#[AsCustomizerSection]`  | Add a section with native fields to the Customizer    |
-| `#[AsMenu]`               | Register a navigation menu                            |
-| `#[AsImageSize]`          | Register a custom image size                          |
-| `#[AsCliCommand]`         | Register a WP-CLI command                             |
-| `#[AsCron]`               | Run a class on a schedule                             |
-| `#[AsJob]`                | Handle a queued job                                   |
-| `#[AsSeeder]`             | Write the sample content of a site                    |
-| `#[AsDiscovery]`          | Declare when a custom discovery applies               |
-| `#[AsAcfBlock]`           | Register an ACF block (`studiometa/foehn-acf`)        |
-| `#[AsAcfFieldGroup]`      | Register an ACF field group (`studiometa/foehn-acf`)  |
-| `#[AsAcfOptionsPage]`     | Register an ACF options page (`studiometa/foehn-acf`) |
+| Attribute                 | Description                                             |
+| ------------------------- | ------------------------------------------------------- |
+| `#[AsAction]`             | Register a WordPress action hook                        |
+| `#[AsFilter]`             | Register a WordPress filter hook                        |
+| `#[AsPostType]`           | Register a custom post type                             |
+| `#[AsTaxonomy]`           | Register a custom taxonomy                              |
+| `#[AsPostMeta]`           | Register a meta key, with its REST schema               |
+| `#[AsTimberModel]`        | Register a Timber class map                             |
+| `#[AsBlock]`              | Register a native Gutenberg block                       |
+| `#[AsBlockCategory]`      | Register a block category                               |
+| `#[AsBlockBinding]`       | Register a block bindings source                        |
+| `#[AsBlockPattern]`       | Register a block pattern                                |
+| `#[AsContextProvider]`    | Add data to specific views                              |
+| `#[AsTemplateController]` | Handle template rendering                               |
+| `#[AsJsonLd]`             | Add schema.org JSON-LD to the pages of a post type      |
+| `#[AsTwigExtension]`      | Register a Twig extension                               |
+| `#[AsShortcode]`          | Register a shortcode                                    |
+| `#[AsRestRoute]`          | Register a REST API endpoint                            |
+| `#[AsRewriteRule]`        | Register a rewrite rule and the class that answers      |
+| `#[AsSettingsPage]`       | Register an admin page with the Settings API            |
+| `#[AsCustomizerSection]`  | Add a section with native fields to the Customizer      |
+| `#[AsMenu]`               | Register a navigation menu                              |
+| `#[AsImageSize]`          | Register a custom image size                            |
+| `#[AsCliCommand]`         | Register a WP-CLI command                               |
+| `#[AsCron]`               | Run a class on a schedule                               |
+| `#[AsJob]`                | Handle a queued job                                     |
+| `#[AsSeeder]`             | Write the sample content of a site                      |
+| `#[AsDiscovery]`          | Declare when a custom discovery applies                 |
+| `#[AsAcfBlock]`           | Register an ACF block (`studiometa/foehn-acf`)          |
+| `#[AsAcfFieldGroup]`      | Register an ACF field group (`studiometa/foehn-acf`)    |
+| `#[AsAcfOptionsPage]`     | Register an ACF options page (`studiometa/foehn-acf`)   |
+| `#[AsSearchDocument]`     | Make a post type searchable (`studiometa/foehn-search`) |
 
 See the [API Reference](https://studiometa.github.io/foehn-framework/api/) for each attribute.
 
@@ -124,7 +128,7 @@ web/                            # GENERATED (100% gitignored)
 
 - [Getting Started](https://studiometa.github.io/foehn-framework/guide/getting-started)
 - [Installation](https://studiometa.github.io/foehn-framework/guide/installation)
-- [Theme Conventions](https://studiometa.github.io/foehn-framework/guide/theme-conventions)
+- [Directory Structure](https://studiometa.github.io/foehn-framework/guide/theme-conventions)
 - [Security Guide](https://studiometa.github.io/foehn-framework/guide/security)
 - [Docker Image](https://studiometa.github.io/foehn-framework/guide/docker-image)
 - [AI Agents](https://studiometa.github.io/foehn-framework/guide/ai-agents)
@@ -154,11 +158,11 @@ npm run fmt
 
 ## Contributing
 
-Contributions are welcome! Please read our contributing guidelines before submitting a PR.
+Contributions are welcome. Open an issue or a pull request on [GitHub](https://github.com/studiometa/foehn-framework). [`AGENTS.md`](AGENTS.md) gives the rules of the code, the tests and the changelog.
 
 ## License
 
-`studiometa/foehn` and `studiometa/foehn-acf` are released under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
+`studiometa/foehn`, `studiometa/foehn-acf`, `studiometa/foehn-places` and `studiometa/foehn-search` are released under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
 
 `studiometa/foehn-starter`, `studiometa/foehn-installer`, `@studiometa/foehn-vite-plugin` and the demo are released under the MIT License, so the code that `composer create-project` copies into a project stays MIT.
 

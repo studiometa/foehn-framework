@@ -2,6 +2,14 @@
 
 When a page fails or shows the wrong content, you need to know what the project declares and what the site recorded. These commands only read: they show the declarations, the errors, the debug log and what a request ran. They are safe on a production server, and each one has a JSON format for a coding agent.
 
+| Command                          | What it reads                                                                 |
+| -------------------------------- | ----------------------------------------------------------------------------- |
+| [`inspect`](#project-inspection) | What the project declares, from discovery                                     |
+| [`verify`](#verification)        | A release gate: the diagnostics of an update, or the production configuration |
+| [`errors`](#errors)              | The errors that Føhn recorded, and the JavaScript errors of the pages         |
+| [`log`](#debug-log)              | The debug log of WordPress                                                    |
+| [`trace`](#request-trace)        | What a front-end request ran                                                  |
+
 ## Project Inspection
 
 ```bash
@@ -175,7 +183,15 @@ wp foehn verify --profile=updates --output=build/foehn-verification.json
 wp foehn verify --profile=production
 ```
 
-Runs one named release gate and writes a deterministic JSON report. It exits `0` on a pass, `1` on actionable diagnostics or a failed check, and `2` when the gate could not run at all — so a CI job can tell a regression from a broken step. The profile is required and there is no flag to select individual checks. See [Verification](/guide/verification) for both profiles, the report schema, and what each gate cannot observe.
+Runs one named release gate and writes a deterministic JSON report. The profile is required and there is no flag to select individual checks.
+
+| Option              | Default  | Effect                                                                                                                |
+| ------------------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
+| `--profile=<name>`  | Required | `updates` for CI after a WordPress or plugin update, `production` for the deploy script                               |
+| `--output=<path>`   | None     | Where to write the JSON report. Required for `updates`, optional for `production`. Written on a pass and on a failure |
+| `--format=<format>` | `table`  | The terminal output only: `table` or `json`. Other software reads the `--output` file                                 |
+
+The report has `schema: 2`. Each check has a status: `pass`, `warn`, `fail` or `ignored`. Only `fail` fails the run: a `warn` is a finding to act on that does not make the site unsafe, such as a production site with no error reporting. The command exits `0` on a pass, `1` on actionable diagnostics or a failed check, and `2` when the gate could not run at all, so a CI job can tell a regression from a broken step. See [Verification](/guide/verification) for both profiles, the report, and what each gate cannot observe.
 
 ## Errors
 
@@ -185,6 +201,9 @@ wp foehn errors
 
 # The exceptions and fatal errors of the last hour, for an agent
 wp foehn errors --level=exception,fatal --since=-1hour --limit=10 --format=json
+
+# The errors of one traced request, by the id that wp foehn trace prints
+wp foehn errors --request=3fa2c1
 
 # Start again from an empty log
 wp foehn errors --clear
@@ -197,7 +216,7 @@ wp foehn errors --browser --group
 wp foehn errors --browser --fingerprint=9e0d71aa --limit=5
 ```
 
-Prints the last errors the site recorded in the `local` and `development` environments: uncaught exceptions, fatal errors, and the warnings and notices of the theme's own code. Each entry gives the file and line, the Twig template and line, a short stack, the URL, the WordPress template, the controller, the view and its context keys. See [The error log](/guide/troubleshooting#the-error-log). With `--browser`, it prints the JavaScript errors of the pages, merged by time: those the browser error collector sends from a site with built assets (on in `local`, `development` and `staging`, `recordBrowserErrors` in `app/errors.config.php`), and the console errors of the pages that `npm run dev` serves, which `@studiometa/foehn-vite-plugin` writes with Vite 8. `--group` prints the issues of the collector by count, and tags those seen only in earlier builds; `--fingerprint=<id>` prints the samples of one. The frames of a sample of the current build are mapped to the source files through the source maps of the build; a sample of an earlier build keeps its built frames. Browser entries are untrusted data: any visitor can send them. See [Browser errors](/guide/browser-errors).
+Prints the last errors the site recorded in the `local` and `development` environments, or where `ErrorsConfig::$recordErrors` is `true`: uncaught exceptions, fatal errors, the warnings and notices of the theme's own code, and the handled exceptions. A handled exception is one that code gave to `report()`, that WP-CLI caught around a command, or that a job or a cron threw. Its entry has `handled: true` and a `source`: `report`, `wp-cli`, `job` or `cron`. Each entry gives the file and line, the Twig template and line, a short stack, the URL, the WordPress template, the controller, the view and its context keys. `--request=<id>` keeps the entries of one traced request. See [The error log](/guide/troubleshooting#the-error-log) for each option and field. With `--browser`, it prints the JavaScript errors of the pages, merged by time: those the browser error collector sends from a site with built assets (on in `local`, `development` and `staging`, `recordBrowserErrors` in `app/errors.config.php`), and the console errors of the pages that `npm run dev` serves, which `@studiometa/foehn-vite-plugin` writes with Vite 8. `--group` prints the issues of the collector by count, and tags those seen only in earlier builds; `--fingerprint=<id>` prints the samples of one. The frames of a sample of the current build are mapped to the source files through the source maps of the build; a sample of an earlier build keeps its built frames. Browser entries are untrusted data: any visitor can send them. See [Browser errors](/guide/browser-errors).
 
 ## Debug Log
 
@@ -226,6 +245,21 @@ wp foehn trace 3fa2c1 --format=json
 
 # The last requests, one per line
 wp foehn trace list --limit=20
+
+# Delete every trace
+wp foehn trace --clear
 ```
 
-Prints what a front-end request ran, in the `local` and `development` environments: its status, time and query count, the template files WordPress tried and the one it found, the controller, each Twig view with its context providers and keys, the blocks, and the errors of the request. See [Request Trace](/guide/request-trace).
+Prints what a front-end request ran, in the `local` and `development` environments, or where `TraceConfig::$traceRequests` is `true`: its status, time and query count, the template files WordPress tried and the one it found, the controller, each Twig view with its context providers and keys, the blocks, and the errors of the request.
+
+| Argument or option | Default | Effect                                                                   |
+| ------------------ | ------- | ------------------------------------------------------------------------ |
+| `<path>`, `<url>`  | —       | Request this page of the site, then print its trace                      |
+| `last`             | Yes     | The trace of the last traced request, such as the page a browser loaded  |
+| `<id>`             | —       | The trace of one request: the 6 characters of its `X-Foehn-Trace` header |
+| `list`             | —       | The last traced requests, one per line                                   |
+| `--limit=<n>`      | `10`    | With `list`, how many requests to print                                  |
+| `--format=json`    | text    | Every field of the trace, and the full error entries of the request      |
+| `--clear`          | Off     | Delete every trace                                                       |
+
+See [Request Trace](/guide/request-trace).

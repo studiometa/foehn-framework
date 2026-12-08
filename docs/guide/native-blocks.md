@@ -1,6 +1,15 @@
 # Native Blocks
 
-Føhn provides `#[AsBlock]` for creating native Gutenberg blocks with optional WordPress Interactivity API support.
+A custom block in WordPress needs a `block.json` file, a React `edit` component and a build step, even when the block only shows a few fields. A Føhn block is a PHP class and a Twig template, with no JavaScript to write:
+
+```php
+#[AsBlock(name: 'theme/alert', title: 'Alert')]
+final readonly class AlertBlock implements BlockInterface { /* attributes(), compose(), render() */ }
+```
+
+Discovery registers the block with `register_block_type()` on `init`. Its attributes come from `attributes()`. WordPress calls `render()` each time the block renders, on the site and in the editor. `render()` calls `compose()` to build the template context, then renders the Twig template. A block with `interactivity: true` can also use the WordPress Interactivity API.
+
+`wp foehn make:block Alert` creates the class (add `--interactive` for an interactive block). See [Scaffolding Commands](/guide/cli-scaffolding). The parameters of the attribute are on the [`#[AsBlock]`](/api/as-block) page.
 
 For how a block's `attributes()` schema becomes sidebar controls, and how the editor draws the block from its own template and makes it editable in place, with no JavaScript to write, see the [Block Editor](./block-editor) guide.
 
@@ -77,7 +86,11 @@ final readonly class AlertBlock implements BlockInterface
 
 ## Interactive Blocks
 
-For blocks with client-side interactivity, use the WordPress Interactivity API:
+For blocks with client-side interactivity, use the WordPress Interactivity API. Set `interactivity: true` and implement `InteractiveBlockInterface`:
+
+- The framework adds `interactivity: true` to the block supports.
+- On each render, it registers the array of `initialState()` with `wp_interactivity_state()`, under `interactivityNamespace` (default: the block name), when the array is not empty.
+- It does not call `initialContext()` and does not write `data-wp-context`. Give the context to the template from `compose()`, and print it with `wp_context()`.
 
 ```php
 <?php
@@ -205,7 +218,24 @@ store("theme/counter", {
 
 ## Twig Interactivity Helpers
 
-Føhn provides Twig helpers for the Interactivity API:
+These Twig functions print the directives of the Interactivity API. Each one escapes its values.
+
+| Function                         | Output                                     |
+| -------------------------------- | ------------------------------------------ |
+| `wp_interactive(namespace)`      | `data-wp-interactive="namespace"`          |
+| `wp_context(context)`            | `data-wp-context='{...}'` (JSON)           |
+| `wp_bind(attribute, value)`      | `data-wp-bind--attribute="value"`          |
+| `wp_on(event, action)`           | `data-wp-on--event="action"`               |
+| `wp_class(class, condition)`     | `data-wp-class--class="condition"`         |
+| `wp_text(expression)`            | `data-wp-text="expression"`                |
+| `wp_directive(directive, value)` | `data-wp-directive="value"`, any directive |
+
+```twig
+<div {{ wp_interactive('theme/counter') }} {{ wp_context({ count: 0 }) }}>
+    <button {{ wp_on('click', 'actions.increment') }} {{ wp_bind('disabled', 'state.isLoading') }}>+</button>
+    <span {{ wp_text('context.count') }} {{ wp_class('is-zero', '!context.count') }}>0</span>
+</div>
+```
 
 ### wp_context
 
@@ -230,7 +260,7 @@ Outputs any `data-wp-*` directive:
 
 ## Block Supports
 
-Configure block features:
+`supports` goes to `register_block_type()`. The framework adds `html: false` when you do not set `html`, because a Føhn block is dynamic and "Edit as HTML" can only break it. With `interactivity: true`, it also adds `interactivity: true`.
 
 ```php
 #[AsBlock(
@@ -326,23 +356,7 @@ A block's assets are named after the block and loaded when they exist — nothin
 
 ## Attribute Parameters
 
-| Parameter                 | Type                 | Default       | Description               |
-| ------------------------- | -------------------- | ------------- | ------------------------- |
-| `name`                    | `string`             | _required_    | Block name with namespace |
-| `title`                   | `string`             | _required_    | Display title             |
-| `category`                | `string`             | `'widgets'`   | Block category            |
-| `icon`                    | `?string`            | `null`        | Dashicon or SVG           |
-| `description`             | `?string`            | `null`        | Block description         |
-| `keywords`                | `string[]`           | `[]`          | Search keywords           |
-| `supports`                | `array`              | `[]`          | Block supports            |
-| `parent`                  | `?string`            | `null`        | Parent block              |
-| `ancestor`                | `string[]`           | `[]`          | Ancestor blocks           |
-| `interactivity`           | `bool`               | `false`       | Enable Interactivity API  |
-| `interactivityNamespace`  | `?string`            | Block name    | Interactivity namespace   |
-| `template`                | `?string`            | Auto-resolved | Template path             |
-| `allowedBlocks`           | `string[]`           | `[]`          | Allowed inner block names |
-| `innerBlocksTemplate`     | `array`              | `[]`          | InnerBlocks template      |
-| `innerBlocksTemplateLock` | `string\|bool\|null` | `null`        | InnerBlocks lock          |
+See [`#[AsBlock]`](/api/as-block#parameters) for all the parameters and their defaults.
 
 No editor JavaScript is needed. Foehn derives the sidebar controls from the block's `attributes()` schema and draws the block in the editor from its own server-side rendering, so a block is a PHP class plus a Twig template and nothing else. See the [Block Editor](./block-editor) guide for the control table and how `allowedBlocks` / `innerBlocksTemplate` / `innerBlocksTemplateLock` turn a block into a container.
 

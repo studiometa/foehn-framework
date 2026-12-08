@@ -1,13 +1,13 @@
 # Assets
 
-Føhn provides two helpers for enqueuing scripts and styles, one per build tool.
+A theme builds its scripts and styles with a bundler, and the bundler gives each file a hashed name. WordPress needs the real names to enqueue the files. Føhn reads the manifest that the bundler writes, and enqueues the files of an entry with their dependencies. There is one helper for each build tool:
 
 | Build tool                                                                   | Helper            | Reads                       |
 | ---------------------------------------------------------------------------- | ----------------- | --------------------------- |
 | [Vite](https://vite.dev), through `@studiometa/foehn-vite-plugin`            | `ViteManifest`    | `dist/.vite/manifest.json`  |
 | [`@studiometa/webpack-config`](https://github.com/studiometa/webpack-config) | `WebpackManifest` | `dist/assets-manifest.json` |
 
-They are not interchangeable: the two tools emit different formats. Reach for `ViteManifest` on a new project — it is what the starter and the demo use.
+They are not interchangeable: the two tools emit different formats. Use `ViteManifest` on a new project: the starter and the demo use it, with the [Vite plugin](/guide/vite-plugin).
 
 ## Vite
 
@@ -188,79 +188,7 @@ This will:
 3. Enqueue all JS files from the `js/app` entry (in the footer)
 4. Add content-based version hashes for cache busting
 
-### Factory Methods
-
-#### fromTheme()
-
-Creates a manifest instance from the parent theme directory:
-
-```php
-// Default: /dist/assets-manifest.json
-WebpackManifest::fromTheme();
-
-// Custom path
-WebpackManifest::fromTheme('/build/manifest.json', 'build/');
-```
-
-#### fromChildTheme()
-
-Creates a manifest instance from the child theme directory:
-
-```php
-WebpackManifest::fromChildTheme();
-```
-
-#### Constructor
-
-For full control, use the constructor directly:
-
-```php
-$manifest = new WebpackManifest(
-    manifestPath: get_template_directory() . '/dist/assets-manifest.json',
-    distPath: 'dist/',
-    baseUri: get_template_directory_uri() . '/',  // Optional
-    basePath: get_template_directory() . '/',     // Optional
-);
-```
-
-### Enqueueing Assets
-
-#### enqueueEntry()
-
-Enqueue all assets from a single entry:
-
-```php
-$manifest->enqueueEntry(
-    entry: 'css/app',        // Entry name in manifest
-    prefix: 'theme',         // Handle prefix (e.g., 'theme-app-css')
-    inFooter: false,         // Load scripts in footer
-    deps: ['jquery'],        // Dependencies
-    media: 'all',            // Media attribute for styles
-);
-```
-
-#### enqueueEntries()
-
-Enqueue multiple entries at once:
-
-```php
-$manifest->enqueueEntries(
-    entries: ['css/app', 'js/app'],
-    prefix: 'theme',
-    inFooter: true,
-);
-```
-
-### Fluent Interface
-
-All methods return `$this` for chaining:
-
-```php
-WebpackManifest::fromTheme()
-    ->enqueueEntry('css/app', prefix: 'theme')
-    ->enqueueEntry('js/app', prefix: 'theme', inFooter: true)
-    ->enqueueEntry('css/admin/editor-style', prefix: 'theme-editor');
-```
+The [`WebpackManifest` reference](/api/webpack-manifest) gives the factory methods, the constructor, the options of `enqueueEntry()` and `enqueueEntries()`, `exists()` and `getManifest()`.
 
 ### Conditional Loading
 
@@ -301,43 +229,13 @@ public function enqueueLoginAssets(): void
 }
 ```
 
-### Graceful Degradation
+### A missing build
 
-The helper fails gracefully when the manifest file is not found (e.g., during development before the first build):
-
-```php
-$manifest = WebpackManifest::fromTheme();
-
-// Check if manifest was loaded
-if (!$manifest->exists()) {
-    // Fallback to unversioned assets
-    wp_enqueue_style('theme-style', get_stylesheet_uri());
-    return;
-}
-
-$manifest->enqueueEntry('css/app', prefix: 'theme');
-```
-
-### Advanced: Accessing the Underlying Manifest
-
-For advanced use cases, access the underlying `Studiometa\WebpackConfig\Manifest` instance:
-
-```php
-$manifest = WebpackManifest::fromTheme();
-$webpackManifest = $manifest->getManifest();
-
-if ($webpackManifest !== null) {
-    // Access entry data directly
-    $entry = $webpackManifest->entry('js/app');
-
-    // Get all scripts with their attributes
-    foreach ($entry->scripts as $handle => $script) {
-        echo $script->getAttribute('src');
-    }
-}
-```
+When the manifest file is not there, for example before the first build, the helper enqueues nothing and throws nothing. `exists()` says whether the manifest was loaded. See [`exists()`](/api/webpack-manifest#exists).
 
 ## See Also
 
 - [Hooks Guide](/guide/hooks) - Learn about `#[AsAction]`
+- [Vite Plugin](/guide/vite-plugin) - The options of `@studiometa/foehn-vite-plugin`
+- [`ViteManifest`](/api/vite-manifest) and [`WebpackManifest`](/api/webpack-manifest) - The API references
 - [@studiometa/webpack-config](https://github.com/studiometa/webpack-config) - The build tool

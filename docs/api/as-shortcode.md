@@ -16,9 +16,9 @@ final readonly class AsShortcode
 
 ## Parameters
 
-| Parameter | Type     | Default | Description                   |
-| --------- | -------- | ------- | ----------------------------- |
-| `tag`     | `string` | —       | Shortcode tag name (required) |
+| Parameter | Type     | Default  | Description        |
+| --------- | -------- | -------- | ------------------ |
+| `tag`     | `string` | required | Shortcode tag name |
 
 ## Usage
 

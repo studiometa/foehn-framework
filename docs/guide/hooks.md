@@ -1,6 +1,18 @@
 # Hooks
 
-Føhn provides `#[AsAction]` and `#[AsFilter]` attributes to register WordPress hooks declaratively.
+A theme changes what WordPress does through actions and filters. In a classic theme, `functions.php` grows into a long list of `add_action()` and `add_filter()` calls with closures. With Føhn, you put `#[AsAction]` or `#[AsFilter]` on a public method of a class, and discovery registers the hook with WordPress:
+
+```php
+#[AsFilter('excerpt_length')]
+public function excerptLength(): int
+{
+    return 30;
+}
+```
+
+This method is the callback of the `excerpt_length` filter. The class gets its dependencies from the container, and you can test it as a plain class.
+
+Create a hooks class with `wp foehn make:hooks <name>`. See [Scaffolding Commands](/guide/cli-scaffolding).
 
 ## Actions
 
@@ -135,6 +147,15 @@ final class AnalyticsHooks
     }
 }
 ```
+
+## How discovery registers hooks
+
+`HookDiscovery` runs in the Early phase, on `after_setup_theme` at priority `1`. These rules follow:
+
+- **A hook that fires before `after_setup_theme` never runs.** WordPress has already fired `plugins_loaded`, `setup_theme` and `muplugins_loaded` when the theme registers its hooks. An `#[AsAction('after_setup_theme')]` with a priority above `1` runs.
+- **Only the public methods that the class declares are registered.** A private or protected method, or a method that the class inherits from a parent class, is ignored.
+- **The container builds the class on each request.** Discovery gets an instance from the container for each hook it registers, so two hooks of one class can get two instances. Do not share state between the methods through properties.
+- **The classes of a package are not discovered.** A hooks class in `vendor/` or in the `Studiometa\Foehn\` namespace is registered only when you name it in `hooks` of `FoehnConfig`. See [Built-in Hooks](#built-in-hooks). An update of a package then cannot change what your site does.
 
 ## Organizing Hooks
 

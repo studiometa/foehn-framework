@@ -28,7 +28,7 @@ final readonly class AsCliCommand
 
 ## Requirements
 
-The class must implement `Studiometa\Foehn\Console\CliCommandInterface`, which declares `__invoke(array $args, array $assocArgs): void`. Discovery skips a class without it and reports it in `wp foehn discovery:status`.
+The class must implement `Studiometa\Foehn\Console\CliCommandInterface`, which declares `__invoke(array $args, array $assocArgs): void`. Discovery skips a class without it and reports it in `wp foehn discovery:status`. It also skips the commands of a package that has no valid namespace. See [Problems and Errors](/guide/troubleshooting#classes-discovery-skips).
 
 ## Namespace
 

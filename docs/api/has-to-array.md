@@ -20,8 +20,8 @@ trait HasToArray
 
 1. Reads all **public instance properties** via reflection
 2. Converts **camelCase** names to **snake_case** keys (e.g., `backgroundImage` → `background_image`)
-3. Recursively flattens nested `Arrayable` objects
-4. Recursively flattens `Arrayable` items in arrays
+3. Calls `toArray()` on each property that is an `Arrayable`. A nested DTO that also uses `HasToArray` converts its own properties in the same way.
+4. Calls `toArray()` on each `Arrayable` item of an array property. This goes one level deep only: an `Arrayable` in an array inside the array stays an object.
 5. Skips uninitialized and static properties
 
 ## Customization

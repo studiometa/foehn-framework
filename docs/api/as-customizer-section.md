@@ -29,8 +29,8 @@ final readonly class AsCustomizerSection
 
 | Parameter     | Type      | Default                | Description                                                                   |
 | ------------- | --------- | ---------------------- | ----------------------------------------------------------------------------- |
-| `id`          | `string`  | _required_             | The section id, and the option group its settings are registered under        |
-| `title`       | `string`  | _required_             | The section heading                                                           |
+| `id`          | `string`  | required               | The section id, and the option group its settings are registered under        |
+| `title`       | `string`  | required               | The section heading                                                           |
 | `description` | `string`  | `''`                   | Shown at the top of the section                                               |
 | `panel`       | `?string` | `null`                 | The id of the panel the section sits in                                       |
 | `priority`    | `int`     | `160`                  | Where in the Customizer. Core sections run from `20` (Site Identity) to `160` |

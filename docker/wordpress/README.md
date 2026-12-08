@@ -42,6 +42,8 @@ is still a build argument — when the floor moves, the move is one line.
 
 `vhost.common.d/05-nosniff.conf` sends `X-Content-Type-Options: nosniff` on every response, and hides the copy that PHP sends (`fastcgi_hide_header`), so a page has it once. The two templates have no `add_header`, so their locations, `@uploads_not_found` included, inherit it. Do not add one: an `add_header` in a location drops every `add_header` of the `server` level there.
 
+The NGINX workers run as `application`, the user of PHP-FPM, and not as the `nginx` user of the base image (`Dockerfile`). NGINX writes a cache file `0600` in a directory `0700`, so only its own user can delete it. Føhn deletes the cache file of a deleted media and of a forgotten transform from PHP, so PHP and NGINX must be the same user.
+
 `entrypoint.d` is ordered, and the numbers carry meaning:
 
 | Script                               | Why there                                                              |

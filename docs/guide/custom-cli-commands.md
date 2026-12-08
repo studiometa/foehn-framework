@@ -1,6 +1,8 @@
 # Custom CLI Commands
 
-Create custom WP-CLI commands with `#[AsCliCommand]`. The commands of your project go under `wp app`, the commands of Føhn stay under `wp foehn`, and the commands of each other package go under a namespace of their own:
+A project often needs a task that only a developer or a cron runs: import a CSV file, rebuild data, call an external API. A WP-CLI command is the right place, but WordPress gives no place to register it. With Føhn, a class with `#[AsCliCommand]` is a command: discovery registers it, and the container gives its dependencies. The [parameters](/api/as-cli-command#parameters) of the attribute are on the API page.
+
+The commands of your project go under `wp app`, the commands of Føhn stay under `wp foehn`, and the commands of each other package go under a namespace of their own:
 
 ```bash
 wp app import:products products.csv   # A command of your project
@@ -420,16 +422,8 @@ final class SyncInventoryCommand implements CliCommandInterface
 }
 ```
 
-## Attribute Parameters
-
-| Parameter         | Type      | Default    | Description                                                                                     |
-| ----------------- | --------- | ---------- | ----------------------------------------------------------------------------------------------- |
-| `name`            | `string`  | _required_ | Command name                                                                                    |
-| `description`     | `string`  | _required_ | Short description                                                                               |
-| `longDescription` | `?string` | `null`     | Detailed help (docblock)                                                                        |
-| `writes`          | `bool`    | `false`    | The command changes content or files: in production, it runs only with `--force` or `--dry-run` |
-
 ## See Also
 
-- [API Reference: #[AsCliCommand]](/api/as-cli-command)
+- [API Reference: #[AsCliCommand]](/api/as-cli-command): the parameters of the attribute
+- [CLI Commands](/guide/cli-commands): the commands of Føhn
 - [WP-CLI Commands Cookbook](https://make.wordpress.org/cli/handbook/guides/commands-cookbook/)

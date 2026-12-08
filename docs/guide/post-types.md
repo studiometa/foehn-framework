@@ -1,6 +1,6 @@
 # Post Types
 
-Føhn uses `#[AsPostType]` to register custom post types with Timber integration.
+A site has content that is not a post or a page: products, events, team members. WordPress registers such content with `register_post_type()` on `init`, and Timber needs a class map entry to give you your own model class. With Føhn, one class does both: put `#[AsPostType]` on a model class, and discovery registers the post type and maps the class in Timber.
 
 ## Basic Post Type
 
@@ -23,7 +23,7 @@ final class Product extends Post
 }
 ```
 
-This registers a post type with sensible defaults, maps it in Timber's classmap, and provides fluent query methods via the `QueriesPostType` trait.
+This registers the `product` post type with default arguments, maps `Product` in the Timber class map, and gives the class the query methods of the `QueriesPostType` trait. `Timber::get_post()` and `post` in a template then give a `Product`. The parameters of the attribute and their defaults are in the [`#[AsPostType]` reference](/api/as-post-type).
 
 ::: tip Base Models
 Extend `Studiometa\Foehn\Models\Post` instead of `Timber\Post` to get built-in query methods like `Product::query()`, `Product::all()`, `Product::find()`, etc. See [Querying Posts](./querying-posts) for details.
@@ -37,7 +37,7 @@ Extend `Studiometa\Foehn\Models\Post` instead of `Timber\Post` to get built-in q
 wp foehn make:post-type event --rewrite-slug=events --meta=start_date,venue,capacity:integer
 ```
 
-The class extends `Studiometa\Foehn\Models\Post`. Each `--meta` field gets a `#[AsPostMeta]` and a typed accessor. See [CLI Commands](./cli-scaffolding#post-types) for every option.
+The class extends `Studiometa\Foehn\Models\Post`. Each `--meta` field gets a `#[AsPostMeta]` and a typed accessor. See [Scaffolding Commands](/guide/cli-scaffolding#post-types) for every option.
 
 After you add a post type, or change its `rewriteSlug`, flush the rewrite rules:
 
@@ -290,7 +290,7 @@ Your custom methods are available in Twig templates:
 
 ## Advanced Configuration
 
-For complex post types, implement `ConfiguresPostType` interface:
+For arguments that the attribute does not have, implement the [`ConfiguresPostType`](/api/configures-post-type) interface:
 
 ```php
 <?php
@@ -335,25 +335,6 @@ app/Models/
 ├── Testimonial.php
 └── Portfolio.php
 ```
-
-## Attribute Parameters
-
-| Parameter      | Type                    | Default                            | Description                                        |
-| -------------- | ----------------------- | ---------------------------------- | -------------------------------------------------- |
-| `name`         | `string`                | _required_                         | Post type slug                                     |
-| `singular`     | `?string`               | `null`                             | Singular label                                     |
-| `plural`       | `?string`               | `null`                             | Plural label                                       |
-| `public`       | `bool`                  | `true`                             | Public visibility                                  |
-| `hasArchive`   | `bool`                  | `false`                            | Enable archive pages                               |
-| `showInRest`   | `bool`                  | `true`                             | REST API & Gutenberg support                       |
-| `menuIcon`     | `?string`               | `null`                             | Dashicon or URL                                    |
-| `supports`     | `string[]`              | `['title', 'editor', 'thumbnail']` | Supported features                                 |
-| `taxonomies`   | `string[]`              | `[]`                               | Associated taxonomies                              |
-| `rewriteSlug`  | `?string`               | `null`                             | Custom URL slug (shorthand for `rewrite`)          |
-| `hierarchical` | `bool`                  | `false`                            | Whether hierarchical (like pages)                  |
-| `menuPosition` | `?int`                  | `null`                             | Position in the admin menu                         |
-| `labels`       | `array<string, string>` | `[]`                               | Custom labels (merged with auto-generated ones)    |
-| `rewrite`      | `array\|false\|null`    | `null`                             | Full rewrite config, `false` to disable, or `null` |
 
 ## See Also
 

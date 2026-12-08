@@ -74,7 +74,11 @@ The store is `wp-content/cache/foehn/traces`, one JSON file per request. It keep
 `TraceConfig::$traceRequests` decides. With the default, `null`, requests are traced when the environment (`WP_ENVIRONMENT_TYPE`) is `local` or `development`. Set it to `true` to trace them in another environment, such as a staging site, and to `false` to never trace them:
 
 ```php
+<?php
 // app/trace.staging.config.php
+
+use Studiometa\Foehn\Config\TraceConfig;
+
 return new TraceConfig(traceRequests: true);
 ```
 

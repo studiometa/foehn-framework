@@ -23,19 +23,20 @@ final readonly class AsRestRoute
 
 ## Parameters
 
-| Parameter    | Type      | Default | Description                                                       |
-| ------------ | --------- | ------- | ----------------------------------------------------------------- |
-| `namespace`  | `string`  | —       | REST namespace, e.g. `theme/v1` (required)                        |
-| `route`      | `string`  | —       | Route pattern (required)                                          |
-| `method`     | `string`  | `'GET'` | HTTP method                                                       |
-| `permission` | `?string` | `null`  | Permission callback, `'public'`, or `null` for default capability |
-| `args`       | `array`   | `[]`    | Request arguments schema                                          |
-| `when`       | `?string` | `null`  | Method of the class that says whether to register the route       |
+| Parameter    | Type      | Default  | Description                                                                                                                            |
+| ------------ | --------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `namespace`  | `string`  | required | REST namespace, e.g. `theme/v1`                                                                                                        |
+| `route`      | `string`  | required | Route pattern                                                                                                                          |
+| `method`     | `string`  | `'GET'`  | HTTP method: `GET`, `POST`, `PUT`, `PATCH` or `DELETE`, in any case. Any other value becomes `GET`.                                    |
+| `permission` | `?string` | `null`   | A public method of the class that returns `true` to allow the request, `'public'`, or `null` for the default capability                |
+| `args`       | `array`   | `[]`     | Request arguments schema                                                                                                               |
+| `when`       | `?string` | `null`   | A public method of the class that says, on `rest_api_init`, whether to register the route. See [Conditional Route](#conditional-route) |
+
+Discovery reads the public methods that the class declares itself. A method that the class inherits is not registered.
 
 ## Default Permission
 
-When `permission` is `null` (the default), the route requires the `edit_posts` capability.
-This ensures routes are not accidentally exposed to subscribers or other low-privilege users.
+When `permission` is `null` (the default), the route requires the `edit_posts` capability. A route is then not open to subscribers or other users with few capabilities by mistake.
 
 Change the default with [`RestConfig`](./rest-config) in `app/rest.config.php`:
 
@@ -47,9 +48,11 @@ use Studiometa\Foehn\Config\RestConfig;
 
 return new RestConfig(
     defaultCapability: 'manage_options', // Require admin
-    // or null: only require authentication
+    // or null: any logged-in user
 );
 ```
+
+When `permission` names a method that does not exist on the class, the permission callback returns `false` and WordPress denies the request.
 
 ## HTTP Methods
 
@@ -58,6 +61,8 @@ return new RestConfig(
 - `PUT` — Full update operations
 - `PATCH` — Partial update operations
 - `DELETE` — Delete operations
+
+The method is not case-sensitive. An unknown method, such as `HEAD` or a typo, becomes `GET` with no warning.
 
 ## Usage
 
@@ -136,7 +141,7 @@ public function list(WP_REST_Request $request): WP_REST_Response
 )]
 public function listOrders(WP_REST_Request $request): WP_REST_Response
 {
-    // Only authenticated users with permission
+    // Only users for whom canViewOrders() returns true
 }
 
 public function canViewOrders(WP_REST_Request $request): bool
@@ -212,3 +217,4 @@ public function destroy(WP_REST_Request $request): WP_REST_Response {}
 ## Related
 
 - [Guide: REST API](/guide/rest-api)
+- [`RestConfig`](./rest-config)

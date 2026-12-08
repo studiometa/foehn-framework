@@ -21,11 +21,11 @@ final readonly class ErrorsConfig
 }
 ```
 
-## Properties
+## Constructor parameters
 
-| Property              | Type         | Default | Description                                                                                                                                                 |
+| Parameter             | Type         | Default | Description                                                                                                                                                 |
 | --------------------- | ------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `recordErrors`        | `bool\|null` | `null`  | Write errors to the log `wp foehn errors` reads. `null` records them in the `local` and `development` environments                                          |
+| `recordErrors`        | `bool\|null` | `null`  | Write errors and handled exceptions to the log `wp foehn errors` reads. `null` records them in the `local` and `development` environments                   |
 | `recordBrowserErrors` | `bool\|null` | `null`  | Print the browser error collector in the pages and accept its reports for `wp foehn errors --browser`. `null` is on in `local`, `development` and `staging` |
 
 ## Usage
@@ -43,7 +43,9 @@ A file for one environment, such as `errors.staging.config.php`, replaces `Error
 
 ### Error Log
 
-`recordErrors` decides when uncaught exceptions, fatal errors and the warnings of the theme are written to the log `wp foehn errors` reads. `null`, the default, records them when the environment is `local` or `development`; `recordsErrors()` gives the answer. See [The error log](/guide/troubleshooting#the-error-log).
+`recordErrors` decides when errors are written to the log `wp foehn errors` reads: uncaught exceptions, fatal errors, the warnings of the theme, and the handled exceptions. A handled exception is one that code gives to `report()`, that WP-CLI catches around a command, or that a job or a cron throws. Its entry has `handled: true` and a `source` (`report`, `wp-cli`, `job` or `cron`). `null`, the default, records them when the environment is `local` or `development`; `recordsErrors()` gives the answer. See [The error log](/guide/troubleshooting#the-error-log).
+
+`recordErrors` does not decide what the [reporters](./exception-reporter) get: they get the handled exceptions in each environment. See [Error Reporting](/guide/error-reporting).
 
 ### Browser Errors
 
@@ -52,4 +54,6 @@ A file for one environment, such as `errors.staging.config.php`, replaces `Error
 ## Related
 
 - [TraceConfig](./trace-config)
-- [Guide: Troubleshooting](/guide/troubleshooting)
+- [Guide: Problems and Errors](/guide/troubleshooting)
+- [Guide: Error Reporting](/guide/error-reporting)
+- [Guide: Browser Errors](/guide/browser-errors)

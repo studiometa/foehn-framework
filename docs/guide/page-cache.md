@@ -76,13 +76,25 @@ server {
 
 It **composes** with what is already there — nothing has to be removed. The generated block is a regex `location`, and nginx tests those before falling back to the longest prefix match, so it wins over a stock `location /` without the two ever colliding. The `.php` exclusion is inside its own pattern, so the include is safe to place anywhere in the block.
 
-For Apache:
+### In the runtime image
+
+The [runtime image](/guide/docker-image) generates the nginx rules at each boot, with `wp foehn cache:config --server=nginx`, and installs them for every server block. A project has nothing to commit, and the rules cannot fall behind the configuration. The image generates no rules when:
+
+- a file in `config/nginx/` has `page-cache` in its name and ends with `.conf`, such as `config/nginx/foehn-page-cache.conf`. The project gives its own rules, and two copies of the same `location` stop nginx;
+- `FOEHN_PAGE_CACHE_CONFIG=false`. The drop-in then serves the cache;
+- WordPress cannot boot, for example when the database is not ready. The drop-in then serves the cache, a few milliseconds slower.
+
+With `LOG_OUTPUT_LEVEL=debug`, the boot prints the generated rules.
+
+### Apache
 
 ```bash
 wp foehn cache:config --server=apache --write
 ```
 
 That merges a marker-delimited block into `web/.htaccess`, leaving your own rules and WordPress's permalink block where they are. On a first run it adds the permalink block too: the starter ships no `.htaccess` and `DISALLOW_FILE_MODS` stops WordPress writing one, so installing the cache rules alone would break every URL on the site.
+
+### Keep the rules current
 
 Re-run `cache:config` whenever you change `page-cache*.config.php`, and after a Føhn update that changes what the snippet says. The generated snippets carry a `# policy:` hash of the configuration they bake in and of the generator that wrote them, and `wp foehn cache:status` tells you when an installed one no longer matches either:
 

@@ -2,11 +2,19 @@
 
 Fluent query builder for WordPress posts. Accumulates `WP_Query` parameters and delegates to `Timber::get_posts()`.
 
+## Namespace
+
+```php
+use Studiometa\Foehn\Query\PostQueryBuilder;
+```
+
 ## Constructor
 
 ```php
 new PostQueryBuilder(string $postType)
 ```
+
+A new builder queries the published posts of the post type: it starts with `post_status` set to `publish`. Call `status()` to query other statuses.
 
 Typically obtained via the `QueriesPostType` trait:
 
@@ -50,11 +58,18 @@ $query->exclude(int ...$ids): self       // No-op if empty
 $query->whereTax(
     string $taxonomy,
     string|int|array|null $terms,        // No-op if null/empty
-    string $field = 'slug',              // 'slug', 'term_id', 'name'
-    string $operator = 'IN',             // 'IN', 'NOT IN', 'AND', 'EXISTS'
+    string $field = 'slug',              // 'slug', 'term_id', 'name', 'term_taxonomy_id'
+    string $operator = 'IN',             // 'IN', 'NOT IN', 'AND', 'EXISTS', 'NOT EXISTS'
 ): self
 
 $query->taxRelation(string $relation): self  // 'AND' or 'OR'
+```
+
+With `EXISTS` and `NOT EXISTS`, WordPress does not read `terms`. The builder still skips a clause with empty `terms`, so give a value that is not empty:
+
+```php
+// Products with no term in product_tag
+Product::query()->whereTax('product_tag', true, operator: 'NOT EXISTS')->get();
 ```
 
 ### Meta
@@ -63,7 +78,7 @@ $query->taxRelation(string $relation): self  // 'AND' or 'OR'
 $query->whereMeta(
     string $key,
     mixed $value,
-    string $compare = '=',              // '=', '!=', '>', 'LIKE', 'BETWEEN', etc.
+    string $compare = '=',              // '=', '!=', '>', 'LIKE', 'BETWEEN', 'EXISTS', 'NOT EXISTS', etc.
     ?string $type = null,               // 'NUMERIC', 'CHAR', 'DATE', etc.
 ): self
 

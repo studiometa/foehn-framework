@@ -1,12 +1,12 @@
 # Query Filters
 
-Føhn provides URL-based query filtering for archives, extending WordPress native query handling with security and Twig convenience helpers.
+An archive with filters, such as a list of products by category, color and page size, keeps its state in the URL: `?genre=rock,jazz&posts_per_page=24`. A visitor can share the link, and the page cache can store each combination. WordPress reads some of these arguments itself. Query filters add the rest: an allowlist for the taxonomies and private query vars that a URL can set, the operators that WordPress does not parse, and Twig helpers to build the form and its links.
 
 ## Overview
 
 WordPress already handles many URL parameters natively:
 
-| Parameter       | Example               | Notes            |
+| Query var       | Example               | Notes            |
 | --------------- | --------------------- | ---------------- |
 | `cat`           | `?cat=5`              | Category by ID   |
 | `category_name` | `?category_name=news` | Category by slug |
@@ -90,7 +90,7 @@ return new FoehnConfig(
 
 ## Twig Helpers
 
-Føhn provides `query_*` Twig functions for building filter UIs. These are available automatically (no configuration needed).
+The `query_*` Twig functions build filter forms and links. They are always available: they need no configuration.
 
 ### Reading Parameters
 
@@ -350,19 +350,7 @@ A search engine — [FacetWP](https://facetwp.com/), [Algolia](https://www.algol
 
 ### QueryFiltersConfig
 
-```php
-new QueryFiltersConfig(
-    // Map of taxonomy slug to allowed operators
-    taxonomies: [
-        'genre' => ['in', 'not_in', 'and', 'exists'],
-    ],
-    // Map of private vars to allowed values (or true for any value)
-    publicVars: [
-        'posts_per_page' => [12, 24, 48],
-        'custom_var' => true,  // any value allowed
-    ],
-);
-```
+See the [`QueryFiltersConfig` reference](/api/query-filters-config).
 
 ### Twig Functions
 
@@ -423,7 +411,11 @@ Three things about it are the point:
 Filter URLs are cacheable, but only the ones the cache has been told about. Name them in the page cache configuration, with the values each one takes:
 
 ```php
+<?php
 // app/page-cache.config.php
+
+use Studiometa\Foehn\Config\PageCacheConfig;
+
 return new PageCacheConfig(
     enabled: true,
     cacheQueryArgs: [
@@ -437,7 +429,7 @@ The two configurations stay independent — the cache does not read this file, a
 
 Once named, both `?genre=rock,jazz` and `?genre[]=rock&genre[]=jazz` are cached — see [Static Page Cache](/guide/page-cache) for which of the two nginx serves and which the drop-in does.
 
-Two filters are worth planning around. `s` bypasses unless you key it deliberately, so a keyword field in a filter form makes every response uncacheable until you do. And a `publicVars` entry of `true` is never derived, because a keyed argument with unbounded values is an unbounded number of files.
+The page cache reads only its own `cacheQueryArgs`: it derives nothing from `QueryFiltersConfig`. Two filters need a plan. `s` bypasses the cache unless you key it, so a keyword field in a filter form makes every response uncacheable until you do. And do not key a `publicVars` entry of `true` with an open pattern: a keyed argument with unbounded values gives an unbounded number of files.
 
 ## See Also
 

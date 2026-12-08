@@ -58,9 +58,12 @@ my-project/
 │   │   ├── Hooks/                  # AssetHooks (Vite build), ThemeHooks (theme supports, excerpt)
 │   │   ├── JsonLd/                 # PostJsonLd — the schema.org BlogPosting node of a post
 │   │   ├── Menus/                  # header, footer, legal
+│   │   ├── Migrations/             # Empty: the migrations of the project, for `wp foehn migrate`
 │   │   ├── Seeders/                # MenusSeeder — the three menus, for `wp foehn seed`
+│   │   ├── discovery.config.php    # Discovery cache, on in every environment
 │   │   ├── foehn.config.php        # Framework configuration
-│   │   └── page-cache.config.php   # Static page cache, production only
+│   │   ├── page-cache.config.php   # Static page cache, production only
+│   │   └── proxy-cache.production.config.php # Purge of the nginx media cache, production only
 │   ├── assets/
 │   │   ├── css/app.css             # Tailwind entry point
 │   │   ├── icons/                  # SVG icons, printed with icon()
@@ -70,9 +73,12 @@ my-project/
 │   │   ├── pages/                  # single, page, archive, search, 404, password
 │   │   ├── sections/               # posts — the archive list, which can render alone
 │   │   └── components/             # header, footer, card, pagination
+│   ├── languages/                  # The translations of the theme, and update.sh
 │   ├── functions.php               # Single boot line
 │   └── style.css                   # Theme header
 │
+├── config/
+│   └── wordpress.production.config.php # WordPress constants for production
 ├── public/                         # Files copied into web/ (robots.txt, .well-known/)
 ├── web/                            # Generated document root (gitignored)
 │   ├── wp/                         # WordPress core, without its wp-content/
@@ -84,6 +90,8 @@ my-project/
 │   └── smoke/                      # Tests against the site in ddev: composer test:smoke, run.sh
 ├── .ddev/                          # DDEV configuration
 ├── vite.config.js                  # Vite, with @studiometa/foehn-vite-plugin
+├── mago.toml                       # Mago: lint, format, static analysis
+├── AGENTS.md                       # Instructions for coding agents, with the Føhn block
 ├── .env                            # Environment variables
 └── composer.json                   # Dependencies
 ```
@@ -94,20 +102,31 @@ Do not put files in `web/`: the next `composer install` does not keep them. Put 
 
 Every class in `theme/app/` is one a theme needs before it renders anything:
 
-| Class                   | Why it is here                                                                                           |
-| ----------------------- | -------------------------------------------------------------------------------------------------------- |
-| `Controllers/`          | Answer WordPress's template hierarchy — single, page, archive, search, 404                               |
-| `Menus/`                | The three locations `header.twig` and `footer.twig` read                                                 |
-| `Seeders/MenusSeeder`   | Creates the three menus with a Home link, so `wp foehn seed` fills an empty database                     |
-| `ContextProviders/`     | Puts `current_year` and `is_home` in every template                                                      |
-| `Hooks/AssetHooks`      | Enqueues the Vite build                                                                                  |
-| `Hooks/ThemeHooks`      | Theme supports, excerpt length and more                                                                  |
-| `JsonLd/PostJsonLd`     | The schema.org `BlogPosting` node of a post, built with `spatie/schema-org`: see [JSON-LD](./json-ld.md) |
-| `discovery.config.php`  | The [discovery cache](./discovery-cache.md), on in every environment                                     |
-| `foehn.config.php`      | The framework's cleanup and security hooks                                                               |
-| `page-cache.config.php` | The [static page cache](./page-cache.md), on in production only                                          |
+| Class                               | Why it is here                                                                                                             |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `Controllers/`                      | Answer WordPress's template hierarchy — single, page, archive, search, 404                                                 |
+| `Menus/`                            | The three locations `header.twig` and `footer.twig` read                                                                   |
+| `Seeders/MenusSeeder`               | Creates the three menus with a Home link, so `wp foehn seed` fills an empty database                                       |
+| `ContextProviders/`                 | Puts `current_year` and `is_home` in every template                                                                        |
+| `Hooks/AssetHooks`                  | Enqueues the Vite build                                                                                                    |
+| `Hooks/ThemeHooks`                  | Theme supports, excerpt length and more                                                                                    |
+| `JsonLd/PostJsonLd`                 | The schema.org `BlogPosting` node of a post, built with `spatie/schema-org`: see [JSON-LD](./json-ld.md)                   |
+| `Migrations/`                       | Empty. The [migrations](./migrations.md) of the project go here                                                            |
+| `discovery.config.php`              | The [discovery cache](./discovery-cache.md), on in every environment                                                       |
+| `foehn.config.php`                  | The framework's cleanup and security hooks                                                                                 |
+| `page-cache.config.php`             | The [static page cache](./page-cache.md), on in production only                                                            |
+| `proxy-cache.production.config.php` | The directory of the nginx media cache, so a deleted media is [purged](./images.md#purge-of-the-nginx-cache) in production |
 
-There are no post types, blocks, taxonomies, settings pages or bindings. Add your own with the [`make:` commands](/guide/cli-commands), or copy one from [the demo](/guide/demo).
+The other files of the project:
+
+| File                                     | Why it is here                                                                                              |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `theme/languages/`                       | The `.pot`, `.po` and `.mo` files of the theme, and `update.sh`, which updates them                         |
+| `config/wordpress.production.config.php` | The WordPress constants of production. See [Installer Options](#installer-options)                          |
+| `mago.toml`                              | The configuration of Mago. See [Static Analysis](#static-analysis)                                          |
+| `AGENTS.md`                              | The instructions for coding agents, with the block of `wp foehn agents-md`. See [AI Agents](./ai-agents.md) |
+
+There are no post types, blocks, taxonomies, settings pages or bindings. Add your own with the [`make:` commands](/guide/cli-scaffolding), or copy one from [the demo](/guide/demo).
 
 ### Security & Cleanup Hooks
 
@@ -298,17 +317,21 @@ To use it, install the [Renovate GitHub App](https://github.com/apps/renovate) o
 
 ## Deployment
 
-For each release in production:
+For each release in production, in this order. The [deploy script of the demo](https://github.com/studiometa/foehn-framework/blob/main/packages/demo/config/forge/deploy.sh) is a worked example.
 
 1. Set `WP_ENVIRONMENT_TYPE=production` and `WP_DEBUG=false` in the environment. Remove the `DISABLE_WP_CRON=false` line that `composer install` copies from `.env.example` into a new `.env`: production uses a real cron.
-2. Install the dependencies: `composer install --no-dev`. The installer generates `web/` and copies `public/` into it.
+2. Install the dependencies: `composer install --no-dev`. The installer generates `web/`, copies `public/` into it, and clears the discovery cache and the page cache of the previous release.
 3. Build the front-end: `npm ci && npm run build`.
-4. Write the nginx snippet of the page cache, and include it in the server block: `wp foehn cache:config --server=nginx --write`. See [Installing the fast path](./page-cache.md#installing-the-fast-path).
-5. Clear the page cache: `wp foehn cache:clear`. It is necessary with [bucket storage](./page-cache.md#storing-pages-in-the-bucket): the bucket keeps the pages of the previous release.
-6. Run WordPress cron from a real cron, every minute: `wp cron event run --due-now`. See [The real cron](./verification.md#the-real-cron).
-7. Check the release: `wp foehn verify --profile=production`. A failed check exits with a status that is not `0`. See [Verification](./verification.md).
+4. Reload PHP-FPM, so OPcache forgets the code of the previous release.
+5. Write the security keys that are missing: `wp foehn salts:generate --yes`. It keeps the keys that are set. See [Security Keys](./cli-deploy.md#security-keys).
+6. Run the migrations of the release: `wp foehn migrate --force`. See [Migrations](./migrations.md).
+7. Clear the page cache: `wp foehn cache:clear`. It is necessary with [bucket storage](./page-cache.md#storing-pages-in-the-bucket): the bucket keeps the pages of the previous release. Then fill it again with `wp foehn cache:warm --sync`.
+8. Check the release: `wp foehn verify --profile=production`. A failed check exits with a status that is not `0`. See [Verification](./verification.md).
+9. Write the nginx snippet of the page cache, and include it in the server block: `wp foehn cache:config --server=nginx --write`. See [Installing the fast path](./page-cache.md#installing-the-fast-path).
 
-The discovery cache is already on (`DiscoveryCacheStrategy::FULL` in `app/discovery.config.php`). `composer install` clears it, and the first request writes it again.
+Run WordPress cron from a real cron, every minute: `wp cron event run --due-now`. See [The real cron](./verification.md#the-real-cron).
+
+The discovery cache is on (`DiscoveryCacheStrategy::FULL` in `app/discovery.config.php`). `composer install` clears it, and the first request writes it again.
 
 ### Behind a Proxy That Terminates TLS
 
@@ -324,10 +347,10 @@ The generated `wp-config.php` then sets `$_SERVER['HTTPS']` to `on` when the `X-
 
 The [Docker image](./docker-image.md) maps the header in its nginx configuration and does not need this variable.
 
-## Next Steps
+## Next steps
 
-- Read [the demo](/guide/demo) for one worked example of every attribute
-- Learn about [Post Types](./post-types.md) to add your first one
-- Declare custom fields with [#[AsPostMeta]](/api/as-post-meta), or add [ACF](./acf-blocks.md) when you want its editing UI
-- Configure [Template Controllers](./template-controllers.md) for complex layouts
-- Review [Theme Conventions](./theme-conventions.md) for best practices
+- [Configuration](/guide/configuration): change the settings of Føhn.
+- [Directory Structure](/guide/theme-conventions): where each class and template goes.
+- [Post Types](/guide/post-types): add your first post type, with [`#[AsPostMeta]`](/api/as-post-meta) for its fields.
+- [Scaffolding Commands](/guide/cli-scaffolding): create classes with `make:*`.
+- [The demo](/guide/demo): one worked example of each attribute.

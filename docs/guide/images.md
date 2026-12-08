@@ -16,7 +16,12 @@ Keys drivers agree on: `w`, `h`, `fit` (`crop`, `contain`, `max`, `fill`) and `f
 Nothing happens until a project asks. The default is `NullTransformer`, which returns the URL it was given — so the call above is safe to write before any driver exists, and a project that transforms nothing pays nothing.
 
 ```php
+<?php
 // theme/app/image.config.php
+
+use Studiometa\Foehn\Config\ImageConfig;
+use Studiometa\Foehn\Images\GlideTransformer;
+
 return new ImageConfig(transformer: GlideTransformer::class);
 ```
 
@@ -71,7 +76,7 @@ With uploads in a bucket, point the same rewrite at the bucket. The cache is at 
 
 ```nginx
 # http context, once for the server: the cache of the media and of the transforms.
-proxy_cache_path /var/cache/nginx/media levels=1:2 keys_zone=media:16m inactive=30d max_size=1g;
+proxy_cache_path /var/cache/nginx/uploads levels=1:2 keys_zone=media:16m inactive=30d max_size=1g;
 ```
 
 ```nginx
@@ -100,14 +105,24 @@ location ^~ /_image/ {
     proxy_cache_lock on;
     proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
 
-    # The headers of the storage provider (AWS, Tigris).
-    proxy_hide_header x-amz-acl;
-    proxy_hide_header x-amz-content-sha256;
+    # The headers of the storage provider (AWS, Tigris, OVH, RustFS).
     proxy_hide_header x-amz-id-2;
     proxy_hide_header x-amz-request-id;
+    proxy_hide_header x-amz-version-id;
+    proxy_hide_header x-amz-server-side-encryption;
+    proxy_hide_header x-amz-storage-class;
+    proxy_hide_header Set-Cookie;
+    proxy_hide_header x-amz-acl;
+    proxy_hide_header x-amz-content-sha256;
+    proxy_hide_header x-tigris-read-source;
     proxy_hide_header x-tigris-regions;
     proxy_hide_header x-tigris-served-from;
     proxy_hide_header Server-Timing;
+    proxy_hide_header x-amz-replication-status;
+    proxy_hide_header x-amz-meta-mtime;
+    proxy_hide_header x-amz-meta-server-side-encryption;
+    proxy_hide_header x-request-id;
+    proxy_hide_header x-rustfs-effective-ec-block-size;
 
     # The bucket answers a missing key with 403 or 404. Both are a miss.
     proxy_intercept_errors on;
@@ -130,7 +145,18 @@ Without `proxy_cache`, each request for a transform goes to the bucket. On the d
 - **`proxy_ignore_headers Cache-Control Expires Set-Cookie`.** The bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and nginx obeys it before `proxy_cache_valid`. Without this directive, each entry goes back to the bucket after one hour. nginx also does not cache a response with a `Set-Cookie`, and some providers or a CDN in front of the bucket send one (`proxy_hide_header Set-Cookie` keeps it from the browser). The directive changes only the nginx cache: the browser gets the `expires` of the location.
 - **No `add_header` in the location.** nginx serves a hit without PHP, so no PHP hook sends a security header: the location gets its headers from the `server` level. Set `X-Content-Type-Options: nosniff` there, for every response (see [Security headers at the server level](./uploads#security-headers-at-the-server-level)). A `location` that has its own `add_header` loses every `add_header` of the `server` (and `http`) level: nginx does not merge them. So keep the location without `add_header`, and it inherits the server-level headers on every nginx version. See [The headers of a hit](./page-cache#the-headers-of-a-hit). Do not add a debug header such as `add_header X-Cache $upstream_cache_status`: it is not for the browser. To see the cache status, put `$upstream_cache_status` in a `log_format` (`http` context) and give the location an `access_log` with that format. The runtime image does this: each line of `/_image/` and of the media proxy ends with `cache=HIT`, `cache=MISS` or another status.
 
-`proxy_hide_header` removes the headers of the storage provider (`x-amz-*`, `x-tigris-*`, `Server-Timing`). They tell the browser about the bucket and nothing more. Hide only the headers that your provider sends. `proxy_hide_header` has no wildcard, so give each header by its name. The snippet above is for Tigris. OVH Object Storage also sends `x-amz-version-id`, `x-amz-replication-status` (a bucket with a replica) and `x-amz-meta-mtime` (an object that rclone copied). RustFS sends `x-request-id`, `x-amz-server-side-encryption` (an encrypted object) and `x-rustfs-effective-ec-block-size` (erasure coding). The runtime image hides all of these.
+`proxy_hide_header` removes the headers of the storage provider (`x-amz-*`, `x-tigris-*`, `x-rustfs-*`, `Server-Timing`). They tell the browser about the bucket and nothing more. `proxy_hide_header` has no wildcard, so give each header by its name. The list above is the list of the runtime image (`image-cache.conf.template` and `uploads-proxy.conf.template`):
+
+| Header                                                                                       | Sent by                                                                                |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `x-amz-id-2`, `x-amz-request-id`, `x-amz-acl`, `x-amz-content-sha256`, `x-amz-storage-class` | AWS and most S3-compatible providers                                                   |
+| `x-amz-version-id`, `x-amz-replication-status`, `x-amz-meta-mtime`                           | OVH Object Storage (a bucket with versions or a replica, an object that rclone copied) |
+| `x-amz-server-side-encryption`, `x-amz-meta-server-side-encryption`                          | An encrypted object                                                                    |
+| `x-tigris-read-source`, `x-tigris-regions`, `x-tigris-served-from`, `Server-Timing`          | Tigris                                                                                 |
+| `x-request-id`, `x-rustfs-effective-ec-block-size`                                           | RustFS                                                                                 |
+| `Set-Cookie`                                                                                 | Some providers, or a CDN in front of the bucket                                        |
+
+A header that your provider does not send costs nothing in the list.
 
 The transforms and the media can share one zone: the keys do not collide, because the object paths are different (`cache/glide/` and `uploads/`).
 
@@ -146,6 +172,8 @@ use Studiometa\Foehn\Config\ProxyCacheConfig;
 
 return new ProxyCacheConfig(directory: '/var/cache/nginx/uploads');
 ```
+
+The directory is the `proxy_cache_path` of the zone, the same path as in the rule above. See [ProxyCacheConfig](/api/proxy-cache-config).
 
 Then:
 
@@ -279,6 +307,12 @@ A cache key is built from the path and the transform, never from the content. Cr
 `ImageCacheHooks` forgets an image's transforms on `wp_update_attachment_metadata` and `delete_attachment`. Enable it in `foehn.config.php`, alongside the driver of `image.config.php`:
 
 ```php
+<?php
+// app/foehn.config.php
+
+use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Images\ImageCacheHooks;
+
 return new FoehnConfig(
     hooks: [ImageCacheHooks::class],
 );
@@ -295,6 +329,13 @@ The hook rewrites `src`, `srcset` and, when WordPress did not set one, `sizes` o
 Enable it with the driver, next to `ImageCacheHooks`:
 
 ```php
+<?php
+// app/foehn.config.php
+
+use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Images\ContentImageHooks;
+use Studiometa\Foehn\Images\ImageCacheHooks;
+
 return new FoehnConfig(
     hooks: [ImageCacheHooks::class, ContentImageHooks::class],
 );
