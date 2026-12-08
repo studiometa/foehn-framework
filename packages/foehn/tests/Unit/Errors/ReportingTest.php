@@ -194,6 +194,15 @@ describe('Reporting', function () {
 
         expect($this->log->entries()[0]['source'])->toBe('report');
     });
+
+    it('gives the class names of the discovered reporters, in order of class name', function () {
+        expect(testReporting($this->recorder)->reporterClasses())->toBe([
+            RecordingReporter::class,
+            ThrowingReporter::class,
+            WarningReporter::class,
+        ]);
+        expect(testReporting($this->recorder, withReporters: false)->reporterClasses())->toBe([]);
+    });
 });
 
 describe('ErrorRecorder and the reporters', function () {

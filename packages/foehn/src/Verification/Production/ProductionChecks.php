@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Verification\Production;
 
 use InvalidArgumentException;
+use OpenTelemetry\API\Globals;
+use OpenTelemetry\API\Trace\NoopTracerProvider;
+use Sentry\SentrySdk;
 use Studiometa\Foehn\Config\PageCacheConfig;
 use Studiometa\Foehn\Contracts\MigratesUp;
 use Studiometa\Foehn\Cron\Heartbeat;
+use Studiometa\Foehn\Errors\Reporting;
 use Studiometa\Foehn\Helpers\Env;
 use Studiometa\Foehn\Indexing\IndexingProtection;
 use Studiometa\Foehn\Migrations\MigrationCatalog;
@@ -66,6 +70,7 @@ final readonly class ProductionChecks
         private IndexingProtection $indexing,
         private MigrationCatalog $migrations,
         private MigrationHistory $history,
+        private Reporting $reporting,
     ) {}
 
     public function run(): VerificationReport
@@ -85,6 +90,7 @@ final readonly class ProductionChecks
             new PageCacheSnippetCheck($this->installedSnippets()),
             self::publicFiles(),
             $this->migrationsCheck(),
+            new ReportingCheck($this->reporting->reporterClasses(), self::sentryClient(), self::openTelemetrySdk()),
         ];
 
         $results = [];
@@ -183,6 +189,31 @@ final readonly class ProductionChecks
         }
 
         return $source;
+    }
+
+    /**
+     * Whether the current Sentry hub has a client with a DSN.
+     *
+     * wp-sentry or `\Sentry\init()` binds the client before Føhn boots. A client with no
+     * DSN sends nothing, so it counts as no client.
+     */
+    private static function sentryClient(): bool
+    {
+        if (!class_exists(SentrySdk::class)) {
+            return false;
+        }
+
+        return SentrySdk::getCurrentHub()->getClient()?->getOptions()->getDsn() !== null;
+    }
+
+    /**
+     * Whether the OpenTelemetry SDK gives the tracer provider.
+     *
+     * Without the SDK, or with the SDK autoloader off, the API gives its no-op provider.
+     */
+    private static function openTelemetrySdk(): bool
+    {
+        return class_exists(Globals::class) && !Globals::tracerProvider() instanceof NoopTracerProvider;
     }
 
     /**

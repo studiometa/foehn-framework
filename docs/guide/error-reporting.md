@@ -66,7 +66,7 @@ Start the SDK with one of these, not both:
 - it records the exception on the current span (`Span::getCurrent()->recordException()`), with each key of the context as an attribute `foehn.<key>`. For an exception that WP-CLI, a job or a cron caught, it also sets the status of the span to error;
 - it emits one log record through `Globals::loggerProvider()`, with the severity `ERROR`, the `exception.type`, `exception.message` and `exception.stacktrace` attributes, the `foehn.*` attributes and the current span.
 
-Install `open-telemetry/sdk` and an exporter, for example `open-telemetry/exporter-otlp`, and start the SDK with its autoloader: set `OTEL_PHP_AUTOLOAD_ENABLED=true`, `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_LOGS_EXPORTER=otlp` in the environment of PHP. `open-telemetry/opentelemetry-auto-wordpress` (with the `opentelemetry` PHP extension) creates the spans of the request. Without the SDK, the API has no span and no logger, and the reporter does nothing.
+Install `open-telemetry/sdk` and an exporter, for example `open-telemetry/exporter-otlp`, and start the SDK with its autoloader: set `OTEL_PHP_AUTOLOAD_ENABLED=true`, `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_LOGS_EXPORTER=otlp` in the environment of PHP. Set them for WP-CLI too, not only for PHP-FPM: the real cron and `wp foehn verify` run in the CLI. With the runtime image, set them in the environment of the container: PHP-FPM and the CLI both get it. `open-telemetry/opentelemetry-auto-wordpress` (with the `opentelemetry` PHP extension) creates the spans of the request. Without the SDK, the API has no span and no logger, and the reporter does nothing.
 
 ### Sentry with OpenTelemetry
 
@@ -75,6 +75,10 @@ Sentry's `OTLPIntegration` sends the OpenTelemetry spans to Sentry, and links ea
 ### One reporter for each backend
 
 Do not turn on two reporters that send to the same backend: each one sends the exception. For example, do not add `OpenTelemetryReporter` when your OpenTelemetry logs go to Sentry too, and do not add a reporter that calls `do_action('sentry/captureException')` together with `SentryReporter`.
+
+### Check the backend before a deploy
+
+`wp foehn verify --profile=production` has an `error-reporting` check. It fails when a Sentry reporter has no Sentry client with a DSN, or an OpenTelemetry reporter has no SDK. It warns when the site has no reporter and no Sentry client. See [Verification](./verification#error-reporting).
 
 ## Write a reporter
 

@@ -274,6 +274,8 @@ Exit status: `0` pass, `1` something to fix, `2` the gate could not run.
 
 The `production` profile has a `public-files` check: each file of `public/` (`extra.foehn.public-dir`) must be in the web root with the same content. To fix it, run `composer install`.
 
+The `production` profile has an `error-reporting` check. It fails when a `SentryReporter` has no Sentry client with a DSN, or an `OpenTelemetryReporter` has no SDK (set the `OTEL_*` variables for the CLI too). It warns, and does not fail, when the site has no reporter and no Sentry client. A check status is `pass`, `warn`, `fail` or `ignored`; only `fail` fails the report.
+
 ## Public files
 
 - `web/` is generated again by each `composer install`. Do not write a file in `web/`. Put a file that must be at the document root (`.user.ini`, `robots.txt`, `favicon.ico`, `.well-known/`, `ads.txt`, verification files) in `public/`. The installer copies it into `web/`, dotfiles included.

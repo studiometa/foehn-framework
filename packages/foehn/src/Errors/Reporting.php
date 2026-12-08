@@ -93,23 +93,16 @@ final class Reporting
     }
 
     /**
-     * The discovered reporters, resolved with the container, in order of class name.
+     * The class names of the discovered reporters, in order of class name.
      *
-     * A reporter that the container cannot build is left out.
-     *
-     * @return list<ExceptionReporter>
+     * @return list<string>
      */
-    private function reporters(): array
+    public function reporterClasses(): array
     {
-        if ($this->reporters !== null) {
-            return $this->reporters;
-        }
-
-        $this->reporters = [];
         $discovery = $this->runner->getDiscoveries()[ExceptionReporterDiscovery::class] ?? null;
 
         if ($discovery === null) {
-            return $this->reporters;
+            return [];
         }
 
         $classes = [];
@@ -124,7 +117,25 @@ final class Reporting
 
         ksort($classes);
 
-        foreach (array_keys($classes) as $className) {
+        return array_keys($classes);
+    }
+
+    /**
+     * The discovered reporters, resolved with the container, in order of class name.
+     *
+     * A reporter that the container cannot build is left out.
+     *
+     * @return list<ExceptionReporter>
+     */
+    private function reporters(): array
+    {
+        if ($this->reporters !== null) {
+            return $this->reporters;
+        }
+
+        $this->reporters = [];
+
+        foreach ($this->reporterClasses() as $className) {
             try {
                 $reporter = $this->container->get($className);
             } catch (Throwable) {

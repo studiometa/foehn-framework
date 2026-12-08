@@ -17,8 +17,12 @@ use Studiometa\Foehn\Verification\Production\MigrationsCheck;
 use Studiometa\Foehn\Verification\Production\PageCacheCheck;
 use Studiometa\Foehn\Verification\Production\PageCacheSnippetCheck;
 use Studiometa\Foehn\Verification\Production\PublicFilesCheck;
+use Studiometa\Foehn\Verification\Production\ReportingCheck;
 use Studiometa\Foehn\Verification\Production\SaltsCheck;
 use Studiometa\Foehn\Verification\VerificationStatus;
+use Tests\Fixtures\Integrations\OpenTelemetry\OpenTelemetry;
+use Tests\Fixtures\Integrations\Sentry\Sentry;
+use Tests\Fixtures\Reporters\RecordingReporter;
 
 /**
  * The production profile's checks, one fixture per way a deployment can be unsafe.
@@ -585,5 +589,72 @@ describe('migrations-pending', function () {
         expect($result->summary)
             ->toBe('2 migrations have not run. Run `wp foehn migrate --force` in the release step.');
         expect($result->details['pending'])->toBe(['2026-11-10_move_shop_option', '2026-11-20_rebuild_index']);
+    });
+});
+
+describe('error-reporting', function () {
+    it('passes when the Sentry adapter has a client with a DSN', function () {
+        $result = onlyResult(new ReportingCheck([Sentry::class], sentryClient: true, openTelemetrySdk: false));
+
+        expect($result->status)->toBe(VerificationStatus::Pass);
+        expect($result->details)->toBe([
+            'reporters' => [Sentry::class],
+            'sentry_client' => true,
+            'opentelemetry_sdk' => false,
+        ]);
+    });
+
+    it('passes when the OpenTelemetry adapter has the SDK', function () {
+        $result = onlyResult(new ReportingCheck([OpenTelemetry::class], sentryClient: false, openTelemetrySdk: true));
+
+        expect($result->status)->toBe(VerificationStatus::Pass);
+    });
+
+    it('fails when the Sentry adapter has no client with a DSN, and names the class', function () {
+        $result = onlyResult(
+            new ReportingCheck([RecordingReporter::class, Sentry::class], sentryClient: false, openTelemetrySdk: true),
+        );
+
+        expect($result->status)->toBe(VerificationStatus::Fail);
+        expect($result->summary)->toContain(Sentry::class)->toContain('DSN')->not->toContain(RecordingReporter::class);
+    });
+
+    it('fails when the OpenTelemetry adapter has no SDK, and names the class', function () {
+        $result = onlyResult(new ReportingCheck([OpenTelemetry::class], sentryClient: true, openTelemetrySdk: false));
+
+        expect($result->status)->toBe(VerificationStatus::Fail);
+        expect($result->summary)->toContain(OpenTelemetry::class)->toContain('OTEL_*');
+    });
+
+    it('says both reasons when both adapters send nothing', function () {
+        $result = onlyResult(
+            new ReportingCheck([OpenTelemetry::class, Sentry::class], sentryClient: false, openTelemetrySdk: false),
+        );
+
+        expect($result->status)->toBe(VerificationStatus::Fail);
+        expect($result->summary)->toContain(Sentry::class)->toContain(OpenTelemetry::class);
+    });
+
+    it('passes on a project reporter, whose backend it cannot see', function () {
+        $result = onlyResult(
+            new ReportingCheck([RecordingReporter::class], sentryClient: false, openTelemetrySdk: false),
+        );
+
+        expect($result->status)->toBe(VerificationStatus::Pass);
+    });
+
+    it('passes with no reporter when wp-sentry started a client', function () {
+        $result = onlyResult(new ReportingCheck([], sentryClient: true, openTelemetrySdk: false));
+
+        expect($result->status)->toBe(VerificationStatus::Pass);
+    });
+
+    it('warns, and does not fail, when the site has no error reporting at all', function () {
+        // A new project sees this until it adds a reporter: a warning, so the starter
+        // still passes its release gate.
+        $result = onlyResult(new ReportingCheck([], sentryClient: false, openTelemetrySdk: true));
+
+        expect($result->status)->toBe(VerificationStatus::Warn);
+        expect($result->summary)->toContain('no error reporting');
     });
 });
