@@ -199,18 +199,15 @@ For the same reason it carries no filesystem paths and no timestamps. The heartb
 
 ```bash
 composer install --no-dev --optimize-autoloader
-wp foehn salts:generate --yes
-wp foehn migrate --force
-wp foehn cache:clear
-wp foehn cache:warm --sync
 
-# Refuse to finish the deploy on unsafe production configuration.
-wp foehn verify --profile=production
+# The keys, the migrations, the caches, then the release gate: refuse to finish
+# the deploy on unsafe production configuration.
+wp foehn deploy --warm
 
 wp foehn cache:config --server=nginx --write
 ```
 
-This is the order of the [deploy script of the demo](https://github.com/studiometa/foehn-framework/blob/main/packages/demo/config/forge/deploy.sh). `salts:generate --yes` writes only the security keys that are missing. `migrate --force` runs before `verify`, because the production profile fails on a pending migration. See [Deploy Commands](/guide/cli-deploy).
+This is the order of the [deploy script of the demo](https://github.com/studiometa/foehn-framework/blob/main/packages/demo/config/forge/deploy.sh). [`wp foehn deploy`](/guide/cli-deploy#the-deploy-command) runs `salts:generate --yes`, `migrate --force`, `discovery:clear`, `cache:clear`, `cache:warm --sync` and `verify --profile=production`, in this order. `salts:generate --yes` writes only the security keys that are missing. `migrate --force` runs before `verify`, because the production profile fails on a pending migration. See [Deploy Commands](/guide/cli-deploy).
 
 Exit `1` means a check failed and the deploy should stop. Exit `2` means the gate could not run at all, which is not a passing site either. A WordPress that cannot boot fails before the command exists, so the script must treat a missing command as its own infrastructure failure.
 

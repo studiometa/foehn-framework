@@ -7,15 +7,64 @@ A deploy changes the code, and WordPress and Føhn keep data derived from the co
 After `composer install`, the deploy script of the demo (`packages/demo/config/forge/deploy.sh`) runs:
 
 ```bash
-wp foehn salts:generate --yes                   # the security keys that .env does not set yet
-wp foehn migrate --force                        # the migrations of the release
-wp foehn cache:clear                            # the pages of the previous release
-wp foehn cache:warm --sync                      # render the sitemap now
-wp foehn verify --profile=production            # the release gate
+wp foehn deploy --warm                          # the Føhn steps, in order: see below
 wp foehn cache:config --server=nginx            # the page cache rules of this release
 ```
 
-`composer install` clears the discovery cache, so the deploy does not run `discovery:clear`. A site with [search](/guide/search) also runs `wp foehn-search reindex` when the document classes change.
+A site with [search](/guide/search) also runs `wp foehn-search reindex` when the document classes change.
+
+## The deploy command
+
+`wp foehn deploy` runs the Føhn steps of a deploy, in this order:
+
+| Step | Command                      | What it does                                                                                       |
+| ---- | ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| 1    | `salts:generate --yes`       | Writes the [security keys](#security-keys) that are missing, and keeps the others.                 |
+| 2    | `migrate --force`            | Runs the pending [migrations](#migrations).                                                        |
+| 3    | `discovery:clear`            | Clears the [discovery cache](#discovery-commands). `composer install` clears it too.               |
+| 4    | `cache:clear`                | Clears the [page cache](#page-cache): the pages of the previous release.                           |
+| 5    | `cache:warm --sync`          | Fills the page cache from the sitemap. Only with `--warm`.                                         |
+| 6    | `verify --profile=<profile>` | The [release gate](/guide/verification). `production` in production, skipped elsewhere by default. |
+
+```bash
+# After composer install, on a production server
+wp foehn deploy
+
+# Fill the page cache again before the release gate
+wp foehn deploy --warm
+
+# A preview environment, with the report that CI keeps
+wp foehn deploy --profile=updates --output=build/foehn-verification.json
+
+# List the steps, and run nothing
+wp foehn deploy --dry-run
+```
+
+| Option            | Effect                                                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `--profile=<p>`   | The profile of the verify step: `production` or `updates`. Default: `production` when the environment is `production`, else no verify. |
+| `--output=<path>` | Where verify writes its JSON report. Required with `--profile=updates`.                                                                |
+| `--warm`          | Runs `cache:warm --sync` after `cache:clear`. Skipped, with a message, when the page cache is off in the environment.                  |
+| `--dry-run`       | Lists the steps in order, and runs nothing.                                                                                            |
+
+Each step is the command of the same name, run in the same process. The command prints the step before it runs it, such as `[2/5] wp foehn migrate --force`, then the output of that step. It stops at the first step that fails, with the exit status of that step: `1`, or `2` when `verify` could not reach a verdict. The steps after it do not run.
+
+The command runs in production with no `--force`, because it is the deploy. Its `migrate` step runs as `migrate --force` does.
+
+### A site that is not installed yet
+
+WordPress must be installed. Føhn boots with the theme, and WP-CLI stops before the theme loads when the database has no tables, so `wp foehn deploy` does not exist on a new server. Check the database first. `wp core is-installed` exits with status `1` when WordPress is not installed. Any other status that is not `0` is a failure, such as a database that does not answer:
+
+```bash
+installed=0
+wp core is-installed --quiet || installed=$?
+
+case "$installed" in
+  0) wp foehn deploy ;;
+  1) echo 'WordPress is not installed yet: the Føhn steps wait for the first install.' ;;
+  *) echo "wp core is-installed failed (status $installed)." >&2; exit "$installed" ;;
+esac
+```
 
 ## Migrations
 

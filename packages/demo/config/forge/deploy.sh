@@ -64,22 +64,18 @@ rm -rf web/wp-content/cache/foehn/discovery
 # A new site has no database until it is imported by hand: nothing to run
 # before it is there. `wp-cli.yml` sets `path: web/wp`.
 if $FORGE_PHP "$WP_CLI" core is-installed --skip-plugins --quiet 2>/dev/null; then
-  # The migrations of the release, then an empty page cache, then the release
-  # gate. The real cron is the scheduled job of site.json: `wp-config.php`
-  # turns the pseudo-cron off. It runs every 5 minutes and the database stays
-  # between deploys, so the cron-heartbeat check of verify needs no cron pass
-  # here.
+  # The Føhn steps of the release, in order: the security keys that .env does
+  # not set yet, the migrations, the discovery and page caches, then the
+  # release gate (`verify --profile=production`). It stops at the first step
+  # that fails. The real cron is the scheduled job of site.json:
+  # `wp-config.php` turns the pseudo-cron off. It runs every 5 minutes and the
+  # database stays between deploys, so the cron-heartbeat check of verify
+  # needs no cron pass here.
   #
-  # The cache is cleared because the pages of the previous release are wrong
-  # for this one. `cache:warm --sync` renders the sitemap now, so the first
-  # visitors after a deploy get cached pages. Queued, it would wait for the
-  # next cron pass.
-  # Writes only the security keys that .env does not set yet.
-  $FORGE_PHP "$WP_CLI" foehn salts:generate --yes
-  $FORGE_PHP "$WP_CLI" foehn migrate --force
-  $FORGE_PHP "$WP_CLI" foehn cache:clear
-  $FORGE_PHP "$WP_CLI" foehn cache:warm --sync
-  $FORGE_PHP "$WP_CLI" foehn verify --profile=production
+  # The page cache is cleared because the pages of the previous release are
+  # wrong for this one. `--warm` renders the sitemap now (`cache:warm --sync`),
+  # so the first visitors after a deploy get cached pages.
+  $FORGE_PHP "$WP_CLI" foehn deploy --warm
 
   # The page cache rules, from the configuration of this release, as the
   # `forge` user. `--skip-plugins`, so a plugin that fails does not cost the

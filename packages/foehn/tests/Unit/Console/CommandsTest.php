@@ -7,6 +7,7 @@ namespace Tests\Unit\Console;
 use ReflectionClass;
 use Studiometa\Foehn\Attributes\AsCliCommand;
 use Studiometa\Foehn\Console\CliCommandInterface;
+use Studiometa\Foehn\Console\Commands\DeployCommand;
 use Studiometa\Foehn\Console\Commands\DiscoveryClearCommand;
 use Studiometa\Foehn\Console\Commands\DiscoveryGenerateCommand;
 use Studiometa\Foehn\Console\Commands\DiscoveryListCommand;
@@ -61,6 +62,7 @@ describe('Commands', function (): void {
         'MakeMigrationCommand' => ['class' => MakeMigrationCommand::class, 'name' => 'make:migration'],
         'MigrateCommand' => ['class' => MigrateCommand::class, 'name' => 'migrate'],
         'MigrateStatusCommand' => ['class' => MigrateStatusCommand::class, 'name' => 'migrate:status'],
+        'DeployCommand' => ['class' => DeployCommand::class, 'name' => 'deploy'],
         'DiscoveryClearCommand' => ['class' => DiscoveryClearCommand::class, 'name' => 'discovery:clear'],
         'DiscoveryGenerateCommand' => ['class' => DiscoveryGenerateCommand::class, 'name' => 'discovery:generate'],
         'DiscoveryStatusCommand' => ['class' => DiscoveryStatusCommand::class, 'name' => 'discovery:status'],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Attributes\AsCliCommand;
 use Studiometa\Foehn\Console\CliCommandInterface;
+use Studiometa\Foehn\Console\Commands\DeployCommand;
 use Studiometa\Foehn\Console\Commands\DiscoveryClearCommand;
 use Studiometa\Foehn\Console\Commands\DiscoveryGenerateCommand;
 use Studiometa\Foehn\Console\Commands\DiscoveryListCommand;
@@ -51,7 +52,8 @@ use Studiometa\Foehn\Verification\VerifyCommand;
  * A new command has to be added here, so whoever adds it decides whether production
  * stops it. The cache and discovery commands are deploy steps and stay unguarded;
  * db:export reads the database and writes only the dump it was asked for;
- * salts:generate changes no key that is set without --force.
+ * salts:generate changes no key that is set without --force; deploy is the deploy,
+ * and runs migrate the way `migrate --force` does.
  *
  * @return array<class-string<CliCommandInterface>, bool>
  */
@@ -76,6 +78,7 @@ function foehnCommandsWrite(): array
         MakeShortcodeCommand::class => true,
         MakeTaxonomyCommand::class => true,
         SaltsGenerateCommand::class => false,
+        DeployCommand::class => false,
         AgentsMdCommand::class => true,
         DbExportCommand::class => false,
         DiscoveryClearCommand::class => false,
