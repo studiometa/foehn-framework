@@ -11,13 +11,14 @@ Composer plugin that generates the WordPress web root for [Føhn](https://github
 On `composer install` and `composer update`, this plugin automatically:
 
 1. Creates the `web/` directory structure (document root)
-2. Generates `web/wp-config.php` (loads config from `config/` directory)
-3. Generates `web/index.php` (WordPress front controller)
-4. Symlinks `theme/` → `web/wp-content/themes/{name}`
-5. Symlinks `mu-plugins/` → `web/wp-content/mu-plugins/_custom`
-6. Generates the mu-plugin loader
-7. Generates the page cache drop-in and the maintenance page drop-in
-8. Copies the content of `public/` into `web/`
+2. Removes `web/wp/wp-content/`, the default themes and plugins of WordPress core, which the web server would serve
+3. Generates `web/wp-config.php` (loads config from `config/` directory)
+4. Generates `web/index.php` (WordPress front controller)
+5. Symlinks `theme/` → `web/wp-content/themes/{name}`
+6. Symlinks `mu-plugins/` → `web/wp-content/mu-plugins/_custom`
+7. Generates the mu-plugin loader
+8. Generates the page cache drop-in and the maintenance page drop-in
+9. Copies the content of `public/` into `web/`
 
 ## Installation
 
@@ -64,7 +65,7 @@ web/                            ← Document root (nginx/apache)
 ├── index.php                   ← Generated front controller
 ├── robots.txt                  ← Copied from public/
 ├── wp-config.php               ← Generated configuration
-├── wp/                         ← WordPress core (via composer)
+├── wp/                         ← WordPress core (via composer), without its wp-content/
 └── wp-content/
     ├── themes/
     │   └── my-theme → ../../theme/

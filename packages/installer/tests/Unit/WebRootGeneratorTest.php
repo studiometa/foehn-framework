@@ -785,6 +785,41 @@ describe('WebRootGenerator', function () {
         expect(file_exists($other . '/keep.txt'))->toBeTrue();
     });
 
+    it('removes the wp-content directory of WordPress core', function () {
+        mkdir($this->root . '/web/wp/wp-content/themes/twentytwentyfive', 0o777, true);
+        mkdir($this->root . '/web/wp/wp-content/plugins/akismet', 0o777, true);
+        file_put_contents($this->root . '/web/wp/wp-content/plugins/hello.php', '<?php');
+        file_put_contents($this->root . '/web/wp/wp-blog-header.php', '<?php');
+
+        ($this->generate)();
+
+        expect(file_exists($this->root . '/web/wp/wp-content'))->toBeFalse();
+        expect($this->root . '/web/wp/wp-blog-header.php')->toBeFile();
+        expect($this->root . '/web/wp-content/themes')->toBeDirectory();
+        expect($this->io->getOutput())->toContain('Removed: web/wp/wp-content');
+    });
+
+    it('removes the core wp-content of the configured WordPress directory', function () {
+        mkdir($this->root . '/web/wordpress/wp-content/themes', 0o777, true);
+
+        ($this->generate)(null, InstallerConfig::fromArray(['wp-dir' => 'wordpress'], $this->root));
+
+        expect(file_exists($this->root . '/web/wordpress/wp-content'))->toBeFalse();
+    });
+
+    it('never removes the content directory of the project', function () {
+        ($this->generate)(null, InstallerConfig::fromArray(['wp-dir' => '.'], $this->root));
+
+        expect($this->root . '/web/wp-content/themes')->toBeDirectory();
+        expect($this->io->getOutput())->not->toContain('Removed:');
+    });
+
+    it('says nothing about a core wp-content that is not there', function () {
+        ($this->generate)();
+
+        expect($this->io->getOutput())->not->toContain('Removed:');
+    });
+
     it('says nothing about a cache that was never written', function () {
         ($this->generate)();
 
