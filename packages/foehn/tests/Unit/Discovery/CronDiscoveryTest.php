@@ -375,6 +375,25 @@ describe('CronDiscovery', function () {
         expect($this->problems->all()[0]['reason'])->toContain('with the monitor slug "Nightly Sync"');
     });
 
+    it('reports a hook that gives no monitor slug, and keeps the cron with no monitor', function () {
+        $cron = new
+            #[AsCron(3600, hook: '!!!', monitor: true)]
+            class {
+                public function __invoke(): void {}
+            };
+
+        $this->discovery->discover($this->location, new \Tempest\Reflection\ClassReflector($cron::class));
+
+        expect($this->discovery->getItems())->toHaveCount(1);
+        expect(iterator_to_array($this->discovery->getItems())[0]['monitor'])->toBeNull();
+        expect($this->problems->all()[0]['reason'])
+            ->toBe(
+                $cron::class
+                . ' has #[AsCron] with monitor: true and the hook "!!!", so Sentry does not monitor it:'
+                . ' the hook has no letter or digit to make a slug from.',
+            );
+    });
+
     it('does nothing on apply when no items discovered', function () {
         $this->discovery->apply();
 

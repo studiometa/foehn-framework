@@ -125,7 +125,26 @@ class CronDiscovery implements Discovery
         }
 
         if ($attribute->monitor === true) {
-            return CronMonitor::slugFromHook(HookNameResolver::forCron($className, $attribute->hook));
+            $hook = HookNameResolver::forCron($className, $attribute->hook);
+            $slug = CronMonitor::slugFromHook($hook);
+
+            if (CronMonitor::isValidSlug($slug)) {
+                return $slug;
+            }
+
+            $this->problems->report(
+                $location,
+                $className,
+                '#[AsCron]',
+                sprintf(
+                    '%s has #[AsCron] with monitor: true and the hook "%s", so Sentry does not monitor it: the hook has no letter or digit to make a slug from.',
+                    $className,
+                    $hook,
+                ),
+                'Give the slug, for example `monitor: \'nightly-import\'`, or a hook name with letters or digits.',
+            );
+
+            return null;
         }
 
         if (!CronMonitor::isValidSlug($attribute->monitor)) {

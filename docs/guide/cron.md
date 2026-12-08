@@ -154,7 +154,7 @@ The site timezone is the one that reads the expression (see [Timezone](#timezone
 - A string is the slug. It has 1 to 50 lowercase letters, digits, `_` or `-`.
 - Sentry cannot monitor an interval below one minute.
 
-A slug that is not valid, or an interval below 60 seconds, is a [problem](/guide/troubleshooting): Føhn schedules the class with no monitor, and `wp foehn inspect problems` tells why.
+A slug that is not valid, a hook with no letter or digit to make a slug from, or an interval below 60 seconds, is a [problem](/guide/troubleshooting): Føhn schedules the class with no monitor, and `wp foehn inspect problems` tells why.
 
 ::: warning Sentry quota
 Each monitor counts in the cron monitor quota of the Sentry plan. Set `monitor` on the crons whose missed runs need an alert, not on all of them. There is no switch that monitors every cron.
