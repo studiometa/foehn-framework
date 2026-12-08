@@ -4,6 +4,78 @@ Føhn gives the exceptions that code catches to the error trackers of the projec
 
 Føhn does not start an error tracker. wp-sentry (or `\Sentry\init()` in `wp-config.php`) and the OpenTelemetry SDK own that. A reporter uses the SDK that is already started.
 
+## Turn on Sentry or OpenTelemetry
+
+Føhn ships two reporters: `Studiometa\Foehn\Integrations\Sentry\SentryReporter` and `Studiometa\Foehn\Integrations\OpenTelemetry\OpenTelemetryReporter`. They are abstract, so they do nothing until a project turns one on. Turn one on with a class of one line in `app/`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Reporters;
+
+use Studiometa\Foehn\Integrations\Sentry\SentryReporter;
+
+final class Sentry extends SentryReporter {}
+```
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Reporters;
+
+use Studiometa\Foehn\Integrations\OpenTelemetry\OpenTelemetryReporter;
+
+final class OpenTelemetry extends OpenTelemetryReporter {}
+```
+
+The reporters use the SDK that is already started. They do not start it, do not read a DSN and have no options. `sentry/sentry` and `open-telemetry/api` are not dependencies of Føhn: install the one you use. Without it, the reporter does nothing, and gives a notice when `FoehnConfig::debug` is on.
+
+They are abstract because Føhn scans its own package too: a concrete reporter in Føhn would turn on in every project. Discovery skips abstract classes.
+
+### Sentry
+
+`SentryReporter` sends each reported exception to the current Sentry hub, in a scope of its own:
+
+- the context goes into a `foehn` context of the event;
+- the tags are `foehn.source` and, for a job, `job.class`;
+- the exception mechanism is handled for `report()`, and unhandled for an exception that WP-CLI, a job or a cron caught.
+
+When the SDK has no client (no DSN, or the SDK did not start), it does nothing.
+
+Start the SDK with one of these, not both:
+
+- **wp-sentry.** Install the [wp-sentry-integration](https://github.com/stayallive/wp-sentry) plugin and set `WP_SENTRY_PHP_DSN` (and `WP_SENTRY_ENV`) in `config/wordpress.config.php` or `config/wordpress.<environment>.config.php`. The plugin starts the SDK before the theme loads, and installs the Sentry handlers for uncaught exceptions and fatal errors.
+- **`\Sentry\init()`.** Require `sentry/sentry` and call it in `config/wordpress.<environment>.config.php`:
+
+  ```php
+  // config/wordpress.production.config.php
+  \Sentry\init([
+      'dsn' => 'https://<key>@<organization>.ingest.sentry.io/<project>',
+      'environment' => 'production',
+  ]);
+  ```
+
+### OpenTelemetry
+
+`OpenTelemetryReporter` does two things for each reported exception:
+
+- it records the exception on the current span (`Span::getCurrent()->recordException()`), with each key of the context as an attribute `foehn.<key>`. For an exception that WP-CLI, a job or a cron caught, it also sets the status of the span to error;
+- it emits one log record through `Globals::loggerProvider()`, with the severity `ERROR`, the `exception.type`, `exception.message` and `exception.stacktrace` attributes, the `foehn.*` attributes and the current span.
+
+Install `open-telemetry/sdk` and an exporter, for example `open-telemetry/exporter-otlp`, and start the SDK with its autoloader: set `OTEL_PHP_AUTOLOAD_ENABLED=true`, `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_LOGS_EXPORTER=otlp` in the environment of PHP. `open-telemetry/opentelemetry-auto-wordpress` (with the `opentelemetry` PHP extension) creates the spans of the request. Without the SDK, the API has no span and no logger, and the reporter does nothing.
+
+### Sentry with OpenTelemetry
+
+Sentry's `OTLPIntegration` sends the OpenTelemetry spans to Sentry, and links each Sentry error to the current OpenTelemetry trace. To use both, turn on `SentryReporter` for the errors, and add `new \Sentry\Integration\OTLPIntegration()` to the `integrations` of `\Sentry\init()`. It needs Sentry tracing off (no `traces_sample_rate`).
+
+### One reporter for each backend
+
+Do not turn on two reporters that send to the same backend: each one sends the exception. For example, do not add `OpenTelemetryReporter` when your OpenTelemetry logs go to Sentry too, and do not add a reporter that calls `do_action('sentry/captureException')` together with `SentryReporter`.
+
 ## Write a reporter
 
 A class in `app/` that implements `Studiometa\Foehn\Contracts\ExceptionReporter` is a reporter. There is no attribute and no config key: discovery finds it.
@@ -18,21 +90,18 @@ namespace App\Reporters;
 use Studiometa\Foehn\Contracts\ExceptionReporter;
 use Throwable;
 
-final class SentryReporter implements ExceptionReporter
+final class LogReporter implements ExceptionReporter
 {
     public function report(Throwable $e, array $context): void
     {
-        \Sentry\withScope(static function (\Sentry\State\Scope $scope) use ($e, $context): void {
-            $scope->setContext('foehn', $context);
-            \Sentry\captureException($e);
-        });
+        error_log(sprintf('Reported %s: %s %s', $e::class, $e->getMessage(), json_encode($context)));
     }
 }
 ```
 
 Run `wp foehn discovery:clear` after you add or remove a reporter when the discovery cache is on.
 
-- Discovery keeps each concrete class that implements the interface. An abstract class and an interface are not kept. A package can ship an abstract reporter, and a project turns it on with a class of one line, for example `final class Sentry extends SomeSentryReporter {}`.
+- Discovery keeps each concrete class that implements the interface. An abstract class and an interface are not kept. A package can ship an abstract reporter, and a project turns it on with a class of one line, as with the Sentry and OpenTelemetry reporters above.
 - The container builds the reporter, so its constructor can ask for services. A reporter that the container cannot build is left out.
 - The reporters run in order of class name.
 
@@ -118,4 +187,4 @@ Each reporter runs in a `try`, with its PHP warnings silenced. A reporter that t
 - WP-CLI catches a command exception, so no global handler sees it. Føhn reports it once, from its WP-CLI logger.
 - Action Scheduler catches a job or cron exception, so no global handler sees it. Føhn reports it once, from `JobRunner`. A job that WP-CLI then sees, for example with `wp eval 'do_action(...)'`, is not reported again.
 - Each exception object reaches each reporter once per request, for example with `report($e)` and then a second `report($e)` in the code that called it. Do not call `report($e)` and then `throw $e`: the uncaught exception also goes to the handlers of the error tracker.
-- Do not add a reporter that calls `do_action('sentry/captureException')` together with a reporter that calls the Sentry SDK: both would send the exception.
+- Do not turn on two reporters for one backend. See [One reporter for each backend](#one-reporter-for-each-backend).

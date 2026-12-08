@@ -42,6 +42,8 @@
     "suggest": {
         "league/flysystem-aws-s3-v3": "Lets GlideTransformer read and cache in the same bucket as humanmade/s3-uploads",
         "league/glide": "Self-hosted image transforms for GlideTransformer (with league/flysystem-aws-s3-v3 when uploads live in a bucket)",
+        "open-telemetry/api": "Lets a project class that extends OpenTelemetryReporter record reported exceptions on the current span and as log records (with open-telemetry/sdk)",
+        "sentry/sentry": "Lets a project class that extends SentryReporter send reported exceptions to Sentry (or install the wp-sentry-integration plugin)",
         "spatie/schema-org": "Fluent schema.org types to build the JSON-LD nodes of #[AsJsonLd] classes and JsonLd::add()",
         "studiometa/ui": "Twig UI components (2.0 or later), auto-registered under the @ui and @svg namespaces",
         "studiometa/webpack-config": "Required for WebpackManifest asset helper"
@@ -63,6 +65,9 @@
     "require-dev": {
         "league/flysystem-aws-s3-v3": "^3.0",
         "league/glide": "^4.1",
+        "open-telemetry/api": "^1.13",
+        "open-telemetry/sdk": "^1.19",
+        "sentry/sentry": "^4.39",
         "studiometa/ui": "2.0.0-rc.4"
     },
     "config": {

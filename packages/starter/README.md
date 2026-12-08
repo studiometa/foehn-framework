@@ -83,6 +83,8 @@ Every class here is one a theme needs before it renders anything: the controller
 
 `foehn.config.php` opts into the framework's own cleanup and security hooks — `CleanHeadTags`, `DisableEmoji`, `DisableFileEditor`, `DisableGlobalStyles`, `DisableOembed`, `DisableVersionDisclosure`, `DisableXmlRpc`, `GenericLoginErrors`, `StudiometaUi`, `YouTubeNoCookieHooks`. `discovery.config.php` turns the discovery cache on. `page-cache.config.php` turns the static page cache on in production.
 
+The starter has no error reporter: a project picks its error tracker. To send the exceptions that code reports to Sentry or OpenTelemetry, add a class of one line in `theme/app/`. See [Error reporting](https://studiometa.github.io/foehn-framework/guide/error-reporting#turn-on-sentry-or-opentelemetry).
+
 Put the files that must be at the document root, such as `robots.txt` or `.well-known/security.txt`, in `public/`. See [Public files](https://studiometa.github.io/foehn-framework/guide/public-files).
 
 ## Translations
