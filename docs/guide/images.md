@@ -16,12 +16,11 @@ Keys drivers agree on: `w`, `h`, `fit` (`crop`, `contain`, `max`, `fill`) and `f
 Nothing happens until a project asks. The default is `NullTransformer`, which returns the URL it was given — so the call above is safe to write before any driver exists, and a project that transforms nothing pays nothing.
 
 ```php
-// theme/app/foehn.config.php
-return new FoehnConfig(
-    imageTransformer: GlideTransformer::class,
-    // …
-);
+// theme/app/image.config.php
+return new ImageConfig(transformer: GlideTransformer::class);
 ```
+
+See [ImageConfig](/api/image-config).
 
 ## The Glide driver
 
@@ -277,11 +276,10 @@ See [GlideConfig](/api/glide-config) for the full reference.
 
 A cache key is built from the path and the transform, never from the content. Crop an image in the media library and every transform derived from it would keep serving the old pixels, indefinitely, because nothing else would invalidate them.
 
-`ImageCacheHooks` forgets an image's transforms on `wp_update_attachment_metadata` and `delete_attachment`. Enable it alongside the driver:
+`ImageCacheHooks` forgets an image's transforms on `wp_update_attachment_metadata` and `delete_attachment`. Enable it in `foehn.config.php`, alongside the driver of `image.config.php`:
 
 ```php
 return new FoehnConfig(
-    imageTransformer: GlideTransformer::class,
     hooks: [ImageCacheHooks::class],
 );
 ```
@@ -298,7 +296,6 @@ Enable it with the driver, next to `ImageCacheHooks`:
 
 ```php
 return new FoehnConfig(
-    imageTransformer: GlideTransformer::class,
     hooks: [ImageCacheHooks::class, ContentImageHooks::class],
 );
 ```

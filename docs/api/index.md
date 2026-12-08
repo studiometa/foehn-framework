@@ -104,16 +104,21 @@ Interfaces define contracts for classes used with specific attributes.
 
 ## Configuration
 
-| Config Class                                                           | Config File                    | Description                                       |
-| ---------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------- |
-| [`FoehnConfig`](./foehn-config)                                        | `app/foehn.config.php`         | Core bootstrap settings                           |
-| [`TimberConfig`](./timber-config)                                      | `app/timber.config.php`        | Template directories                              |
-| [`AcfConfig`](./acf-config)                                            | `app/acf.config.php`           | ACF field transformation (`studiometa/foehn-acf`) |
-| [`RestConfig`](./rest-config)                                          | `app/rest.config.php`          | REST API permissions                              |
-| [`PageCacheConfig`](./page-cache-config)                               | `app/page-cache.config.php`    | Full-page cache                                   |
-| [`GlideConfig`](./glide-config)                                        | `app/glide.config.php`         | Glide image driver: library, quality, size grid   |
-| [`QueryFiltersConfig`](/guide/query-filters#queryfiltersconfig)        | `app/query-filters.config.php` | Query filters of archive pages                    |
-| [`DatabaseExportConfig`](/guide/database-export#declaring-your-tables) | `app/db-export.config.php`     | Tables and rules of `wp foehn db:export`          |
+| Config Class                                                           | Config File                        | Description                                       |
+| ---------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------- |
+| [`FoehnConfig`](./foehn-config)                                        | `app/foehn.config.php`             | Debug mode, opt-in hooks, CLI namespace           |
+| [`DiscoveryConfig`](./discovery-config)                                | `app/discovery.config.php`         | Discovery cache strategy and path                 |
+| [`ImageConfig`](./image-config)                                        | `app/image.config.php`             | The image transformer of `image_url()`            |
+| [`ErrorsConfig`](./errors-config)                                      | `app/errors.config.php`            | PHP error log and browser error collector         |
+| [`TraceConfig`](./trace-config)                                        | `app/trace.config.php`             | Request traces of `wp foehn trace`                |
+| [`PrepublishChecksConfig`](./prepublish-checks-config)                 | `app/prepublish-checks.config.php` | Whether accessibility issues block publication    |
+| [`TimberConfig`](./timber-config)                                      | `app/timber.config.php`            | Template directories                              |
+| [`AcfConfig`](./acf-config)                                            | `app/acf.config.php`               | ACF field transformation (`studiometa/foehn-acf`) |
+| [`RestConfig`](./rest-config)                                          | `app/rest.config.php`              | REST API permissions                              |
+| [`PageCacheConfig`](./page-cache-config)                               | `app/page-cache.config.php`        | Full-page cache                                   |
+| [`GlideConfig`](./glide-config)                                        | `app/glide.config.php`             | Glide image driver: library, quality, size grid   |
+| [`QueryFiltersConfig`](/guide/query-filters#queryfiltersconfig)        | `app/query-filters.config.php`     | Query filters of archive pages                    |
+| [`DatabaseExportConfig`](/guide/database-export#declaring-your-tables) | `app/db-export.config.php`         | Tables and rules of `wp foehn db:export`          |
 
 See [Configuration](/guide/configuration) for how Føhn loads these files.
 

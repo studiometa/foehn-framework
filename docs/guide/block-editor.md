@@ -244,13 +244,14 @@ An image that has no meaning, for example an ornament, needs no alternative text
 
 Each issue has a **Select the block** button. The panel shows nothing when the content has no issue. Each time the pre-publish sidebar opens, the checks read the alternative texts of the media library again, so an alternative text added there counts without a reload.
 
-The issues are warnings by default: the post can still be published. To refuse publication while the content has issues, set `blockPublicationOnAccessibilityIssues` in `foehn.config.php`:
+The issues are warnings by default: the post can still be published. To refuse publication while the content has issues, set `blockPublication` in `prepublish-checks.config.php`:
 
 ```php
-return new FoehnConfig(
-    blockPublicationOnAccessibilityIssues: true,
-);
+// app/prepublish-checks.config.php
+return new PrepublishChecksConfig(blockPublication: true);
 ```
+
+See [PrepublishChecksConfig](/api/prepublish-checks-config).
 
 The editor then refuses a save that publishes or schedules the post, or that updates a published post, and shows the issues in the "Publishing failed" notice. Drafts, autosaves and previews still save.
 

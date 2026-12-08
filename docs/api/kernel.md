@@ -17,9 +17,8 @@ final class Kernel
      * Boot the kernel.
      *
      * @param string $appPath Path to the app directory to scan
-     * @param array<string, mixed> $config Configuration options
      */
-    public static function boot(string $appPath, array $config = []): self;
+    public static function boot(string $appPath): self;
 
     /**
      * Get the kernel instance.
@@ -48,11 +47,6 @@ final class Kernel
     public function getAppPath(): string;
 
     /**
-     * Get the Foehn configuration.
-     */
-    public function getFoehnConfig(): FoehnConfig;
-
-    /**
      * Check if the kernel has been booted.
      */
     public function isBooted(): bool;
@@ -71,16 +65,14 @@ use Studiometa\Foehn\Kernel;
 Kernel::boot(__DIR__ . '/app');
 ```
 
-Configuration is handled via config files in your app directory (recommended):
+The configuration comes from the `*.config.php` files of your app directory, one file for each config class. The kernel registers a default instance of each config first, so a project writes only the files it needs:
 
 ```php
 <?php
 // app/foehn.config.php
 use Studiometa\Foehn\Config\FoehnConfig;
-use Tempest\Discovery\DiscoveryCacheStrategy;
 
 return new FoehnConfig(
-    discoveryCacheStrategy: DiscoveryCacheStrategy::FULL,
     hooks: [
         \Studiometa\Foehn\Hooks\Cleanup\DisableEmoji::class,
         \Studiometa\Foehn\Hooks\Security\SecurityHeaders::class,
@@ -88,16 +80,16 @@ return new FoehnConfig(
 );
 ```
 
-A legacy array-based approach is also supported:
-
 ```php
-Kernel::boot(__DIR__ . '/app', [
-    'discovery_cache' => 'full',
-    'hooks' => [DisableEmoji::class],
-]);
+<?php
+// app/discovery.config.php
+use Studiometa\Foehn\Config\DiscoveryConfig;
+use Tempest\Discovery\DiscoveryCacheStrategy;
+
+return new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::FULL);
 ```
 
-See [FoehnConfig](./foehn-config), [Discovery Cache](/guide/discovery-cache), and [Built-in Hooks](/guide/hooks#built-in-hooks) for details.
+A class gets each config from the container: inject `DiscoveryConfig`, `ErrorsConfig` or the config it reads. See [FoehnConfig](./foehn-config), [Configuration](/guide/configuration), [Discovery Cache](/guide/discovery-cache), and [Built-in Hooks](/guide/hooks#built-in-hooks) for details.
 
 ### Registered Services
 

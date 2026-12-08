@@ -71,14 +71,14 @@ The store is `wp-content/cache/foehn/traces`, one JSON file per request. It keep
 
 ## When requests are traced
 
-`FoehnConfig::$traceRequests` decides. With the default, `null`, requests are traced when the environment (`WP_ENVIRONMENT_TYPE`) is `local` or `development`. Set it to `true` to trace them in another environment, such as a staging site, and to `false` to never trace them:
+`TraceConfig::$traceRequests` decides. With the default, `null`, requests are traced when the environment (`WP_ENVIRONMENT_TYPE`) is `local` or `development`. Set it to `true` to trace them in another environment, such as a staging site, and to `false` to never trace them:
 
 ```php
-// app/foehn.config.php
-return new FoehnConfig(
-    traceRequests: true,
-);
+// app/trace.staging.config.php
+return new TraceConfig(traceRequests: true);
 ```
+
+A file for one environment changes the traces only: the other configs keep their values. See [TraceConfig](/api/trace-config).
 
 Each traced request writes a file and sends a header. A trace holds URLs, template paths and class names, and the cache directory can be served by the web server: do not turn tracing on where people you do not trust can read the files of `wp-content`. The page cache does not store the `X-Foehn-Trace` header.
 

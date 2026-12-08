@@ -319,10 +319,8 @@ use Studiometa\Foehn\Hooks\Security\{
     SecurityHeaders,
 };
 use Studiometa\Foehn\Hooks\YouTubeNoCookieHooks;
-use Tempest\Discovery\DiscoveryCacheStrategy;
 
 return new FoehnConfig(
-    discoveryCacheStrategy: DiscoveryCacheStrategy::FULL,
     hooks: [
         // Cleanup for leaner output
         CleanContent::class,

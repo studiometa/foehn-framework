@@ -224,6 +224,11 @@ export default defineConfig({
           text: "Configuration",
           items: [
             { text: "FoehnConfig", link: "/api/foehn-config" },
+            { text: "DiscoveryConfig", link: "/api/discovery-config" },
+            { text: "ImageConfig", link: "/api/image-config" },
+            { text: "ErrorsConfig", link: "/api/errors-config" },
+            { text: "TraceConfig", link: "/api/trace-config" },
+            { text: "PrepublishChecksConfig", link: "/api/prepublish-checks-config" },
             { text: "TimberConfig", link: "/api/timber-config" },
             { text: "AcfConfig", link: "/api/acf-config" },
             { text: "RestConfig", link: "/api/rest-config" },

@@ -29,7 +29,7 @@ Documentation index (one Markdown file per page): https://studiometa.github.io/f
 - **Discovery**: Føhn scans every class under the project's PSR-4 namespaces (from Composer, `App\` → `theme/app/` in the starter) and every installed package that opts in. The directory name does not matter. The attribute and, for some attributes, an interface matter.
 - **Discovery phase**: each discovery applies at one WordPress moment: `early` (`after_setup_theme`), `main` (`init`) or `late` (`wp_loaded`). You do not choose it. Do not wrap registrations in your own `init` hook.
 - **Container**: every discovered class is built by the Tempest container. Ask for services with constructor parameters (`ViewEngineInterface`, `CacheInterface`, your own services). Outside a discovered class, use `Studiometa\Foehn\app(Foo::class)` or `Kernel::get(Foo::class)`.
-- **Config file**: a `*.config.php` file in `theme/app/` that returns a config object (`FoehnConfig`, `PageCacheConfig`, `TimberConfig`, `RestConfig`, `QueryFiltersConfig`). A file named for an environment (`foehn.production.config.php`, `page-cache.local.config.php`) is read only in that environment and replaces the plain file. A config file replaces the object. It does not merge.
+- **Config file**: a `*.config.php` file in `theme/app/` that returns a config object (`FoehnConfig`, `DiscoveryConfig`, `ImageConfig`, `ErrorsConfig`, `TraceConfig`, `PrepublishChecksConfig`, `PageCacheConfig`, `TimberConfig`, `RestConfig`, `QueryFiltersConfig`). A file named for an environment (`trace.staging.config.php`, `page-cache.local.config.php`) is read only in that environment and replaces the plain file of the same config. A config file replaces the object. It does not merge, and it changes no other config.
 - **Views**: a template controller renders a page from a `TemplateContext`. Context providers add data to the context. Blocks, patterns, sections and settings pages also render Twig through `ViewEngineInterface`.
 
 ## Theme layout (starter)
@@ -269,21 +269,29 @@ Settings pages and Customizer sections (`#[AsSettingsPage]` or `#[AsCustomizerSe
 
 ## Configuration
 
-`theme/app/foehn.config.php` in the starter:
+`theme/app/foehn.config.php` and `theme/app/discovery.config.php` in the starter:
 
 ```php
 use Studiometa\Foehn\Config\FoehnConfig;
 use Studiometa\Foehn\Hooks\Cleanup\CleanHeadTags;
 use Studiometa\Foehn\Hooks\Cleanup\DisableEmoji;
 use Studiometa\Foehn\Hooks\Security\DisableXmlRpc;
-use Tempest\Discovery\DiscoveryCacheStrategy;
 
-return new FoehnConfig(discoveryCacheStrategy: DiscoveryCacheStrategy::FULL, hooks: [
+return new FoehnConfig(hooks: [
     CleanHeadTags::class,
     DisableEmoji::class,
     DisableXmlRpc::class,
 ]);
 ```
+
+```php
+use Studiometa\Foehn\Config\DiscoveryConfig;
+use Tempest\Discovery\DiscoveryCacheStrategy;
+
+return new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::FULL);
+```
+
+Each concern has its own config class and file: `FoehnConfig` holds `debug`, `hooks` and `cliNamespace` only.
 
 The framework's own hook classes (`Hooks\Cleanup\*`, `Hooks\Security\*`, `QueryFiltersHook`, `YouTubeNoCookieHooks`, `StudiometaUi`, `ImageCacheHooks`, …) do nothing until `hooks` names them. Config classes, opt-in hooks, the page cache, images and verification: [references/operations.md](references/operations.md).
 
@@ -329,7 +337,7 @@ Run `wp help foehn <command>` for the options of one command. See https://studio
 
 ## Gotchas
 
-- **Discovery cache.** The starter sets `DiscoveryCacheStrategy::FULL` in every environment. A new class or a changed attribute is not seen until you run `wp foehn discovery:clear`. `wp foehn discovery:list` shows what was found and whether it came from the cache. To scan on every request locally, add `app/foehn.local.config.php` with `DiscoveryCacheStrategy::NONE`, and copy the `hooks` list into it, because the file replaces the plain one.
+- **Discovery cache.** The starter sets `DiscoveryCacheStrategy::FULL` in `app/discovery.config.php`, in every environment. A new class or a changed attribute is not seen until you run `wp foehn discovery:clear`. `wp foehn discovery:list` shows what was found and whether it came from the cache. To scan on every request locally, add `app/discovery.local.config.php` that returns `new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::NONE)`. It changes the discovery cache only.
 - **Autoloading.** Only classes Composer can autoload are discovered. A class outside the PSR-4 namespaces in `composer.json` is never found.
 - **Opt-in hooks.** A framework hook class that is not in `FoehnConfig::hooks` does nothing. For example, `QueryFiltersHook` is required for `query-filters.config.php` to apply.
 - **Interfaces are part of the contract.** A template controller, context provider, block, block binding, settings page or CLI command class must implement its interface. A class without it is skipped and listed in `wp foehn inspect problems`.

@@ -443,7 +443,7 @@ final readonly class NewsletterHooks
 
 ## Configuration
 
-Føhn reads each `*.config.php` file of the `app/` directory. `app/foehn.config.php` returns the core configuration:
+Føhn reads each `*.config.php` file of the `app/` directory. Each file returns one config object. `app/foehn.config.php` returns the global configuration:
 
 ```php
 <?php
@@ -451,15 +451,23 @@ Føhn reads each `*.config.php` file of the `app/` directory. `app/foehn.config.
 
 use Studiometa\Foehn\Config\FoehnConfig;
 use Studiometa\Foehn\Hooks\Cleanup\CleanHeadTags;
-use Tempest\Discovery\DiscoveryCacheStrategy;
 
 return new FoehnConfig(
-    discoveryCacheStrategy: DiscoveryCacheStrategy::FULL,
     hooks: [CleanHeadTags::class],
 );
 ```
 
-Other files configure Timber, REST routes, query filters, the page cache and more. See [Configuration](https://studiometa.github.io/foehn-framework/guide/configuration).
+```php
+<?php
+// app/discovery.config.php
+
+use Studiometa\Foehn\Config\DiscoveryConfig;
+use Tempest\Discovery\DiscoveryCacheStrategy;
+
+return new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::FULL);
+```
+
+Other files configure the image transformer, the error logs, the request traces, the pre-publish checks, Timber, REST routes, query filters, the page cache and more. See [Configuration](https://studiometa.github.io/foehn-framework/guide/configuration).
 
 ## Documentation
 
