@@ -94,7 +94,7 @@ location ^~ /_image/ {
 
     # See "The nginx cache in front of the bucket" below.
     proxy_cache media;
-    proxy_cache_key $scheme$proxy_host$uri;
+    proxy_cache_key $proxy_host$uri;
     proxy_cache_valid 200 30d;
     proxy_ignore_headers Cache-Control Expires Set-Cookie;
     proxy_cache_revalidate on;
@@ -127,13 +127,43 @@ The rule works only when the bucket lets anonymous clients read `cache/glide/`: 
 Without `proxy_cache`, each request for a transform goes to the bucket. On the demo, with Tigris, that is one bucket request and 13 to 37 ms for each image. With the cache, nginx reads the transform from its own disk after the first request. Four directives need a reason:
 
 - **`proxy_cache_valid 200 30d`, and no other status.** Not `206`: with a cache, nginx gets the full object from the bucket and sends the ranges itself, so the bucket never sends a `206`. Not `403` or `404`: a transform that is not built yet must reach PHP. A cached `404` would also stay in the cache after PHP has built the transform, and the image would be missing until the entry expires.
-- **`proxy_cache_key $scheme$proxy_host$uri`.** After `rewrite … break`, `$uri` is the object path, `cache/glide/<path>/<w>x<h>-<fit>-<fm>`, which spells the transform. So there is one entry for each transform. The default key has `$request_uri`: `?h=400&w=600` and `?w=600&h=400` are then two entries, and an extra argument (`&x=123`) makes a new entry for each value. Each of these goes past the cache to the bucket.
+- **`proxy_cache_key $proxy_host$uri`.** After `rewrite … break`, `$uri` is the object path, `cache/glide/<path>/<w>x<h>-<fit>-<fm>`, which spells the transform. So there is one entry for each transform. The default key has `$request_uri`: `?h=400&w=600` and `?w=600&h=400` are then two entries, and an extra argument (`&x=123`) makes a new entry for each value. Each of these goes past the cache to the bucket. The key has no `$scheme`, because Føhn computes it to [purge the entry](#purge-of-the-nginx-cache), and PHP cannot know the scheme of the client (`http` behind a TLS proxy, `https` on a server with its own certificate). Use this key in your own rules too, for `/_image/` and for the media.
 - **`proxy_ignore_headers Cache-Control Expires Set-Cookie`.** The bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and nginx obeys it before `proxy_cache_valid`. Without this directive, each entry goes back to the bucket after one hour. nginx also does not cache a response with a `Set-Cookie`, and some providers or a CDN in front of the bucket send one (`proxy_hide_header Set-Cookie` keeps it from the browser). The directive changes only the nginx cache: the browser gets the `expires` of the location.
 - **No `add_header` in the location.** nginx serves a hit without PHP, so no PHP hook sends a security header: the location gets its headers from the `server` level. Set `X-Content-Type-Options: nosniff` there, for every response (see [Security headers at the server level](./uploads#security-headers-at-the-server-level)). A `location` that has its own `add_header` loses every `add_header` of the `server` (and `http`) level: nginx does not merge them. So keep the location without `add_header`, and it inherits the server-level headers on every nginx version. See [The headers of a hit](./page-cache#the-headers-of-a-hit). Do not add a debug header such as `add_header X-Cache $upstream_cache_status`: it is not for the browser. To see the cache status, put `$upstream_cache_status` in a `log_format` (`http` context) and give the location an `access_log` with that format. The runtime image does this: each line of `/_image/` and of the media proxy ends with `cache=HIT`, `cache=MISS` or another status.
 
 `proxy_hide_header` removes the headers of the storage provider (`x-amz-*`, `x-tigris-*`, `Server-Timing`). They tell the browser about the bucket and nothing more. Hide only the headers that your provider sends.
 
 The transforms and the media can share one zone: the keys do not collide, because the object paths are different (`cache/glide/` and `uploads/`).
+
+#### Purge of the nginx cache
+
+nginx keeps a transform and a media 30 days. When `ImageCacheHooks` forgets the transforms of an image, or when an editor deletes a media, the objects go from the bucket, but nginx continues to serve its copy until the entry expires. nginx OSS has no purge command. A missing cache file is a miss, so Føhn deletes the cache file of each object. Give the directory of the zone in a config file:
+
+```php
+<?php
+// app/proxy-cache.production.config.php
+
+use Studiometa\Foehn\Config\ProxyCacheConfig;
+
+return new ProxyCacheConfig(directory: '/var/cache/nginx/uploads');
+```
+
+Then:
+
+- `GlideTransformer::forget()` lists the transforms of the image, deletes them in the bucket, and then deletes their cache files.
+- When a media is deleted, Føhn collects the attached file, the file before it was scaled (`original_image`), each size, and the backups of an edit. It deletes their cache files at `shutdown`, after WordPress deleted the files in the bucket.
+
+The order is important. A purge before the delete in the bucket lets a request get the old object from the bucket, and nginx then keeps it 30 more days.
+
+There is nothing to add to `FoehnConfig::hooks` for the media. The purge of transforms needs `ImageCacheHooks`, as the delete in the bucket does. A crop or a rotate in the media library writes files with new names, so their URLs are new: nothing to purge for the media.
+
+The nginx rules must agree with Føhn:
+
+- **The key is `proxy_cache_key $proxy_host$uri;`.** Føhn computes it from the same `S3_UPLOADS_*` variables as the runtime image: `S3_UPLOADS_PROXY_HOST`, or the host of `S3_UPLOADS_ENDPOINT` with the bucket as a subdomain, or with `/<bucket>` at the start of the path when `S3_UPLOADS_PATH_STYLE` is `true`. `$proxy_host` has the port only when the port is not the default port of the scheme, and Føhn does the same. `$uri` must be the object path, so use `rewrite … break` and a `proxy_pass` without a URI, as in the rules above.
+- **The zone has `levels=1:2`.** nginx names a cache file after the MD5 of the key: `<zone>/<last character>/<two characters before it>/<md5>`. Another `levels` gives other paths, and the purge finds nothing.
+- **PHP can delete the cache files.** nginx writes a file `0600` in a directory `0700`, so the nginx workers and PHP-FPM must run as the same user. The [runtime image](./docker-image#media-and-image-transforms) runs both as `application`. On another server, check the `user` line of `nginx.conf` and the `user` of the PHP-FPM pool of the site. A Forge site with user isolation runs PHP as its own user, so it cannot delete the files of a zone that the nginx workers write.
+
+A purge that fails is silent: no warning and no exception. The image is then stale until the entry expires, and the page still works.
 
 #### Results written private by an earlier version
 
@@ -256,7 +286,7 @@ return new FoehnConfig(
 );
 ```
 
-The hook deletes the transforms in the bucket, not in the nginx cache, which keeps a transform 30 days. This is not a problem for an image edited in WordPress: the edit saves a new file with a new name (`photo-e1733567890.jpg`), so its transforms have new URLs. A plugin that replaces a file under the same name is different: the nginx cache and the browsers keep the old pixels until the entry expires. Then empty the nginx cache (the runtime image empties it on each deploy).
+The hook deletes the transforms in the bucket. The nginx cache keeps a transform 30 days: with a [`ProxyCacheConfig`](#purge-of-the-nginx-cache), Føhn also deletes the cache files of the transforms, after the delete in the bucket. An image edited in WordPress has new URLs anyway: the edit saves a new file with a new name (`photo-e1733567890.jpg`). A plugin that replaces a file under the same name is different: the browsers keep the old pixels until their copy expires (`expires 30d`).
 
 ### Images in post content
 

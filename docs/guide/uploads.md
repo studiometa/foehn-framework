@@ -50,11 +50,22 @@ proxy_cache_path /var/cache/nginx/media levels=1:2 keys_zone=media:16m inactive=
 
 ```nginx
 location ^~ /wp-content/uploads/ {
-    proxy_pass http://your-bucket-endpoint/your-bucket/uploads/;
+    # Before the rewrite: `rewrite … break` stops the `set` directives after it.
+    set $uploads_upstream "https://your-bucket-endpoint";
+
+    # Path-style: /<bucket>/<key>. With a bucket hostname, remove /your-bucket.
+    rewrite ^/wp-content/uploads/(.*)$ /your-bucket/uploads/$1 break;
+
+    proxy_pass $uploads_upstream;
+    proxy_set_header Host your-bucket-endpoint;
     proxy_set_header Authorization "";
+    proxy_ssl_server_name on;
+    resolver 1.1.1.1 valid=300s;
 
     # A media does not change: a new upload gets a new name.
     proxy_cache media;
+    # The object path. Føhn computes this key to purge a deleted media.
+    proxy_cache_key $proxy_host$uri;
     proxy_cache_valid 200 30d;
     proxy_ignore_headers Cache-Control Expires Set-Cookie;
     proxy_cache_revalidate on;
@@ -74,7 +85,7 @@ location ^~ /wp-content/uploads/ {
 }
 ```
 
-The nginx cache keeps each media 30 days, so a media costs one bucket request. `proxy_ignore_headers` is necessary for this: the bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and nginx obeys it before `proxy_cache_valid`, so each entry goes back to the bucket after one hour. The directive changes only the nginx cache, not what the browser gets. The location has no `add_header`, so it gets the headers of the `server` level (see below). [The nginx cache in front of the bucket](./images#the-nginx-cache-in-front-of-the-bucket) gives the reasons, and the way to log the cache status.
+The nginx cache keeps each media 30 days, so a media costs one bucket request. The rule uses `rewrite … break` and not a `proxy_pass` with a path: after the rewrite, `$uri` is the object path, so the key `$proxy_host$uri` is the key that Føhn computes to [purge a deleted media](./images#purge-of-the-nginx-cache). `proxy_ignore_headers` is necessary for this: the bucket sends its own `Cache-Control` (Tigris: `max-age=3600`), and nginx obeys it before `proxy_cache_valid`, so each entry goes back to the bucket after one hour. The directive changes only the nginx cache, not what the browser gets. The location has no `add_header`, so it gets the headers of the `server` level (see below). [The nginx cache in front of the bucket](./images#the-nginx-cache-in-front-of-the-bucket) gives the reasons, and the way to log the cache status.
 
 #### Security headers at the server level
 

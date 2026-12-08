@@ -197,6 +197,21 @@ return new PageCacheConfig(enabled: true, ttl: 8 * HOUR_IN_SECONDS, environments
 
 See [PageCacheConfig API](/api/page-cache-config) and [Guide: Page Cache](/guide/page-cache) for details.
 
+### ProxyCacheConfig — nginx Proxy Cache Purge
+
+Gives the directory of the nginx proxy cache zone in front of the uploads bucket. With a directory, Føhn deletes the cache file of a deleted media and of the transforms that `ImageCacheHooks` forgets. Without a directory (the default), Føhn purges nothing.
+
+```php
+<?php
+// app/proxy-cache.production.config.php
+
+use Studiometa\Foehn\Config\ProxyCacheConfig;
+
+return new ProxyCacheConfig(directory: '/var/cache/nginx/uploads');
+```
+
+See [Guide: Purge of the nginx cache](/guide/images#purge-of-the-nginx-cache) for the nginx rules that this needs.
+
 ### DatabaseExportConfig — Database Export
 
 Controls what `wp foehn db:export` keeps: the tables to export with or without rows, and the columns to anonymize.
@@ -258,6 +273,7 @@ theme/
 │   ├── query-filters.config.php # Query filter rules
 │   ├── page-cache.config.php    # Page cache
 │   ├── db-export.config.php     # Database export
+│   ├── proxy-cache.production.config.php # nginx proxy cache purge
 │   ├── foehn.production.config.php # Read in production only
 │   ├── Hooks/
 │   ├── Models/
