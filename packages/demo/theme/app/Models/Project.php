@@ -229,6 +229,7 @@ final class Project extends Post implements ConfiguresPostType
      */
     public function projectTags(): array
     {
+        /** @var list<\Timber\Term> */
         return $this->terms('project_tag');
     }
 
@@ -293,6 +294,7 @@ final class Project extends Post implements ConfiguresPostType
      */
     public function categories(): array
     {
+        /** @var list<\Timber\Term> */
         return $this->terms('project_category');
     }
 }

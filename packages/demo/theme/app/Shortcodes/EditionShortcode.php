@@ -29,8 +29,8 @@ final readonly class EditionShortcode
 
         return $this->view->render('shortcodes/edition', [
             'size' => max(1, (int) $atts['size']),
-            'paper' => (string) $atts['paper'],
-            'format' => (string) $atts['format'],
+            'paper' => $atts['paper'],
+            'format' => $atts['format'],
         ]);
     }
 }

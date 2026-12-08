@@ -93,7 +93,7 @@ final class MenuSeeder implements SeederInterface
             throw new RuntimeException("the {$slug} page does not exist. Run PageSeeder first.");
         }
 
-        return (string) get_permalink($page);
+        return get_permalink($page);
     }
 
     /**
@@ -104,7 +104,13 @@ final class MenuSeeder implements SeederInterface
      */
     private static function inLanguage(string $url, string $language): string
     {
-        return PLL()->links_model->switch_language_in_link($url, PLL()->model->get_language($language));
+        $model = PLL()->model->get_language($language);
+
+        if ($model === false) {
+            throw new RuntimeException("the {$language} language does not exist. Run LanguageSeeder first.");
+        }
+
+        return PLL()->links_model->switch_language_in_link($url, $model);
     }
 
     /**

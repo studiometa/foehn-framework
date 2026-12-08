@@ -37,13 +37,17 @@ final readonly class ProjectsApi
             $query = $query->set('lang', $language);
         }
 
-        return new WP_REST_Response(array_map(self::summary(...), $query->get()));
+        /** @var list<Project> $projects Timber maps the `project` post type to Project. */
+        $projects = $query->get();
+
+        return new WP_REST_Response(array_map(self::summary(...), $projects));
     }
 
     /** Projects still in draft, for the people who write them. */
     #[AsRestRoute('demo/v1', '/projects/drafts', permission: 'canSeeDrafts')]
     public function drafts(WP_REST_Request $request): WP_REST_Response
     {
+        /** @var list<Project> $projects Timber maps the `project` post type to Project. */
         $projects = Project::query()->status('draft')->limit(100)->get();
 
         return new WP_REST_Response(array_map(self::summary(...), $projects));
@@ -61,10 +65,10 @@ final readonly class ProjectsApi
     {
         return [
             'id' => $project->ID,
-            'title' => (string) $project->title(),
+            'title' => $project->title(),
             'year' => $project->year(),
-            'series' => array_map(static fn($term): string => (string) $term->name, $project->categories()),
-            'link' => (string) $project->link(),
+            'series' => array_map(static fn($term): string => $term->name, $project->categories()),
+            'link' => $project->link(),
         ];
     }
 }

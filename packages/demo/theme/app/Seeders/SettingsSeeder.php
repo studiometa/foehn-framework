@@ -36,7 +36,7 @@ final class SettingsSeeder implements SeederInterface
         update_option('blogdescription', self::TAGLINE['en']);
         update_option('show_on_front', 'page');
         update_option('page_on_front', $home->ID);
-        update_option('page_for_posts', get_page_by_path('journal')?->ID ?? 0);
+        update_option('page_for_posts', get_page_by_path('journal')->ID ?? 0);
         update_option('permalink_structure', '/%postname%/');
         // The studio is in Strasbourg. A cron expression of Demo\Jobs runs in this
         // timezone, not in UTC.

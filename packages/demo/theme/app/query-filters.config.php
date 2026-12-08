@@ -23,10 +23,8 @@ use Studiometa\Foehn\Config\QueryFiltersConfig;
  * `page-cache.config.php` — the two files do not read each other, so a filter added
  * here and not named there is one whose every URL bypasses the cache.
  */
-return new QueryFiltersConfig(
-    publicVars: [
-        // The archive shows three per page by default. A visitor can ask for six or
-        // twelve, and for nothing else.
-        'posts_per_page' => [3, 6, 12],
-    ],
-);
+return new QueryFiltersConfig(publicVars: [
+    // The archive shows three per page by default. A visitor can ask for six or
+    // twelve, and for nothing else.
+    'posts_per_page' => [3, 6, 12],
+]);

@@ -38,7 +38,7 @@ final readonly class ReadingTime implements BlockBindingInterface
             return null;
         }
 
-        $content = (string) get_post_field('post_content', (int) $postId);
+        $content = get_post_field('post_content', (int) $postId);
         $words = str_word_count(wp_strip_all_tags($content));
 
         if ($words === 0) {

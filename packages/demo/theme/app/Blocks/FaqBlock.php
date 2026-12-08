@@ -97,7 +97,7 @@ final readonly class FaqBlock implements BlockInterface
     {
         return [
             '@type' => 'FAQPage',
-            '@id' => get_permalink() . '#faq',
+            '@id' => (string) get_permalink() . '#faq',
             'mainEntity' => array_map(static fn(array $item): array => [
                 '@type' => 'Question',
                 'name' => $item['title'],
