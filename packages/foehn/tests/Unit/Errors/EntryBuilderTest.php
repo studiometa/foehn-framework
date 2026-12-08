@@ -47,6 +47,8 @@ describe('EntryBuilder', function () {
         expect(array_keys($entry))->toBe([
             'time',
             'level',
+            'handled',
+            'source',
             'class',
             'message',
             'file',
@@ -64,6 +66,8 @@ describe('EntryBuilder', function () {
         ]);
         expect($entry['time'])->toMatch('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/');
         expect($entry['level'])->toBe('exception');
+        expect($entry['handled'])->toBeFalse();
+        expect($entry['source'])->toBeNull();
         expect($entry['class'])->toBe(RuntimeException::class);
         expect($entry['message'])->toBe('The price is missing.');
         expect($entry['file'])->toBe('tests/Unit/Errors/EntryBuilderTest.php');

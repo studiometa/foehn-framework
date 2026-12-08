@@ -38,6 +38,36 @@ if (!function_exists('Studiometa\Foehn\dispatch')) {
     }
 }
 
+if (!function_exists('Studiometa\Foehn\report')) {
+    /**
+     * Report an exception that the code caught, and go on.
+     *
+     * Each discovered `ExceptionReporter` gets it, with the context and `source: report`.
+     * The error recorder gets it too when it runs, so `wp foehn errors` shows it as
+     * handled. With no reporter and the recorder off, it does nothing: it does not
+     * write to `error_log()`. It never throws.
+     *
+     * ```php
+     * try {
+     *     $response = $client->fetch($url);
+     * } catch (RuntimeException $e) {
+     *     report($e, ['url' => $url]);
+     *     $response = null;
+     * }
+     * ```
+     *
+     * @param array<string, scalar|null> $context Flat. Wins over the context of the exception.
+     */
+    function report(\Throwable $e, array $context = []): void
+    {
+        try {
+            app(Errors\Reporting::class)->report($e, [...$context, 'source' => 'report']);
+        } catch (\Throwable) {
+            return;
+        }
+    }
+}
+
 if (!function_exists('Studiometa\Foehn\multilingual')) {
     /**
      * The adapter of the multilingual plugin of the site, or null on a site with one

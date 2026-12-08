@@ -49,6 +49,35 @@ describe('Kernel: the error recorder', function () {
     });
 });
 
+/**
+ * The class of the WP-CLI logger after the kernel boots under WP-CLI, in a process of
+ * its own: WP_CLI, once defined, stays defined for the suite.
+ */
+function wpCliLoggerAfterBoot(string $environment, string $appPath): string
+{
+    $result = runInOwnProcess(sprintf(<<<'PHP'
+        define('WP_CLI', true);
+        $GLOBALS['wp_stub_environment_type'] = %s;
+        WP_CLI::set_logger(new stdClass());
+        Studiometa\Foehn\Kernel::boot(%s);
+        echo get_class(WP_CLI::get_logger()), "\n";
+        PHP, var_export($environment, true), var_export($appPath, true)));
+
+    expect($result['status'])->toBe(0, $result['output']);
+
+    return trim($result['output']);
+}
+
+describe('Kernel: the WP-CLI logger and the reporters', function () {
+    it('puts its logger in front of the WP-CLI logger in production when a reporter exists', function () {
+        expect(wpCliLoggerAfterBoot('production', testFixturePath('Reporters')))->toBe(WpCliLogger::class);
+    });
+
+    it('leaves the WP-CLI logger alone in production with no reporter', function () {
+        expect(wpCliLoggerAfterBoot('production', testAppPath()))->toBe(stdClass::class);
+    });
+});
+
 describe('Kernel: the error recorder under WP-CLI', function () {
     it('puts its logger in front of the WP-CLI logger under WP-CLI', function () {
         // In a process of its own: WP_CLI, once defined, stays defined for the suite.

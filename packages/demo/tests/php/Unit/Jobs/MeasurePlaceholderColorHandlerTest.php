@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use Demo\Jobs\CopyNotLoaded;
 use Demo\Jobs\MeasurePlaceholderColor;
 use Demo\Jobs\MeasurePlaceholderColorHandler;
 use Demo\Models\Photograph;
 use Studiometa\Foehn\Attributes\AsJob;
 use Studiometa\Foehn\Contracts\ImageTransformer;
+use Studiometa\Foehn\Contracts\ProvidesContext;
 
 /** A transformer that adds the transform to the URL, so the test knows the URL it asks for. */
 function placeholderColorTransformer(): ImageTransformer
@@ -85,5 +87,28 @@ describe('MeasurePlaceholderColorHandler', function () {
         new MeasurePlaceholderColorHandler(placeholderColorTransformer())(new MeasurePlaceholderColor(7));
 
         expect(get_post_meta(7, Photograph::PLACEHOLDER_COLOR, true))->toBe('');
+    });
+
+    it('stores nothing and does not fail when the request fails', function () {
+        $GLOBALS['wp_stub_remote_error'] = true;
+
+        try {
+            new MeasurePlaceholderColorHandler(placeholderColorTransformer())(new MeasurePlaceholderColor(7));
+        } finally {
+            $GLOBALS['wp_stub_remote_error'] = false;
+        }
+
+        expect(get_post_meta(7, Photograph::PLACEHOLDER_COLOR, true))->toBe('');
+    });
+});
+
+describe('CopyNotLoaded', function () {
+    it('gives the URL and the status to the reporters', function () {
+        $exception = new CopyNotLoaded('https://foehn.test/a.jpg?w=100', 404, 'HTTP 404, text/html');
+
+        expect($exception)->toBeInstanceOf(ProvidesContext::class);
+        expect($exception->context())->toBe(['url' => 'https://foehn.test/a.jpg?w=100', 'status' => 404]);
+        expect($exception->getMessage())
+            ->toBe('The copy https://foehn.test/a.jpg?w=100 did not load: HTTP 404, text/html');
     });
 });

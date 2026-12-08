@@ -84,6 +84,17 @@ describe('wp foehn errors', function () {
         ]);
     });
 
+    it('marks a reported exception as handled, with its source', function () {
+        $this->log->append(errorEntry(['handled' => true, 'source' => 'report']));
+
+        ($this->command)([], []);
+
+        expect(errorsOutput()[1])
+            ->toBe(
+                '  exception, handled (report) at 2026-11-12 10:00:00 UTC in theme/app/Controllers/ProductController.php:24',
+            );
+    });
+
     it('says when nothing is recorded, and when recording is off', function () {
         new ErrorsCommand(
             new WpCli(),

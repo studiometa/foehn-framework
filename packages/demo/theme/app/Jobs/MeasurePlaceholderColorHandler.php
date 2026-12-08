@@ -9,6 +9,8 @@ use GdImage;
 use Studiometa\Foehn\Attributes\AsJob;
 use Studiometa\Foehn\Contracts\ImageTransformer;
 
+use function Studiometa\Foehn\report;
+
 /**
  * Store the average colour of a photograph, so its lazy Figure shows that colour
  * before the file loads, and not a grey box.
@@ -19,6 +21,10 @@ use Studiometa\Foehn\Contracts\ImageTransformer;
  * copy (100 px wide) and not the original, which can be several megabytes in the
  * bucket. A copy that does not load, or is not an image, stores nothing: the
  * template then keeps the default placeholder colour.
+ *
+ * Such a copy is a fault of the transformer or of the network, not of the photograph.
+ * The handler gives it to `report()`, which sends it to Demo\Reporters\LogReporter,
+ * and goes on: the job does not fail for a colour that only decorates the page.
  */
 #[AsJob(group: 'demo')]
 final readonly class MeasurePlaceholderColorHandler
@@ -35,25 +41,49 @@ final readonly class MeasurePlaceholderColorHandler
             return;
         }
 
-        $response = wp_remote_get($this->transformer->url($src, ['w' => 100, 'fit' => 'max']), ['timeout' => 30]);
-        $type = wp_remote_retrieve_header($response, 'content-type');
+        try {
+            $body = $this->copy($this->transformer->url($src, ['w' => 100, 'fit' => 'max']));
+        } catch (CopyNotLoaded $e) {
+            report($e, ['attachment' => $job->attachmentId]);
 
-        // An error page is not a copy: GD would warn on it.
-        if (
-            (int) wp_remote_retrieve_response_code($response) !== 200
-            || !is_string($type)
-            || !str_starts_with($type, 'image/')
-        ) {
             return;
         }
 
-        $image = imagecreatefromstring(wp_remote_retrieve_body($response));
+        $image = imagecreatefromstring($body);
 
         if (!$image instanceof GdImage) {
             return;
         }
 
         update_post_meta($job->attachmentId, Photograph::PLACEHOLDER_COLOR, self::averageColor($image));
+    }
+
+    /**
+     * The body of the small copy.
+     *
+     * @throws CopyNotLoaded When the request fails, or does not answer an image
+     */
+    private function copy(string $url): string
+    {
+        $response = wp_remote_get($url, ['timeout' => 30]);
+
+        if (is_wp_error($response)) {
+            throw new CopyNotLoaded($url, 0, $response->get_error_message());
+        }
+
+        $status = (int) wp_remote_retrieve_response_code($response);
+        $type = wp_remote_retrieve_header($response, 'content-type');
+
+        // An error page is not a copy: GD would warn on it.
+        if ($status !== 200 || !is_string($type) || !str_starts_with($type, 'image/')) {
+            throw new CopyNotLoaded(
+                $url,
+                $status,
+                sprintf('HTTP %d, %s', $status, is_string($type) ? $type : 'no type'),
+            );
+        }
+
+        return wp_remote_retrieve_body($response);
     }
 
     /**

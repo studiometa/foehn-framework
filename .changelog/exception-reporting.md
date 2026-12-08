@@ -1,0 +1,5 @@
+### Added
+
+- Error reporting. A class in `app/` that implements `Studiometa\Foehn\Contracts\ExceptionReporter` is a reporter: discovery finds it, with no attribute and no config key. `Studiometa\Foehn\report($e, $context)` gives an exception that the code caught to each reporter, with `source: report`, and never throws. An exception that implements `Contracts\ProvidesContext` adds its own context. Each exception object reaches each reporter once per request, and a reporter that throws or warns does not break the request. Uncaught exceptions, fatal errors and warnings never reach the reporters. See [Error Reporting](https://studiometa.github.io/foehn-framework/guide/error-reporting).
+- The reporters also get each `Exception` that WP-CLI catches around a command, with `source: wp-cli`, in production too: under WP-CLI, Føhn now installs its WP-CLI logger when the error recorder runs or a reporter exists.
+- The entries of `wp foehn errors` have the fields `handled` and `source`. An exception given to `report()` or caught by WP-CLI is recorded as handled, and the text prints `exception, handled (report)`.
