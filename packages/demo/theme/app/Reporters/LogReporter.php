@@ -14,9 +14,13 @@ use Throwable;
  * The demo has no error tracker, so this is where its reported exceptions go: the ones
  * the theme gives to `Studiometa\Foehn\report()`, the ones WP-CLI catches around a
  * command, and the ones of its jobs and crons that Action Scheduler runs, with
- * `source: job` or `cron`, the class, the hook, the group and the action ID. A project with Sentry or OpenTelemetry writes its reporter the same way and
- * calls the SDK in `report()`. Discovery finds the class: there is no attribute and no
- * config key.
+ * `source: job` or `cron`, the class, the hook, the group and the action ID. Discovery
+ * finds the class: there is no attribute and no config key.
+ *
+ * A project with Sentry or OpenTelemetry extends `SentryReporter` or
+ * `OpenTelemetryReporter` with a class of one line instead. The demo does not: it has
+ * no DSN and no collector, and the `error-reporting` check of the production profile
+ * fails a Sentry or OpenTelemetry reporter whose backend is not configured.
  */
 final class LogReporter implements ExceptionReporter
 {
