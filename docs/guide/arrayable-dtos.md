@@ -243,7 +243,7 @@ $spacing->bottom; // string (default: 'medium')
 DTO properties are available as snake_case keys:
 
 ```twig
-{% verbatim %}{# blocks/hero.twig #}
+{# blocks/hero.twig #}
 <section class="hero hero--{{ height }}">
     {% if background_image %}
         <img
@@ -261,7 +261,7 @@ DTO properties are available as snake_case keys:
             {{ cta_link.title }}
         </a>
     {% endif %}
-</section>{% endverbatim %}
+</section>
 ```
 
 ## Related

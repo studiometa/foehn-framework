@@ -283,7 +283,7 @@ The `exclude` parameter lets you omit parameters that your form controls directl
 </form>
 ```
 
-## Facets: options that know their own count
+## Facets: options that know their own count {#facets}
 
 A filter lists every term. A facet says how many results each term would give, and which ones would give none — the difference between a control a visitor can use and one they have to guess at.
 

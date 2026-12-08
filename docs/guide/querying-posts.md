@@ -368,13 +368,13 @@ final class Product extends Post
 ## Using in Templates
 
 ```twig
-{% verbatim %}{# In a template controller #}
+{# In a template controller #}
 {% for product in products %}
     <article>
         <h2>{{ product.title }}</h2>
         <p class="price">{{ product.price|number_format(2) }} €</p>
     </article>
-{% endfor %}{% endverbatim %}
+{% endfor %}
 ```
 
 ## Related

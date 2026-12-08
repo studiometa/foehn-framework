@@ -348,13 +348,13 @@ final class GlobalContext implements ContextProviderInterface
 Then in Twig:
 
 ```twig
-{% verbatim %}{% if is_debug %}
+{% if is_debug %}
     {{ dump(post) }}
 {% endif %}
 
 {% if not is_production %}
     <div class="env-banner">Environment: {{ environment }}</div>
-{% endif %}{% endverbatim %}
+{% endif %}
 ```
 
 ## VideoEmbed
@@ -457,7 +457,7 @@ VideoEmbed::isSupported('https://example.com/video');
 VideoEmbed is also available in Twig, as functions and as filters with the same names: `video_embed`, `video_id`, `video_platform` and `video_is_supported`.
 
 ```twig
-{% verbatim %}{# Convert URL to embed URL #}
+{# Convert URL to embed URL #}
 {{ video_embed(video_url, {autoplay: true}) }}
 {{ video_url|video_embed }}
 {{ video_url|video_embed({autoplay: true, loop: true}) }}
@@ -472,7 +472,7 @@ VideoEmbed is also available in Twig, as functions and as filters with the same 
 {# Print the player only for a supported URL #}
 {% if video_is_supported(video_url) %}
   <iframe src="{{ video_embed(video_url) }}"></iframe>
-{% endif %}{% endverbatim %}
+{% endif %}
 ```
 
 ### Usage in ACF Blocks

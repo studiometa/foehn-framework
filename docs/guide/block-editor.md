@@ -180,8 +180,8 @@ The editor draws a Foehn block from its own Twig template, the same markup as th
 
 The registrar asks the `block-renderer` REST endpoint for the block's render with the `foehn_canvas` flag, and turns the HTML into editor elements. Two things in a template change in that render, and become live editor components:
 
-- **`content`.** A container receives a marker as `content`. Where the template prints it, the editor mounts the block's inner blocks. When `content` is the only thing in an element, as in `<div class="hero__content">{{ content|raw }}</div>`, the inner blocks are the direct children of that element, exactly as a core container block holds them: a grid or a flex layout in the template applies to them unchanged. Print `content` once and do not change it with a filter: the editor mounts the inner blocks at the first marker only, and adds them at the end of the root element when it finds no marker. It warns in the console in both cases.
-- **`block_editable()`.** An element marked with `{{ block_editable('<attribute>') }}` becomes a `RichText` bound to that attribute. The author clicks the heading and types. The attribute has no sidebar field any more.
+- **`content`.** A container receives a marker as `content`. Where the template prints it, the editor mounts the block's inner blocks. When `content` is the only thing in an element, as in <code v-pre>&lt;div class="hero__content"&gt;{{ content|raw }}&lt;/div&gt;</code>, the inner blocks are the direct children of that element, exactly as a core container block holds them: a grid or a flex layout in the template applies to them unchanged. Print `content` once and do not change it with a filter: the editor mounts the inner blocks at the first marker only, and adds them at the end of the root element when it finds no marker. It warns in the console in both cases.
+- **`block_editable()`.** An element marked with <code v-pre>{{ block_editable('&lt;attribute&gt;') }}</code> becomes a `RichText` bound to that attribute. The author clicks the heading and types. The attribute has no sidebar field any more.
 
 ```twig
 {# templates/blocks/gallery.twig #}
@@ -197,7 +197,7 @@ On the site, `block_editable()` prints nothing and `is_block_editor()` is false:
 
 The theme script runs on the canvas when the theme enqueues it on `enqueue_block_assets`, as the starter does. js-toolkit components mount by themselves, and mount again when the editor renders a block again, so a carousel or a video cover works as on the site. A component that hides content the author must edit, such as an accordion panel, must not mount in the editor: render the element without `data-component` and in its open state when `is_block_editor()` is true.
 
-A string attribute edited in place stays plain text: no formatting, and the template prints it escaped, `{{ title }}`. Declare `'control' => 'richtext'` to let the author apply bold, italic and links. The value is then HTML, which the template prints with `{{ caption|e('wp_kses_post')|raw }}`. A `richtext` attribute that no element marks falls back to a textarea in the sidebar, so it is never out of reach.
+A string attribute edited in place stays plain text: no formatting, and the template prints it escaped, <code v-pre>{{ title }}</code>. Declare `'control' => 'richtext'` to let the author apply bold, italic and links. The value is then HTML, which the template prints with <code v-pre>{{ caption|e('wp_kses_post')|raw }}</code>. A `richtext` attribute that no element marks falls back to a textarea in the sidebar, so it is never out of reach.
 
 The rest of the render follows the editor's rules for its own blocks:
 
