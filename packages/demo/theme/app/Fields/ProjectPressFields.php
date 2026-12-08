@@ -29,7 +29,8 @@ final class ProjectPressFields implements AcfFieldGroupInterface
         $fields->addText('press_source', ['label' => 'Source']);
         $fields
             ->addGroup('press_link', ['label' => 'Article'])
-            ->addFields(new ButtonLinkBuilder(styles: ['link' => 'Text link', 'button' => 'Button'], sizes: null));
+            ->addFields(new ButtonLinkBuilder(styles: ['link' => 'Text link', 'button' => 'Button'], sizes: null))
+            ->endGroup();
 
         return $fields;
     }
