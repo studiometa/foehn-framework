@@ -6,6 +6,7 @@ namespace Studiometa\Foehn\Errors;
 
 use Studiometa\Foehn\Contracts\ExceptionReporter;
 use Studiometa\Foehn\Contracts\ProvidesContext;
+use Studiometa\Foehn\Contracts\TracesJobs;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
 use Studiometa\Foehn\Discovery\ExceptionReporterDiscovery;
 use Tempest\Container\Container;
@@ -89,6 +90,24 @@ final class Reporting
             return $this->reporters() !== [];
         } catch (Throwable) {
             return false;
+        }
+    }
+
+    /**
+     * The discovered reporters that also trace the runs of jobs and crons, in order of
+     * class name.
+     *
+     * @return list<TracesJobs>
+     */
+    public function tracers(): array
+    {
+        try {
+            return array_values(array_filter(
+                $this->reporters(),
+                static fn(ExceptionReporter $reporter): bool => $reporter instanceof TracesJobs,
+            ));
+        } catch (Throwable) {
+            return [];
         }
     }
 

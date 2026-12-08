@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Jobs;
 
 use RuntimeException;
+use Studiometa\Foehn\Contracts\TracesJobs;
 use Studiometa\Foehn\Errors\Reporting;
 use Tempest\Container\Container;
 use Tempest\Container\Singleton;
@@ -28,6 +29,12 @@ use Throwable;
  * second time.
  *
  * Action Scheduler does not retry a failed action, so the context has no attempt.
+ *
+ * ## Traced
+ *
+ * Each discovered reporter that implements TracesJobs wraps the run: a Sentry
+ * transaction and cron check-ins, an OpenTelemetry span. The exception is reported
+ * inside these traces. With no such reporter, the run is not traced.
  */
 #[Singleton]
 final class JobRunner
@@ -94,6 +101,13 @@ final class JobRunner
         $job = $this->registry->getForDto($jobClass);
 
         $this->run(
+            new JobRun(
+                source: 'job',
+                className: $job['handlerClass'] ?? $jobClass,
+                hook: $job['hook'] ?? (string) current_action(),
+                group: $job['group'] ?? null,
+                actionId: $this->actionId,
+            ),
             function () use ($job, $jobClass, $payload): void {
                 if ($job === null) {
                     throw new RuntimeException(sprintf('No #[AsJob] class handles the job %s.', $jobClass));
@@ -127,6 +141,7 @@ final class JobRunner
 
         if ($crons === []) {
             $this->run(
+                new JobRun(source: 'cron', className: $hook, hook: $hook, actionId: $this->actionId),
                 static fn() => throw new RuntimeException(sprintf('No #[AsCron] class runs on the hook %s.', $hook)),
                 ['source' => 'cron', 'job.class' => null, 'job.hook' => $hook, 'job.group' => null],
             );
@@ -134,6 +149,14 @@ final class JobRunner
 
         foreach ($crons as $cron) {
             $this->run(
+                new JobRun(
+                    source: 'cron',
+                    className: $cron['className'],
+                    hook: $hook,
+                    group: $cron['group'],
+                    actionId: $this->actionId,
+                    monitor: $cron['monitor'],
+                ),
                 function () use ($cron): void {
                     /** @var callable $instance */
                     $instance = $this->container->get($cron['className']);
@@ -150,22 +173,91 @@ final class JobRunner
     }
 
     /**
-     * Run the work. Report its exception with the context and the action ID, and throw it again.
+     * Run the work inside the trace of each tracer. Report its exception with the context
+     * and the action ID, inside the traces, and throw it again.
      *
      * @param callable(): void $work
      * @param array<string, scalar|null> $context
      * @throws Throwable
      */
-    private function run(callable $work, array $context): void
+    private function run(JobRun $run, callable $work, array $context): void
     {
-        $actionId = $this->actionId;
+        $next = function () use ($run, $work, $context): void {
+            try {
+                $work();
+            } catch (Throwable $e) {
+                $this->report($e, [...$context, 'action_id' => $run->actionId]);
+
+                throw $e;
+            }
+        };
+
+        // The first tracer is the outermost.
+        foreach (array_reverse($this->tracers()) as $tracer) {
+            $inner = $next;
+            $next = fn() => $this->traceWith($tracer, $run, $inner);
+        }
+
+        $next();
+    }
+
+    /**
+     * Run the work inside the trace of one tracer.
+     *
+     * A tracer that fails does not change the run: the work runs once, and its exception
+     * is the one thrown. A tracer that throws before it calls the work, or that never
+     * calls it, gets the work run without a trace. A tracer that drops the exception of
+     * the work gets it thrown again.
+     *
+     * @param callable(): void $work
+     * @throws Throwable The exception of the work
+     */
+    private function traceWith(TracesJobs $tracer, JobRun $run, callable $work): void
+    {
+        $called = false;
+        $error = null;
 
         try {
-            $work();
-        } catch (Throwable $e) {
-            $this->report($e, [...$context, 'action_id' => $actionId]);
+            $tracer->trace($run, static function () use ($work, &$called, &$error): void {
+                $called = true;
 
-            throw $e;
+                try {
+                    $work();
+                } catch (Throwable $e) {
+                    $error = $e;
+
+                    throw $e;
+                }
+            });
+        } catch (Throwable) {
+            // The exception of the work, or one of the tracer: both are handled below.
+        }
+
+        if (!$called) {
+            $work();
+
+            return;
+        }
+
+        if ($error !== null) {
+            throw $error;
+        }
+    }
+
+    /**
+     * The discovered reporters that trace runs. None when `Reporting` cannot be built.
+     *
+     * `Reporting` comes from the container when a job runs, not in the constructor:
+     * injecting it would put `DiscoveryRunner` in the construction of its own discoveries.
+     *
+     * @return list<TracesJobs>
+     */
+    private function tracers(): array
+    {
+        try {
+            return $this->container->get(Reporting::class)->tracers();
+        } catch (Throwable) {
+            return [];
         }
     }
 
