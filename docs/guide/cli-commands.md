@@ -427,6 +427,8 @@ Without `--from`, the command compares the Føhn versions of the `composer.lock`
 
 When WordPress cannot boot after an update, read `vendor/studiometa/foehn/CHANGELOG.md` directly.
 
+The whole procedure of an update, with the Rector sets and the checks, is in [Upgrading](/guide/upgrading).
+
 ### Seeders
 
 ```bash

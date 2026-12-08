@@ -40,6 +40,7 @@ export default defineConfig({
             { text: "Manual Installation", link: "/guide/installation" },
             { text: "Configuration", link: "/guide/configuration" },
             { text: "AI Agents", link: "/guide/ai-agents" },
+            { text: "Upgrading", link: "/guide/upgrading" },
           ],
         },
         {
