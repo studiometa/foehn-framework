@@ -163,6 +163,43 @@ describe('JobRunner', function () {
         ]]);
     });
 
+    it('runs every cron class of a shared hook, and reports the class that throws', function () {
+        $runs = 0;
+        $instance = new class($runs) {
+            public function __construct(
+                private int &$runs,
+            ) {}
+
+            public function __invoke(): void
+            {
+                $this->runs++;
+            }
+        };
+        $this->registry->registerCron('foehn/cleanup', JobHandlerFixture::class, 'other');
+        $this->container->singleton(CronFixture::class, fn() => $instance);
+        $this->container->singleton(JobHandlerFixture::class, fn() => throwingJobClass(new LogicException('Second')));
+        $GLOBALS['wp_stub_current_action'] = 'foehn/cleanup';
+
+        expect(fn() => $this->runner->runCron())->toThrow(LogicException::class, 'Second');
+        expect($runs)->toBe(1);
+        expect(recordedReports()[0]['context']['job.class'])->toBe(JobHandlerFixture::class);
+        expect(recordedReports()[0]['context']['job.group'])->toBe('other');
+    });
+
+    it('reports a hook that no cron class runs on', function () {
+        $GLOBALS['wp_stub_current_action'] = 'foehn/deleted';
+
+        expect(fn() => $this->runner->runCron())
+            ->toThrow(RuntimeException::class, 'No #[AsCron] class runs on the hook foehn/deleted.');
+        expect(recordedReports()[0]['context'])->toBe([
+            'source' => 'cron',
+            'job.class' => null,
+            'job.hook' => 'foehn/deleted',
+            'job.group' => null,
+            'action_id' => null,
+        ]);
+    });
+
     it('gives no action ID once Action Scheduler ended the action', function () {
         $this->container->singleton(CronFixture::class, fn() => throwingJobClass(new RuntimeException('Later')));
         $GLOBALS['wp_stub_current_action'] = 'foehn/cleanup';

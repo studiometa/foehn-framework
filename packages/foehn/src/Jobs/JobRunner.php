@@ -113,35 +113,40 @@ final class JobRunner
     }
 
     /**
-     * Run the `#[AsCron]` class of the current hook.
+     * Run each `#[AsCron]` class of the current hook, in the order of their registration.
      *
      * Hooked to the hook of each cron. Action Scheduler gives a cron no argument, so the
-     * hook that runs gives the class.
+     * hook that runs gives the classes. The exception of a class stops the classes after it.
      *
-     * @throws Throwable The exception of the class, after it is reported
+     * @throws Throwable The exception of a class, after it is reported
      */
     public function runCron(): void
     {
         $hook = (string) current_action();
-        $cron = $this->registry->getCron($hook);
+        $crons = $this->registry->getCrons($hook);
 
-        $this->run(
-            function () use ($cron, $hook): void {
-                if ($cron === null) {
-                    throw new RuntimeException(sprintf('No #[AsCron] class runs on the hook %s.', $hook));
-                }
+        if ($crons === []) {
+            $this->run(
+                static fn() => throw new RuntimeException(sprintf('No #[AsCron] class runs on the hook %s.', $hook)),
+                ['source' => 'cron', 'job.class' => null, 'job.hook' => $hook, 'job.group' => null],
+            );
+        }
 
-                /** @var callable $instance */
-                $instance = $this->container->get($cron['className']);
-                $instance();
-            },
-            [
-                'source' => 'cron',
-                'job.class' => $cron['className'] ?? null,
-                'job.hook' => $hook,
-                'job.group' => $cron['group'] ?? null,
-            ],
-        );
+        foreach ($crons as $cron) {
+            $this->run(
+                function () use ($cron): void {
+                    /** @var callable $instance */
+                    $instance = $this->container->get($cron['className']);
+                    $instance();
+                },
+                [
+                    'source' => 'cron',
+                    'job.class' => $cron['className'],
+                    'job.hook' => $hook,
+                    'job.group' => $cron['group'],
+                ],
+            );
+        }
     }
 
     /**

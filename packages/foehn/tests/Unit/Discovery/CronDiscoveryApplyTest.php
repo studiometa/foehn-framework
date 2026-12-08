@@ -28,10 +28,10 @@ describe('CronDiscovery apply callback', function () {
 
         expect($callbacks['foehn/tests/fixtures/cron_fixture'])->toBe([$this->runner, 'runCron']);
         expect($callbacks['action_scheduler_begin_execute'])->toBe([$this->runner, 'beginAction']);
-        expect($this->registry->getCron('foehn/tests/fixtures/cron_fixture'))->toBe([
+        expect($this->registry->getCrons('foehn/tests/fixtures/cron_fixture'))->toBe([[
             'className' => CronFixture::class,
             'group' => 'foehn',
-        ]);
+        ]]);
     });
 
     it('invokes the cron class when the action fires', function () {

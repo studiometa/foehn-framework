@@ -134,7 +134,7 @@ class CronDiscovery implements Discovery
         $hook = HookNameResolver::forCron($className, $attribute->hook);
         $group = $attribute->group;
 
-        // The runner finds the class from the hook that runs.
+        // The runner finds the classes from the hook that runs.
         $this->jobRegistry->registerCron($hook, $className, $group);
         add_action($hook, [$this->runner, 'runCron']);
         $this->runner->listen();

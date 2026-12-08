@@ -8,8 +8,8 @@ namespace Studiometa\Foehn\Jobs;
  * Registry of discovered job handlers and crons.
  *
  * Maps DTO class names to their hook names and groups, allowing the dispatcher to know
- * where to send jobs. Maps the hook of each cron to its class, allowing `JobRunner` to
- * know which class to run.
+ * where to send jobs. Maps the hook of each cron to its classes, allowing `JobRunner` to
+ * know which classes to run.
  */
 final class JobRegistry
 {
@@ -19,7 +19,7 @@ final class JobRegistry
     private array $handlers = [];
 
     /**
-     * @var array<string, array{className: class-string, group: string}>
+     * @var array<string, list<array{className: class-string, group: string}>>
      */
     private array $crons = [];
 
@@ -70,22 +70,22 @@ final class JobRegistry
     }
 
     /**
-     * Register a cron class for its hook.
+     * Register a cron class for its hook. Several classes can share a hook.
      *
      * @param class-string $className
      */
     public function registerCron(string $hook, string $className, string $group): void
     {
-        $this->crons[$hook] = ['className' => $className, 'group' => $group];
+        $this->crons[$hook][] = ['className' => $className, 'group' => $group];
     }
 
     /**
-     * Get the cron registered for a hook.
+     * Get the crons registered for a hook, in the order of their registration.
      *
-     * @return array{className: class-string, group: string}|null
+     * @return list<array{className: class-string, group: string}>
      */
-    public function getCron(string $hook): ?array
+    public function getCrons(string $hook): array
     {
-        return $this->crons[$hook] ?? null;
+        return $this->crons[$hook] ?? [];
     }
 }
