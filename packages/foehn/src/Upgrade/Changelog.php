@@ -35,32 +35,17 @@ final readonly class Changelog
 
     public static function parse(string $markdown): self
     {
-        $entries = [];
+        /** @var list<array{version: string, section: string, lines: list<string>}> $items */
+        $items = [];
         $links = [];
         $version = null;
         $section = '';
-        /** @var list<string>|null $item */
-        $item = null;
-
-        $flush = static function () use (&$item, &$entries, &$version, &$section): void {
-            if ($item === null || $version === null) {
-                $item = null;
-
-                return;
-            }
-
-            while ($item !== [] && trim((string) end($item)) === '') {
-                array_pop($item);
-            }
-
-            $text = implode("\n", $item);
-            $entries[] = [$version, $section, $text];
-            $item = null;
-        };
+        // Whether the last line belongs to the last item of $items.
+        $open = false;
 
         foreach (preg_split('/\R/', $markdown) ?: [] as $line) {
             if (str_starts_with($line, '#')) {
-                $flush();
+                $open = false;
 
                 if (str_starts_with($line, '### ')) {
                     $section = trim(substr($line, 4));
@@ -77,48 +62,55 @@ final readonly class Changelog
             }
 
             if (preg_match('/^\[([^\]]+)\]:\s*\S/', $line, $matches) === 1) {
-                $flush();
+                $open = false;
                 $links[$matches[1]] = true;
 
                 continue;
             }
 
             if (str_starts_with($line, '- ') || $line === '-') {
-                $flush();
-                $item = $version === null ? null : [substr($line, 2)];
+                $open = $version !== null;
+
+                if ($open) {
+                    $items[] = ['version' => $version, 'section' => $section, 'lines' => [substr($line, 2)]];
+                }
 
                 continue;
             }
 
-            if ($item === null) {
+            if (!$open || $items === []) {
                 continue;
             }
+
+            $last = count($items) - 1;
 
             if (trim($line) === '') {
-                $item[] = '';
+                $items[$last]['lines'][] = '';
 
                 continue;
             }
 
             if (!str_starts_with($line, ' ') && !str_starts_with($line, "\t")) {
                 // Prose at the left margin ends the item.
-                $flush();
+                $open = false;
 
                 continue;
             }
 
             // Remove the indent of the item ("- " is two characters wide).
-            $item[] = preg_replace('/^ {1,2}|^\t/', '', $line) ?? $line;
+            $items[$last]['lines'][] = preg_replace('/^ {1,2}|^\t/', '', $line) ?? $line;
         }
 
-        $flush();
+        return new self(array_map(static function (array $item) use ($links): ChangelogEntry {
+            $text = self::unlinkReferences(rtrim(implode("\n", $item['lines'])), $links);
 
-        return new self(array_map(static function (array $entry) use ($links): ChangelogEntry {
-            [$version, $section, $text] = $entry;
-            $text = self::unlinkReferences($text, $links);
-
-            return new ChangelogEntry($version, $section, preg_match(self::BREAKING, $text) === 1, $text);
-        }, $entries));
+            return new ChangelogEntry(
+                $item['version'],
+                $item['section'],
+                preg_match(self::BREAKING, $text) === 1,
+                $text,
+            );
+        }, $items));
     }
 
     /**
@@ -157,7 +149,7 @@ final readonly class Changelog
             $versions[$entry->version][] = $entry;
         }
 
-        uksort($versions, static fn(string $a, string $b): int => version_compare((string) $a, (string) $b));
+        uksort($versions, static fn(string|int $a, string|int $b): int => version_compare((string) $a, (string) $b));
 
         return array_merge(...array_values($versions));
     }
@@ -172,7 +164,7 @@ final readonly class Changelog
     {
         return (string) preg_replace_callback(
             '/\[([^\[\]]+)\](?![(\[:])/',
-            static fn(array $match): string => isset($links[$match[1]]) ? $match[1] : $match[0],
+            static fn(array $match): string => array_key_exists($match[1], $links) ? $match[1] : $match[0],
             $text,
         );
     }
