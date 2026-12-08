@@ -58,6 +58,16 @@ Find a post by ID:
 $product = Product::find(42);
 ```
 
+`find()` calls `Timber::get_post($id)` and does not check the post type or the status. `Product::find(7)` gives the post `7` even when it is a page or a draft, as an instance of the class that Timber maps for its type. Check the type when the ID comes from a request:
+
+```php
+$product = Product::find($id);
+
+if (!$product instanceof Product) {
+    // Not a product.
+}
+```
+
 ### first()
 
 Get the first matching post:

@@ -75,8 +75,11 @@ final readonly class ImageData implements Arrayable
 use Studiometa\Foehn\Data\ImageData;
 
 // From WordPress attachment ID — returns null if invalid
-$image = ImageData::fromAttachmentId($fields['background']);
-$image = ImageData::fromAttachmentId($fields['background'], 'full');
+$image = ImageData::fromAttachmentId(42);
+$image = ImageData::fromAttachmentId(42, 'full');
+
+// From an ACF image field: with AcfConfig(transformFields: true), the field is a Timber\Image
+$image = ImageData::fromAttachmentId($fields['background']?->ID);
 
 // Manual
 $image = new ImageData(id: 42, src: '/img.jpg', alt: 'Photo', width: 800, height: 600);

@@ -41,28 +41,7 @@ public function provide(TemplateContext $context): TemplateContext
 
 ## TemplateContext API
 
-The `TemplateContext` object provides typed access and immutable updates:
-
-```php
-// Typed properties
-$context->post;   // ?Post
-$context->posts;  // ?PostCollectionInterface
-$context->site;   // Site
-$context->user;   // ?User
-
-// Post type casting
-$product = $context->post(Product::class); // ?Product
-
-// Dynamic keys
-$context->get('key');           // mixed
-$context->get('key', 'default'); // with default
-$context->has('key');           // bool
-
-// Immutable updates
-$context = $context->with('key', $value);
-$context = $context->merge(['a' => 1, 'b' => 2]);
-$context = $context->withDto($myDto);
-```
+`provide()` receives and returns a `TemplateContext`, the same object as in template controllers. See [`TemplateContext` API](./template-controller-interface#templatecontext-api) for its methods.
 
 ## Usage
 
@@ -171,5 +150,5 @@ final class ArchiveContextProvider implements ContextProviderInterface
 ## Related
 
 - [Guide: Context Providers](/guide/context-providers)
-- [TemplateContext](/guide/template-controllers#templatecontext)
+- [TemplateContext API](./template-controller-interface#templatecontext-api)
 - [`#[AsContextProvider]`](./as-context-provider)

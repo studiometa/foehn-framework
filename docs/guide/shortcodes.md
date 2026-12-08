@@ -1,6 +1,8 @@
 # Shortcodes
 
-Føhn provides `#[AsShortcode]` for registering shortcode handlers.
+Editors sometimes need a small dynamic piece inside the text of a post: a button, the current year, a list of the latest posts. A shortcode such as `[button url="…"]Read more[/button]` gives them that piece. In WordPress, you write a callback and register it with `add_shortcode()`. With Føhn, put `#[AsShortcode]` on a public method of a class, and discovery registers the shortcode.
+
+Create a shortcode class with `wp foehn make:shortcode <tag>`, such as `wp foehn make:shortcode button`. See [Scaffolding Commands](/guide/cli-scaffolding).
 
 ## Basic Shortcode
 
@@ -39,6 +41,18 @@ final class Shortcodes
 ```
 [button url="https://example.com" class="btn btn-primary"]Learn More[/button]
 ```
+
+## The arguments of the method
+
+Discovery calls the method with three arguments:
+
+| Argument        | Type      | Value                                                                                                                    |
+| --------------- | --------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `$atts`         | `array`   | The attributes of the shortcode. Always an array: WordPress gives `''` when there are none, and Føhn changes it to `[]`. |
+| `$content`      | `?string` | The text between the opening and the closing tag, or `null` for a self-closing shortcode.                                |
+| `$shortcodeTag` | `string`  | The tag. Use it when one method handles several tags.                                                                    |
+
+The method must be public, and the class must declare it: discovery ignores a method that the class inherits. Each method has one tag: `#[AsShortcode]` is not repeatable. Discovery registers the shortcodes in the Early phase, on `after_setup_theme`, so they exist before WordPress renders any content. The class comes from the container each time WordPress runs the shortcode. See the [`#[AsShortcode]` reference](/api/as-shortcode).
 
 ## Shortcode with Templates
 

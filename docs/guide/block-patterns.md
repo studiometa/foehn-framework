@@ -1,10 +1,21 @@
 # Block Patterns
 
-Føhn provides `#[AsBlockPattern]` for registering block patterns with Twig template support, along with Twig helpers to generate WordPress block markup comments.
+An editor wants to insert a ready-made layout, such as a hero with a button, and then change its text. WordPress calls this a block pattern: a piece of block markup in the inserter. Written by hand, the markup is long and full of `<!-- wp:... -->` comments, and it cannot show dynamic data such as the latest posts.
+
+With Føhn, a class with `#[AsBlockPattern]` declares the pattern, and a Twig template gives its markup:
+
+```php
+#[AsBlockPattern(name: 'theme/hero-with-cta', title: 'Hero with CTA', categories: ['featured'])]
+final class HeroWithCta {}
+```
+
+Discovery registers the pattern on `init`. It renders `templates/patterns/hero-with-cta.twig` and gives the HTML to `register_block_pattern()`. A class that implements `BlockPatternInterface` also gives data to the template. Twig helpers write the block comments for you.
+
+`wp foehn make:pattern HeroWithCta` creates the class. See [Scaffolding Commands](/guide/cli-scaffolding).
 
 ## Block Markup Helpers
 
-Writing block comments manually is tedious. Føhn provides Twig functions to generate them:
+Block comments are long to write by hand. These Twig functions write them:
 
 ```twig
 {# Instead of writing this: #}
@@ -71,7 +82,7 @@ final class HeroWithCta {}
 With the corresponding Twig template:
 
 ```twig
-{# patterns/hero-with-cta.twig #}
+{# templates/patterns/hero-with-cta.twig #}
 <!-- wp:cover {"dimRatio":50} -->
 <div class="wp-block-cover">
     <div class="wp-block-cover__inner-container">
@@ -148,7 +159,7 @@ final class LatestPosts implements BlockPatternInterface
 ```
 
 ```twig
-{# patterns/latest-posts.twig #}
+{# templates/patterns/latest-posts.twig #}
 <!-- wp:group {"layout":{"type":"constrained"}} -->
 <div class="wp-block-group">
     <!-- wp:heading -->
@@ -228,10 +239,10 @@ final class PatternHooks
 
 ## Template Path Resolution
 
-By default, patterns look for templates in `patterns/`:
+By default, a pattern renders the view `patterns/<slug>`, in the templates folder (`templates/` by default, see [`TimberConfig`](/api/timber-config)):
 
-- `theme/hero-with-cta` → `patterns/hero-with-cta.twig`
-- `theme/pricing-table` → `patterns/pricing-table.twig`
+- `theme/hero-with-cta` → `templates/patterns/hero-with-cta.twig`
+- `theme/pricing-table` → `templates/patterns/pricing-table.twig`
 
 Custom path:
 
@@ -248,7 +259,7 @@ Custom path:
 ### Two Column Text
 
 ```twig
-{# patterns/two-column-text.twig #}
+{# templates/patterns/two-column-text.twig #}
 <!-- wp:columns -->
 <div class="wp-block-columns">
     <!-- wp:column -->
@@ -281,7 +292,7 @@ Custom path:
 ### Call to Action
 
 ```twig
-{# patterns/call-to-action.twig #}
+{# templates/patterns/call-to-action.twig #}
 <!-- wp:group {"backgroundColor":"primary","textColor":"white","layout":{"type":"constrained"}} -->
 <div class="wp-block-group has-white-color has-primary-background-color has-text-color has-background">
     <!-- wp:heading {"textAlign":"center"} -->
@@ -314,7 +325,7 @@ app/Patterns/
 ├── LatestPosts.php
 └── CallToAction.php
 
-patterns/
+templates/patterns/
 ├── hero-with-cta.twig
 ├── pricing-table.twig
 ├── latest-posts.twig
@@ -323,17 +334,7 @@ patterns/
 
 ## Attribute Parameters
 
-| Parameter       | Type       | Default       | Description                 |
-| --------------- | ---------- | ------------- | --------------------------- |
-| `name`          | `string`   | _required_    | Pattern name with namespace |
-| `title`         | `string`   | _required_    | Display title               |
-| `categories`    | `string[]` | `[]`          | Pattern categories          |
-| `keywords`      | `string[]` | `[]`          | Search keywords             |
-| `blockTypes`    | `string[]` | `[]`          | Associated block types      |
-| `description`   | `?string`  | `null`        | Pattern description         |
-| `template`      | `?string`  | Auto-resolved | Template path               |
-| `viewportWidth` | `int`      | `1200`        | Preview viewport width      |
-| `inserter`      | `bool`     | `true`        | Show in inserter            |
+See [`#[AsBlockPattern]`](/api/as-block-pattern#parameters) for all the parameters and their defaults.
 
 ## See Also
 

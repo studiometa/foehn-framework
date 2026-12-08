@@ -89,13 +89,13 @@ public function enqueueEntry(
 
 **Parameters:**
 
-| Parameter   | Type       | Default  | Description                     |
-| ----------- | ---------- | -------- | ------------------------------- |
-| `$entry`    | `string`   | required | Entry name (e.g., `css/app`)    |
-| `$prefix`   | `string`   | `theme`  | Handle prefix for wp*enqueue*\* |
-| `$inFooter` | `bool`     | `false`  | Load scripts in footer          |
-| `$deps`     | `string[]` | `[]`     | Dependencies for scripts/styles |
-| `$media`    | `string`   | `all`    | Media attribute for styles      |
+| Parameter   | Type       | Default  | Description                                   |
+| ----------- | ---------- | -------- | --------------------------------------------- |
+| `$entry`    | `string`   | required | Entry name (e.g., `css/app`)                  |
+| `$prefix`   | `string`   | `theme`  | Handle prefix of the `wp_enqueue_*()` handles |
+| `$inFooter` | `bool`     | `false`  | Load scripts in footer                        |
+| `$deps`     | `string[]` | `[]`     | Dependencies for scripts/styles               |
+| `$media`    | `string`   | `all`    | Media attribute for styles                    |
 
 **Returns:** `self` (fluent interface)
 
@@ -120,11 +120,11 @@ public function enqueueEntries(
 
 **Parameters:**
 
-| Parameter   | Type       | Default  | Description                     |
-| ----------- | ---------- | -------- | ------------------------------- |
-| `$entries`  | `string[]` | required | Entry names to enqueue          |
-| `$prefix`   | `string`   | `theme`  | Handle prefix for wp*enqueue*\* |
-| `$inFooter` | `bool`     | `false`  | Load scripts in footer          |
+| Parameter   | Type       | Default  | Description                                   |
+| ----------- | ---------- | -------- | --------------------------------------------- |
+| `$entries`  | `string[]` | required | Entry names to enqueue                        |
+| `$prefix`   | `string`   | `theme`  | Handle prefix of the `wp_enqueue_*()` handles |
+| `$inFooter` | `bool`     | `false`  | Load scripts in footer                        |
 
 **Returns:** `self` (fluent interface)
 

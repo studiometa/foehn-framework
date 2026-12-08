@@ -26,19 +26,19 @@ final readonly class AsTaxonomy
 
 ## Parameters
 
-| Parameter         | Type                    | Default | Description                                        |
-| ----------------- | ----------------------- | ------- | -------------------------------------------------- |
-| `name`            | `string`                | —       | Taxonomy slug (required)                           |
-| `postTypes`       | `string[]`              | `[]`    | Associated post type slugs                         |
-| `singular`        | `?string`               | `null`  | Singular label                                     |
-| `plural`          | `?string`               | `null`  | Plural label                                       |
-| `public`          | `bool`                  | `true`  | Whether publicly visible                           |
-| `hierarchical`    | `bool`                  | `false` | Hierarchical like categories                       |
-| `showInRest`      | `bool`                  | `true`  | Enable REST API and Gutenberg                      |
-| `showAdminColumn` | `bool`                  | `true`  | Show column in admin post list                     |
-| `rewriteSlug`     | `?string`               | `null`  | Custom URL slug (shorthand for `rewrite`)          |
-| `labels`          | `array<string, string>` | `[]`    | Custom labels (merged with auto-generated ones)    |
-| `rewrite`         | `array\|false\|null`    | `null`  | Full rewrite config, `false` to disable, or `null` |
+| Parameter         | Type                    | Default  | Description                                        |
+| ----------------- | ----------------------- | -------- | -------------------------------------------------- |
+| `name`            | `string`                | required | Taxonomy slug                                      |
+| `postTypes`       | `string[]`              | `[]`     | Associated post type slugs                         |
+| `singular`        | `?string`               | `null`   | Singular label                                     |
+| `plural`          | `?string`               | `null`   | Plural label                                       |
+| `public`          | `bool`                  | `true`   | Whether publicly visible                           |
+| `hierarchical`    | `bool`                  | `false`  | Hierarchical like categories                       |
+| `showInRest`      | `bool`                  | `true`   | Enable REST API and Gutenberg                      |
+| `showAdminColumn` | `bool`                  | `true`   | Show column in admin post list                     |
+| `rewriteSlug`     | `?string`               | `null`   | Custom URL slug (shorthand for `rewrite`)          |
+| `labels`          | `array<string, string>` | `[]`     | Custom labels (merged with auto-generated ones)    |
+| `rewrite`         | `array\|false\|null`    | `null`   | Full rewrite config, `false` to disable, or `null` |
 
 ## Usage
 

@@ -38,12 +38,15 @@ $multilingual?->switcher();                 // the language switcher of the curr
 
 ## What Føhn does automatically
 
-| Feature         | Effect with Polylang                                                                    | Details                                         |
-| --------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Twig            | `languages()` gives the language switcher of the current page.                          | [Language switcher](#language-switcher)         |
-| Page cache      | A saved post also purges its translations and the home page of each of their languages. | [Page cache](#page-cache)                       |
-| Settings pages  | A setting declared `translatable` stores one value for each language.                   | [Translatable settings](#translatable-settings) |
-| Database export | Nothing to do: Polylang has no tables of its own.                                       | [Database export](#database-export)             |
+| Feature         | Effect with Polylang                                                                    | Details                                             |
+| --------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Twig            | `languages()` gives the language switcher of the current page.                          | [Language switcher](#language-switcher)             |
+| Page cache      | A saved post also purges its translations and the home page of each of their languages. | [Page cache](#page-cache)                           |
+| Settings pages  | A setting declared `translatable` stores one value for each language.                   | [Translatable settings](#translatable-settings)     |
+| Database export | Nothing to do: Polylang has no tables of its own.                                       | [Database export](#database-export)                 |
+| Images          | `/_image/` URLs have no language prefix, on the host of the page.                       | [Images and other routes](#images-and-other-routes) |
+| Browser errors  | The collector accepts the reports of the host of each language.                         | [Images and other routes](#images-and-other-routes) |
+| Places, search  | Each language has its own places and its own search index.                              | [Places and search](#places-and-search)             |
 
 ## Language switcher
 
@@ -133,3 +136,36 @@ Only `Setting::string()` takes `translatable`, and not with `options`: a select 
 ## Database export
 
 Polylang keeps the languages and the links between translations in taxonomies (`language`, `term_language`, `post_translations`, `term_translations`) and its settings in the `polylang` option. [`wp foehn db:export`](/guide/database-export) keeps the core tables, so no rule is necessary.
+
+## Images and other routes
+
+Some routes have one place for the whole site, whatever the language:
+
+- **Images.** A [`/_image/`](/guide/images) URL never has the language prefix: a French page links to `/_image/…`, not `/fr/_image/…`. The path comes from the `home` option, which Polylang does not change. The scheme and the host come from the home page of the current language, so with a domain or a subdomain for each language, a page links to the images of its own host. The rewrite rule answers on every host of the site.
+- **Browser errors.** The [browser error collector](/guide/browser-errors) refuses a report whose `Origin` is not a host of the site. The hosts are the host of `home_url()` and the host of the home page of each language, so a site with one domain for each language works.
+
+## Places and search
+
+- **[Places](/guide/places).** The search of the place locator gives the published places of the current language only, also in the facet counts. The address search in the editor uses the content language, and on the site the language of the page.
+- **[Search](/guide/search).** Each language has its own index, with the stemming of that language. A post goes into the index of its language. The search page and the suggestions read the index of the current language. A post of a post type that Polylang does not translate goes into the index of each language.
+
+## Package translations
+
+Each package that prints text to visitors ships its translations in its `languages/` directory, as `<domain>-<locale>.mo`:
+
+| Package                   | Text domain    | Strings                                                        |
+| ------------------------- | -------------- | -------------------------------------------------------------- |
+| `studiometa/foehn`        | `foehn`        | The lazy section placeholder, the login error, the admin pages |
+| `studiometa/foehn-places` | `foehn-places` | The templates of the place locator, the distances              |
+
+`load_plugin_textdomain()` reads a path in the plugins directory, and a Composer package is in `vendor/`. So `Studiometa\Foehn\Translations\TextDomain` loads a `.mo` file with `load_textdomain()`, for the locale of the request, on `init`. It loads one file: `WP_LANG_DIR/plugins/<domain>-<locale>.mo` (`wp-content/languages/plugins/` by default) when this file is readable, and otherwise the file of the package. It loads it again on `change_locale`, because `switch_to_locale()` unloads every text domain. The framework registers the `foehn` domain. `PlacesHooks` registers `foehn-places`.
+
+To change a string for one project, use the `gettext` filter. To translate a package into a language it does not ship, or to replace its translation, put a `<domain>-<locale>.mo` file in `WP_LANG_DIR/plugins/`. The package then loads this file, and not its own file. A string that this file does not translate stays in English.
+
+In the monorepo, `scripts/translations.sh` writes the `.pot` file of each package and updates its `.po` and `.mo` files. It runs in Docker, so the host needs neither WP-CLI nor gettext:
+
+```bash
+scripts/translations.sh
+```
+
+WP-CLI reads the strings of the PHP classes. xgettext reads the strings of the Twig templates, as `packages/demo/theme/languages/update.sh` does for the theme of the demo. A new string gets an empty translation, or a guess marked `fuzzy`: translate it in the `.po` file, then run the script again. To add a language, copy `<domain>.pot` to `<domain>-<locale>.po`, set its `Language` and `Plural-Forms` headers, translate it, and run the script. A unit test of each package fails when a string of the `.pot` file has no French translation.

@@ -57,7 +57,7 @@ use Studiometa\Foehn\Attributes\AsBlockPattern;
 final class HeroWithCta {}
 ```
 
-Template at `patterns/hero-with-cta.twig`:
+Template at `templates/patterns/hero-with-cta.twig`:
 
 ```twig
 <!-- wp:cover {"dimRatio":50} -->
@@ -90,7 +90,7 @@ use Studiometa\Foehn\Contracts\BlockPatternInterface;
 )]
 final class LatestPosts implements BlockPatternInterface
 {
-    public function context(): array
+    public function compose(): array
     {
         return [
             'posts' => \Timber\Timber::get_posts([
@@ -119,7 +119,7 @@ final class LatestPosts implements BlockPatternInterface
 
 ## Template Resolution
 
-Default: `theme/hero-section` → `patterns/hero-section.twig`
+Default: `theme/hero-section` → the view `patterns/hero-section`, so the file `templates/patterns/hero-section.twig` (the folder of `TimberConfig::$templatesDir`).
 
 Custom with `template` parameter.
 

@@ -20,11 +20,11 @@ final readonly class RestConfig
 }
 ```
 
-## Properties
+## Constructor parameters
 
-| Property            | Type           | Default        | Description                                       |
-| ------------------- | -------------- | -------------- | ------------------------------------------------- |
-| `defaultCapability` | `string\|null` | `'edit_posts'` | Default WordPress capability for protected routes |
+| Parameter           | Type           | Default        | Description                                                                                                 |
+| ------------------- | -------------- | -------------- | ----------------------------------------------------------------------------------------------------------- |
+| `defaultCapability` | `string\|null` | `'edit_posts'` | The capability a route needs when it has no `permission`. `null` requires a logged-in user, any capability. |
 
 ## Usage
 
@@ -61,15 +61,19 @@ public function publicEndpoint(): array { /* ... */ }
 public function adminEndpoint(): array { /* ... */ }
 ```
 
+Without a `rest.config.php` file, the default is also `'edit_posts'`.
+
 ### Relaxing Default Permissions
 
-For APIs where most routes are public:
+For APIs that any logged-in user can call, such as the routes of a member area:
 
 ```php
 return new RestConfig(
-    defaultCapability: null, // Only requires login by default
+    defaultCapability: null, // Any logged-in user
 );
 ```
+
+`null` does not make a route public: a visitor who is not logged in still gets a `401`. A public route sets `permission: 'public'` on its own attribute.
 
 ## Related
 

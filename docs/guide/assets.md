@@ -1,13 +1,13 @@
 # Assets
 
-Føhn provides two helpers for enqueuing scripts and styles, one per build tool.
+A theme builds its scripts and styles with a bundler, and the bundler gives each file a hashed name. WordPress needs the real names to enqueue the files. Føhn reads the manifest that the bundler writes, and enqueues the files of an entry with their dependencies. There is one helper for each build tool:
 
 | Build tool                                                                   | Helper            | Reads                       |
 | ---------------------------------------------------------------------------- | ----------------- | --------------------------- |
 | [Vite](https://vite.dev), through `@studiometa/foehn-vite-plugin`            | `ViteManifest`    | `dist/.vite/manifest.json`  |
 | [`@studiometa/webpack-config`](https://github.com/studiometa/webpack-config) | `WebpackManifest` | `dist/assets-manifest.json` |
 
-They are not interchangeable: the two tools emit different formats. Reach for `ViteManifest` on a new project — it is what the starter and the demo use.
+They are not interchangeable: the two tools emit different formats. Use `ViteManifest` on a new project: the starter and the demo use it, with the [Vite plugin](/guide/vite-plugin).
 
 ## Vite
 
@@ -37,9 +37,9 @@ Entry names are the paths given to the plugin's `input` in `vite.config.js`, bec
 
 **The dev server.** While `npm run dev` runs, the plugin writes a `hot` file into the build directory (`theme/dist/hot`), holding the server's URL. `ViteManifest` then loads the Vite client and the entries from that server instead of from the build, so hot module replacement works and a stale `dist/` cannot shadow your edits. Nothing in the theme has to branch on it. In a DDEV project, the dev server URL also shows the site: Vite answers its own routes and every file it holds, and proxies the other requests to `https://<project>.ddev.site`. It also allows the DDEV site in the CORS origins of the dev server, so a page opened on the DDEV URL can load the Vite client.
 
-**Browser errors.** With Vite 8, the plugin turns on `server.forwardConsole`: the page sends its console errors and warnings and its uncaught errors to the dev server, which prints them in its terminal and the plugin writes them to `theme/dist/browser-errors.jsonl`. `wp foehn errors --browser` prints them, with the source file and line. See [Browser errors](/guide/troubleshooting#browser-errors).
+**Browser errors.** With Vite 8, the plugin turns on `server.forwardConsole`: the page sends its console errors and warnings and its uncaught errors to the dev server, which prints them in its terminal and the plugin writes them to `theme/dist/browser-errors.jsonl`. `wp foehn errors --browser` prints them, with the source file and line. See [Browser errors](/guide/browser-errors).
 
-**Source maps.** In a build, the plugin sets Vite's `build.sourcemap` to `'hidden'`: a `.map` beside each built file, and no comment in the file that points at it. `wp foehn errors --browser` reads them to print the source file and line of a browser error of the current build. They are published with the build: see [Source maps](/guide/troubleshooting#source-maps). A `build.sourcemap` in `vite.config.js` wins; `false` writes none.
+**Source maps.** In a build, the plugin sets Vite's `build.sourcemap` to `'hidden'`: a `.map` beside each built file, and no comment in the file that points at it. `wp foehn errors --browser` reads them to print the source file and line of a browser error of the current build. They are published with the build: see [Source maps](/guide/browser-errors#source-maps). A `build.sourcemap` in `vite.config.js` wins; `false` writes none.
 
 **The base URL of the build.** WordPress serves the build from the theme (`/wp-content/themes/<theme>/dist/`), not from the site root. In a build, the plugin sets Vite's `base` to `'./'`, so the chunks of a dynamic `import()` and their `<link rel="modulepreload">` hints load from the URL of the bundle that imports them. With Vite's default `base: '/'`, they pointed at the site root and answered 404. Do not set `base` yourself: a `base` in `vite.config.js` replaces this value.
 
@@ -188,79 +188,7 @@ This will:
 3. Enqueue all JS files from the `js/app` entry (in the footer)
 4. Add content-based version hashes for cache busting
 
-### Factory Methods
-
-#### fromTheme()
-
-Creates a manifest instance from the parent theme directory:
-
-```php
-// Default: /dist/assets-manifest.json
-WebpackManifest::fromTheme();
-
-// Custom path
-WebpackManifest::fromTheme('/build/manifest.json', 'build/');
-```
-
-#### fromChildTheme()
-
-Creates a manifest instance from the child theme directory:
-
-```php
-WebpackManifest::fromChildTheme();
-```
-
-#### Constructor
-
-For full control, use the constructor directly:
-
-```php
-$manifest = new WebpackManifest(
-    manifestPath: get_template_directory() . '/dist/assets-manifest.json',
-    distPath: 'dist/',
-    baseUri: get_template_directory_uri() . '/',  // Optional
-    basePath: get_template_directory() . '/',     // Optional
-);
-```
-
-### Enqueueing Assets
-
-#### enqueueEntry()
-
-Enqueue all assets from a single entry:
-
-```php
-$manifest->enqueueEntry(
-    entry: 'css/app',        // Entry name in manifest
-    prefix: 'theme',         // Handle prefix (e.g., 'theme-app-css')
-    inFooter: false,         // Load scripts in footer
-    deps: ['jquery'],        // Dependencies
-    media: 'all',            // Media attribute for styles
-);
-```
-
-#### enqueueEntries()
-
-Enqueue multiple entries at once:
-
-```php
-$manifest->enqueueEntries(
-    entries: ['css/app', 'js/app'],
-    prefix: 'theme',
-    inFooter: true,
-);
-```
-
-### Fluent Interface
-
-All methods return `$this` for chaining:
-
-```php
-WebpackManifest::fromTheme()
-    ->enqueueEntry('css/app', prefix: 'theme')
-    ->enqueueEntry('js/app', prefix: 'theme', inFooter: true)
-    ->enqueueEntry('css/admin/editor-style', prefix: 'theme-editor');
-```
+The [`WebpackManifest` reference](/api/webpack-manifest) gives the factory methods, the constructor, the options of `enqueueEntry()` and `enqueueEntries()`, `exists()` and `getManifest()`.
 
 ### Conditional Loading
 
@@ -301,43 +229,13 @@ public function enqueueLoginAssets(): void
 }
 ```
 
-### Graceful Degradation
+### A missing build
 
-The helper fails gracefully when the manifest file is not found (e.g., during development before the first build):
-
-```php
-$manifest = WebpackManifest::fromTheme();
-
-// Check if manifest was loaded
-if (!$manifest->exists()) {
-    // Fallback to unversioned assets
-    wp_enqueue_style('theme-style', get_stylesheet_uri());
-    return;
-}
-
-$manifest->enqueueEntry('css/app', prefix: 'theme');
-```
-
-### Advanced: Accessing the Underlying Manifest
-
-For advanced use cases, access the underlying `Studiometa\WebpackConfig\Manifest` instance:
-
-```php
-$manifest = WebpackManifest::fromTheme();
-$webpackManifest = $manifest->getManifest();
-
-if ($webpackManifest !== null) {
-    // Access entry data directly
-    $entry = $webpackManifest->entry('js/app');
-
-    // Get all scripts with their attributes
-    foreach ($entry->scripts as $handle => $script) {
-        echo $script->getAttribute('src');
-    }
-}
-```
+When the manifest file is not there, for example before the first build, the helper enqueues nothing and throws nothing. `exists()` says whether the manifest was loaded. See [`exists()`](/api/webpack-manifest#exists).
 
 ## See Also
 
 - [Hooks Guide](/guide/hooks) - Learn about `#[AsAction]`
+- [Vite Plugin](/guide/vite-plugin) - The options of `@studiometa/foehn-vite-plugin`
+- [`ViteManifest`](/api/vite-manifest) and [`WebpackManifest`](/api/webpack-manifest) - The API references
 - [@studiometa/webpack-config](https://github.com/studiometa/webpack-config) - The build tool

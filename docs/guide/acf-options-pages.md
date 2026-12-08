@@ -1,6 +1,8 @@
 # ACF Options Pages
 
-Føhn provides `#[AsAcfOptionsPage]` for creating ACF options pages with type-safe fields using `stoutlogic/acf-builder`.
+A site has values that belong to no post: the footer text, the social links, the logo. Editors must change them in the admin, and templates must read them. An ACF options page is an admin page that stores such values.
+
+`#[AsAcfOptionsPage]` declares the page on a class. When the class implements `AcfOptionsPageInterface`, its `fields()` method gives the fields with `stoutlogic/acf-builder`, and discovery attaches them to the page. Discovery registers the page and its fields on `acf/init`. The templates then read the values through `AcfOptionsService` or `get_field()`.
 
 ## Requirements
 
@@ -10,7 +12,7 @@ ACF is an optional package. Custom fields do not need it: [`#[AsPostMeta]`](/api
 composer require studiometa/foehn-acf
 ```
 
-- [ACF Pro](https://www.advancedcustomfields.com/pro/) installed and active
+- [ACF Pro](https://www.advancedcustomfields.com/pro/) installed and active. Options pages need ACF Pro.
 - `studiometa/foehn-acf`, which brings `stoutlogic/acf-builder` with it. It requires the exact version of `studiometa/foehn` you have: upgrade the two packages together
 
 Nothing registers when ACF is absent: each discovery guards on the function it needs. The classes keep their `Studiometa\Foehn\` namespaces, so a project upgrading from 0.4 changes one Composer requirement and no imports.
@@ -23,7 +25,7 @@ The `foehn-acf` package adds a generator for the class:
 wp foehn-acf make:options-page ThemeSettings --dry-run
 ```
 
-Remove `--dry-run` to write the file. See [CLI Commands](/guide/cli-commands).
+Remove `--dry-run` to write the file. See [ACF commands](/guide/cli-scaffolding#acf-commands).
 
 ## Basic Options Page
 
@@ -56,7 +58,17 @@ final class ThemeSettings implements AcfOptionsPageInterface
 }
 ```
 
-## Retrieving Option Values
+## Read the values
+
+ACF stores the values of an options page under a post ID. With `#[AsAcfOptionsPage]`, this post ID is `postId` when you give it, and otherwise the menu slug (`menuSlug`, or the sanitized page title). It is not `'options'`, the post ID of ACF's own options pages. So give the post ID of the page each time you read a value:
+
+| Page declaration                                                      | Post ID to read with |
+| --------------------------------------------------------------------- | -------------------- |
+| `#[AsAcfOptionsPage(pageTitle: 'Theme Settings')]`                    | `'theme-settings'`   |
+| `#[AsAcfOptionsPage(pageTitle: 'Theme', menuSlug: 'theme-settings')]` | `'theme-settings'`   |
+| `#[AsAcfOptionsPage(pageTitle: 'Theme', postId: 'theme_options')]`    | `'theme_options'`    |
+
+The methods of `AcfOptionsService` take the post ID as their second argument. Its default is `'options'`, which reads the values of a page with `postId: 'options'` only.
 
 ### Using AcfOptionsService
 
@@ -170,7 +182,16 @@ final class ExternalSettings
 
 ## AcfOptionsService API
 
-The `AcfOptionsService` provides a convenient wrapper around ACF functions:
+`AcfOptionsService` wraps the ACF functions. Each method returns an empty value when ACF is not active.
+
+| Method                                                                              | Returns                                            |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `get(string $selector, string $postId = 'options', bool $formatValue = true)`       | The value of one field, as `get_field()` gives it. |
+| `all(string $postId = 'options', bool $formatValue = true)`                         | All the values of the page, or `[]`.               |
+| `has(string $selector, string $postId = 'options')`                                 | `false` when the value is `null`, `''` or `false`. |
+| `getObject(string $selector, string $postId = 'options', bool $formatValue = true)` | The field object with its settings, or `null`.     |
+
+`$formatValue` goes to ACF. With `true` (the default), ACF formats the value as its field settings say: an image field gives what its `return_format` gives. With `false`, ACF gives the raw value, such as an attachment ID.
 
 ```php
 use Studiometa\Foehn\Services\AcfOptionsService;

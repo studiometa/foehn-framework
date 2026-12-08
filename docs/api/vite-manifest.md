@@ -175,6 +175,26 @@ public function devServer(): ?string
 
 Returns `null` when the dev server does not run.
 
+### buildId()
+
+Get an id of the build.
+
+```php
+public function buildId(): ?string
+```
+
+The first 8 characters of a hash of the manifest. It changes when any built file changes. Returns `null` when there is no build. The [browser error collector](/guide/browser-errors) sends it with each error, and `wp foehn errors --browser` maps only the errors of the current build to the source.
+
+### distUri()
+
+Get the public URI of the build directory.
+
+```php
+public function distUri(): string
+```
+
+The URI ends with a slash, such as `https://example.com/wp-content/themes/theme/dist/`. Use it to build the URL of a file of the build that is not an entry.
+
 ### entries()
 
 Get the entry points of the build.

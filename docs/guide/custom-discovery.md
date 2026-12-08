@@ -137,7 +137,48 @@ Without one of those, `DiscoveryLocations` never lists the package, its discover
 
 - **`isConcrete()`**, from `IsWpDiscovery`, excludes abstract classes, traits and enums. Instantiability is deliberately not the test: `Timber\Post` and `Timber\Term` declare protected constructors, so every post type and taxonomy model would fail it.
 - **`#[SkipDiscovery]`**, from Tempest, excludes a class from discovery entirely. Command stubs carrying real attributes use it — and so must an abstract class that implements `Discovery` itself, or the runner will try to resolve it.
-- **A missing platform function is a skip, not a fatal.** If your discovery targets a plugin or a newer WordPress, guard `apply()` with `function_exists()` and say nothing unless `FoehnConfig::debug` is on.
+- **A missing platform function is a skip, not a fatal.** If your discovery targets a plugin or a newer WordPress, guard `apply()` with `function_exists()` and say nothing unless [`debug`](/api/foehn-config#debug) is on.
+
+## Reporting a problem
+
+A class that carries your attribute but breaks its contract must not stop the site. Skip it, and tell the developer why through `DiscoveryProblems`. Inject it in the constructor of the discovery, and call `report()` in `discover()`:
+
+```php
+use Studiometa\Foehn\Discovery\DiscoveryProblems;
+
+public function __construct(
+    private readonly DiscoveryProblems $problems,
+) {}
+
+public function discover(DiscoveryLocation $location, ClassReflector $class): void
+{
+    // ...
+
+    if (!$class->getReflection()->isSubclassOf(WP_Widget::class)) {
+        $this->problems->report(
+            $location,
+            $class->getName(),
+            '#[AsWidget]',
+            sprintf('%s has #[AsWidget] but does not extend WP_Widget, so the widget is not registered.', $class->getName()),
+            sprintf('Declare %s with `extends \WP_Widget`.', $class->getName()),
+        );
+
+        return;
+    }
+
+    // ...
+}
+```
+
+| Argument     | Value                                                               |
+| ------------ | ------------------------------------------------------------------- |
+| `$location`  | The location that `discover()` received                             |
+| `$className` | The class that was skipped                                          |
+| `$attribute` | What declared it, as written in the source: `#[AsWidget]`           |
+| `$reason`    | What is wrong, as a sentence                                        |
+| `$fix`       | The one change that fixes it, or `null` when the cause is not known |
+
+The problems are discovery items: the discovery cache stores them with the rest. `wp foehn inspect problems` and `wp foehn discovery:status` show them with the problems of Føhn, and [`debug`](/api/foehn-config#debug) raises each one as a PHP warning. See [Problems and Errors](/guide/troubleshooting).
 
 ## Seeing what was found
 
@@ -151,6 +192,7 @@ See [Listing what was found](/guide/discovery-cache#listing-what-was-found).
 
 ## Related
 
+- [Discovery](/guide/discovery)
 - [#[AsDiscovery]](/api/as-discovery)
 - [DiscoveryRunner](/api/discovery-runner)
 - [Guide: Discovery Cache](/guide/discovery-cache)

@@ -25,12 +25,12 @@ final readonly class AsRewriteRule
 
 ## Parameters
 
-| Parameter   | Type           | Default    | Description                                                                            |
-| ----------- | -------------- | ---------- | -------------------------------------------------------------------------------------- |
-| `regex`     | `string`       | _required_ | The pattern matched against the path                                                   |
-| `query`     | `string`       | _required_ | What it rewrites to. `$matches[1]` and its siblings carry the pattern's capture groups |
-| `queryVars` | `list<string>` | `[]`       | Query variables to register through the `query_vars` filter                            |
-| `after`     | `string`       | `'top'`    | `'top'` or `'bottom'`. Anything else is refused during discovery                       |
+| Parameter   | Type           | Default  | Description                                                                            |
+| ----------- | -------------- | -------- | -------------------------------------------------------------------------------------- |
+| `regex`     | `string`       | required | The pattern matched against the path                                                   |
+| `query`     | `string`       | required | What it rewrites to. `$matches[1]` and its siblings carry the pattern's capture groups |
+| `queryVars` | `list<string>` | `[]`     | Query variables to register through the `query_vars` filter                            |
+| `after`     | `string`       | `'top'`  | `'top'` or `'bottom'`. Anything else is refused during discovery                       |
 
 ## RewriteHandlerInterface
 

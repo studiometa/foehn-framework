@@ -5,7 +5,7 @@ This guide covers installing Føhn manually into an existing theme. For new proj
 ## Requirements
 
 - PHP 8.5 or higher
-- WordPress 6.4 or higher
+- WordPress 7.0 or higher
 - Composer
 
 ## Install via Composer
@@ -138,9 +138,7 @@ return new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::FULL);
 
 ### Debug Mode
 
-When `debug` is enabled, Føhn will log discovery failures (e.g., classes that cannot be reflected) via `trigger_error()` with `E_USER_WARNING`. This helps identify misconfigured classes during development.
-
-The default is `false`: write `debug: WP_DEBUG` in `foehn.config.php` to follow the constant.
+`debug` shows the notices of Føhn as PHP warnings, for example a class that discovery skips. The default is `false`: write `debug: WP_DEBUG` in `foehn.config.php` to follow the constant. See [`debug`](/api/foehn-config#debug) for the full list of notices.
 
 For production deployments, enable the discovery cache in `discovery.config.php` and generate it after deployment:
 
@@ -166,7 +164,7 @@ ACF blocks, field groups and options pages come from the separate `studiometa/fo
 composer require studiometa/foehn-acf:<version of studiometa/foehn>
 ```
 
-ACF Pro is a WordPress plugin, not a Composer dependency: install it too. The commands of the package run as `wp foehn-acf <name>`, for example `wp foehn-acf make:acf-block`. See [ACF Blocks](/guide/acf-blocks).
+ACF is a WordPress plugin, not a Composer dependency: install it too. Field groups work with the free ACF. Blocks and options pages need ACF Pro. The commands of the package run as `wp foehn-acf <name>`, for example `wp foehn-acf make:acf-block`. See [ACF Blocks](/guide/acf-blocks).
 
 ## Verify Installation
 
@@ -195,3 +193,10 @@ Check your `debug.log` after loading any page. If you see the message, you're al
 ## Update Føhn
 
 Follow [Upgrading](./upgrading.md): it reads the changelog entries of each version with `wp foehn upgrade`, runs `rector/upgrade.php` once, then the checks.
+
+## Next steps
+
+- [Configuration](/guide/configuration): change the settings of Føhn.
+- [Directory Structure](/guide/theme-conventions): where each class and template goes.
+- [Hooks](/guide/hooks): register actions and filters with attributes.
+- [Post Types](/guide/post-types): declare your first post type.

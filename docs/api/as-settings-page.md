@@ -32,8 +32,8 @@ final readonly class AsSettingsPage
 
 | Parameter    | Type      | Default                 | Description                                                           |
 | ------------ | --------- | ----------------------- | --------------------------------------------------------------------- |
-| `slug`       | `string`  | _required_              | The page slug, and the option group its settings are registered under |
-| `title`      | `string`  | _required_              | The page heading                                                      |
+| `slug`       | `string`  | required                | The page slug, and the option group its settings are registered under |
+| `title`      | `string`  | required                | The page heading                                                      |
 | `menuTitle`  | `?string` | `null`                  | The menu label. Falls back to `title`                                 |
 | `parent`     | `?string` | `'options-general.php'` | The admin menu it sits under. `null` makes it a top-level menu        |
 | `capability` | `string`  | `'manage_options'`      | What a user needs to reach the page                                   |
@@ -71,15 +71,16 @@ Setting::int(int $default = 0, string $label = '', string $description = '', arr
 Setting::number(float $default = 0.0, string $label = '', string $description = '', ?string $sanitize = null, bool $showInRest = false)
 ```
 
-| Parameter      | Description                                                                                                                                    |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`        | The field label. The option name when it is empty                                                                                              |
-| `description`  | The help text under the field, and the REST schema description when `showInRest` is on                                                         |
-| `control`      | `text`, `textarea`, `email`, `url` or `tel`. Any other value throws `InvalidArgumentException`                                                 |
-| `options`      | value => label. Makes the field a `<select>`                                                                                                   |
-| `sanitize`     | A function name, or the name of a public static method on the page class — never a closure                                                     |
-| `showInRest`   | Off by default, unlike `#[AsPostMeta]`                                                                                                         |
-| `translatable` | `string()` only, not with `options`. One value for each language on a multilingual site. See [Polylang](/guide/polylang#translatable-settings) |
+| Parameter      | Default                     | Description                                                                                                                                    |
+| -------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default`      | `''`, `false`, `0` or `0.0` | The value before an editor saves one                                                                                                           |
+| `label`        | `''`                        | The field label. The option name when it is empty                                                                                              |
+| `description`  | `''`                        | The help text under the field, and the REST schema description when `showInRest` is on                                                         |
+| `control`      | `'text'`                    | `string()` only. `text`, `textarea`, `email`, `url` or `tel`. Any other value throws `InvalidArgumentException`                                |
+| `options`      | `[]`                        | `string()` and `int()` only. value => label. Makes the field a `<select>`                                                                      |
+| `sanitize`     | `null`                      | A function name, or the name of a public static method on the page class — never a closure                                                     |
+| `showInRest`   | `false`                     | Off by default, unlike `#[AsPostMeta]`                                                                                                         |
+| `translatable` | `false`                     | `string()` only, not with `options`. One value for each language on a multilingual site. See [Polylang](/guide/polylang#translatable-settings) |
 
 | Control                        | Default sanitiser                                   |
 | ------------------------------ | --------------------------------------------------- |

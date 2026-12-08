@@ -2,6 +2,10 @@
 
 Configuration class for ACF (Advanced Custom Fields) integration.
 
+::: tip Package
+This class comes from `studiometa/foehn-acf`. Install it with `composer require studiometa/foehn-acf`. The package ships the default `AcfConfig`. `app/acf.config.php` overrides it.
+:::
+
 ## Signature
 
 ```php
@@ -20,11 +24,11 @@ final readonly class AcfConfig
 }
 ```
 
-## Properties
+## Constructor parameters
 
-| Property          | Type   | Default | Description                               |
-| ----------------- | ------ | ------- | ----------------------------------------- |
-| `transformFields` | `bool` | `true`  | Auto-convert ACF values to Timber objects |
+| Parameter         | Type   | Default | Description                                                                              |
+| ----------------- | ------ | ------- | ---------------------------------------------------------------------------------------- |
+| `transformFields` | `bool` | `true`  | Convert the field values of ACF blocks to Timber objects. It applies to ACF blocks only. |
 
 ## Usage
 
@@ -42,6 +46,8 @@ return new AcfConfig(
 ```
 
 ### Field Transformation
+
+`transformFields` applies only to the fields of ACF blocks, which `AcfBlockRenderer` reads before it calls `compose()`. It does not change `get_field()`, options pages or field groups on posts.
 
 When `transformFields` is enabled (default), Timber's ACF transforms replace ACF's formatting for some field types while Føhn reads a block's fields. The stored value becomes a Timber object:
 

@@ -74,7 +74,11 @@ The store is `wp-content/cache/foehn/traces`, one JSON file per request. It keep
 `TraceConfig::$traceRequests` decides. With the default, `null`, requests are traced when the environment (`WP_ENVIRONMENT_TYPE`) is `local` or `development`. Set it to `true` to trace them in another environment, such as a staging site, and to `false` to never trace them:
 
 ```php
+<?php
 // app/trace.staging.config.php
+
+use Studiometa\Foehn\Config\TraceConfig;
+
 return new TraceConfig(traceRequests: true);
 ```
 
@@ -87,4 +91,4 @@ Each traced request writes a file and sends a header. A trace holds URLs, templa
 - [Problems and Errors](/guide/troubleshooting)
 - [Template Controllers](/guide/template-controllers)
 - [Context Providers](/guide/context-providers)
-- [CLI Commands](/guide/cli-commands#request-trace)
+- [CLI Commands](/guide/cli-diagnostics#request-trace)

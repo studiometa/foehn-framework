@@ -1,10 +1,10 @@
 # Arrayable DTOs
 
-Føhn supports typed DTOs (Data Transfer Objects) as an alternative to plain arrays for block and pattern `compose()` methods. DTOs provide autocompletion, type safety, and clear contracts for your template context.
+A `compose()` method that returns a plain array gives no autocompletion, and a typo in a key shows only as an empty value in the template. A DTO (data transfer object) is a small class with typed properties: the editor completes its properties, and the analyser finds a wrong type.
+
+A `compose()` method can return an object that implements `Arrayable` in place of an array. The framework calls its `toArray()` before the template renders. The `HasToArray` trait writes `toArray()` for you: it turns the camelCase properties into snake_case keys.
 
 ## Overview
-
-Instead of returning a plain `array` from `compose()`, you can return an `Arrayable` object. Føhn automatically flattens it to a snake_case array before reaching `render()` and Twig templates.
 
 **Before (plain array):**
 
@@ -13,7 +13,7 @@ public function compose(array $block, array $fields): array
 {
     return [
         'title' => $fields['title'] ?? '',
-        'background_image' => ImageData::fromAttachmentId($fields['background'] ?? null),
+        'background_image' => ImageData::fromAttachmentId($fields['background']?->ID),
         'cta_link' => LinkData::fromAcf($fields['cta'] ?? null),
     ];
 }
@@ -26,13 +26,13 @@ public function compose(array $block, array $fields): HeroContext
 {
     return new HeroContext(
         title: $fields['title'] ?? '',
-        backgroundImage: ImageData::fromAttachmentId($fields['background'] ?? null),
+        backgroundImage: ImageData::fromAttachmentId($fields['background']?->ID),
         ctaLink: LinkData::fromAcf($fields['cta'] ?? null),
     );
 }
 ```
 
-Both approaches produce the same template context (`title`, `background_image`, `cta_link`).
+The two approaches do not give the same template context. With the DTO, `HasToArray` turns the nested `ImageData` and `LinkData` into arrays. With the plain array, `background_image` and `cta_link` stay objects: Twig reads their properties all the same (`background_image.src`), but a `|json_encode` or an array test sees objects.
 
 ## Creating a DTO
 
@@ -67,7 +67,7 @@ The `HasToArray` trait uses reflection to:
 
 1. Read all **public instance properties**
 2. Convert **camelCase** property names to **snake_case** keys
-3. Recursively flatten nested `Arrayable` objects
+3. Call `toArray()` on nested `Arrayable` properties, and on the `Arrayable` items of an array property (one level of the array only)
 4. Skip uninitialized and static properties
 
 ```php
@@ -134,7 +134,7 @@ final readonly class HeroBlock implements AcfBlockInterface
     {
         return new HeroContext(
             title: $fields['title'] ?? '',
-            backgroundImage: ImageData::fromAttachmentId($fields['background'] ?? null),
+            backgroundImage: ImageData::fromAttachmentId($fields['background']?->ID),
             ctaLink: LinkData::fromAcf($fields['cta'] ?? null),
         );
     }
@@ -197,13 +197,13 @@ Returns `null` if the ACF field is empty or null.
 
 ### ImageData
 
-Matches ACF image fields (return_format: id).
+Builds an image from an attachment ID. In an ACF block, with the default `AcfConfig(transformFields: true)`, an image field is a `Timber\Image`, not an ID: pass its `ID`, as `$fields['background']?->ID`. `fromAttachmentId()` takes `?int`, so passing the object throws a `TypeError`.
 
 ```php
 use Studiometa\Foehn\Data\ImageData;
 
 // From WordPress attachment ID
-$image = ImageData::fromAttachmentId($fields['background'], 'large');
+$image = ImageData::fromAttachmentId($fields['background']?->ID, 'large');
 // → ImageData { id: 42, src: 'https://...', alt: '...', width: 1920, height: 1080 }
 
 // Manual construction
@@ -243,7 +243,7 @@ $spacing->bottom; // string (default: 'medium')
 DTO properties are available as snake_case keys:
 
 ```twig
-{% verbatim %}{# blocks/hero.twig #}
+{# blocks/hero.twig #}
 <section class="hero hero--{{ height }}">
     {% if background_image %}
         <img
@@ -261,7 +261,7 @@ DTO properties are available as snake_case keys:
             {{ cta_link.title }}
         </a>
     {% endif %}
-</section>{% endverbatim %}
+</section>
 ```
 
 ## Related

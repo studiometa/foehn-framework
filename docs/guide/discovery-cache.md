@@ -251,18 +251,9 @@ Two cases invalidation does not cover. A project that sets `DiscoveryConfig::$ca
 
 ### What's Cached
 
-Everything a discovery found, as the attribute instance that produced it plus the reflection facts that are not in the attribute — the class name, a method name, whether the class implements an interface. Values derived from an attribute are computed when the item is applied, not stored:
+Everything a discovery found, as the attribute instance that produced it plus the reflection facts that are not in the attribute — the class name, a method name, whether the class implements an interface. Values derived from an attribute are computed when the item is applied, not stored.
 
-- Hook registrations (actions/filters)
-- Post types and taxonomies
-- Blocks (ACF and native)
-- Block patterns
-- Context providers
-- Template controllers
-- REST routes
-- Shortcodes
-- CLI commands
-- Twig extensions
+The cache holds the items of every discovery: the discoveries of Føhn, of the packages such as `studiometa/foehn-acf`, and your own. It also holds the classes that discovery skipped, so a request served from the cache still knows them. See the [list of discoveries](/api/discovery-runner#discovery-phases).
 
 ### Cache Format
 

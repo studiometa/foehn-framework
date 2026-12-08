@@ -8,6 +8,8 @@ Vite plugin for the Føhn WordPress framework.
 npm install -D @studiometa/foehn-vite-plugin vite
 ```
 
+The plugin works with Vite 6, 7 and 8 (`vite: ^6.0.0 || ^7.0.0 || ^8.0.0`). Some features need Vite 8: see [Browser Errors](#browser-errors).
+
 ## Usage
 
 ```ts
@@ -25,15 +27,25 @@ export default defineConfig({
             // Files to watch for full reload (default: ["templates/**/*.twig"])
             reload: ["templates/**/*.twig", "app/**/*.php"],
 
-            // Output directory (default: "dist")
+            // Output directory, relative to themeDir (default: "dist")
             outDir: "dist",
 
-            // Theme directory context (default: process.cwd())
+            // Directory that input, reload and outDir are relative to (default: process.cwd())
             themeDir: "./theme",
         }),
         tailwindcss(),
     ],
 });
+```
+
+The package has a default export and a named export, `foehn`. It also exports the types `FoehnPluginOptions` and `ResolvedFoehnPluginOptions`:
+
+```ts
+import { foehn, type FoehnPluginOptions } from "@studiometa/foehn-vite-plugin";
+
+const options: FoehnPluginOptions = { input: ["src/js/app.js"] };
+
+export default defineConfig({ plugins: [foehn(options)] });
 ```
 
 ## Features
@@ -50,7 +62,11 @@ foehn({
 
 ### Vite Manifest
 
-The plugin enables Vite's native manifest generation (`build.manifest: true`). The manifest is written to `.vite/manifest.json` in the output directory.
+The plugin enables Vite's native manifest generation (`build.manifest: true`). The manifest is written to `.vite/manifest.json` in the output directory. The plugin sets `build.outDir` to `outDir` resolved from `themeDir`, so `themeDir: "./theme"` and `outDir: "dist"` build into `theme/dist`.
+
+### No Public Directory
+
+The plugin sets Vite's `publicDir` to `false`. In a Føhn project, `public/` holds the files that `studiometa/foehn-installer` copies to the document root, such as `robots.txt`. As the Vite public directory, its files would be copied into the theme build and served by the dev server. A `publicDir` set in `vite.config.js` wins.
 
 ### Build Base
 
@@ -58,7 +74,7 @@ In a build, the plugin sets Vite's `base` to `'./'`, so the chunks of a dynamic 
 
 ### Source Maps
 
-In a build, the plugin sets Vite's `build.sourcemap` to `'hidden'`: each built file gets a `.map` beside it in `outDir`, with no `sourceMappingURL` comment, so a browser does not load it. `wp foehn errors --browser` reads the maps of the current build to print the source file and line of a browser error. The maps are published with the build. See [Source maps](https://studiometa.github.io/foehn-framework/guide/troubleshooting#source-maps). A `build.sourcemap` set in `vite.config.js` wins: `false` writes no maps.
+In a build, the plugin sets Vite's `build.sourcemap` to `'hidden'`: each built file gets a `.map` beside it in `outDir`, with no `sourceMappingURL` comment, so a browser does not load it. `wp foehn errors --browser` reads the maps of the current build to print the source file and line of a browser error. The maps are published with the build. See [Source maps](https://studiometa.github.io/foehn-framework/guide/browser-errors#source-maps). A `build.sourcemap` set in `vite.config.js` wins: `false` writes no maps.
 
 ### Font Assets
 
@@ -90,13 +106,13 @@ When a `.ddev/config.yaml` file is detected, the plugin proxies the dev server t
 
 ## Options
 
-| Option     | Type                 | Default                   | Description                       |
-| ---------- | -------------------- | ------------------------- | --------------------------------- |
-| `input`    | `string \| string[]` | _required_                | Entry point glob patterns         |
-| `reload`   | `string \| string[]` | `["templates/**/*.twig"]` | Patterns to watch for full reload |
-| `outDir`   | `string`             | `"dist"`                  | Output directory for built assets |
-| `themeDir` | `string`             | `process.cwd()`           | Theme directory context           |
-| `hotFile`  | `string`             | `"hot"`                   | Name of the hot file, in `outDir` |
+| Option     | Type                 | Default                   | Description                                                       |
+| ---------- | -------------------- | ------------------------- | ----------------------------------------------------------------- |
+| `input`    | `string \| string[]` | _required_                | Entry point glob patterns, relative to `themeDir`                 |
+| `reload`   | `string \| string[]` | `["templates/**/*.twig"]` | Patterns to watch for full reload, relative to `themeDir`         |
+| `outDir`   | `string`             | `"dist"`                  | Output directory for built assets, resolved from `themeDir`       |
+| `themeDir` | `string`             | `process.cwd()`           | The directory that `input`, `reload` and `outDir` are relative to |
+| `hotFile`  | `string`             | `"hot"`                   | Name of the hot file, in `outDir`                                 |
 
 ## PHP Integration
 

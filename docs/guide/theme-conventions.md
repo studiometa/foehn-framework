@@ -1,6 +1,6 @@
-# Theme Conventions
+# Directory Structure
 
-This guide establishes the recommended structure and naming conventions for Føhn-based WordPress themes.
+Discovery finds a class wherever it is in the app directory, so Føhn does not require a structure. But a team that puts each kind of class in the same place finds it faster, and the `make:*` commands put a new class next to the classes of the same kind. This page gives the structure and the names that the starter, the demo and the `make:*` commands use.
 
 ## Directory Structure
 
@@ -24,14 +24,23 @@ theme/
 │   │   ├── ThemeHooks.php
 │   │   ├── AssetHooks.php
 │   │   └── AdminHooks.php
+│   ├── Jobs/                     # Jobs and their handlers, crons
+│   │   ├── SendInvoice.php
+│   │   └── SendInvoiceHandler.php
+│   ├── JsonLd/                   # JSON-LD providers
+│   │   └── ProductJsonLd.php
 │   ├── Menus/                    # Navigation menus
 │   │   └── HeaderMenu.php
+│   ├── Migrations/               # Changes to the data, run by wp foehn migrate
+│   │   └── RenameEventDate.php
 │   ├── Models/                   # Custom post types (Timber models)
 │   │   ├── Product.php
 │   │   ├── Event.php
 │   │   └── TeamMember.php
 │   ├── Patterns/                 # Block patterns
 │   │   └── HeroPattern.php
+│   ├── Reporters/                # Exception reporters
+│   │   └── SentryReporter.php
 │   ├── Rest/                     # REST API endpoints
 │   │   └── ProductsEndpoint.php
 │   ├── Seeders/                  # Content seeders
@@ -44,7 +53,7 @@ theme/
 │   ├── Taxonomies/               # Custom taxonomies
 │   │   ├── ProductCategory.php
 │   │   └── EventType.php
-│   └── foehn.config.php          # Config files (Tempest convention)
+│   └── foehn.config.php          # Config files, read by Føhn
 ├── templates/                    # Twig templates
 │   ├── blocks/                   # Block templates
 │   │   ├── hero.twig
@@ -279,7 +288,7 @@ final class ClearCacheCommand implements CliCommandInterface {
 }
 ```
 
-Write one class for each command. These commands run as `wp app import:products` and `wp app cache:clear`. See [Command Namespace](/guide/cli-commands#command-namespace).
+Write one class for each command. These commands run as `wp app import:products` and `wp app cache:clear`. See [Command Namespace](/guide/custom-cli-commands#command-namespace).
 
 ### Block Patterns
 
@@ -317,7 +326,7 @@ final readonly class NewsletterService {
 
 ### Config Files
 
-Føhn uses Tempest's config discovery. Any file ending in `.config.php` in the `app/` directory is automatically loaded. See the [Configuration guide](/guide/configuration) for all available config classes.
+The config loader of Føhn (`ConfigLoader`) reads each file that ends in `.config.php` in the `app/` directory. See the [Configuration guide](/guide/configuration) for all available config classes.
 
 | Convention    | Example             |
 | ------------- | ------------------- |
@@ -438,10 +447,13 @@ Use a consistent namespace structure:
 | `app/ContextProviders/` | `App\ContextProviders` |
 | `app/Controllers/`      | `App\Controllers`      |
 | `app/Hooks/`            | `App\Hooks`            |
+| `app/Jobs/`             | `App\Jobs`             |
 | `app/JsonLd/`           | `App\JsonLd`           |
 | `app/Menus/`            | `App\Menus`            |
+| `app/Migrations/`       | `App\Migrations`       |
 | `app/Models/`           | `App\Models`           |
 | `app/Patterns/`         | `App\Patterns`         |
+| `app/Reporters/`        | `App\Reporters`        |
 | `app/Rest/`             | `App\Rest`             |
 | `app/Seeders/`          | `App\Seeders`          |
 | `app/Services/`         | `App\Services`         |

@@ -52,12 +52,12 @@ final class BrochurePermalink {}
 
 ## Parameters
 
-| Parameter   | Default    | Description                                                                            |
-| ----------- | ---------- | -------------------------------------------------------------------------------------- |
-| `regex`     | _required_ | The pattern matched against the path, e.g. `^webhook/stripe/?$`                        |
-| `query`     | _required_ | What it rewrites to. `$matches[1]` and its siblings carry the pattern's capture groups |
-| `queryVars` | `[]`       | Query variables to register. WordPress **discards any variable it does not know**      |
-| `after`     | `'top'`    | `'top'` matches before WordPress's own rules, `'bottom'` after them                    |
+| Parameter   | Default  | Description                                                                            |
+| ----------- | -------- | -------------------------------------------------------------------------------------- |
+| `regex`     | required | The pattern matched against the path, e.g. `^webhook/stripe/?$`                        |
+| `query`     | required | What it rewrites to. `$matches[1]` and its siblings carry the pattern's capture groups |
+| `queryVars` | `[]`     | Query variables to register. WordPress **discards any variable it does not know**      |
+| `after`     | `'top'`  | `'top'` matches before WordPress's own rules, `'bottom'` after them                    |
 
 `queryVars` is not optional in practice: a rule rewriting to `index.php?foehn_route=x` reaches a request with no `foehn_route` in it until the variable is registered, and the handler is never called.
 

@@ -86,7 +86,7 @@ final class LatestPosts implements BlockPatternInterface
 ### Template
 
 ```twig
-{% verbatim %}{# patterns/latest-posts.twig #}
+{# templates/patterns/latest-posts.twig #}
 <!-- wp:columns -->
 <div class="wp-block-columns">
     {% for post in posts %}
@@ -103,7 +103,7 @@ final class LatestPosts implements BlockPatternInterface
     <!-- /wp:column -->
     {% endfor %}
 </div>
-<!-- /wp:columns -->{% endverbatim %}
+<!-- /wp:columns -->
 ```
 
 ### With Arrayable DTO

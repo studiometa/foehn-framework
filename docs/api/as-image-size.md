@@ -1,6 +1,8 @@
 # #[AsImageSize]
 
-Register a custom WordPress image size.
+Register a custom WordPress image size. WordPress cuts the size from each new upload. For sizes that are not known when the image is uploaded, use an [image transformer](/guide/images) instead.
+
+Create an image size class with `wp foehn make:image-size CardImage --width=400 --height=300 --crop`. See [Scaffolding Commands](/guide/cli-scaffolding).
 
 ## Signature
 
@@ -19,12 +21,12 @@ final readonly class AsImageSize
 
 ## Parameters
 
-| Parameter | Type      | Default | Description                                           |
-| --------- | --------- | ------- | ----------------------------------------------------- |
-| `width`   | `int`     | —       | Image width in pixels (required)                      |
-| `height`  | `int`     | `0`     | Image height in pixels (0 for proportional scaling)   |
-| `crop`    | `bool`    | `false` | Whether to crop the image to exact dimensions         |
-| `name`    | `?string` | `null`  | Custom size name (derived from class name if omitted) |
+| Parameter | Type      | Default  | Description                                           |
+| --------- | --------- | -------- | ----------------------------------------------------- |
+| `width`   | `int`     | required | Image width in pixels                                 |
+| `height`  | `int`     | `0`      | Image height in pixels (0 for proportional scaling)   |
+| `crop`    | `bool`    | `false`  | Whether to crop the image to exact dimensions         |
+| `name`    | `?string` | `null`   | Custom size name (derived from class name if omitted) |
 
 ## Name Derivation
 
@@ -33,12 +35,12 @@ When `name` is not specified, it's automatically derived from the class name:
 1. Common suffixes (`Image`, `Size`, `ImageSize`) are removed
 2. PascalCase is converted to snake_case
 
-| Class Name         | Derived Name    |
-| ------------------ | --------------- |
-| `HeroImage`        | `hero`          |
+| Class Name         | Derived Name      |
+| ------------------ | ----------------- |
+| `HeroImage`        | `hero`            |
 | `ThumbnailLarge`   | `thumbnail_large` |
-| `SocialShareImage` | `social_share`  |
-| `CardSize`         | `card`          |
+| `SocialShareImage` | `social_share`    |
+| `CardSize`         | `card`            |
 
 ## Usage
 

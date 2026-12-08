@@ -14,10 +14,10 @@ The command needs no `mysqldump` binary. It reads the database with PHP (PDO), i
 
 ## Options
 
-| Option          | Rule                                                                                                                                       |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `<file>`        | Where to write the dump. `-` writes it to standard output. The default is `<database>-<date>.sql.gz` in the current directory.             |
-| `--from=<date>` | The start of the window for revisions and orders: a date (`2026-01-01`) or a relative date (`-2 weeks`). The default is the config window. |
+| Option          | Default                                              | Rule                                                                                                     |
+| --------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `<file>`        | `<database>-<date>.sql.gz`, in the current directory | Where to write the dump. `-` writes it to standard output.                                               |
+| `--from=<date>` | the `window` of the config (`-2 months`)             | The start of the window for revisions and orders: a date (`2026-01-01`) or a relative date (`-2 weeks`). |
 
 The dump is always gzipped. Progress and the report go to standard error, so `-` gives a clean stream.
 
@@ -110,15 +110,7 @@ return new DatabaseExportConfig(
 );
 ```
 
-| Argument              | Default       | Rule                                                                                                                                                                     |
-| --------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `window`              | `'-2 months'` | A relative date. `--from` replaces it for one export.                                                                                                                    |
-| `safeTables`          | `[]`          | All rows. A built-in rule on the same table still applies: declaring `users` safe does not stop its anonymization.                                                       |
-| `structureOnlyTables` | `[]`          | No rows. This wins over every other rule, the built-in ones included.                                                                                                    |
-| `columns`             | `[]`          | Columns to replace, by table. Added to the built-in rule when there is one.                                                                                              |
-| `allowedEmailDomains` | `[]`          | Exact domains, case-insensitive. A user, a comment or an order whose email has one of these domains keeps its email, login and name. Its password hash is still removed. |
-
-A project config can make a rule stricter, never weaker.
+The [`DatabaseExportConfig` reference](/api/database-export-config) gives the default and the rule of each parameter. A project config can make a rule stricter, never weaker.
 
 The anonymizers are named, not closures, so the config file stays plain data:
 

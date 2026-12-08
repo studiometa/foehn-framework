@@ -2,6 +2,10 @@
 
 Interface for ACF options pages that define fields programmatically.
 
+::: tip Package
+This interface comes from `studiometa/foehn-acf`. Install it with `composer require studiometa/foehn-acf`. Options pages need ACF Pro.
+:::
+
 ## Signature
 
 ```php

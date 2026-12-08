@@ -38,20 +38,21 @@ The `vendor` stage runs `composer install`, which generates `web/`. When the pro
 
 ## What it carries
 
-| Piece                             | What it does                                                                      |
-| --------------------------------- | --------------------------------------------------------------------------------- |
-| Proxy scheme and real IP          | Recovers the scheme and the client's address from the proxy in front              |
-| Page cache rules                  | Generated at boot from the site's own configuration, so PHP never starts on a hit |
-| Media proxy                       | `/wp-content/uploads/` served from object storage under your own domain           |
-| Image transform cache             | `/_image/` served from the bucket, without booting WordPress                      |
-| Scheduled events                  | WordPress's cron run from the container's crontab rather than from page loads     |
-| Database backups                  | Scheduled dumps to a Restic repository on object storage, off unless asked for    |
-| Browser error endpoint limit      | A `limit_req` zone on `POST /wp-json/foehn/v1/browser-errors`, and a 16 KB body   |
-| Health endpoint                   | `GET /healthcheck`, answered by PHP-FPM, so it fails when PHP is down             |
-| WP-CLI                            | `/usr/local/bin/wp` — the published 3.0.0 phar, with its SHA-512 sum checked      |
-| `mariadb-client`                  | `mysql` and `mysqldump`, which every `wp db` subcommand shells out to             |
-| MariaDB (the `-db` tag only)      | A database in the same container, supervised beside PHP                           |
-| Project rules from `config/nginx` | Included in the `server` block, after the image's own                             |
+| Piece                             | What it does                                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Proxy scheme and real IP          | Recovers the scheme and the client's address from the proxy in front                                 |
+| Page cache rules                  | Generated at boot from the site's own configuration, so PHP never starts on a hit                    |
+| Media proxy                       | `/wp-content/uploads/` served from object storage under your own domain                              |
+| Image transform cache             | `/_image/` served from the bucket, without booting WordPress, with a rate limit                      |
+| Scheduled events                  | WordPress's cron run from the container's crontab rather than from page loads                        |
+| Database backups                  | Scheduled dumps to a Restic repository on object storage, off unless asked for                       |
+| Browser error endpoint limit      | A `limit_req` zone on `POST /wp-json/foehn/v1/browser-errors`, and a 16 KB body                      |
+| Health endpoint                   | `GET /healthcheck`, answered by PHP-FPM, so it fails when PHP is down                                |
+| WP-CLI                            | `/usr/local/bin/wp` — the published 3.0.0 phar, with its SHA-512 sum checked                         |
+| `mariadb-client`                  | `mysql` and `mysqldump`, which every `wp db` subcommand shells out to                                |
+| MariaDB (the `-db` tag only)      | A database in the same container, supervised beside PHP                                              |
+| Project rules from `config/nginx` | Included in the `server` block, after the page cache rules and before the media and `/_image/` rules |
+| PHP settings                      | `variables_order = "EGPCS"` and `allow_url_fopen = On`. See [PHP settings](#php-settings)            |
 
 ## Why the scheme matters
 
@@ -69,13 +70,17 @@ If generating fails — a database that is not up yet, most likely — the site 
 
 With [bucket storage](./page-cache#storing-pages-in-the-bucket) (`storage: PageCacheStorage::Bucket`), the generated rules read hits from the s3-uploads bucket. They use the same `S3_UPLOADS_*` variables as the media proxy below. The drop-in does not read a bucket, so if generating fails, PHP renders every page. A bucket keeps its pages through a deploy, so the release step must run `wp foehn cache:clear`.
 
-Set `FOEHN_PAGE_CACHE_CONFIG=false` to leave it to the drop-in. A project that generates the rules itself into `config/nginx/` keeps them: the image generates none when it finds one, because two copies of the same `location` is a configuration NGINX refuses to start with.
+Set `FOEHN_PAGE_CACHE_CONFIG=false` to leave it to the drop-in. A project that generates the rules itself into `config/nginx/` keeps them: the image generates none when it finds a file whose name contains `page-cache`, such as `config/nginx/page-cache.conf`, because two copies of the same `location` is a configuration NGINX refuses to start with. Give your own page cache file a name with `page-cache` in it, or the image generates its rules too.
+
+With `LOG_OUTPUT_LEVEL=debug`, the boot log prints the rules that the image generated.
 
 ## Media and image transforms
 
 `/wp-content/uploads/` and `/_image/` are both proxied to your bucket, so neither costs a PHP process after the first request. Both are rendered at boot from the `S3_UPLOADS_*` variables [`humanmade/s3-uploads`](./uploads) already reads — one image serves every site, so a bucket's hostname cannot be baked in.
 
-Both use the nginx cache `uploads_cache` of the image (1 GB, in the container, empty after each deploy): a media or a built transform costs one bucket request, then nginx reads it from its own disk. A transform is kept for 30 days, with the object path as the key, so another order of the arguments or an extra argument uses the same entry. The cache ignores the `Cache-Control` of the bucket, and the browser does not get the headers of the storage provider (`x-amz-*`, `x-tigris-*`, `x-rustfs-effective-ec-block-size`, `x-request-id`, `Server-Timing`) that Tigris, OVH Object Storage and RustFS send. See [The nginx cache in front of the bucket](./images#the-nginx-cache-in-front-of-the-bucket).
+Both use the nginx cache `uploads_cache` of the image (1 GB, in the container, empty after each deploy): a media or a built transform costs one bucket request, then nginx reads it from its own disk. A response with status 200 is valid for 30 days, but nginx removes an entry that no request read for 7 days (`inactive=7d`). A 404 of the media proxy is kept 1 minute. The key of a transform is the object path, so another order of the arguments or an extra argument uses the same entry. The cache ignores the `Cache-Control` of the bucket, and the browser does not get the headers of the storage provider (`x-amz-*`, `x-tigris-*`, `x-rustfs-effective-ec-block-size`, `x-request-id`, `Server-Timing`) that Tigris, OVH Object Storage and RustFS send. See [The nginx cache in front of the bucket](./images#the-nginx-cache-in-front-of-the-bucket).
+
+`/_image/` has a rate limit for each client address: 5 requests per second, with a burst of 100 that is served at once. The limit applies to cache hits too, because nginx cannot apply it to misses alone. A page that asks for many images at once stays under the burst. A client that asks for new transforms without a stop gets a `503`.
 
 Both locations use the key `$proxy_host$uri`, and the zone `/var/cache/nginx/uploads` has `levels=1:2`. The nginx workers run as `application`, the user of PHP-FPM, and not as the `nginx` user of the base image: nginx writes a cache file `0600` in a directory `0700`, and PHP must be able to delete it. So Føhn can purge a deleted media and the forgotten transforms of an image. Add this file to the project:
 
@@ -223,8 +228,8 @@ Physical backups are deliberately out of scope — volume snapshots cover that l
 A second tag, `-db`, adds MariaDB to the image and starts it beside PHP. A site using it is one app instead of an `<app>`/`<app>-db` pair: one machine, one deploy, one thing to reason about.
 
 ```dockerfile
-FROM ghcr.io/studiometa/foehn-wordpress:0.8.1-db    # its own database
-FROM ghcr.io/studiometa/foehn-wordpress:0.8.1       # an external one
+FROM ghcr.io/studiometa/foehn-wordpress:<version>-db    # its own database
+FROM ghcr.io/studiometa/foehn-wordpress:<version>       # an external one
 ```
 
 That is the only difference in the project's Dockerfile. The variant reads the same `DB_NAME`, `DB_USER` and `DB_PASSWORD` a site already defines, creates the database and the user on first boot, and points `DB_HOST` at its own socket — so a site keeps its secrets, its `wp-config.php` and its backups exactly as they were.
@@ -285,7 +290,28 @@ Small ones: tens of megabytes, read-dominated, one machine. Larger projects stay
 
 ## Project configuration
 
-Anything in the project's `config/nginx/*.conf` is included in the `server` block, after this image's own rules. That is the seam for a redirect, a header, or a `location` the image knows nothing about.
+Anything in the project's `config/nginx/*.conf` is included in the `server` block. That is the seam for a redirect, a header, or a `location` the image knows nothing about.
+
+At boot, the image copies each file to `vhost.common.d/50-project-<name>.conf`. nginx includes the files of that directory in the order of their names:
+
+| Prefix | Rules                                         |
+| ------ | --------------------------------------------- |
+| `10-`  | The base image: `location /` and PHP          |
+| `40-`  | The page cache rules that the image generates |
+| `50-`  | The files of the project's `config/nginx/`    |
+| `60-`  | The media proxy, `/wp-content/uploads/`       |
+| `70-`  | The image transforms, `/_image/`              |
+
+So a project rule comes after the page cache rules and before the media and `/_image/` rules. A project can add locations, but it cannot change the locations of the image.
+
+## PHP settings
+
+The image adds two PHP settings, in `php/zz-container.ini`:
+
+| Setting           | Value     | Why                                                                                                                                                                                                                       |
+| ----------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variables_order` | `"EGPCS"` | PHP fills `$_ENV`. `vlucas/phpdotenv`, which `wp-config.php` uses, and some plugins read `$_ENV` first, so the variables of the container (Fly secrets, a Compose `env_file`) reach them with no `.env` file in the image |
+| `allow_url_fopen` | `On`      | `humanmade/s3-uploads` registers an `s3://` stream wrapper, and PHP must be able to open it                                                                                                                               |
 
 ## Environment
 
@@ -303,6 +329,7 @@ Read from the same variables WordPress and `humanmade/s3-uploads` already read.
 | `FOEHN_PAGE_CACHE_CONFIG`   | —                   | `false` generates no page cache rules and leaves it to the drop-in                                                    |
 | `FOEHN_CRON_SCHEDULE`       | `15min`             | How often scheduled events run                                                                                        |
 | `FOEHN_NGINX_CONF_DIR`      | `/app/config/nginx` | Where the project's own NGINX rules are read from                                                                     |
+| `LOG_OUTPUT_LEVEL`          | —                   | `debug` prints the generated page cache rules in the boot log                                                         |
 
 The `DB_*` and `BACKUP_*` variables are listed above, with the features that read them.
 

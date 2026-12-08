@@ -93,18 +93,22 @@ A class gets each config from the container: inject `DiscoveryConfig`, `ErrorsCo
 
 ### Registered Services
 
-The kernel automatically registers these services as singletons:
+The kernel registers these services as singletons. Inject the interface, not the implementation:
 
-| Service                   | Implementation     | Description                          |
-| ------------------------- | ------------------ | ------------------------------------ |
-| `CacheInterface`          | `TransientCache`   | PSR-16 cache on WordPress transients |
-| `ViewEngineInterface`     | `TimberViewEngine` | Twig template rendering              |
-| `ContextProviderRegistry` | —                  | Context provider management          |
-| `DiscoveryRunner`         | —                  | Discovery orchestration              |
-| `AcfBlockRenderer`        | —                  | ACF block rendering                  |
-| `SectionRequest`          | —                  | Current section selection            |
-| `SectionCollector`        | —                  | Page-local section declarations      |
-| `SectionRenderer`         | —                  | Atomic section HTML rendering        |
+| Service                   | Implementation                                                 | Description                                                                      |
+| ------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `CacheInterface`          | `TransientCache`                                               | PSR-16 cache on WordPress transients. See [CacheInterface](./cache-interface)    |
+| `ViewEngineInterface`     | `TimberViewEngine`                                             | Twig template rendering. See [ViewEngineInterface](./view-engine-interface)      |
+| `Psr\Log\LoggerInterface` | The class of `LoggerConfig::$logger`, or `ErrorLogLogger`      | The PSR-3 logger of Føhn and of the project. See [LoggerConfig](./logger-config) |
+| `ImageTransformer`        | The class of `ImageConfig::$transformer`, or `NullTransformer` | Image URLs with a transform. See [ImageTransformer](./image-transformer)         |
+| `JobDispatcher`           | `ActionSchedulerJobDispatcher`                                 | Dispatch of `#[AsJob]` jobs. See [JobDispatcher](./job-dispatcher)               |
+| `ContextProviderRegistry` | —                                                              | Context provider management                                                      |
+| `DiscoveryRunner`         | —                                                              | Discovery orchestration. See [DiscoveryRunner](./discovery-runner)               |
+| `SectionRequest`          | —                                                              | Current section selection                                                        |
+| `SectionCollector`        | —                                                              | Page-local section declarations                                                  |
+| `SectionRenderer`         | —                                                              | Atomic section HTML rendering                                                    |
+
+The kernel does not register `AcfBlockRenderer`. The container makes it when `studiometa/foehn-acf` asks for it.
 
 ### getInstance()
 

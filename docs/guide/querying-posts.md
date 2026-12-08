@@ -1,6 +1,15 @@
 # Querying Posts
 
-Føhn provides a fluent `PostQueryBuilder` and a `QueriesPostType` trait for type-safe post queries integrated with Timber.
+A page often lists posts: the latest news, the products of a category, the events of next month. `WP_Query` takes a large array of arguments, and a typo in a key fails with no error. Føhn gives each model class query methods that build the array for you and return Timber models:
+
+```php
+$products = Product::query()
+    ->whereTax('product_category', 'shoes')
+    ->limit(12)
+    ->get();
+```
+
+`Product::query()` gives a [`PostQueryBuilder`](/api/post-query-builder) for the `product` post type. `get()` runs `Timber::get_posts()` and returns a list of `Product` objects. The methods come from the [`QueriesPostType`](/api/queries-post-type) trait.
 
 ## Base Models
 
@@ -368,13 +377,13 @@ final class Product extends Post
 ## Using in Templates
 
 ```twig
-{% verbatim %}{# In a template controller #}
+{# In a template controller #}
 {% for product in products %}
     <article>
         <h2>{{ product.title }}</h2>
         <p class="price">{{ product.price|number_format(2) }} €</p>
     </article>
-{% endfor %}{% endverbatim %}
+{% endfor %}
 ```
 
 ## Related

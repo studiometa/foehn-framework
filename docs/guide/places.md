@@ -22,7 +22,14 @@ use Studiometa\Foehn\Places\Hooks\PlacesHooks;
 return new FoehnConfig(hooks: [PlacesHooks::class]);
 ```
 
-Without it, the post type, the taxonomy, the meta keys, the settings page and the JSON-LD node are registered, but the place meta box, the contact keys and the search are not.
+Without it, the post type, the `place_type` taxonomy, the address and coordinate meta keys, the settings page and the JSON-LD node are registered. These are lost:
+
+- the contact meta keys (`phone`, `email`, `website`);
+- the place meta box, with the address search, and its save;
+- the token and the style of `PlacesConfig` over the options of the settings page;
+- the search: the parsing of the GET parameters, the narrowing of the archive query and the `400` status of an invalid request;
+- the `@places` and `@places-pkg` Twig namespaces;
+- the translations of the `foehn-places` text domain.
 
 Flush the rewrite rules after the installation and after a change of `archiveSlug`: `wp foehn rewrite:flush`.
 
@@ -43,24 +50,9 @@ return new PlacesConfig(
 );
 ```
 
-| Option                       | Default             | Meaning                                                            |
-| ---------------------------- | ------------------- | ------------------------------------------------------------------ |
-| `archiveSlug`                | `place`             | Slug of the archive and of the single places                       |
-| `singular`, `plural`         | `Place`, `Places`   | Labels of the post type                                            |
-| `typeSingular`, `typePlural` | `Place type`, …     | Labels of the `place_type` taxonomy                                |
-| `contactFields`              | `true`              | The phone, email and website fields                                |
-| `schemaType`                 | `Place`             | The schema.org type of the JSON-LD node                            |
-| `accessToken`, `style`       | `null`              | Mapbox token and style. Win over the settings page when not `null` |
-| `geocoderOptions`            | `[]`                | Options of the Mapbox geocoder. A `language` here wins             |
-| `facetTaxonomies`            | `['place_type']`    | Taxonomies offered as facets. Each must be attached to `place`     |
-| `listPageSize`               | `24`                | Places on a page of the list                                       |
-| `mapResultLimit`             | `250`               | The most places a map shows                                        |
-| `nearSearch`                 | `true`              | Search around an address (`near`, `radius`)                        |
-| `areaSearch`                 | `true`              | Search the visible map area (`bbox`)                               |
-| `radiusOptions`              | `[10, 25, 50, 100]` | Radii offered around an address, in kilometres                     |
-| `defaultRadius`              | `25`                | Radius of a `near` request with no radius. One of `radiusOptions`  |
+Each option, with its default, is on the [`PlacesConfig`](/api/places-config) page. `center` and `zoom` set the map when there are no places to frame. Without a style in the config or on the settings page, the map uses `PlacesConfig::DEFAULT_STYLE` (`mapbox://styles/mapbox/light-v11`).
 
-A facet taxonomy that does not exist or is not attached to `place` is skipped. With `FoehnConfig::$debug` on, a notice says so.
+A facet taxonomy that does not exist or is not attached to `place` is skipped. With [`debug`](/api/foehn-config) on, a notice says so.
 
 ## The model
 
@@ -152,6 +144,26 @@ $result->bounds;       // [[west, south], [east, north]] to frame, or null
 
 Each facet is counted with the text and position scope and the other facet groups, and without its own group.
 
+`PlaceSearchResult` has these members:
+
+| Member                        | Type                               | Value                                                                |
+| ----------------------------- | ---------------------------------- | -------------------------------------------------------------------- |
+| `request`                     | `PlaceSearchRequest`               | The parsed request: `q`, `view`, `near`, `radius`, `bbox`, `terms`.  |
+| `invalid`                     | `bool`                             | `true` for a request that answers `400`.                             |
+| `features`                    | `array{near: bool, area: bool}`    | The position features that are on.                                   |
+| `total`                       | `int`                              | The number of matching places.                                       |
+| `page`, `pages`               | `int`                              | The current page and the number of pages of the list.                |
+| `places`                      | `list<Place>`                      | The places of the main query: a page of the list, or the map places. |
+| `mapLimitExceeded`            | `bool`                             | `true` when the total is above `mapResultLimit`.                     |
+| `distances`                   | `array<int, float>`                | The distance from `near`, in metres, by place id.                    |
+| `facets`                      | `array<string, list<FacetOption>>` | The facet options, by taxonomy.                                      |
+| `bounds`                      | `?array`                           | The area to frame, as `[[west, south], [east, north]]`.              |
+| `list()`                      | `list<Place>`                      | The places of the list view. Empty in the map view.                  |
+| `map()`                       | `list<Place>`                      | The places of the map view. Empty above `mapResultLimit`.            |
+| `markers()`                   | `list<array>`                      | The `id`, `lngLat`, `title` and `link` of each map place.            |
+| `distance(Place\|int $place)` | `?float`                           | The distance of a place from `near`, in metres.                      |
+| `selected()`                  | `array<string, list<string>>`      | The selected term slugs, by taxonomy.                                |
+
 ## With foehn-search
 
 Without other packages, `q` is a substring match without case: "galery" does not find "Gallery". With [`studiometa/foehn-search`](/guide/search), the Loupe index does the text match. It has typo tolerance and stemming, and it gives the matches in order of relevance.
@@ -223,6 +235,19 @@ final readonly class PlaceArchiveController implements TemplateControllerInterfa
 ```
 
 `PlaceSearch::current()` runs once. Every template receives the same `result`, and `places` (`PlacesView`): the configuration, the resolved Mapbox token and style, the section names, and the URLs that keep the request.
+
+| Member of `PlacesView`                                                 | Returns                                                                                                            |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `config`                                                               | The `PlacesConfig`.                                                                                                |
+| `sections()`                                                           | `place-filters,place-summary,place-results,place-pagination`, the sections that a change updates together.         |
+| `accessToken()`                                                        | The Mapbox token: the config value, else the settings page, else `''`.                                             |
+| `style()`                                                              | The Mapbox style: the config value, else the settings page, else `DEFAULT_STYLE`.                                  |
+| `archiveUrl()`                                                         | The URL of the `place` archive, or the home URL.                                                                   |
+| `url(PlaceSearchRequest $request, array $changes = [], int $page = 1)` | The archive URL of the request with changes, on a page of the list. A `null` or empty change removes the argument. |
+| `geocoderOptions()`                                                    | The language of the page, then `geocoderOptions` of the config.                                                    |
+| `mapOptions(PlaceSearchResult $result)`                                | The style, and the bounds to frame on the first load.                                                              |
+| `taxonomyLabel(string $taxonomy)`                                      | The plural label of a facet taxonomy.                                                                              |
+| `distance(float $metres)`                                              | A distance as a visitor reads it: `850 m`, `2.4 km`, with the decimal separator of the locale.                     |
 
 ```twig
 {# templates/pages/archive-place.twig #}
@@ -347,7 +372,7 @@ To change a string for one project, use the `gettext` filter, or override the te
 
 The distance of a place uses the decimal separator of the locale: `2.4 km` in English, `2,4 km` in French.
 
-To add a language to the package, or after a change to a string, see [Package translations](/guide/section-rendering#package-translations).
+To add a language to the package, or after a change to a string, see [Package translations](/guide/polylang#package-translations).
 
 ## Browser integration
 

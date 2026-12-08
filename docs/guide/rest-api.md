@@ -1,13 +1,20 @@
 # REST API
 
-Føhn provides `#[AsRestRoute]` for creating REST API endpoints declaratively.
+A page often needs data after it loads: the next page of a list, the result of a form, a count. In WordPress, you write a callback, register it with `register_rest_route()` on `rest_api_init`, and give it a permission callback. `#[AsRestRoute]` does these steps for you: put the attribute on a public method, and discovery registers the route with WordPress.
+
+```php
+#[AsRestRoute(namespace: 'theme/v1', route: '/products', permission: 'public')]
+public function list(WP_REST_Request $request): WP_REST_Response
+```
+
+This method answers `GET /wp-json/theme/v1/products`. The parameters of the attribute are in the [`#[AsRestRoute]` reference](/api/as-rest-route).
 
 ::: tip Why REST API over admin-ajax.php?
 The REST API is the recommended approach for AJAX in WordPress since version 4.7 (2016). Compared to the legacy `admin-ajax.php`:
 
 - **Proper HTTP methods** (GET, POST, PUT, DELETE) with semantic meaning
 - **Built-in authentication** via nonces, cookies, or application passwords
-- **Cacheable** — GET requests can be cached by plugins like WP Rocket
+- **Cacheable** — a GET response can carry HTTP cache headers for a CDN or a reverse proxy. The [page cache](/guide/page-cache) of Føhn never stores REST responses.
 - **Standardized responses** with proper HTTP status codes
 - **Schema validation** for request parameters
 - **Better for headless/external consumers**
@@ -87,6 +94,8 @@ public function show(WP_REST_Request $request): WP_REST_Response
 
 ## HTTP Methods
 
+The method is not case-sensitive. An unknown method becomes `GET`, with no warning.
+
 ```php
 // GET request
 #[AsRestRoute(namespace: 'theme/v1', route: '/items', method: 'GET')]
@@ -142,6 +151,8 @@ public function listDrafts(WP_REST_Request $request): WP_REST_Response
 }
 ```
 
+When `permission` names a method that the class does not have, WordPress denies the request.
+
 To change this default, set `defaultCapability` in `app/rest.config.php`:
 
 ```php
@@ -152,7 +163,7 @@ use Studiometa\Foehn\Config\RestConfig;
 
 return new RestConfig(
     defaultCapability: 'manage_options', // Require admin for all routes
-    // Or null to only require authentication (is_user_logged_in)
+    // Or null: any logged-in user. null does not make a route public.
 );
 ```
 
@@ -418,15 +429,21 @@ final class ProductsApi
 }
 ```
 
-## Attribute Parameters
+## Conditional routes
 
-| Parameter    | Type      | Default    | Description                       |
-| ------------ | --------- | ---------- | --------------------------------- |
-| `namespace`  | `string`  | _required_ | REST namespace (e.g., `theme/v1`) |
-| `route`      | `string`  | _required_ | Route pattern                     |
-| `method`     | `string`  | `'GET'`    | HTTP method                       |
-| `permission` | `?string` | `null`     | Permission callback or `'public'` |
-| `args`       | `array`   | `[]`       | Request arguments schema          |
+`when` names a public method of the class. Discovery calls it on `rest_api_init`, and registers the route only when the method returns `true`. A route that is off answers `404 rest_no_route`.
+
+```php
+#[AsRestRoute(namespace: 'theme/v1', route: '/preview', permission: 'public', when: 'isEnabled')]
+public function preview(WP_REST_Request $request): WP_REST_Response {}
+
+public function isEnabled(): bool
+{
+    return wp_get_environment_type() !== 'production';
+}
+```
+
+See [Conditional Route](/api/as-rest-route#conditional-route).
 
 ## Returning HTML
 
@@ -495,7 +512,7 @@ async function loadMore(page) {
 ```
 
 ::: tip Caching HTML responses
-Public GET endpoints returning HTML can be cached by WP Rocket and similar plugins, improving performance for repeated requests.
+The [page cache](/guide/page-cache) of Føhn does not store REST responses: each request runs the method. To cache a public GET response, send cache headers for a CDN or a reverse proxy, or keep the data in a [transient](/guide/caching).
 :::
 
 ## See Also

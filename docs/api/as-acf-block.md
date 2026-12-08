@@ -2,6 +2,10 @@
 
 Register a class as an ACF (Advanced Custom Fields) block.
 
+::: tip Package
+This attribute comes from `studiometa/foehn-acf`. Install it with `composer require studiometa/foehn-acf`. ACF blocks need ACF Pro.
+:::
+
 ## Signature
 
 ```php
@@ -28,19 +32,19 @@ final readonly class AsAcfBlock
 
 ## Parameters
 
-| Parameter     | Type       | Default     | Description                             |
-| ------------- | ---------- | ----------- | --------------------------------------- |
-| `name`        | `string`   | —           | Block name without `acf/` (required)    |
-| `title`       | `string`   | —           | Display title (required)                |
-| `category`    | `string`   | `'widgets'` | Block category                          |
-| `icon`        | `?string`  | `null`      | Dashicon name or SVG                    |
-| `description` | `?string`  | `null`      | Block description                       |
-| `keywords`    | `string[]` | `[]`        | Search keywords                         |
-| `mode`        | `string`   | `'preview'` | Display mode: `preview`, `edit`, `auto` |
-| `supports`    | `array`    | `[]`        | Block supports configuration            |
-| `template`    | `?string`  | `null`      | Custom template path                    |
-| `postTypes`   | `string[]` | `[]`        | Allowed post types (empty = all)        |
-| `parent`      | `?string`  | `null`      | Parent block name                       |
+| Parameter     | Type       | Default     | Description                                                                          |
+| ------------- | ---------- | ----------- | ------------------------------------------------------------------------------------ |
+| `name`        | `string`   | —           | Block name without `acf/` (required)                                                 |
+| `title`       | `string`   | —           | Display title (required)                                                             |
+| `category`    | `string`   | `'widgets'` | Block category                                                                       |
+| `icon`        | `?string`  | `null`      | Dashicon name or SVG. `null` registers `block-default`                               |
+| `description` | `?string`  | `null`      | Block description. `null` registers `''`                                             |
+| `keywords`    | `string[]` | `[]`        | Search keywords                                                                      |
+| `mode`        | `string`   | `'preview'` | Display mode: `preview`, `edit`, `auto`                                              |
+| `supports`    | `array`    | `[]`        | Block supports. Merged over `['align' => false, 'mode' => true, 'multiple' => true]` |
+| `template`    | `?string`  | `null`      | Custom template path                                                                 |
+| `postTypes`   | `string[]` | `[]`        | Allowed post types (empty = all)                                                     |
+| `parent`      | `?string`  | `null`      | Parent block name                                                                    |
 
 ## Usage
 
@@ -138,10 +142,12 @@ Classes must implement `AcfBlockInterface`:
 interface AcfBlockInterface
 {
     public static function fields(): FieldsBuilder;
-    public function compose(array $block, array $fields): array;
+    public function compose(array $block, array $fields): array|Arrayable;
     public function render(array $context, bool $isPreview = false): string;
 }
 ```
+
+`compose()` can return an array or an [`Arrayable`](./arrayable) DTO. The renderer converts a DTO with `toArray()`, then adds the block keys. See [What the renderer adds](/guide/acf-blocks#what-the-renderer-adds).
 
 ## Related
 

@@ -8,17 +8,23 @@ Composer plugin that generates the WordPress web root for [Føhn](https://github
 
 ## What it does
 
-On `composer install` and `composer update`, this plugin automatically:
+On each `composer install` and `composer update`, this plugin, in this order:
 
 1. Creates the `web/` directory structure (document root)
 2. Removes `web/wp/wp-content/`, the default themes and plugins of WordPress core, which the web server would serve
-3. Generates `web/wp-config.php` (loads config from `config/` directory)
-4. Generates `web/index.php` (WordPress front controller)
-5. Symlinks `theme/` → `web/wp-content/themes/{name}`
-6. Symlinks `mu-plugins/` → `web/wp-content/mu-plugins/_custom`
-7. Generates the mu-plugin loader, which loads the Composer mu-plugins and the files of `mu-plugins/`
-8. Generates the page cache drop-in and the maintenance page drop-in
-9. Copies the content of `public/` into `web/`
+3. Generates `web/index.php` (WordPress front controller)
+4. Generates `web/wp-config.php`, which reads `.env`, the `config/wordpress*.config.php` files and the environment variables
+5. Copies `.env.example` to `.env`, when `.env` does not exist
+6. Symlinks `theme/` → `web/wp-content/themes/{name}`
+7. Symlinks `mu-plugins/` → `web/wp-content/mu-plugins/_custom`
+8. Generates the mu-plugin loader, which loads the Composer mu-plugins and the files of `mu-plugins/`
+9. Generates the page cache drop-in and the maintenance page drop-in
+10. Copies the block editor scripts of `studiometa/foehn` into `web/wp-content/foehn/`
+11. Copies the content of `public/` into `web/`
+12. Writes the missing WordPress security keys to `.env`, on a first install
+13. Removes `web/wp-content/cache/foehn/`, the discovery cache and the page cache of the code that was just replaced
+
+The installer runs when the project has a `theme/` directory or an `extra.foehn` section. The [Installer](https://studiometa.github.io/foehn-framework/guide/installer) guide gives each step, the environment variables of `wp-config.php` and their defaults.
 
 ## Installation
 
@@ -68,16 +74,40 @@ web/                            ← Document root (nginx/apache)
 ├── wp/                         ← WordPress core (via composer), without its wp-content/
 └── wp-content/
     ├── themes/
-    │   └── my-theme → ../../theme/
+    │   └── my-theme → ../../../theme/
     ├── plugins/                ← Composer-managed plugins
     ├── mu-plugins/
     │   ├── 00-loader.php       ← Generated loader
     │   ├── s3-uploads/         ← Composer-managed mu-plugin
-    │   └── _custom → ../../mu-plugins/
+    │   └── _custom → ../../../mu-plugins/
+    ├── foehn/                  ← Copied editor scripts
     ├── advanced-cache.php      ← Generated page cache drop-in
     ├── maintenance.php         ← Generated maintenance page drop-in
     └── uploads/
 ```
+
+## Environment variables
+
+The generated `wp-config.php` reads these variables. A variable that the environment already has wins over `.env`.
+
+| Variable                      | Default             | Effect                                                                                                                                                                                      |
+| ----------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DB_NAME`, `DB_USER`          | `wordpress`, `root` | The database name and user.                                                                                                                                                                 |
+| `DB_PASSWORD`                 | `''`                | The database password.                                                                                                                                                                      |
+| `DB_HOST`                     | `localhost`         | The database host.                                                                                                                                                                          |
+| `DB_CHARSET`                  | `utf8mb4`           | The database charset.                                                                                                                                                                       |
+| `DB_PREFIX`                   | `wp_`               | The table prefix.                                                                                                                                                                           |
+| `WP_HOME`                     | `http://localhost`  | The URL of the site.                                                                                                                                                                        |
+| `WP_SITEURL`                  | `WP_HOME/wp`        | The URL of WordPress core.                                                                                                                                                                  |
+| `WP_ENVIRONMENT_TYPE`         | `production`        | The environment. `WP_ENV` is an alias, read when it is absent or empty.                                                                                                                     |
+| `WP_DEBUG`                    | `false`             | Sets `WP_DEBUG`, `WP_DEBUG_LOG`, `SCRIPT_DEBUG`, and `WP_DEBUG_DISPLAY` outside production.                                                                                                 |
+| `WP_POST_REVISIONS`           | `5`                 | The number of revisions kept for each post.                                                                                                                                                 |
+| `DISABLE_WP_CRON`             | `true`              | Turns off the pseudo-cron of WordPress.                                                                                                                                                     |
+| `FOEHN_TRUST_FORWARDED_PROTO` | `false`             | Sets HTTPS from the `X-Forwarded-Proto` header of a proxy that ends TLS.                                                                                                                    |
+| `S3_UPLOADS_BUCKET`           | —                   | Puts the uploads in a bucket, with `S3_UPLOADS_REGION` (default `auto`), `S3_UPLOADS_BUCKET_URL`, `S3_UPLOADS_DISABLE_REPLACE_UPLOAD_URL`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. |
+| `AUTH_KEY` … `NONCE_SALT`     | —                   | The eight security keys. A production request is refused without them.                                                                                                                      |
+
+`DISALLOW_FILE_MODS` is `true` in production, and `DISALLOW_FILE_EDIT` is always `true`.
 
 ## Must-use plugins
 

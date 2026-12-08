@@ -93,6 +93,8 @@ $context = $context->withDto($myDto);
 $context->dto(MyDto::class); // ?MyDto
 ```
 
+`merge()` and `withDto()` call `toArray()` on an `Arrayable`. With [`HasToArray`](./has-to-array), the keys are snake_case: a property `averageRating` is `average_rating` in Twig.
+
 ### Conversion
 
 ```php

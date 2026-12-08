@@ -52,7 +52,8 @@ my-project/
 │   │   ├── Seeders/                # MenusSeeder — the three menus, for `wp foehn seed`
 │   │   ├── discovery.config.php    # discovery cache
 │   │   ├── foehn.config.php        # opt-in cleanup and security hooks
-│   │   └── page-cache.config.php   # static page cache, production only
+│   │   ├── page-cache.config.php   # static page cache, production only
+│   │   └── proxy-cache.production.config.php # purge of the nginx media cache, production only
 │   ├── assets/
 │   │   ├── css/app.css             # Tailwind entry point
 │   │   ├── icons/                  # SVG icons, printed with icon()
@@ -70,18 +71,22 @@ my-project/
 │   ├── php/                        # unit tests: `composer test`
 │   └── smoke/                      # tests against the site in ddev: `composer test:smoke`, run.sh
 ├── .ddev/                          # DDEV configuration
+├── config/
+│   └── wordpress.production.config.php # WordPress constants of production
 ├── vite.config.js                  # Vite, with @studiometa/foehn-vite-plugin
 ├── public/                         # files copied into web/ (robots.txt, .well-known/)
 ├── web/                            # generated document root (gitignored)
 ├── .env                            # environment variables, written from .env.example
+├── AGENTS.md                       # instructions for coding agents
+├── mago.toml                       # Mago: lint, format, static analysis
 ├── composer.json
 ├── package.json
-└── renovate.json                 # dependency updates
+└── renovate.json                   # dependency updates
 ```
 
 Every class here is one a theme needs before it renders anything: the controllers that answer WordPress's template hierarchy, the menus the header and footer templates read, the context provider that puts `current_year` in the footer, the theme supports and the asset hooks. `MenusSeeder` fills the three menus, so an empty database gets them back with `wp foehn seed`.
 
-`foehn.config.php` opts into the framework's own cleanup and security hooks — `CleanHeadTags`, `DisableEmoji`, `DisableFileEditor`, `DisableGlobalStyles`, `DisableOembed`, `DisableVersionDisclosure`, `DisableXmlRpc`, `GenericLoginErrors`, `StudiometaUi`, `YouTubeNoCookieHooks`. `discovery.config.php` turns the discovery cache on. `page-cache.config.php` turns the static page cache on in production.
+`foehn.config.php` opts into the framework's own cleanup and security hooks — `CleanHeadTags`, `DisableEmoji`, `DisableFileEditor`, `DisableGlobalStyles`, `DisableOembed`, `DisableVersionDisclosure`, `DisableXmlRpc`, `GenericLoginErrors`, `StudiometaUi`, `YouTubeNoCookieHooks`. `discovery.config.php` turns the discovery cache on. `page-cache.config.php` turns the static page cache on in production. `proxy-cache.production.config.php` gives the directory of the nginx media cache of the [runtime image](https://studiometa.github.io/foehn-framework/guide/docker-image), so Føhn deletes the cached file of a deleted media. `config/wordpress.production.config.php` defines the WordPress constants of production, such as the prefetch on hover of the page cache.
 
 The starter has no error reporter: a project picks its error tracker. To send the exceptions that code reports to Sentry or OpenTelemetry, add a class of one line in `theme/app/`. See [Error reporting](https://studiometa.github.io/foehn-framework/guide/error-reporting#turn-on-sentry-or-opentelemetry).
 
@@ -146,13 +151,17 @@ There is no JavaScript test setup here, because there is no JavaScript to test y
 
 ## Deploy
 
-After the new code is on the server, run the release step on the site, in this order:
+After the new code is on the server, with `composer install --no-dev` and `npm ci && npm run build` done, run the release step on the site, in this order:
 
 ```bash
 wp foehn salts:generate --yes          # the security keys .env does not set yet; keeps the others
 wp foehn migrate --force               # the migrations this site has not run; exit 1 when one fails
+wp foehn cache:clear                   # the pages of the previous release
+wp foehn cache:warm --sync             # render the sitemap again, so the first visitors get cached pages
 wp foehn verify --profile=production   # exit 1 on unsafe configuration or on a pending migration
 ```
+
+See [Deployment](https://studiometa.github.io/foehn-framework/guide/starter-theme#deployment) for the full list, and the [deploy script of the demo](https://github.com/studiometa/foehn-framework/blob/main/packages/demo/config/forge/deploy.sh) for a worked example.
 
 A change to the data that a release needs, such as a renamed meta key or a moved option, goes in a migration in `theme/app/Migrations/`, not in a command you run by hand on the server. `ddev wp foehn make:migration rename-event-date` writes one. See [Migrations](https://studiometa.github.io/foehn-framework/guide/migrations).
 
