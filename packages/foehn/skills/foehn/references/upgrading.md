@@ -6,7 +6,7 @@ Docs: [Upgrading](https://studiometa.github.io/foehn-framework/guide/upgrading.m
 
 ## Procedure
 
-Run `composer update` (or `composer require studiometa/foehn:<version>` and the other Føhn packages at the same version) first. Do not commit `composer.lock` before step 1: without `--from`, `wp foehn upgrade` reads the old versions from the `composer.lock` of the last commit. Run `wp` the way the project runs WP-CLI, for example `ddev wp` in DDEV.
+Update the Føhn packages first: `composer require studiometa/foehn:<version> studiometa/foehn-installer:<version> --with-all-dependencies`, with every other Føhn package the project has (`studiometa/foehn-acf`, …) at the same version, and `npm install --save-exact @studiometa/foehn-vite-plugin@<version>`. Do not commit `composer.lock` before step 1: without `--from`, `wp foehn upgrade` reads the old versions from the `composer.lock` of the last commit. Run `wp` the way the project runs WP-CLI, for example `ddev wp` in DDEV.
 
 1. Read the breaking entries of each version you crossed:
 
@@ -72,6 +72,6 @@ Commit `composer.lock`, the changed code and `AGENTS.md` together.
 ## Rules
 
 - Do not skip a version: read the entries and run the Rector set of each version between the old one and the new one.
-- Update all the Føhn packages (`studiometa/foehn`, `studiometa/foehn-acf`, `studiometa/foehn-places`, `studiometa/foehn-search`, `studiometa/foehn-installer`) to the same version. Each one requires the exact version of the others. Update `@studiometa/foehn-vite-plugin` to the same version with `npm install`.
+- Update all the Føhn packages (`studiometa/foehn`, `studiometa/foehn-acf`, `studiometa/foehn-places`, `studiometa/foehn-search`, `studiometa/foehn-installer`, `@studiometa/foehn-vite-plugin`) to the same version. Each one requires the exact version of the others.
 - Read the skills again after the update (`wp foehn skill foehn`): they describe the new versions, not the old ones.
 - An entry that is not breaking needs no change. It can still give a new feature that removes project code, for example a framework hook that replaces a project hook.
