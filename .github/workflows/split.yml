@@ -50,14 +50,18 @@ jobs:
       fail-fast: false
       matrix:
         package:
-          - { name: "foehn", local: "packages/foehn", remote: "foehn" }
-          - { name: "acf", local: "packages/acf", remote: "foehn-acf" }
+          # `changelog: true`: the package that Composer installs in vendor/ carries
+          # the root CHANGELOG.md, which `wp foehn upgrade` reads. The starter and the
+          # demo are projects, not dependencies: a project created from the starter
+          # keeps its own CHANGELOG.md.
+          - { name: "foehn", local: "packages/foehn", remote: "foehn", changelog: true }
+          - { name: "acf", local: "packages/acf", remote: "foehn-acf", changelog: true }
           # The demo requires studiometa/foehn-places, and the demo installs it from
           # Packagist. studiometa/foehn-places must exist, accept MONOREPO_SPLIT_TOKEN and be
           # registered on Packagist before this reaches main.
-          - { name: "places", local: "packages/places", remote: "foehn-places" }
-          - { name: "search", local: "packages/search", remote: "foehn-search" }
-          - { name: "installer", local: "packages/installer", remote: "foehn-installer" }
+          - { name: "places", local: "packages/places", remote: "foehn-places", changelog: true }
+          - { name: "search", local: "packages/search", remote: "foehn-search", changelog: true }
+          - { name: "installer", local: "packages/installer", remote: "foehn-installer", changelog: true }
           # The starter ships a `renovate.json` for the projects created from it, so its
           # mirror has one on `main`, and Renovate onboards any repository whose default
           # branch has a config. Keep `studiometa/foehn-starter` out of the repositories the
@@ -74,6 +78,15 @@ jobs:
         with:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
+
+      # The monorepo keeps one CHANGELOG.md, at its root. The split copies the
+      # package directory with its files on disk, so the copy goes in the mirror and
+      # never in a commit of the monorepo (the root .gitignore lists it too).
+      - name: Ship the changelog in the package
+        if: matrix.package.changelog
+        run: cp CHANGELOG.md "${PACKAGE_DIRECTORY}/CHANGELOG.md"
+        env:
+          PACKAGE_DIRECTORY: ${{ matrix.package.local }}
 
       - name: Split (tag)
         if: inputs.tag != ''
