@@ -12,10 +12,11 @@
   | `traceRequests`                         | `TraceConfig::$traceRequests`               | `trace.config.php`             |
   | `blockPublicationOnAccessibilityIssues` | `PrepublishChecksConfig::$blockPublication` | `prepublish-checks.config.php` |
 
-  The methods move with them: `isDiscoveryCacheEnabled()` and `getDiscoveryCachePath()` are `DiscoveryConfig::isCacheEnabled()` and `getCachePath()`, and `recordsErrors()`, `recordsBrowserErrors()` and `tracesRequests()` are on `ErrorsConfig` and `TraceConfig`. A class that read one of these values from `FoehnConfig` injects the new config.
+  The methods move with them: `isDiscoveryCacheEnabled()` and `getDiscoveryCachePath()` are `DiscoveryConfig::isCacheEnabled()` and `getCachePath()`, and `recordsErrors()`, `recordsBrowserErrors()` and `tracesRequests()` are on `ErrorsConfig` and `TraceConfig`. A class that read one of these values from `FoehnConfig` injects the new config. No Rector rule applies this change.
 
-- **Breaking:** `Kernel::boot()` takes the app path only. Remove the configuration array, and write its values in the config files of the table above (`discovery_cache` and `discovery_cache_path` in `discovery.config.php`, `image_transformer` in `image.config.php`, `record_errors` and `record_browser_errors` in `errors.config.php`, `trace_requests` in `trace.config.php`, `block_publication_on_accessibility_issues` in `prepublish-checks.config.php`, `hooks`, `debug` and `cli_namespace` in `foehn.config.php`). `debug` no longer follows `WP_DEBUG` when it is not set: write `debug: WP_DEBUG` in `foehn.config.php`.
+- **Breaking:** `Kernel::boot()` takes the app path only. Remove the configuration array, and write its values in the config files of the table above (`discovery_cache` and `discovery_cache_path` in `discovery.config.php`, `image_transformer` in `image.config.php`, `record_errors` and `record_browser_errors` in `errors.config.php`, `trace_requests` in `trace.config.php`, `block_publication_on_accessibility_issues` in `prepublish-checks.config.php`, `hooks`, `debug` and `cli_namespace` in `foehn.config.php`). `debug` no longer follows `WP_DEBUG` when it is not set: write `debug: WP_DEBUG` in `foehn.config.php`. No Rector rule applies this change.
 
 ### Removed
 
-- **Breaking:** `FoehnConfig::fromArray()` and `Kernel::getFoehnConfig()`. Get each config from the container, for example with constructor injection of `DiscoveryConfig`.
+- **Breaking:** `FoehnConfig::fromArray()`. Write each value in its config file, as for the array of `Kernel::boot()`. No Rector rule applies this change.
+- **Breaking:** `Kernel::getFoehnConfig()`. Get each config from the container, for example with constructor injection of `DiscoveryConfig`, or with `Kernel::get(FoehnConfig::class)`. The Rector set of 0.14.0 applies this change.
