@@ -55,6 +55,11 @@ location ^~ /wp-content/uploads/ {
     proxy_hide_header x-tigris-regions;
     proxy_hide_header x-tigris-served-from;
     proxy_hide_header Server-Timing;
+    proxy_hide_header x-amz-replication-status;
+    proxy_hide_header x-amz-meta-mtime;
+    proxy_hide_header x-amz-meta-server-side-encryption;
+    proxy_hide_header x-request-id;
+    proxy_hide_header x-rustfs-effective-ec-block-size;
 
     proxy_cache uploads_cache;
     # The object path, as for `/_image/`. Føhn computes this key to purge a

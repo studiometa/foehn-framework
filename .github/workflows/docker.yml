@@ -324,7 +324,7 @@ jobs:
           docker network create medianet >/dev/null
 
           # The bucket: an nginx that serves two objects, path-style under `media`,
-          # with the headers of Tigris, a `Cache-Control` that forbids a cache and a
+          # with the headers of Tigris, OVH and RustFS, a `Cache-Control` that forbids a cache and a
           # `Set-Cookie`: nginx caches neither unless it ignores them.
           # Its access log is the count of the requests that reached the bucket.
           docker run -d --name bucket --network medianet --tmpfs /srv nginx:1.29-alpine sh -c '
@@ -347,6 +347,11 @@ jobs:
               add_header x-tigris-regions ewr always;
               add_header x-tigris-served-from ewr always;
               add_header Server-Timing "total;dur=1" always;
+              add_header x-amz-replication-status COMPLETED always;
+              add_header x-amz-meta-mtime 1671637865 always;
+              add_header x-amz-meta-server-side-encryption AES256 always;
+              add_header x-request-id 0 always;
+              add_header x-rustfs-effective-ec-block-size 1048576 always;
               add_header Set-Cookie "bucket=1" always;
           }
           EOF
@@ -399,7 +404,7 @@ jobs:
           echo "The headers of the storage provider do not reach the browser"
           for path in "$transform?w=600&h=400&fit=crop&fm=webp" /wp-content/uploads/2026/08/photo.jpg; do
             headers="$(curl -fsS -D- -o /dev/null "http://localhost:8081$path")"
-            if grep -iE '^(x-amz-|x-tigris-|server-timing:|set-cookie:)' <<<"$headers"; then
+            if grep -iE '^(x-amz-|x-tigris-|x-rustfs-|x-request-id:|server-timing:|set-cookie:)' <<<"$headers"; then
               echo "::error::$path sends a header of the storage provider"; exit 1
             fi
           done
