@@ -16,13 +16,14 @@ use Composer\Script\ScriptEvents;
  *
  * On `post-install-cmd` and `post-update-cmd`, this plugin:
  * 1. Creates `web/` directory structure
- * 2. Symlinks the theme directory
- * 3. Symlinks custom mu-plugins
- * 4. Generates `wp-config.php`
- * 5. Generates `index.php`
- * 6. Generates the mu-plugin loader
- * 7. Copies the editor registrar script into the web root
- * 8. Copies the project's public directory into the web root
+ * 2. Removes the `wp-content/` directory of WordPress core
+ * 3. Symlinks the theme directory
+ * 4. Symlinks custom mu-plugins
+ * 5. Generates `wp-config.php`
+ * 6. Generates `index.php`
+ * 7. Generates the mu-plugin loader
+ * 8. Copies the editor registrar script into the web root
+ * 9. Copies the project's public directory into the web root
  */
 final class Plugin implements PluginInterface, EventSubscriberInterface
 {

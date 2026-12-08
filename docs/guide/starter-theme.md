@@ -75,7 +75,7 @@ my-project/
 │
 ├── public/                         # Files copied into web/ (robots.txt, .well-known/)
 ├── web/                            # Generated document root (gitignored)
-│   ├── wp/                         # WordPress core
+│   ├── wp/                         # WordPress core, without its wp-content/
 │   ├── wp-content/                 # Plugins, uploads
 │   └── wp-config.php               # Generated config
 │

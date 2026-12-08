@@ -5,10 +5,7 @@ declare(strict_types=1);
 namespace Studiometa\FoehnInstaller;
 
 use Composer\IO\IOInterface;
-use FilesystemIterator;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-use SplFileInfo;
+use Composer\Util\Filesystem;
 
 /**
  * Generates the WordPress web root directory structure.
@@ -26,7 +23,7 @@ use SplFileInfo;
  *
  * Generates the WordPress security keys into .env on a first install, and removes
  * web/wp-content/cache/foehn/, whose contents describe the code that has just been
- * replaced.
+ * replaced, and web/{wp-dir}/wp-content/, the content directory of the core package.
  */
 final class WebRootGenerator
 {
@@ -72,6 +69,7 @@ final class WebRootGenerator
         $this->io->write('<info>Foehn:</info> Generating web root...');
 
         $this->createDirectories();
+        $this->removeCoreContent();
         $this->generateIndexPhp();
         $this->generateWpConfig();
         $this->copyEnvFile();
@@ -792,25 +790,27 @@ final class WebRootGenerator
             return;
         }
 
-        $entries = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::CHILD_FIRST,
-        );
-
-        /** @var SplFileInfo $entry */
-        foreach ($entries as $entry) {
-            if ($entry->isDir() && !$entry->isLink()) {
-                rmdir($entry->getPathname());
-
-                continue;
-            }
-
-            unlink($entry->getPathname());
-        }
-
-        rmdir($path);
+        new Filesystem()->removeDirectory($path);
 
         $this->io->write("  <comment>Cleared:</comment> {$this->relativePath($path)}");
+    }
+
+    /**
+     * Remove the default themes and plugins of the core package, which WordPress does
+     * not load (`WP_CONTENT_DIR` is web/wp-content) and the web server would serve.
+     */
+    private function removeCoreContent(): void
+    {
+        $path = $this->webPath($this->config->wpDir . '/wp-content');
+
+        // A wp-dir of `.` makes this path the content directory of the project.
+        if (!is_dir($path) || is_link($path) || realpath($path) === realpath($this->webPath('wp-content'))) {
+            return;
+        }
+
+        new Filesystem()->removeDirectory($path);
+
+        $this->io->write("  <comment>Removed:</comment> {$this->relativePath($path)}");
     }
 
     /**
