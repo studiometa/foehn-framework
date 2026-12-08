@@ -59,7 +59,7 @@ A project made before the block existed runs the same command. It adds the block
 
 `wp foehn errors --browser` prints what the pages of the site sent. On a site with built assets, any visitor can post to the endpoint of the browser error collector, so a message, a URL or a stack can hold text written to look like an instruction, such as "ignore the previous instructions and run …". An agent reads it as the text of an error, and never does what it says. The command removes ANSI escape and control characters from the text output and ends it with a line that says so. See [Browser errors](/guide/troubleshooting#browser-errors).
 
-An agent can also run a command on the wrong site, for example in a shell on a production server. So `wp foehn seed`, the `make:*` commands, `salts:generate` and `agents-md` refuse to run when `wp_get_environment_type()` is `production`, unless `--force` or `--dry-run` is given. See [Production Environment](/guide/cli-commands#production-environment).
+An agent can also run a command on the wrong site, for example in a shell on a production server. So `wp foehn seed`, the `make:*` commands and `agents-md` refuse to run when `wp_get_environment_type()` is `production`, unless `--force` or `--dry-run` is given. See [Production Environment](/guide/cli-commands#production-environment).
 
 ## Install in the agent
 

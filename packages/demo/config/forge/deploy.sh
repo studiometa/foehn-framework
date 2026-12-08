@@ -74,6 +74,8 @@ if $FORGE_PHP "$WP_CLI" core is-installed --skip-plugins --quiet 2>/dev/null; th
   # for this one. `cache:warm --sync` renders the sitemap now, so the first
   # visitors after a deploy get cached pages. Queued, it would wait for the
   # next cron pass.
+  # Writes only the security keys that .env does not set yet.
+  $FORGE_PHP "$WP_CLI" foehn salts:generate --yes
   $FORGE_PHP "$WP_CLI" foehn migrate --force
   $FORGE_PHP "$WP_CLI" foehn cache:clear
   $FORGE_PHP "$WP_CLI" foehn cache:warm --sync

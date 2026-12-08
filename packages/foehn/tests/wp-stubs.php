@@ -277,6 +277,11 @@ if (!class_exists('WP_CLI')) {
             wp_stub_record('wp_cli_halt', compact('status'));
         }
 
+        public static function confirm(string $question): void
+        {
+            wp_stub_record('wp_cli_confirm', compact('question'));
+        }
+
         public static function line(string $message = ''): void
         {
             wp_stub_record('wp_cli_line', compact('message'));

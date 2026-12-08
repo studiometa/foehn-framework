@@ -100,10 +100,10 @@ Indexing protection is not opt-in: outside `production`, Føhn always adds `noin
 
 Check the environment before you run a command that writes on a server: `wp eval 'echo wp_get_environment_type();'`.
 
-- When it is `production`, these commands refuse to run: `seed`, `migrate`, every `make:*` (with the `foehn-acf` ones), `salts:generate` and `agents-md`. The error says why and how, and the exit status is 1. Nothing is written.
+- When it is `production`, these commands refuse to run: `seed`, `migrate`, every `make:*` (with the `foehn-acf` ones) and `agents-md`. The error says why and how, and the exit status is 1. Nothing is written.
 - `--dry-run` writes nothing and runs in production. Use it to see what the command would do.
-- `--force` runs the command. On `make:*` it also overwrites a file that exists, and on `salts:generate` it also replaces keys that are set. Use it in production only when the user asks for that change on that site.
-- Not guarded: the commands that only read (`db:export`, `inspect`, `errors`, `log`, `trace`, `verify`, `skill`, `discovery:list`, `discovery:status`, `cache:status`) and the deploy steps (`cache:clear`, `cache:config --write`, `cache:warm`, `discovery:clear`, `discovery:generate`, `rewrite:flush`).
+- `--force` runs the command. On `make:*` it also overwrites a file that exists. Use it in production only when the user asks for that change on that site.
+- Not guarded: the commands that only read (`db:export`, `inspect`, `errors`, `log`, `trace`, `verify`, `skill`, `discovery:list`, `discovery:status`, `cache:status`), the deploy steps (`cache:clear`, `cache:config --write`, `cache:warm`, `discovery:clear`, `discovery:generate`, `rewrite:flush`) and `salts:generate`, which writes only the missing keys. `salts:generate --force` rotates the keys that are set and logs out every user: use it in production only when the user asks for a rotation on that site.
 - A project command opts in with `#[AsCliCommand(writes: true)]`. See [routes-and-commands.md](routes-and-commands.md).
 
 ## Agent skills
@@ -284,7 +284,7 @@ The `production` profile has an `error-reporting` check. It fails when a `Sentry
 - Uploads, caches and secrets do not go in `public/`.
 - A `robots.txt` in `public/` is served in each environment, so on staging it replaces the `Disallow: /` of the indexing protection.
 
-`wp foehn salts:generate` writes the eight WordPress keys to `.env` when they are missing. `--force` rotates them and logs out every user. `--dry-run` names the file and the keys it would replace, and prints no key. The generated `wp-config.php` refuses a production request without keys.
+`wp foehn salts:generate` writes to `.env` only the WordPress keys that are missing, empty or still start with `change-me-`, and keeps the others. When all eight are set, it writes nothing and exits with status 0, so a deploy runs `wp foehn salts:generate --yes` each time, in production too. `--force` rotates all eight and logs out every user. `--dry-run` names the file, the keys it would write and the keys it would replace, and prints no key. The generated `wp-config.php` refuses a production request without keys.
 
 ## Maintenance page
 

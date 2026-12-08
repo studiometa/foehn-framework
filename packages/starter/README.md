@@ -149,6 +149,7 @@ There is no JavaScript test setup here, because there is no JavaScript to test y
 After the new code is on the server, run the release step on the site, in this order:
 
 ```bash
+wp foehn salts:generate --yes          # the security keys .env does not set yet; keeps the others
 wp foehn migrate --force               # the migrations this site has not run; exit 1 when one fails
 wp foehn verify --profile=production   # exit 1 on unsafe configuration or on a pending migration
 ```

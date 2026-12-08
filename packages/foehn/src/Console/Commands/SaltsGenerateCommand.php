@@ -12,18 +12,21 @@ use Studiometa\Foehn\Security\Salts;
 #[AsCliCommand(name: 'salts:generate', description: 'Generate the WordPress security keys', longDescription: <<<'DOC'
     ## DESCRIPTION
 
-    Writes a fresh set of the eight WordPress security keys to the project's .env,
-    which is where wp-config.php reads them from.
+    Writes the eight WordPress security keys to the project's .env, which is where
+    wp-config.php reads them from.
 
     These keys sign authentication cookies and nonces. A site running on guessable
     keys is a site whose login cookies can be forged, so wp-config.php refuses to
     serve a production request when they are missing.
 
-    The installer generates them on a first install. Run this to rotate them, or on a
-    project whose keys were never generated.
+    Without --force, the command writes only the keys that are missing, empty or
+    still a change-me- placeholder, and keeps the keys that are set. When all eight
+    are set, it writes nothing and succeeds. It changes no key that is set, so it
+    runs in each environment, production included, and a deploy can run it each
+    time.
 
-    Rotating logs every user out: the cookies they hold were signed with the keys
-    being replaced.
+    With --force, it replaces all eight keys. This rotates them, and logs every user
+    out: the cookies they hold were signed with the keys being replaced.
 
     Keys already set in the environment — container variables, a vault — are what
     WordPress uses, whatever .env holds. This command writes .env, so a project that
@@ -36,19 +39,20 @@ use Studiometa\Foehn\Security\Salts;
     file of define() calls, the shape wp-config.php requires.
 
     [--force]
-    : Replace keys that are already set. Also lets the command run in the production
-    environment.
+    : Replace all eight keys, including the keys that are set. This logs every user
+    out.
 
     [--dry-run]
-    : Write nothing. Say which file would get the keys, and which keys it would replace.
+    : Write nothing. Say which file would get which keys, and which keys it would
+    replace.
 
     [--yes]
     : Skip the confirmation prompt.
 
     ## EXAMPLES
 
-        # Generate keys for a project that has none
-        wp foehn salts:generate
+        # Write the keys that are missing; a deploy can run this each time
+        wp foehn salts:generate --yes
 
         # Rotate the keys, logging everyone out
         wp foehn salts:generate --force
@@ -56,9 +60,9 @@ use Studiometa\Foehn\Security\Salts;
         # Write a PHP file instead
         wp foehn salts:generate --file=config/wordpress-salts.config.php
 
-        # See where the keys would go
+        # See which keys would be written, and where
         wp foehn salts:generate --dry-run
-    DOC, writes: true)]
+    DOC)]
 final readonly class SaltsGenerateCommand implements CliCommandInterface
 {
     public function __construct(
@@ -80,71 +84,67 @@ final readonly class SaltsGenerateCommand implements CliCommandInterface
             return;
         }
 
-        $force = ($assocArgs['force'] ?? null) !== null;
-        $dryRun = ($assocArgs['dry-run'] ?? null) !== null;
-        $salts = Salts::generate();
-
-        if (str_ends_with($path, '.php')) {
-            $this->writePhpFile($path, $salts, $force, $dryRun, $assocArgs);
-
-            return;
-        }
-
-        $this->writeEnvFile($path, $salts, $force, $dryRun, $assocArgs, $root);
-    }
-
-    /**
-     * Add the keys to a dotenv file, leaving everything else in it alone.
-     *
-     * @param array<string, string> $assocArgs
-     */
-    private function writeEnvFile(
-        string $path,
-        Salts $salts,
-        bool $force,
-        bool $dryRun,
-        array $assocArgs,
-        ?string $root,
-    ): void {
+        $isPhp = str_ends_with($path, '.php');
         $contents = is_file($path) ? (string) file_get_contents($path) : '';
-        $present = array_values(array_filter(
-            Salts::NAMES,
-            static fn(string $name): bool => preg_match('/^[ \t]*' . $name . '[ \t]*=[ \t]*\S/m', $contents) === 1,
-        ));
+        $set = array_filter(
+            $isPhp ? $this->phpValues($contents) : $this->envValues($contents),
+            static fn(string $value): bool => $value !== '' && !str_starts_with($value, Salts::PLACEHOLDER_PREFIX),
+        );
+        $force = ($assocArgs['force'] ?? null) !== null;
+        $names = $force ? Salts::NAMES : array_values(array_diff(Salts::NAMES, array_keys($set)));
+        $replaced = $force ? array_keys($set) : [];
 
-        if ($present !== [] && !$force) {
-            $this->cli->error(sprintf(
-                '%s already sets %s. Pass --force to replace them, which logs every user out.',
+        if ($names === []) {
+            $this->cli->success(sprintf(
+                'All %d security keys are set in %s. Nothing to do.',
+                count(Salts::NAMES),
                 $path,
-                implode(', ', $present),
             ));
 
             return;
         }
 
-        if ($dryRun) {
-            $this->planned(
+        if (($assocArgs['dry-run'] ?? null) !== null) {
+            // The keys themselves stay unprinted: a dry run's output ends up in logs.
+            $this->cli->log(trim(sprintf(
+                'Would write %s to %s. %s',
+                $this->describe($names),
                 $path,
-                $present === []
+                $replaced === []
                     ? ''
-                    : sprintf('It would replace %s, which logs every user out.', implode(', ', $present)),
-            );
+                    : sprintf('It would replace %s, which logs every user out.', implode(', ', $replaced)),
+            )));
 
             return;
         }
 
-        if ($present !== []) {
-            // WP-CLI ends the process when the answer is no, so there is no branch to
-            // take here: reaching the next line means it was yes.
-            $this->cli->confirm('Replace the existing keys? Every user will be logged out.', $assocArgs);
+        if ($force) {
+            // WP-CLI ends the process when the answer is no.
+            $this->cli->confirm('Replace all 8 security keys? Every user will be logged out.', $assocArgs);
         }
 
-        foreach ($salts->values as $name => $value) {
+        $salts = Salts::generate();
+
+        if ($isPhp) {
+            $this->writePhpFile($path, $force ? $salts : $salts->with($set), $names);
+
+            return;
+        }
+
+        $this->writeEnvFile($path, $contents, array_intersect_key($salts->values, array_flip($names)), $root);
+    }
+
+    /**
+     * Write the given keys into a dotenv file, leaving everything else in it alone.
+     *
+     * @param array<string, string> $values
+     */
+    private function writeEnvFile(string $path, string $contents, array $values, ?string $root): void
+    {
+        foreach ($values as $name => $value) {
             $line = sprintf('%s="%s"', $name, $value);
             $pattern = '/^[ \t]*' . $name . '[ \t]*=.*$/m';
 
-            // A name may be present but empty — .env.example lists them that way — so
-            // an existing line is replaced whether or not it held anything.
             $contents = preg_match($pattern, $contents) === 1
                 ? (string) preg_replace($pattern, $line, $contents, 1)
                 : $this->append($contents, $line);
@@ -156,7 +156,7 @@ final readonly class SaltsGenerateCommand implements CliCommandInterface
             return;
         }
 
-        $this->cli->success(sprintf('Wrote %d security keys to %s.', count(Salts::NAMES), $path));
+        $this->cli->success(sprintf('Wrote %s to %s.', $this->describe(array_keys($values)), $path));
         $this->warnAboutPhpFile($root);
         $this->warnIfReadableByOthers($path);
     }
@@ -178,29 +178,10 @@ final readonly class SaltsGenerateCommand implements CliCommandInterface
     /**
      * Write the PHP file wp-config.php requires.
      *
-     * @param array<string, string> $assocArgs
+     * @param list<string> $names The keys this run generates
      */
-    private function writePhpFile(string $path, Salts $salts, bool $force, bool $dryRun, array $assocArgs): void
+    private function writePhpFile(string $path, Salts $salts, array $names): void
     {
-        if (is_file($path) && !$force) {
-            $this->cli->error(sprintf(
-                'Keys already exist at %s. Pass --force to replace them, which logs every user out.',
-                $path,
-            ));
-
-            return;
-        }
-
-        if ($dryRun) {
-            $this->planned($path, is_file($path) ? 'It would replace the keys in it, which logs every user out.' : '');
-
-            return;
-        }
-
-        if (is_file($path)) {
-            $this->cli->confirm('Replace the existing keys? Every user will be logged out.', $assocArgs);
-        }
-
         $directory = dirname($path);
 
         if (!is_dir($directory) && !mkdir($directory, 0o755, true)) {
@@ -217,17 +198,56 @@ final readonly class SaltsGenerateCommand implements CliCommandInterface
 
         chmod($path, 0o600);
 
-        $this->cli->success(sprintf('Wrote %d security keys to %s.', count(Salts::NAMES), $path));
+        $this->cli->success(sprintf('Wrote %s to %s.', $this->describe($names), $path));
         $this->cli->log('Keep this file out of version control.');
     }
 
     /**
-     * Report what a run without `--dry-run` would write. The keys themselves stay unprinted:
-     * a dry run's output ends up in terminals and logs that a secret should not.
+     * @return array<string, string> The unquoted value of each key the dotenv file assigns
      */
-    private function planned(string $path, string $replaced): void
+    private function envValues(string $contents): array
     {
-        $this->cli->log(trim(sprintf('Would write %d security keys to %s. %s', count(Salts::NAMES), $path, $replaced)));
+        $values = [];
+
+        foreach (Salts::NAMES as $name) {
+            if (preg_match('/^[ \t]*' . $name . '[ \t]*=(.*)$/m', $contents, $match) !== 1) {
+                continue;
+            }
+
+            $values[$name] = trim(trim($match[1]), '"\'');
+        }
+
+        return $values;
+    }
+
+    /**
+     * @return array<string, string> The value of each key the PHP file defines
+     */
+    private function phpValues(string $contents): array
+    {
+        $values = [];
+
+        foreach (Salts::NAMES as $name) {
+            $pattern = '/define\(\s*([\'"])' . $name . '\1\s*,\s*([\'"])((?:\\\\.|(?!\2).)*)\2\s*\)/s';
+
+            if (preg_match($pattern, $contents, $match) !== 1) {
+                continue;
+            }
+
+            $values[$name] = (string) preg_replace('/\\\\([\\\\' . $match[2] . '])/', '$1', $match[3]);
+        }
+
+        return $values;
+    }
+
+    /**
+     * @param list<string> $names
+     */
+    private function describe(array $names): string
+    {
+        return count($names) === count(Salts::NAMES)
+            ? sprintf('%d security keys', count($names))
+            : implode(', ', $names);
     }
 
     /**

@@ -97,11 +97,11 @@ A command that changes content or files does not run when `wp_get_environment_ty
 Error: `wp foehn seed` changes content or files, and wp_get_environment_type() is 'production', so it did not run. Run it on a local or staging copy, add --dry-run to see what it would do, or add --force to run it here.
 ```
 
-These commands are guarded: `seed`, `migrate`, every `make:` command (the `foehn-acf` ones included), `salts:generate` and `agents-md`. Each one also takes `--dry-run`, which writes nothing and runs in production without `--force`.
+These commands are guarded: `seed`, `migrate`, every `make:` command (the `foehn-acf` ones included) and `agents-md`. Each one also takes `--dry-run`, which writes nothing and runs in production without `--force`.
 
-`--force` lets the command run. On a `make:` command it also overwrites a file that exists, and on `salts:generate` it also replaces keys that are set. So run it with `--dry-run` first, to see what it would write.
+`--force` lets the command run. On a `make:` command it also overwrites a file that exists. So run it with `--dry-run` first, to see what it would write.
 
-The other commands are not guarded. `db:export`, `inspect`, `errors`, `log`, `trace`, `verify`, `skill`, `upgrade` and the `discovery:list`, `discovery:status` and `cache:status` commands only read. `cache:clear`, `cache:config --write`, `cache:warm`, `discovery:clear`, `discovery:generate` and `rewrite:flush` are deploy steps: they rebuild what WordPress or Føhn derives from the code, and a deploy script runs them in production.
+The other commands are not guarded. `salts:generate` writes only the [security keys](#security-keys) that are missing, so a deploy runs it in production. It replaces keys that are set only with `--force`, after a confirmation. `db:export`, `inspect`, `errors`, `log`, `trace`, `verify`, `skill`, `upgrade` and the `discovery:list`, `discovery:status` and `cache:status` commands only read. `cache:clear`, `cache:config --write`, `cache:warm`, `discovery:clear`, `discovery:generate` and `rewrite:flush` are deploy steps: they rebuild what WordPress or Føhn derives from the code, and a deploy script runs them in production.
 
 Check the environment before you run a command on a server: `wp eval 'echo wp_get_environment_type();'`.
 
@@ -600,17 +600,19 @@ Prints what a front-end request ran, in the `local` and `development` environmen
 WordPress signs authentication cookies and nonces with eight keys. They live in the environment, so a project keeps them wherever it keeps its other secrets. `composer install` fills them into `.env` on a first install, and the generated `wp-config.php` refuses to serve a production request without them.
 
 ```bash
-# Generate keys for a project that has none
-wp foehn salts:generate
+# Write the keys that are missing, and keep the others
+wp foehn salts:generate --yes
 
 # Rotate them — this logs every user out
 wp foehn salts:generate --force
 
-# Say where the keys would go, and which keys would be replaced
+# Say which keys would be written, where, and which keys would be replaced
 wp foehn salts:generate --dry-run
 ```
 
-Rotating replaces the keys the current cookies were signed with, so every session ends. In production, the command runs only with `--force` or `--dry-run`. A dry run never prints a key. Before it replaces keys that are set, the command asks for confirmation. `--yes` skips the question, for a script.
+Without `--force`, the command writes only the keys that are missing, empty or still start with `change-me-`. It keeps the keys that are set. When all eight are set, it writes nothing, says so, and exits with status `0`. It changes no key that is set, so it runs in production too, and a deploy script can run `wp foehn salts:generate --yes` on each deploy.
+
+`--force` rotates all eight keys. Rotating replaces the keys the current cookies were signed with, so every session ends. Before it rotates them, the command asks for confirmation. `--yes` skips the question, for a script. A dry run never prints a key.
 
 #### Where the keys come from
 

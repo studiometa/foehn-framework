@@ -93,6 +93,16 @@ final readonly class Salts
     }
 
     /**
+     * This set, with the given values in place of the generated ones.
+     *
+     * @param array<string, string> $values Keyed by constant name
+     */
+    public function with(array $values): self
+    {
+        return new self(array_merge($this->values, array_intersect_key($values, $this->values)));
+    }
+
+    /**
      * The lines a dotenv file holds, which is where these belong by default.
      */
     public function toEnvLines(): string
@@ -127,7 +137,7 @@ final readonly class Salts
         ];
 
         foreach ($this->values as $name => $value) {
-            $lines[] = sprintf("define('%s', '%s');", $name, addslashes($value));
+            $lines[] = sprintf("define('%s', '%s');", $name, addcslashes($value, "'\\"));
         }
 
         return implode("\n", $lines) . "\n";
