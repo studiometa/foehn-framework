@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\PageCache;
 
 use Studiometa\Foehn\Config\PageCacheConfig;
+use Studiometa\Foehn\Helpers\Quietly;
 
 /**
  * The page cache on local disk, and the only code allowed to write it.
@@ -73,11 +74,7 @@ final readonly class Store implements PageStore
 
         $parent = dirname($file);
 
-        if (
-            !is_dir($parent)
-            && !CacheDirectory::quietly(static fn(): bool => mkdir($parent, 0o755, true))
-            && !is_dir($parent)
-        ) {
+        if (!is_dir($parent) && !Quietly::run(static fn(): bool => mkdir($parent, 0o755, true)) && !is_dir($parent)) {
             return false;
         }
 
@@ -104,7 +101,7 @@ final readonly class Store implements PageStore
         if ($kept === []) {
             // A page that recorded nothing worth replaying must not keep a stale file
             // from the last time it did.
-            CacheDirectory::quietly(static fn(): bool => unlink($headersFile));
+            Quietly::run(static fn(): bool => unlink($headersFile));
 
             return true;
         }
@@ -127,7 +124,7 @@ final readonly class Store implements PageStore
             return [];
         }
 
-        $contents = CacheDirectory::quietly(static fn(): string|false => file_get_contents($file));
+        $contents = Quietly::run(static fn(): string|false => file_get_contents($file));
 
         return $contents === false ? [] : StoredHeaders::decode($contents);
     }
@@ -143,7 +140,7 @@ final readonly class Store implements PageStore
             return null;
         }
 
-        $body = CacheDirectory::quietly(static fn(): string|false => file_get_contents($file));
+        $body = Quietly::run(static fn(): string|false => file_get_contents($file));
 
         return $body === false ? null : $body;
     }
@@ -160,7 +157,7 @@ final readonly class Store implements PageStore
             return false;
         }
 
-        $modified = CacheDirectory::quietly(static fn(): int|false => filemtime($file));
+        $modified = Quietly::run(static fn(): int|false => filemtime($file));
 
         return $modified === false || ($modified + $this->config->ttl) < time();
     }
@@ -285,7 +282,7 @@ final readonly class Store implements PageStore
             $body = CacheKey::isWritableFilename($entry->getFilename());
             $parent = $entry->getPath();
 
-            if (!CacheDirectory::quietly(static fn(): bool => unlink($entry->getPathname()))) {
+            if (!Quietly::run(static fn(): bool => unlink($entry->getPathname()))) {
                 continue;
             }
 
@@ -346,7 +343,7 @@ final readonly class Store implements PageStore
                 continue;
             }
 
-            CacheDirectory::quietly(static fn(): bool => rmdir($path));
+            Quietly::run(static fn(): bool => rmdir($path));
         }
 
         return $removed;
@@ -441,7 +438,7 @@ final readonly class Store implements PageStore
     {
         $body = CacheKey::isWritableFilename(basename($file));
 
-        return CacheDirectory::quietly(static fn(): bool => unlink($file)) && $body ? 1 : 0;
+        return Quietly::run(static fn(): bool => unlink($file)) && $body ? 1 : 0;
     }
 
     private function directory(): CacheDirectory
@@ -459,17 +456,17 @@ final readonly class Store implements PageStore
     {
         $temporary = $file . '.' . uniqid('', true) . '.tmp';
 
-        if (CacheDirectory::quietly(static fn(): int|false => file_put_contents($temporary, $body)) === false) {
+        if (Quietly::run(static fn(): int|false => file_put_contents($temporary, $body)) === false) {
             return false;
         }
 
-        CacheDirectory::quietly(static fn(): bool => chmod($temporary, 0o644));
+        Quietly::run(static fn(): bool => chmod($temporary, 0o644));
 
-        if (CacheDirectory::quietly(static fn(): bool => rename($temporary, $file))) {
+        if (Quietly::run(static fn(): bool => rename($temporary, $file))) {
             return true;
         }
 
-        CacheDirectory::quietly(static fn(): bool => unlink($temporary));
+        Quietly::run(static fn(): bool => unlink($temporary));
 
         return false;
     }

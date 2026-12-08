@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\PageCache;
 
-use Closure;
 use FilesystemIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
+use Studiometa\Foehn\Helpers\Quietly;
 use UnexpectedValueException;
 
 /**
@@ -101,19 +101,19 @@ final readonly class CacheDirectory
 
         foreach ($this->walk($directory) as $entry) {
             if ($entry->isDir() && !$entry->isLink()) {
-                self::quietly(static fn(): bool => rmdir($entry->getPathname()));
+                Quietly::run(static fn(): bool => rmdir($entry->getPathname()));
 
                 continue;
             }
 
             $body = CacheKey::isWritableFilename($entry->getFilename());
 
-            if (self::quietly(static fn(): bool => unlink($entry->getPathname())) && $body) {
+            if (Quietly::run(static fn(): bool => unlink($entry->getPathname())) && $body) {
                 $removed++;
             }
         }
 
-        self::quietly(static fn(): bool => rmdir($directory));
+        Quietly::run(static fn(): bool => rmdir($directory));
 
         return $removed;
     }
@@ -134,7 +134,7 @@ final readonly class CacheDirectory
             }
 
             // A page written since the check keeps the directory, and everything above it.
-            if (!self::quietly(static fn(): bool => rmdir($directory))) {
+            if (!Quietly::run(static fn(): bool => rmdir($directory))) {
                 return;
             }
 
@@ -188,33 +188,6 @@ final readonly class CacheDirectory
             }
         } catch (UnexpectedValueException) {
             return;
-        }
-    }
-
-    /**
-     * Run a filesystem call, and keep its warning from the error handler of the site.
-     *
-     * Every write and delete in the cache races with another request: a flush empties a
-     * directory while a front request writes a page into it, two purges delete the same
-     * file. The call returns false and every caller handles that. The warning that PHP
-     * also emits is not an error of the site, but the site's error handler turns it into
-     * an exception and an error tracker reports it. A temporary error handler takes the
-     * warning instead, which is how Symfony Filesystem does it.
-     *
-     * @template T
-     *
-     * @param Closure(): T $operation
-     *
-     * @return T
-     */
-    public static function quietly(Closure $operation): mixed
-    {
-        set_error_handler(static fn(): bool => true);
-
-        try {
-            return $operation();
-        } finally {
-            restore_error_handler();
         }
     }
 
