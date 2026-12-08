@@ -176,6 +176,26 @@ describe('salts:generate', function () {
         expect(file_get_contents($this->php))->toContain("define('AUTH_KEY', 'it\\'s\\\\');");
     });
 
+    it('asks before a forced run, even when no key is set', function () {
+        ($this->command)([], ['force' => true]);
+
+        expect(wp_stub_get_calls('wp_cli_confirm'))->toHaveCount(1);
+    });
+
+    it('does not ask before a forced run with --yes', function () {
+        ($this->command)([], ['force' => true, 'yes' => true]);
+
+        expect(wp_stub_get_calls('wp_cli_confirm'))->toBe([]);
+    });
+
+    it('does not ask when it only fills the missing keys', function () {
+        file_put_contents($this->env, "AUTH_KEY=\"mine\"\n");
+
+        ($this->command)([], []);
+
+        expect(wp_stub_get_calls('wp_cli_confirm'))->toBe([]);
+    });
+
     it('says nothing about permissions on a file only its owner can read', function () {
         ($this->command)([], []);
         chmod($this->env, 0o600);

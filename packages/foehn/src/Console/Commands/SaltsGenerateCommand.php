@@ -118,9 +118,9 @@ final readonly class SaltsGenerateCommand implements CliCommandInterface
             return;
         }
 
-        if ($replaced !== []) {
+        if ($force) {
             // WP-CLI ends the process when the answer is no.
-            $this->cli->confirm('Replace the existing keys? Every user will be logged out.', $assocArgs);
+            $this->cli->confirm('Replace all 8 security keys? Every user will be logged out.', $assocArgs);
         }
 
         $salts = Salts::generate();

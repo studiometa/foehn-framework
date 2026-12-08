@@ -612,7 +612,7 @@ wp foehn salts:generate --dry-run
 
 Without `--force`, the command writes only the keys that are missing, empty or still start with `change-me-`. It keeps the keys that are set. When all eight are set, it writes nothing, says so, and exits with status `0`. It changes no key that is set, so it runs in production too, and a deploy script can run `wp foehn salts:generate --yes` on each deploy.
 
-`--force` rotates all eight keys. Rotating replaces the keys the current cookies were signed with, so every session ends. Before it replaces keys that are set, the command asks for confirmation. `--yes` skips the question, for a script. A dry run never prints a key.
+`--force` rotates all eight keys. Rotating replaces the keys the current cookies were signed with, so every session ends. Before it rotates them, the command asks for confirmation. `--yes` skips the question, for a script. A dry run never prints a key.
 
 #### Where the keys come from
 
