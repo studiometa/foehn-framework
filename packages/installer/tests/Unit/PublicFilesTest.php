@@ -84,7 +84,7 @@ describe('PublicFiles', function () {
         expect(file_get_contents($this->root . '/web/index.php'))->toContain('wp-blog-header.php');
         expect(file_get_contents($this->root . '/web/wp-config.php'))->toContain('DB_NAME');
         expect(file_get_contents($this->root . '/web/wp-content/advanced-cache.php'))->toContain('PageCache');
-        expect(file_exists($this->root . '/web/wp-content/mu-plugins/00-loader.php'))->toBeFalse();
+        expect(file_get_contents($this->root . '/web/wp-content/mu-plugins/00-loader.php'))->toContain('foehn-installer');
         expect(file_exists($this->root . '/web/wp/wp-settings.php'))->toBeFalse();
 
         expect($this->io->getOutput())

@@ -221,6 +221,27 @@ ddev composer require wpackagist-plugin/wordpress-seo
 
 Commercial plugins are not on wpackagist. ACF Pro, for example, has its own Composer repository: see the [ACF documentation](https://www.advancedcustomfields.com/resources/installing-acf-pro-with-composer/).
 
+### Add Must-Use Plugins
+
+WordPress loads only the PHP files at the top of `web/wp-content/mu-plugins/`. The `00-loader.php` that the installer generates also loads each folder there, sorted by name, then the files of your `mu-plugins/` directory. So the code in `mu-plugins/` can use the functions and classes of a Composer mu-plugin.
+
+In each folder, the loader loads `<folder>/<folder>.php`, for example `s3-uploads/s3-uploads.php`. When this file does not exist, it loads the first PHP file at the top of the folder, sorted by name, that has a `Plugin Name:` header.
+
+A package of type `wordpress-muplugin` goes to `web/wp-content/mu-plugins/` with the starter `composer.json`. To install a package of another type as a must-use plugin, add its name to the `mu-plugins` path in `extra.installer-paths`. `composer/installers` uses the first path that matches, so this path stays before the `plugins` path:
+
+```json
+"installer-paths": {
+  "web/wp-content/mu-plugins/{$name}/": [
+    "type:wordpress-muplugin",
+    "humanmade/s3-uploads",
+    "woocommerce/action-scheduler"
+  ],
+  "web/wp-content/plugins/{$name}/": ["type:wordpress-plugin"]
+}
+```
+
+Then run `composer require humanmade/s3-uploads`.
+
 ### Environment Variables
 
 The `.env` file controls database connection and environment:

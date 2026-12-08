@@ -16,7 +16,7 @@ On `composer install` and `composer update`, this plugin automatically:
 4. Generates `web/index.php` (WordPress front controller)
 5. Symlinks `theme/` → `web/wp-content/themes/{name}`
 6. Symlinks `mu-plugins/` → `web/wp-content/mu-plugins/_custom`
-7. Generates the mu-plugin loader
+7. Generates the mu-plugin loader, which loads the Composer mu-plugins and the files of `mu-plugins/`
 8. Generates the page cache drop-in and the maintenance page drop-in
 9. Copies the content of `public/` into `web/`
 
@@ -72,10 +72,37 @@ web/                            ← Document root (nginx/apache)
     ├── plugins/                ← Composer-managed plugins
     ├── mu-plugins/
     │   ├── 00-loader.php       ← Generated loader
+    │   ├── s3-uploads/         ← Composer-managed mu-plugin
     │   └── _custom → ../../mu-plugins/
     ├── advanced-cache.php      ← Generated page cache drop-in
     ├── maintenance.php         ← Generated maintenance page drop-in
     └── uploads/
+```
+
+## Must-use plugins
+
+WordPress loads only the PHP files at the top of `wp-content/mu-plugins/`. The generated `00-loader.php` loads the rest, in this order:
+
+1. Each folder in `wp-content/mu-plugins/`, sorted by name. The loader loads `<folder>/<folder>.php` when it exists. Otherwise, it loads the first PHP file at the top of the folder, sorted by name, that has a `Plugin Name:` header in its first 8 KB. A folder with no such file is not loaded. The loader skips `_custom` and the folders whose name starts with a dot.
+2. Each PHP file of `_custom/`, which is your `mu-plugins/` directory, sorted by name.
+
+The Composer mu-plugins load first, so the code of your `mu-plugins/` can use their functions and classes.
+
+To install a Composer package as a must-use plugin, give its name in the `installer-paths` of `composer.json`. `composer/installers` uses the first path that matches a package, so put the `mu-plugins` path first:
+
+```json
+{
+  "extra": {
+    "installer-paths": {
+      "web/wp-content/mu-plugins/{$name}/": [
+        "type:wordpress-muplugin",
+        "humanmade/s3-uploads",
+        "woocommerce/action-scheduler"
+      ],
+      "web/wp-content/plugins/{$name}/": ["type:wordpress-plugin"]
+    }
+  }
+}
 ```
 
 ## Maintenance page
