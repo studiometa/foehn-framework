@@ -6,7 +6,6 @@ use Studiometa\Foehn\Config\PageCacheConfig;
 use Studiometa\Foehn\Config\PageCacheStorage;
 use Studiometa\Foehn\PageCache\QueryKey;
 use Studiometa\Foehn\PageCache\ServerConfig\ApacheSnippet;
-use Studiometa\Foehn\PageCache\ServerConfig\BucketOrigin;
 use Studiometa\Foehn\PageCache\ServerConfig\NginxSnippet;
 use Studiometa\Foehn\PageCache\ServerConfig\SnippetPolicy;
 use Studiometa\Foehn\Views\Sections\SectionRequest;
@@ -772,81 +771,6 @@ describe('ApacheSnippet', function () {
             ->toContain('# BEGIN WordPress')
             ->toContain('RewriteRule . /index.php [L]');
     });
-});
-
-describe('BucketOrigin', function () {
-    afterEach(function () {
-        pageCacheBucketEnv();
-    });
-
-    it('puts the bucket in the path when the endpoint is path-style, as RustFS is', function () {
-        pageCacheBucketEnv([
-            'S3_UPLOADS_BUCKET' => 'uploads',
-            'S3_UPLOADS_ENDPOINT' => 'http://rustfs:9000',
-            'S3_UPLOADS_PATH_STYLE' => 'true',
-        ]);
-
-        expect(BucketOrigin::fromEnvironment()?->toArray())->toBe([
-            'scheme' => 'http',
-            'host' => 'rustfs:9000',
-            'prefix' => '/uploads',
-            'resolver' => '1.1.1.1 8.8.8.8',
-        ]);
-    });
-
-    it('puts the bucket in the hostname otherwise, as Tigris and OVH are', function () {
-        pageCacheBucketEnv([
-            'S3_UPLOADS_BUCKET' => 'site',
-            'S3_UPLOADS_ENDPOINT' => 'https://fly.storage.tigris.dev/',
-            'S3_UPLOADS_PROXY_RESOLVER' => '[fdaa::3]',
-        ]);
-
-        expect(BucketOrigin::fromEnvironment()?->toArray())->toBe([
-            'scheme' => 'https',
-            'host' => 'site.fly.storage.tigris.dev',
-            'prefix' => '',
-            'resolver' => '[fdaa::3]',
-        ]);
-    });
-
-    it('goes through the proxy host when one is set, as the uploads proxy does', function () {
-        pageCacheBucketEnv([
-            'S3_UPLOADS_BUCKET' => 'site',
-            'S3_UPLOADS_ENDPOINT' => 'https://s3.example.com',
-            'S3_UPLOADS_PROXY_HOST' => 'cdn.example.com',
-        ]);
-
-        expect(BucketOrigin::fromEnvironment()?->toArray())->toMatchArray([
-            'scheme' => 'https',
-            'host' => 'cdn.example.com',
-            'prefix' => '',
-        ]);
-    });
-
-    it('has no origin without a bucket, or without a way to reach it', function (array $variables) {
-        pageCacheBucketEnv($variables);
-
-        expect(BucketOrigin::fromEnvironment())->toBeNull();
-    })->with([
-        'no bucket' => [['S3_UPLOADS_ENDPOINT' => 'https://s3.example.com']],
-        'no endpoint and no proxy host' => [['S3_UPLOADS_BUCKET' => 'site']],
-    ]);
-
-    it('has no origin for a value that would end an nginx directive', function (array $variables) {
-        pageCacheBucketEnv(['S3_UPLOADS_BUCKET' => 'site', ...$variables]);
-
-        expect(BucketOrigin::fromEnvironment())->toBeNull();
-    })->with([
-        'a semicolon in the host' => [['S3_UPLOADS_PROXY_HOST' => 'cdn.example.com; return 200']],
-        'a variable in the resolver' => [[
-            'S3_UPLOADS_ENDPOINT' => 'https://s3.example.com',
-            'S3_UPLOADS_PROXY_RESOLVER' => '$host',
-        ]],
-        'a scheme nginx cannot proxy to' => [[
-            'S3_UPLOADS_PROXY_HOST' => 'cdn.example.com',
-            'S3_UPLOADS_PROXY_SCHEME' => 'ftp',
-        ]],
-    ]);
 });
 
 describe('NginxSnippet in bucket storage', function () {

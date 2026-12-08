@@ -131,27 +131,6 @@ describe('CacheDirectory', function () {
         expect($seen)->toHaveCount(1);
     });
 
-    it('turns the warning of a failed filesystem call into its return value', function () {
-        $result = withoutWarnings(fn() => CacheDirectory::quietly(fn(): bool => unlink($this->root . '/missing.html')));
-
-        expect($result)->toBeFalse();
-    });
-
-    it('gives the error handler back after a filesystem call, even one that throws', function () {
-        $handler = static fn(): bool => true;
-        set_error_handler($handler);
-
-        try {
-            expect(fn() => CacheDirectory::quietly(static fn() => throw new RuntimeException('boom')))
-                ->toThrow(RuntimeException::class);
-
-            expect(set_error_handler(null))->toBe($handler);
-            restore_error_handler();
-        } finally {
-            restore_error_handler();
-        }
-    });
-
     it('refuses to delete a tree outside its root', function () {
         $outside = pageCacheRoot();
         mkdir($outside, 0o777, true);

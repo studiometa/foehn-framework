@@ -77,6 +77,19 @@ Set `FOEHN_PAGE_CACHE_CONFIG=false` to leave it to the drop-in. A project that g
 
 Both use the nginx cache `uploads_cache` of the image (1 GB, in the container, empty after each deploy): a media or a built transform costs one bucket request, then nginx reads it from its own disk. A transform is kept for 30 days, with the object path as the key, so another order of the arguments or an extra argument uses the same entry. The cache ignores the `Cache-Control` of the bucket, and the browser does not get the headers of the storage provider (`x-amz-*`, `x-tigris-*`, `Server-Timing`). See [The nginx cache in front of the bucket](./images#the-nginx-cache-in-front-of-the-bucket).
 
+Both locations use the key `$proxy_host$uri`, and the zone `/var/cache/nginx/uploads` has `levels=1:2`. The nginx workers run as `application`, the user of PHP-FPM, and not as the `nginx` user of the base image: nginx writes a cache file `0600` in a directory `0700`, and PHP must be able to delete it. So Føhn can purge a deleted media and the forgotten transforms of an image. Add this file to the project:
+
+```php
+<?php
+// app/proxy-cache.production.config.php
+
+use Studiometa\Foehn\Config\ProxyCacheConfig;
+
+return new ProxyCacheConfig(directory: '/var/cache/nginx/uploads');
+```
+
+See [Purge of the nginx cache](./images#purge-of-the-nginx-cache).
+
 The image sends `X-Content-Type-Options: nosniff` on every response, at the `server` level: pages, static files of the theme and of WordPress, media, image transforms, and errors. A browser then does not read a file with a wrong `Content-Type` as HTML or as a script. nginx is the one source: it hides the copy that `SecurityHeaders` and `GlideRoute` send from PHP, so a page does not have the header twice. Do not add the header again in `config/nginx/`. The two locations have no `add_header` of their own, so they inherit the server-level headers, and the headers that a project adds in `config/nginx/`. An `add_header` in a location would drop them there. The [page cache](./page-cache#server-level-headers-and-nginx) snippet sends the header on a page that nginx serves from the cache. The cache status is at the end of each access log line of the two locations: `cache=HIT`, `cache=MISS`, `cache=EXPIRED` and the other values of `$upstream_cache_status`.
 
 Leave `S3_UPLOADS_BUCKET` unset and neither rule is written: uploads stay on local disk and `/_image/` is answered by PHP every time. That is what makes the same image work in a development environment.

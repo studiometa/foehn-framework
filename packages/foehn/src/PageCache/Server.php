@@ -7,6 +7,7 @@ namespace Studiometa\Foehn\PageCache;
 use Studiometa\Foehn\Config\ConfigLoader;
 use Studiometa\Foehn\Config\PageCacheConfig;
 use Studiometa\Foehn\Config\PageCacheStorage;
+use Studiometa\Foehn\Helpers\Quietly;
 use Throwable;
 
 /**
@@ -158,7 +159,7 @@ final readonly class Server
         // Opened before anything is sent, and read through the handle: a flush can delete
         // the file after the `is_file()` above, and an open handle still reads it. A file
         // that is gone already is a miss, not an empty page.
-        $handle = CacheDirectory::quietly(static fn(): mixed => fopen($file, 'rb'));
+        $handle = Quietly::run(static fn(): mixed => fopen($file, 'rb'));
 
         if (!is_resource($handle)) {
             DebugHeaders::send($config, DebugHeaders::STATE_MISS, BypassReason::NotCached);

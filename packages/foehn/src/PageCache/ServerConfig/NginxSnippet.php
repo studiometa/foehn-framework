@@ -6,6 +6,7 @@ namespace Studiometa\Foehn\PageCache\ServerConfig;
 
 use InvalidArgumentException;
 use Studiometa\Foehn\Config\PageCacheConfig;
+use Studiometa\Foehn\Helpers\BucketOrigin;
 use Studiometa\Foehn\PageCache\BucketStore;
 use Studiometa\Foehn\Views\Sections\SectionRequest;
 

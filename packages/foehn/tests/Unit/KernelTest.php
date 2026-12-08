@@ -218,6 +218,7 @@ describe('Kernel respects user config files', function () {
             \Studiometa\Foehn\Config\TimberConfig::class,
             \Studiometa\Foehn\Config\RestConfig::class,
             \Studiometa\Foehn\Config\PageCacheConfig::class,
+            \Studiometa\Foehn\Config\ProxyCacheConfig::class,
         ] as $class) {
             expect($container->get($class))->toBeInstanceOf($class);
         }

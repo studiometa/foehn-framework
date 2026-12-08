@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Verification;
 
+use Studiometa\Foehn\Helpers\Quietly;
+
 /**
  * Writes the JSON report where CI will pick it up, in one step or not at all.
  *
@@ -43,13 +45,13 @@ final readonly class ReportWriter
         $temporary = $target . '.' . uniqid('', true) . '.tmp';
         $contents = $report->toJson();
 
-        if (!$this->quietly(static fn(): bool => file_put_contents($temporary, $contents) === strlen($contents))) {
+        if (!Quietly::run(static fn(): bool => file_put_contents($temporary, $contents) === strlen($contents))) {
             $this->discard($temporary);
 
             throw new VerificationFailure("Cannot write the report: {$temporary} could not be written.");
         }
 
-        if (!$this->quietly(static fn(): bool => rename($temporary, $target))) {
+        if (!Quietly::run(static fn(): bool => rename($temporary, $target))) {
             $this->discard($temporary);
 
             throw new VerificationFailure("Cannot write the report: {$target} could not be replaced.");
@@ -90,28 +92,7 @@ final readonly class ReportWriter
      */
     private function discard(string $temporary): void
     {
-        $this->quietly(static fn(): bool => !is_file($temporary) || unlink($temporary));
-    }
-
-    /**
-     * Run a filesystem call without letting its warning escape.
-     *
-     * A report that could not be written is reported as a {@see VerificationFailure}
-     * with a message naming the path — which is more use than a PHP warning, and is the
-     * only one of the two the exit status is derived from. The `try`/`finally` is what
-     * keeps the handler stack balanced whatever the call does.
-     *
-     * @param callable(): bool $operation
-     */
-    private function quietly(callable $operation): bool
-    {
-        set_error_handler(static fn(): bool => true);
-
-        try {
-            return $operation();
-        } finally {
-            restore_error_handler();
-        }
+        Quietly::run(static fn(): bool => !is_file($temporary) || unlink($temporary));
     }
 
     private function isAbsolute(string $path): bool

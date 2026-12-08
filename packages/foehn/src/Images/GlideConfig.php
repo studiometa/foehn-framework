@@ -34,7 +34,7 @@ use Studiometa\Foehn\Helpers\UploadsBucket;
 final class GlideConfig
 {
     /** Where the cache lives, under the uploads root or the bucket. */
-    private const string CACHE_PREFIX = 'cache/glide';
+    public const string CACHE_PREFIX = 'cache/glide';
 
     private ?Server $server = null;
 

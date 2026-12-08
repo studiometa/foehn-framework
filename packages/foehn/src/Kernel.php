@@ -18,6 +18,7 @@ use Studiometa\Foehn\Config\DatabaseExportConfig;
 use Studiometa\Foehn\Config\FoehnConfig;
 use Studiometa\Foehn\Config\PageCacheConfig;
 use Studiometa\Foehn\Config\PageCacheStorage;
+use Studiometa\Foehn\Config\ProxyCacheConfig;
 use Studiometa\Foehn\Config\RestConfig;
 use Studiometa\Foehn\Config\TimberConfig;
 use Studiometa\Foehn\Console\ClassFileGenerator;
@@ -58,6 +59,8 @@ use Studiometa\Foehn\PageCache\ScheduleRecorder;
 use Studiometa\Foehn\PageCache\ScheduleStore;
 use Studiometa\Foehn\PageCache\Store;
 use Studiometa\Foehn\PageCache\Warmer;
+use Studiometa\Foehn\ProxyCache\DeletedMediaPurge;
+use Studiometa\Foehn\ProxyCache\UploadsProxyCache;
 use Studiometa\Foehn\Trace\RequestTrace;
 use Studiometa\Foehn\Trace\RequestTracer;
 use Studiometa\Foehn\Trace\TraceStore;
@@ -279,6 +282,7 @@ final class Kernel
         $this->container->config(new RestConfig());
         $this->container->config(new PageCacheConfig());
         $this->container->config(new DatabaseExportConfig());
+        $this->container->config(new ProxyCacheConfig());
         $this->container->config($this->config !== [] ? FoehnConfig::fromArray($this->config) : new FoehnConfig());
 
         new ConfigLoader($this->container)->load($this->container->get(DiscoveryLocations::class)->all());
@@ -641,6 +645,7 @@ final class Kernel
 
         $this->registerAdminControls();
         $this->registerPageCache();
+        $this->registerProxyCachePurge();
     }
 
     /**
@@ -700,6 +705,25 @@ final class Kernel
         if (RankMath::isModuleActive('redirections')) {
             new RedirectionPurger($this->container->get(Invalidator::class))->register();
         }
+    }
+
+    /**
+     * Purge deleted media from the nginx proxy cache, when a config file gives its zone.
+     *
+     * Like the page cache: the config file is the switch, and there is nothing to add to
+     * `FoehnConfig::hooks`. The transforms are purged by `GlideTransformer::forget()`,
+     * which receives the same `UploadsProxyCache` from the container.
+     */
+    private function registerProxyCachePurge(): void
+    {
+        /** @var UploadsProxyCache $proxyCache */
+        $proxyCache = $this->container->get(UploadsProxyCache::class);
+
+        if (!$proxyCache->enabled()) {
+            return;
+        }
+
+        new DeletedMediaPurge($proxyCache)->register();
     }
 
     /**
