@@ -1,4 +1,0 @@
-### Added
-
-- The starter runs Mago: `composer analyse` checks `theme/app/` against `vendor/` with no baseline, and `composer lint` and `composer fix` check and correct the PHP style. After `composer update`, `composer analyse` lists each class that uses a Føhn class, interface or method that the update removed or changed. To add it to a project made from an older starter, require `carthage-software/mago` and `php-stubs/wordpress-stubs` as dev dependencies, allow the `carthage-software/mago` plugin, and copy `mago.toml` and the `analyse`, `lint` and `fix` scripts from the starter.
-- `vendor/studiometa/foehn/stubs/wordpress-constants.php` declares the WordPress constants that `php-stubs/wordpress-stubs` leaves out (`HOUR_IN_SECONDS`, `DAY_IN_SECONDS`, `OBJECT`, `ARRAY_A` and the others), so that static analysis of a theme knows them.

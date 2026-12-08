@@ -1,4 +1,0 @@
-### Added
-
-- `wp foehn upgrade` prints the `CHANGELOG.md` entries of the Føhn versions after `--from=<version>`, up to the installed version, oldest version first, grouped by version and section. Without `--from`, it reads the old version from the `composer.lock` of the last Git commit: run it after `composer update` and before you commit the lock. `--breaking` prints only the `**Breaking:**` entries, and `--format=json` prints a list of `{version, section, breaking, text}` for an agent. See [CLI Commands](https://studiometa.github.io/foehn-framework/guide/cli-commands#upgrade).
-- `studiometa/foehn`, `studiometa/foehn-acf`, `studiometa/foehn-places`, `studiometa/foehn-search` and `studiometa/foehn-installer` contain `CHANGELOG.md`. When WordPress does not boot after an update, read `vendor/studiometa/foehn/CHANGELOG.md`.

@@ -5,6 +5,92 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.14.0 - 2026-12-08
+
+### Added
+
+- Føhn can purge the nginx proxy cache in front of the uploads bucket. Give the directory of the zone in `app/proxy-cache.production.config.php` with `new ProxyCacheConfig(directory: '/var/cache/nginx/uploads')`. Then `GlideTransformer::forget()` deletes the nginx cache files of the transforms after it deletes them in the bucket, and a deleted media leaves the nginx cache at the end of the request. Without this, nginx served the old objects for up to 30 days. The starter and the demo set it in production. ([#443])
+- The page cache guide explains speculative loading: with the page cache on, define `WP_SPECULATIVE_LOADING_DEFAULT_EAGERNESS` as `moderate` in `config/wordpress.production.config.php`, so the browser prefetches a link when the pointer stays on it. The starter and the demo now do this. A value in `.env` has no effect, because WordPress reads it with `getenv()`. ([#440])
+- Error reporting. A class in `app/` that implements `Studiometa\Foehn\Contracts\ExceptionReporter` is a reporter: discovery finds it, with no attribute and no config key. `Studiometa\Foehn\report($e, $context)` gives an exception that the code caught to each reporter, with `source: report`, and never throws. An exception that implements `Contracts\ProvidesContext` adds its own context. Each exception object reaches each reporter once per request, and a reporter that throws or warns does not break the request. Uncaught exceptions, fatal errors and warnings never reach the reporters. See [Error Reporting](https://studiometa.github.io/foehn-framework/guide/error-reporting). ([#447])
+- The reporters also get each `Exception` that WP-CLI catches around a command, with `source: wp-cli`, in production too: under WP-CLI, Føhn now installs its WP-CLI logger when the error recorder runs or a reporter exists. ([#447])
+- The entries of `wp foehn errors` have the fields `handled` and `source`. An exception given to `report()` or caught by WP-CLI is recorded as handled, and the text prints `exception, handled (report)`. ([#447])
+- The reporters get the exceptions of `#[AsJob]` handlers and `#[AsCron]` classes, with `source: job` or `cron`, `job.class`, `job.hook`, `job.group` and the `action_id` of Action Scheduler. They get the original exception, not the wrapper of Action Scheduler, and Action Scheduler still marks the action failed. When the error recorder runs, `wp foehn errors` shows the exception as `exception, handled (job)` or `handled (cron)`. See [Error Reporting](https://studiometa.github.io/foehn-framework/guide/error-reporting#job-and-cron-failures). ([#450])
+- `Config\LoggerConfig` (`app/logger.config.php`) with `logger`: the class of a PSR-3 logger, made by the container. Føhn binds `Psr\Log\LoggerInterface` to it, or to `Logging\ErrorLogLogger`, which writes `[foehn] {message}` to `error_log()` as before. See [Error Reporting](https://studiometa.github.io/foehn-framework/guide/error-reporting#logger). ([#452])
+- `SentryReporter` and `OpenTelemetryReporter` in `Studiometa\Foehn\Integrations`: a project sends its reported exceptions to Sentry or OpenTelemetry with a class of one line in `app/`, for example `final class Sentry extends SentryReporter {}`. They use the SDK that wp-sentry, `\Sentry\init()` or the OpenTelemetry autoloader starts, and do nothing without it. Install `sentry/sentry` or `open-telemetry/api` yourself: Føhn only suggests them. ([#451])
+- The Sentry and OpenTelemetry reporters trace each run of an `#[AsJob]` handler and an `#[AsCron]` class. Sentry gets a transaction (op `queue.process` or `cron.run`, named after the handler class), or a child span when a transaction already runs. OpenTelemetry gets a `CONSUMER` span `process {hook}` with the messaging attributes of Action Scheduler. A failed run has an error status, and its exception links to the run. Without the reporter or the SDK, nothing is traced. See [Error Reporting](https://studiometa.github.io/foehn-framework/guide/error-reporting#traces-of-jobs-and-crons). ([#459])
+- `#[AsCron(monitor: true)]` sends Sentry cron check-ins for each run: in progress, then ok or error. The monitor has the schedule of the attribute and the site timezone, and Sentry makes it on the first run. `true` takes the slug from the hook name, a string is the slug. Each monitor uses Sentry quota, so set it on the crons that need an alert. An interval below one minute, a slug that Sentry does not accept, or a hook with no letter or digit to make a slug from is a discovery problem, and the cron runs with no monitor. See [Sentry Cron Monitors](https://studiometa.github.io/foehn-framework/guide/cron#sentry-cron-monitors). ([#459])
+- `Contracts\TracesJobs`: a discovered reporter that implements it runs each job and cron inside its own trace. ([#459])
+- `wp foehn verify --profile=production` has an `error-reporting` check. It fails when a `SentryReporter` has no Sentry client with a DSN, or an `OpenTelemetryReporter` has no OpenTelemetry SDK. It warns when the site has no reporter and no Sentry client. Set the `OTEL_*` variables for WP-CLI too, not only for PHP-FPM. ([#458])
+- The starter runs Mago: `composer analyse` checks `theme/app/` against `vendor/` with no baseline, and `composer lint` and `composer fix` check and correct the PHP style. After `composer update`, `composer analyse` lists each class that uses a Føhn class, interface or method that the update removed or changed. To add it to a project made from an older starter, require `carthage-software/mago` and `php-stubs/wordpress-stubs` as dev dependencies, allow the `carthage-software/mago` plugin, and copy `mago.toml` and the `analyse`, `lint` and `fix` scripts from the starter. ([#460])
+- `vendor/studiometa/foehn/stubs/wordpress-constants.php` declares the WordPress constants that `php-stubs/wordpress-stubs` leaves out (`HOUR_IN_SECONDS`, `DAY_IN_SECONDS`, `OBJECT`, `ARRAY_A` and the others), so that static analysis of a theme knows them. ([#460])
+- `wp foehn upgrade` prints the `CHANGELOG.md` entries of the Føhn versions after `--from=<version>`, up to the installed version, oldest version first, grouped by version and section. Without `--from`, it reads the old version from the `composer.lock` of the last Git commit: run it after `composer update` and before you commit the lock. `--breaking` prints only the `**Breaking:**` entries, and `--format=json` prints a list of `{version, section, breaking, text}` for an agent. See [CLI Commands](https://studiometa.github.io/foehn-framework/guide/cli-commands#upgrade). ([#461])
+- `studiometa/foehn`, `studiometa/foehn-acf`, `studiometa/foehn-places`, `studiometa/foehn-search` and `studiometa/foehn-installer` contain `CHANGELOG.md`. When WordPress does not boot after an update, read `vendor/studiometa/foehn/CHANGELOG.md`. ([#461])
+- `vendor/studiometa/foehn/rector/upgrade.php`: one Rector config that applies the mechanical part of the breaking changes since the old version of a project. It includes the set of each release (`rector/<version>.php`). A set changes only code from before its release, so you do not give the old version, and a second run changes nothing. Install `rector/rector` 2 as a dev dependency of the project, and run `vendor/bin/rector process --config=vendor/studiometa/foehn/rector/upgrade.php theme/` after `composer update`. The sets import names: the first run also replaces the fully qualified class names of the project with `use` statements. Each breaking entry says whether `rector/upgrade.php` applies it. See [Upgrading](https://studiometa.github.io/foehn-framework/guide/upgrading). ([#462])
+- `studiometa/foehn` conflicts with `rector/rector` before 2.0 and from 3.0, the versions that its Rector rules do not support. Rector is not a dependency of `studiometa/foehn`. ([#462])
+- The `foehn` skill has an `upgrading` reference: the procedure to update Føhn in a project, with `wp foehn upgrade`, `rector/upgrade.php`, `composer analyse`, the `problems` of `wp foehn inspect`, the tests and `wp foehn agents-md`. The Føhn block of `AGENTS.md` tells an agent to read it before an update. Run `wp foehn agents-md` to add the line to the block of the project. See [Upgrading](https://studiometa.github.io/foehn-framework/guide/upgrading). ([#463])
+- The `web/wp-content/mu-plugins/00-loader.php` that `foehn-installer` generates now loads each folder of `web/wp-content/mu-plugins/`, sorted by name, before the files of the project `mu-plugins/` directory. In each folder, it loads `<folder>/<folder>.php`, or else the first top-level PHP file with a `Plugin Name:` header. So a Composer package installed as a must-use plugin, such as `humanmade/s3-uploads` or `woocommerce/action-scheduler`, now runs. To install one, add its name to the `web/wp-content/mu-plugins/{$name}/` entry of `extra.installer-paths` in `composer.json`, and put this entry before the `web/wp-content/plugins/{$name}/` entry, because `composer/installers` uses the first entry that matches. The installer now also writes the loader when the project has no `mu-plugins/` directory. ([#466])
+
+### Changed
+
+- The runtime image keys the nginx cache of `/wp-content/uploads/` and `/_image/` on `$proxy_host$uri` (before: `$scheme$proxy_host$uri` for `/_image/`, and the default key for the media). A project with its own nginx rules for these paths must use `proxy_cache_key $proxy_host$uri;`, a zone with `levels=1:2`, and `rewrite … break` with a `proxy_pass` without a URI, so that Føhn finds the cache files. The first request for each object after the update goes to the bucket again. ([#443])
+- In the runtime image, the nginx workers run as `application`, the user of PHP-FPM, so PHP can delete the nginx cache files. ([#443])
+- **Breaking:** `BucketOrigin` moves from `Studiometa\Foehn\PageCache\ServerConfig` to `Studiometa\Foehn\Helpers`. Change its imports. `rector/upgrade.php` applies this change. ([#443])
+- **Breaking:** `FoehnConfig` keeps `debug`, `hooks` and `cliNamespace` only. The other values move to config classes of their own, each in its own file in `app/`. A file for one environment, such as `trace.staging.config.php`, now changes that config only, so a `foehn.local.config.php` no longer copies every value of `foehn.config.php`. Move each value of `app/foehn.config.php` and of its environment files to the new file: ([#444])
+  | Old `FoehnConfig` parameter             | New class and parameter                     | New file                       |
+  | --------------------------------------- | ------------------------------------------- | ------------------------------ |
+  | `discoveryCacheStrategy`                | `DiscoveryConfig::$cacheStrategy`           | `discovery.config.php`         |
+  | `discoveryCachePath`                    | `DiscoveryConfig::$cachePath`               | `discovery.config.php`         |
+  | `imageTransformer`                      | `ImageConfig::$transformer`                 | `image.config.php`             |
+  | `recordErrors`                          | `ErrorsConfig::$recordErrors`               | `errors.config.php`            |
+  | `recordBrowserErrors`                   | `ErrorsConfig::$recordBrowserErrors`        | `errors.config.php`            |
+  | `traceRequests`                         | `TraceConfig::$traceRequests`               | `trace.config.php`             |
+  | `blockPublicationOnAccessibilityIssues` | `PrepublishChecksConfig::$blockPublication` | `prepublish-checks.config.php` |
+  The methods move with them: `isDiscoveryCacheEnabled()` and `getDiscoveryCachePath()` are `DiscoveryConfig::isCacheEnabled()` and `getCachePath()`, and `recordsErrors()`, `recordsBrowserErrors()` and `tracesRequests()` are on `ErrorsConfig` and `TraceConfig`. A class that read one of these values from `FoehnConfig` injects the new config. `rector/upgrade.php` applies part of this change: it moves a read on a config from the container to the new config, for example `Kernel::get(FoehnConfig::class)->recordErrors` to `Kernel::get(ErrorsConfig::class)->recordErrors`, also with `$kernel->getFoehnConfig()`, `$kernel->get()` and `Tempest\Container\get()`. Move the arguments of `new FoehnConfig()` to the new files, and change a read on an injected `FoehnConfig` or on a variable, by hand.
+- **Breaking:** `Kernel::boot()` takes the app path only. Remove the configuration array, and write its values in the config files of the table above (`discovery_cache` and `discovery_cache_path` in `discovery.config.php`, `image_transformer` in `image.config.php`, `record_errors` and `record_browser_errors` in `errors.config.php`, `trace_requests` in `trace.config.php`, `block_publication_on_accessibility_issues` in `prepublish-checks.config.php`, `hooks`, `debug` and `cli_namespace` in `foehn.config.php`). `debug` no longer follows `WP_DEBUG` when it is not set: write `debug: WP_DEBUG` in `foehn.config.php`. `rector/upgrade.php` does not apply this change, because it must write new files. ([#444])
+- Jobs and crons run through the named methods `Studiometa\Foehn\Jobs\JobRunner::runJob()` and `runCron()`, which Føhn registers with `add_action()` in place of closures. An OpenTelemetry hook on these methods watches each run. ([#450])
+- The duplicate section warning and the refused image transform (with `WP_DEBUG` on) go to the PSR-3 logger. A section that fails to render goes to `report()` with the `sections` context, and to the logger. The page cache drop-in keeps `error_log()`, because it runs before the container. With the default logger, the lines in the PHP log do not change. ([#452])
+- **Breaking:** the verification report has schema `2`. A check can have the status `warn`, which does not fail the report, and the summary counts it as `warned`. A tool that reads the report must accept the new schema. `rector/upgrade.php` does not apply this change, because it changes behavior, not code. ([#458])
+- `wp foehn salts:generate` no longer stops with an error when keys are set. Without `--force`, it writes only the keys that are missing, empty or still start with `change-me-`, and keeps the others. When all eight are set, it writes nothing and exits with status `0`. It now also runs in production without `--force`, because it changes no key that is set, so a deploy script can run `wp foehn salts:generate --yes` on each deploy. `--force` still rotates all eight keys, after a confirmation that `--yes` skips. The starter README and the deploy script of the demo now run it in the release step. See [Security Keys](https://studiometa.github.io/foehn-framework/guide/cli-commands#security-keys). ([#465])
+
+### Removed
+
+- **Breaking:** `FoehnConfig::fromArray()`. Write each value in its config file, as for the array of `Kernel::boot()`. `rector/upgrade.php` does not apply this change, because it must write new files. ([#444])
+- **Breaking:** `Kernel::getFoehnConfig()`. Get each config from the container, for example with constructor injection of `DiscoveryConfig`, or with `Kernel::get(FoehnConfig::class)`. `rector/upgrade.php` applies this change: `$kernel->getFoehnConfig()` becomes `$kernel->get(FoehnConfig::class)`. ([#444])
+
+### Fixed
+
+- The installer removes `web/wp/wp-content/` (or the `wp-content/` of the `wp-dir` you set) on each `composer install` and `composer update`. `johnpbloch/wordpress` puts Akismet, Hello Dolly and the Twenty themes there, and the web server served them. WordPress does not read this directory, because `WP_CONTENT_DIR` is `web/wp-content/`, which the installer does not touch. You can remove the `rm -rf ./web/wp/wp-content` command from the `post-install-cmd` and `post-update-cmd` scripts of your `composer.json`. ([#464])
+
+### Security
+
+- The media proxy and the image transforms of the runtime image no longer send to the browser the headers of OVH Object Storage and RustFS: `x-amz-replication-status`, `x-amz-meta-mtime`, `x-amz-meta-server-side-encryption`, `x-request-id` and `x-rustfs-effective-ec-block-size`. A project with its own nginx rules for the bucket can add the same `proxy_hide_header` lines (see the images guide) ([#467])
+
+### Dependencies
+
+- `studiometa/foehn` requires `psr/log` `^3`. ([#452])
+- Update dependency carthage-software/mago to ~1.64.0 ([#445])
+- Update places devDependencies ([#424])
+
+[#424]: https://github.com/studiometa/foehn-framework/pull/424
+[#440]: https://github.com/studiometa/foehn-framework/pull/440
+[#443]: https://github.com/studiometa/foehn-framework/pull/443
+[#444]: https://github.com/studiometa/foehn-framework/pull/444
+[#445]: https://github.com/studiometa/foehn-framework/pull/445
+[#447]: https://github.com/studiometa/foehn-framework/pull/447
+[#450]: https://github.com/studiometa/foehn-framework/pull/450
+[#451]: https://github.com/studiometa/foehn-framework/pull/451
+[#452]: https://github.com/studiometa/foehn-framework/pull/452
+[#458]: https://github.com/studiometa/foehn-framework/pull/458
+[#459]: https://github.com/studiometa/foehn-framework/pull/459
+[#460]: https://github.com/studiometa/foehn-framework/pull/460
+[#461]: https://github.com/studiometa/foehn-framework/pull/461
+[#462]: https://github.com/studiometa/foehn-framework/pull/462
+[#463]: https://github.com/studiometa/foehn-framework/pull/463
+[#464]: https://github.com/studiometa/foehn-framework/pull/464
+[#465]: https://github.com/studiometa/foehn-framework/pull/465
+[#466]: https://github.com/studiometa/foehn-framework/pull/466
+[#467]: https://github.com/studiometa/foehn-framework/pull/467
+
 ## 0.13.6 - 2026-12-07
 
 ### Added
