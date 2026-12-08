@@ -6,3 +6,4 @@
 
 - The runtime image keys the nginx cache of `/wp-content/uploads/` and `/_image/` on `$proxy_host$uri` (before: `$scheme$proxy_host$uri` for `/_image/`, and the default key for the media). A project with its own nginx rules for these paths must use `proxy_cache_key $proxy_host$uri;`, a zone with `levels=1:2`, and `rewrite … break` with a `proxy_pass` without a URI, so that Føhn finds the cache files. The first request for each object after the update goes to the bucket again.
 - In the runtime image, the nginx workers run as `application`, the user of PHP-FPM, so PHP can delete the nginx cache files.
+- **Breaking:** `BucketOrigin` moves from `Studiometa\Foehn\PageCache\ServerConfig` to `Studiometa\Foehn\Helpers`. Change its imports. `rector/upgrade.php` applies this change.
