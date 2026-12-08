@@ -101,7 +101,7 @@ These commands are guarded: `seed`, `migrate`, every `make:` command (the `foehn
 
 `--force` lets the command run. On a `make:` command it also overwrites a file that exists, and on `salts:generate` it also replaces keys that are set. So run it with `--dry-run` first, to see what it would write.
 
-The other commands are not guarded. `db:export`, `inspect`, `errors`, `log`, `trace`, `verify`, `skill` and the `discovery:list`, `discovery:status` and `cache:status` commands only read. `cache:clear`, `cache:config --write`, `cache:warm`, `discovery:clear`, `discovery:generate` and `rewrite:flush` are deploy steps: they rebuild what WordPress or Føhn derives from the code, and a deploy script runs them in production.
+The other commands are not guarded. `db:export`, `inspect`, `errors`, `log`, `trace`, `verify`, `skill`, `upgrade` and the `discovery:list`, `discovery:status` and `cache:status` commands only read. `cache:clear`, `cache:config --write`, `cache:warm`, `discovery:clear`, `discovery:generate` and `rewrite:flush` are deploy steps: they rebuild what WordPress or Føhn derives from the code, and a deploy script runs them in production.
 
 Check the environment before you run a command on a server: `wp eval 'echo wp_get_environment_type();'`.
 
@@ -402,6 +402,30 @@ The index is built from the same sources as `wp foehn skill`, so it follows `com
 | `--force`   | Run in the production environment. See [Production Environment](#production-environment). |
 
 Composer does not run the command after `composer install` or `composer update`. It needs WordPress, which Composer does not boot, and a deploy that runs `composer install` would change a committed file on the server.
+
+### Upgrade
+
+```bash
+# After composer update, before you commit composer.lock
+wp foehn upgrade
+
+# The breaking entries since 0.12.0, for an agent
+wp foehn upgrade --from=0.12.0 --breaking --format=json
+```
+
+`upgrade` prints what changed in Føhn between the version a project had and the version it has now: the entries of each version after the old one, up to the installed one, from `CHANGELOG.md`. The oldest version comes first, and the entries of each version are grouped by section (`Added`, `Changed`, `Removed`, …). An entry that starts with `**Breaking:**` says what a project must change. The command reads files only.
+
+| Option             | Effect                                                                                                                                             |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--from=<version>` | The version the project updated from, such as `0.12.0`. Without it, the command reads the old version from the `composer.lock` of the last commit. |
+| `--breaking`       | Print only the breaking entries.                                                                                                                   |
+| `--format=json`    | Print a list of `{version, section, breaking, text}`, on one line.                                                                                 |
+
+The entries come from the `CHANGELOG.md` of each installed Føhn package: `vendor/studiometa/foehn/CHANGELOG.md`, `vendor/studiometa/foehn-acf/CHANGELOG.md` and the others. All Føhn packages carry the same file, so an entry is printed once. `text` is the entry without its `- ` marker, with its paragraphs and tables, and `([#430])` becomes `(#430)`.
+
+Without `--from`, the command compares the Føhn versions of the `composer.lock` of the last Git commit with the installed ones. Run it after `composer update` and before you commit the lock. When Git cannot give the old lock, or the lock has the same Føhn versions, the command stops and asks for `--from`.
+
+When WordPress cannot boot after an update, read `vendor/studiometa/foehn/CHANGELOG.md` directly.
 
 ### Seeders
 
