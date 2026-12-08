@@ -10,7 +10,7 @@ The terms Føhn's own code uses, so that a name means one thing everywhere. Arch
 
 **Discovery item** — what `discover()` records: the attribute instance, plus the reflection facts that are not in the attribute (the class name, a method name, whether the class implements an interface). One shape, whether the item was just scanned or restored from the cache. Values derived from the attribute are computed in `apply()`, never stored. Whatever goes in has to survive a `var_export()` round trip, since that is how it reaches the cache.
 
-**Discovery phase** — `early` (`after_setup_theme`), `main` (`init`) or `late` (`wp_loaded`). Which phase a discovery applies in is declared once, in `DiscoveryRunner::getDiscoveryPhases()`.
+**Discovery phase** — `early` (`after_setup_theme`), `main` (`init`) or `late` (`wp_loaded`). A discovery declares its phase with `#[AsDiscovery(phase: ...)]`. With no attribute, it applies in `main`.
 
 **Discovery location** — a directory to scan, with the PSR-4 namespace its classes are named for. `DiscoveryLocations` builds the list from Composer's `installed.json`, so it holds the project's own namespaces and every installed package that opts into discovery — which is how the framework's own Twig extensions and CLI commands are found. Cached items stay grouped by location.
 
