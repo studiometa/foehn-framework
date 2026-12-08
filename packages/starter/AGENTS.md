@@ -34,7 +34,7 @@ Each line gives the command that prints the file. When WordPress cannot boot, re
   - `wp foehn skill foehn --reference=content`: Post types, taxonomies, post meta, dates, model queries, sample content and menus with WP-CLI, settings pages and seeders.
   - `wp foehn skill foehn --reference=operations`: Config files, opt-in hooks, the project model, the discovery cache, the page cache, query filters, images, the object cache, verification, security keys and the database export.
   - `wp foehn skill foehn --reference=routes-and-commands`: REST routes, rewrite rules, shortcodes, WP-CLI commands, background jobs, cron, Twig extensions and custom discoveries.
-  - `wp foehn skill foehn --reference=upgrading`: The procedure to update Føhn in a project: read the changelog entries, run the Rector sets, then let the checks find what is left.
+  - `wp foehn skill foehn --reference=upgrading`: The procedure to update Føhn in a project: read the changelog entries, run `rector/upgrade.php` once, then let the checks find what is left.
   - `wp foehn skill foehn --reference=views`: Template controllers, `TemplateContext`, context providers, DTOs, sections and the Twig functions Føhn adds.
 - `wp foehn skill foehn-vite-plugin` (`node_modules/@studiometa/foehn-vite-plugin/skills/foehn-vite-plugin/SKILL.md`): Configure the Vite build of a Føhn theme with @studiometa/foehn-vite-plugin (the `foehn()` plugin in vite.config.js and its `input`, `reload`, `outDir`, `themeDir` and `hotFile` options) and enqueue…
   - `wp foehn skill foehn-vite-plugin --reference=dev-server`: How `npm run dev` (`vite`) works with `@studiometa/foehn-vite-plugin`, and what to check when HMR does not reach WordPress.

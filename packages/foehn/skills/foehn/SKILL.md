@@ -23,7 +23,7 @@ Documentation index (one Markdown file per page): https://studiometa.github.io/f
 
 `wp foehn skill` lists the skills of the installed packages at their installed versions, and `wp foehn skill <name>` prints one. Prefer it to a copy of this skill from another release. `wp foehn agents-md` writes the short form of these rules and an index of every skill reference in the project's `AGENTS.md`, between `<!-- foehn:begin -->` and `<!-- foehn:end -->`. Do not edit between the markers: run the command again after `composer update`.
 
-Before you update Føhn, read [references/upgrading.md](references/upgrading.md) and follow its procedure: `wp foehn upgrade`, the Rector sets, `composer analyse`, `problems`, the tests, then `wp foehn agents-md`.
+Before you update Føhn, read [references/upgrading.md](references/upgrading.md) and follow its procedure: `wp foehn upgrade`, `rector/upgrade.php`, `composer analyse`, `problems`, the tests, then `wp foehn agents-md`.
 
 ## Mental model
 
@@ -361,5 +361,5 @@ Run `wp help foehn <command>` for the options of one command. See https://studio
 - [references/views.md](references/views.md): `TemplateContext`, controllers and the generic single and archive controllers, context providers, DTOs, sections, Twig functions.
 - [references/blocks.md](references/blocks.md): native blocks, sidebar controls, containers, Interactivity API, patterns, bindings, categories.
 - [references/routes-and-commands.md](references/routes-and-commands.md): REST routes, rewrite rules, shortcodes, CLI commands, jobs and cron, Twig extensions, custom discoveries.
-- [references/upgrading.md](references/upgrading.md): the procedure to update Føhn: changelog entries (`upgrade`), Rector sets, static analysis, `problems`, tests, `agents-md`, and the starter and demo diffs as worked examples.
+- [references/upgrading.md](references/upgrading.md): the procedure to update Føhn: changelog entries (`upgrade`), `rector/upgrade.php`, static analysis, `problems`, tests, `agents-md`, and the starter and demo diffs as worked examples.
 - [references/operations.md](references/operations.md): config files, opt-in hooks, project model (`inspect`), generators (`make:*` without prompts, as JSON), agent skills (`skill`), discovery cache, page cache, query filters, images, verification, public files (`public/`).

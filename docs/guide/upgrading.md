@@ -1,6 +1,6 @@
 # Upgrading
 
-Update Føhn in a project with one procedure: read the changelog entries of each version you cross, run the Rector sets, then let the checks find what is left. A coding agent runs the same procedure: the `foehn` skill gives it in its [`upgrading` reference](https://github.com/studiometa/foehn-framework/blob/main/packages/foehn/skills/foehn/references/upgrading.md), and the Føhn block of `AGENTS.md` tells the agent to read it. See [AI Agents](./ai-agents.md#project-instructions).
+Update Føhn in a project with one procedure: read the changelog entries of each version you cross, run `rector/upgrade.php` once, then let the checks find what is left. A coding agent runs the same procedure: the `foehn` skill gives it in its [`upgrading` reference](https://github.com/studiometa/foehn-framework/blob/main/packages/foehn/skills/foehn/references/upgrading.md), and the Føhn block of `AGENTS.md` tells the agent to read it. See [AI Agents](./ai-agents.md#project-instructions).
 
 ## Before you start
 
@@ -22,20 +22,22 @@ wp foehn upgrade                                          # every entry since th
 wp foehn upgrade --from=0.13.0 --breaking --format=json   # the breaking entries, for an agent
 ```
 
-The command prints the entries of each version after the old one, up to the installed one, oldest version first. An entry that starts with `**Breaking:**` says what the project must change, and whether the Rector set of its version applies it. See [CLI Commands](./cli-commands.md#upgrade) for the options.
+The command prints the entries of each version after the old one, up to the installed one, oldest version first. An entry that starts with `**Breaking:**` says what the project must change, and whether `rector/upgrade.php` applies it. See [CLI Commands](./cli-commands.md#upgrade) for the options.
 
 When WordPress does not boot after the update, read `vendor/studiometa/foehn/CHANGELOG.md`. Every Føhn package carries the same file.
 
-### 2. Run the Rector sets
+### 2. Run Rector
 
-When a version renames a class, a method or an argument, Føhn ships a [Rector](https://getrector.com) set for it in `vendor/studiometa/foehn/rector/<version>.php`. Install Rector in the project once, then run the set of each version you crossed, oldest version first:
+Føhn ships one [Rector](https://getrector.com) config, `vendor/studiometa/foehn/rector/upgrade.php`, that applies the mechanical part of the breaking changes. Install Rector in the project once, then run the config once, with no version:
 
 ```bash
 composer require --dev rector/rector
-vendor/bin/rector process --config=vendor/studiometa/foehn/rector/0.14.0.php theme/
+vendor/bin/rector process --config=vendor/studiometa/foehn/rector/upgrade.php theme/
 ```
 
-Add `--dry-run` to see the changes first. The set uses only the built-in rules of Rector, and changes only the code it is sure of. It does not change Twig, JavaScript or a behavior.
+The config includes the set of each release, `rector/<version>.php`. A set changes only code from before its release, so the sets of the versions that the project already had change nothing, and a second run changes nothing. Add `--dry-run` to see the changes first.
+
+The sets import names: the first run also replaces the fully qualified class names of the project with `use` statements. A set changes only the code it is sure of. It does not change Twig, JavaScript or a behavior, and it does not write new files, such as a config file that takes values from `foehn.config.php`.
 
 ### 3. Run the static analysis
 

@@ -1,6 +1,6 @@
 # Upgrading
 
-The procedure to update Føhn in a project: read the changelog entries, run the Rector sets, then let the checks find what is left.
+The procedure to update Føhn in a project: read the changelog entries, run `rector/upgrade.php` once, then let the checks find what is left.
 
 Docs: [Upgrading](https://studiometa.github.io/foehn-framework/guide/upgrading.md), [CLI commands](https://studiometa.github.io/foehn-framework/guide/cli-commands.md#upgrade).
 
@@ -14,16 +14,16 @@ Update the Føhn packages first: `composer require studiometa/foehn:<version> st
    wp foehn upgrade --from=<old version> --breaking --format=json
    ```
 
-   It prints a list of `{version, section, breaking, text}`, oldest version first. Without `--from`, it compares with the `composer.lock` of the last commit. Run it without `--breaking` to read every entry. When WordPress does not boot after the update, read `vendor/studiometa/foehn/CHANGELOG.md` directly: every Føhn package carries the same file. Each `**Breaking:**` entry says what the project must change, and whether the Rector set of its version applies it.
+   It prints a list of `{version, section, breaking, text}`, oldest version first. Without `--from`, it compares with the `composer.lock` of the last commit. Run it without `--breaking` to read every entry. When WordPress does not boot after the update, read `vendor/studiometa/foehn/CHANGELOG.md` directly: every Føhn package carries the same file. Each `**Breaking:**` entry says what the project must change, and whether `rector/upgrade.php` applies it.
 
-2. Run the Rector set of each version you crossed that has one, oldest version first. The sets are the files in `vendor/studiometa/foehn/rector/`, named after their version:
+2. Run `rector/upgrade.php` once, with no version:
 
    ```bash
    composer require --dev rector/rector   # once
-   vendor/bin/rector process --config=vendor/studiometa/foehn/rector/<version>.php theme/
+   vendor/bin/rector process --config=vendor/studiometa/foehn/rector/upgrade.php theme/
    ```
 
-   Add `--dry-run` to see the changes first. A set holds only the renames that the built-in rules of Rector can make with certainty. It does not change Twig, JavaScript or a behavior.
+   It includes the set of each release (`rector/<version>.php`). A set changes only code from before its release, so the sets of the versions the project already had change nothing, and a second run changes nothing. Add `--dry-run` to see the changes first. The sets import names: the first run also replaces the fully qualified class names with `use` statements. A set holds only the changes that a rule can make with certainty. It does not change Twig, JavaScript or a behavior, and it does not write new files.
 
 3. Run the static analysis, then the lint:
 
@@ -71,7 +71,7 @@ Commit `composer.lock`, the changed code and `AGENTS.md` together.
 
 ## Rules
 
-- Do not skip a version: read the entries and run the Rector set of each version between the old one and the new one.
+- Do not skip a version: read the entries of each version between the old one and the new one. Run `rector/upgrade.php`, not the set of one version: it includes them all.
 - Update all the Føhn packages (`studiometa/foehn`, `studiometa/foehn-acf`, `studiometa/foehn-places`, `studiometa/foehn-search`, `studiometa/foehn-installer`, `@studiometa/foehn-vite-plugin`) to the same version. Each one requires the exact version of the others.
 - Read the skills again after the update (`wp foehn skill foehn`): they describe the new versions, not the old ones.
 - An entry that is not breaking needs no change. It can still give a new feature that removes project code, for example a framework hook that replaces a project hook.
