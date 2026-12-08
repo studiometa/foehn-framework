@@ -51,6 +51,8 @@ Each line gives the command that prints the file. When WordPress cannot boot, re
 
 ```bash
 composer test:demo        # PHP unit tests, from the monorepo root
+composer analyse          # Mago static analysis, in packages/demo after `composer install`
+composer lint             # Mago lint and format check, in packages/demo
 npm run test:run          # browser tests of the JS components
 ./tests/smoke/run.sh      # against a started ddev
 npm run build             # front-end build

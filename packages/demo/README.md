@@ -172,6 +172,7 @@ In the admin, the **Føhn** page shows the environment, the page cache, its last
 
 ```bash
 composer test:demo                # the PHP suite, from the monorepo root
+composer analyse                  # Mago static analysis, in this folder after `composer install`
 npm run -w @studiometa/foehn-demo test:run   # browser tests
 ./tests/smoke/run.sh              # against a started ddev
 ./tests/smoke/page-cache-bucket.sh # the page cache in the RustFS bucket, from examples/

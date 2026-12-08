@@ -72,7 +72,8 @@
             "studiometa/foehn-installer": true,
             "johnpbloch/wordpress-core-installer": true,
             "composer/installers": true,
-            "studiometa/ui": true
+            "studiometa/ui": true,
+            "carthage-software/mago": true
         }
     },
     "minimum-stability": "stable",
@@ -80,6 +81,13 @@
     "scripts": {
         "post-create-project-cmd": [
             "@php -r \"copy('.env.example', '.env');\""
-        ]
+        ],
+        "analyse": "mago analyse",
+        "lint": "mago lint && mago fmt --check",
+        "fix": "mago lint --fix && mago fmt"
+    },
+    "require-dev": {
+        "carthage-software/mago": "~1.64.0",
+        "php-stubs/wordpress-stubs": "*"
     }
 }
