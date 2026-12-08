@@ -50,7 +50,8 @@ my-project/
 │   │   ├── Menus/                  # header, footer, legal
 │   │   ├── Migrations/             # changes to the data, run once on each site by `wp foehn migrate` (empty)
 │   │   ├── Seeders/                # MenusSeeder — the three menus, for `wp foehn seed`
-│   │   ├── foehn.config.php        # discovery cache, opt-in cleanup and security hooks
+│   │   ├── discovery.config.php    # discovery cache
+│   │   ├── foehn.config.php        # opt-in cleanup and security hooks
 │   │   └── page-cache.config.php   # static page cache, production only
 │   ├── assets/
 │   │   ├── css/app.css             # Tailwind entry point
@@ -80,7 +81,7 @@ my-project/
 
 Every class here is one a theme needs before it renders anything: the controllers that answer WordPress's template hierarchy, the menus the header and footer templates read, the context provider that puts `current_year` in the footer, the theme supports and the asset hooks. `MenusSeeder` fills the three menus, so an empty database gets them back with `wp foehn seed`.
 
-`foehn.config.php` opts into the framework's own cleanup and security hooks — `CleanHeadTags`, `DisableEmoji`, `DisableFileEditor`, `DisableGlobalStyles`, `DisableOembed`, `DisableVersionDisclosure`, `DisableXmlRpc`, `GenericLoginErrors`, `StudiometaUi`, `YouTubeNoCookieHooks` — and turns the discovery cache on. `page-cache.config.php` turns the static page cache on in production.
+`foehn.config.php` opts into the framework's own cleanup and security hooks — `CleanHeadTags`, `DisableEmoji`, `DisableFileEditor`, `DisableGlobalStyles`, `DisableOembed`, `DisableVersionDisclosure`, `DisableXmlRpc`, `GenericLoginErrors`, `StudiometaUi`, `YouTubeNoCookieHooks`. `discovery.config.php` turns the discovery cache on. `page-cache.config.php` turns the static page cache on in production.
 
 Put the files that must be at the document root, such as `robots.txt` or `.well-known/security.txt`, in `public/`. See [Public files](https://studiometa.github.io/foehn-framework/guide/public-files).
 

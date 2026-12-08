@@ -13,9 +13,8 @@ use Studiometa\Foehn\Hooks\Security\DisableXmlRpc;
 use Studiometa\Foehn\Hooks\Security\GenericLoginErrors;
 use Studiometa\Foehn\Hooks\StudiometaUi;
 use Studiometa\Foehn\Hooks\YouTubeNoCookieHooks;
-use Tempest\Discovery\DiscoveryCacheStrategy;
 
-return new FoehnConfig(discoveryCacheStrategy: DiscoveryCacheStrategy::FULL, hooks: [
+return new FoehnConfig(hooks: [
     CleanHeadTags::class,
     DisableEmoji::class,
     // No theme or plugin file editor in the admin.
