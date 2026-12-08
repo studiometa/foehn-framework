@@ -413,7 +413,7 @@ jobs:
       # uninstalls them.
       - name: Add the plugins of the framework end-to-end suite
         working-directory: packages/starter
-        run: composer require --dev --no-update wpackagist-plugin/polylang:3.9.2 wpackagist-plugin/seo-by-rank-math:1.0.282
+        run: composer require --dev --no-update wpackagist-plugin/polylang:3.9.2 wpackagist-plugin/seo-by-rank-math:1.0.282 wpackagist-plugin/action-scheduler:4.2.0
 
       - name: Install starter dependencies
         working-directory: packages/starter
