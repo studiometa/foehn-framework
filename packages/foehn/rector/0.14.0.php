@@ -2,37 +2,50 @@
 
 declare(strict_types=1);
 
-use PhpParser\Node\Expr\ClassConstFetch;
-use PhpParser\Node\Name\FullyQualified;
-use Rector\Arguments\NodeAnalyzer\ArgumentAddingScope;
-use Rector\Arguments\Rector\ClassMethod\ArgumentAdderRector;
-use Rector\Arguments\ValueObject\ArgumentAdder;
 use Rector\Config\RectorConfig;
-use Rector\Renaming\Rector\MethodCall\RenameMethodRector;
-use Rector\Renaming\ValueObject\MethodCallRename;
+use Rector\Renaming\Rector\Name\RenameClassRector;
+use Studiometa\Foehn\Rector\V0_14_0\MoveDiscoveryConfigRector;
+use Studiometa\Foehn\Rector\V0_14_0\MoveErrorsConfigRector;
+use Studiometa\Foehn\Rector\V0_14_0\MoveImageConfigRector;
+use Studiometa\Foehn\Rector\V0_14_0\MovePrepublishChecksConfigRector;
+use Studiometa\Foehn\Rector\V0_14_0\MoveTraceConfigRector;
+use Studiometa\Foehn\Rector\V0_14_0\ReplaceGetFoehnConfigRector;
 
 /**
- * The renames of Føhn 0.14.0, with the built-in rules of Rector only.
+ * The changes of Føhn 0.14.0. Run `upgrade.php`, which includes this set, and not this
+ * file alone:
  *
- *     vendor/bin/rector process --config=vendor/studiometa/foehn/rector/0.14.0.php theme/
+ *     vendor/bin/rector process --config=vendor/studiometa/foehn/rector/upgrade.php theme/
  *
- * The other breaking changes of 0.14.0 have no rule: the values of `FoehnConfig` and of
- * the array of `Kernel::boot()` move to config files of their own. CHANGELOG.md says how.
+ * The rules of `src/` are not in the Composer autoload of studiometa/foehn: they extend
+ * Rector classes, which a production install does not have. This file loads them.
+ *
+ * The other breaking changes of 0.14.0 have no rule. The arguments of `new FoehnConfig()`
+ * and the array of `Kernel::boot()` move to new config files, and a read on an injected
+ * `FoehnConfig` needs a new constructor argument. CHANGELOG.md says how.
  */
+require_once __DIR__ . '/src/V0_14_0/MoveFoehnConfigMemberRector.php';
+require_once __DIR__ . '/src/V0_14_0/MoveDiscoveryConfigRector.php';
+require_once __DIR__ . '/src/V0_14_0/MoveErrorsConfigRector.php';
+require_once __DIR__ . '/src/V0_14_0/MoveImageConfigRector.php';
+require_once __DIR__ . '/src/V0_14_0/MovePrepublishChecksConfigRector.php';
+require_once __DIR__ . '/src/V0_14_0/MoveTraceConfigRector.php';
+require_once __DIR__ . '/src/V0_14_0/ReplaceGetFoehnConfigRector.php';
+
 return RectorConfig::configure()
-    // `Kernel::getFoehnConfig()` is removed. `$kernel->getFoehnConfig()` becomes
-    // `$kernel->get(FoehnConfig::class)`, which reads the config from the container.
-    ->withConfiguredRule(ArgumentAdderRector::class, [
-        new ArgumentAdder(
-            'Studiometa\Foehn\Kernel',
-            'getFoehnConfig',
-            0,
-            'class',
-            new ClassConstFetch(new FullyQualified('Studiometa\Foehn\Config\FoehnConfig'), 'class'),
-            null,
-            ArgumentAddingScope::SCOPE_METHOD_CALL,
-        ),
+    ->withImportNames(importShortClasses: false)
+    // The values that leave `FoehnConfig`, read on a config from the container:
+    // `Kernel::get(FoehnConfig::class)->recordErrors` becomes `Kernel::get(ErrorsConfig::class)->recordErrors`.
+    ->withRules([
+        MoveDiscoveryConfigRector::class,
+        MoveErrorsConfigRector::class,
+        MoveImageConfigRector::class,
+        MovePrepublishChecksConfigRector::class,
+        MoveTraceConfigRector::class,
+        // `Kernel::getFoehnConfig()` is removed: `$kernel->getFoehnConfig()` becomes `$kernel->get(FoehnConfig::class)`.
+        ReplaceGetFoehnConfigRector::class,
     ])
-    ->withConfiguredRule(RenameMethodRector::class, [
-        new MethodCallRename('Studiometa\Foehn\Kernel', 'getFoehnConfig', 'get'),
+    // `BucketOrigin` moves from `PageCache\ServerConfig` to `Helpers`.
+    ->withConfiguredRule(RenameClassRector::class, [
+        'Studiometa\Foehn\PageCache\ServerConfig\BucketOrigin' => 'Studiometa\Foehn\Helpers\BucketOrigin',
     ]);
