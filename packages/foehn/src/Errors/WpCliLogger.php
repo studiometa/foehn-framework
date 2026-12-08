@@ -8,18 +8,19 @@ use Throwable;
 use WP_CLI;
 
 /**
- * The WP-CLI logger, with the exceptions WP-CLI catches around a command given to the
- * error recorder.
+ * The WP-CLI logger, with the exceptions WP-CLI catches around a command given to
+ * `Reporting`: to the reporters, and to the error recorder when it runs.
  *
  * WP-CLI 3 catches each `Exception` that a command throws, the callbacks of
  * `wp cron event run` included, and calls `WP_CLI::error($exception)`. The exception
  * is not uncaught, so PHP's exception handler never sees it. WP-CLI has no hook there:
  * `WP_CLI::error()` only gives the logger a message. This logger reads the exception
  * from the arguments of that call, when the call comes from `WP_CLI\Runner::run_command()`,
- * gives it to the recorder, and then lets the logger it replaces print the message.
+ * reports it with the source `wp-cli`, and then lets the logger it replaces print the
+ * message.
  *
  * An exception that a command catches and passes to `WP_CLI::error()` itself is not
- * recorded: the command handled it. An `Error` is not caught by WP-CLI, and reaches
+ * reported: the command handled it. An `Error` is not caught by WP-CLI, and reaches
  * PHP's exception handler as before.
  *
  * Every other call goes to the logger it replaces.
@@ -31,13 +32,13 @@ final class WpCliLogger
      */
     public function __construct(
         private readonly object $logger,
-        private readonly ErrorRecorder $recorder,
+        private readonly Reporting $reporting,
     ) {}
 
     /**
      * Put this logger in front of the current WP-CLI logger. Calling it again does nothing.
      */
-    public static function install(ErrorRecorder $recorder): void
+    public static function install(Reporting $reporting): void
     {
         // Null before WP-CLI starts its logger; the theme boots after that under WP-CLI.
         /** @var object|null $logger */
@@ -47,7 +48,7 @@ final class WpCliLogger
             return;
         }
 
-        WP_CLI::set_logger(new self($logger, $recorder));
+        WP_CLI::set_logger(new self($logger, $reporting));
     }
 
     /**
@@ -59,7 +60,7 @@ final class WpCliLogger
         $exception = self::caughtByRunner(debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT, 3));
 
         if ($exception !== null) {
-            $this->recorder->recordException($exception);
+            $this->reporting->report($exception, ['source' => 'wp-cli']);
         }
 
         $this->logger->error($message);

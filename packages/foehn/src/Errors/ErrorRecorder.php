@@ -13,8 +13,9 @@ use Throwable;
  *
  * It records:
  *
- * - each uncaught exception, and each `Exception` that WP-CLI catches around a
- *   command (see `WpCliLogger`);
+ * - each uncaught exception;
+ * - each exception that `Reporting` reports: given to `report()`, or caught by WP-CLI
+ *   around a command (see `WpCliLogger`). Its entry is marked as handled;
  * - each fatal error, read with `error_get_last()` at shutdown;
  * - each warning and notice raised in the theme's own code, or in a Twig template of
  *   the theme. A warning of WordPress, a plugin or a Composer package is not recorded.
@@ -32,8 +33,9 @@ use Throwable;
  * ## Limits
  *
  * It starts when the theme boots Føhn: an error raised before, in WordPress core or a
- * plugin, is not recorded. An exception that code catches is not recorded. One request
- * writes each error once, and writes at most `MAX_PER_REQUEST` entries.
+ * plugin, is not recorded. An exception that code catches is not recorded, unless the
+ * code gives it to `report()`. One request writes each error once, and writes at most
+ * `MAX_PER_REQUEST` entries.
  */
 final class ErrorRecorder
 {
@@ -160,19 +162,25 @@ final class ErrorRecorder
     }
 
     /**
-     * Record an exception that ends the process without PHP's exception handler.
+     * Record an exception.
      *
-     * WP-CLI 3 catches each `Exception` that a command throws and ends the process with
-     * `WP_CLI::error()`, so the exception is not uncaught: `WpCliLogger` gives it here.
+     * `Reporting` gives here each exception it reports, with its source: an exception
+     * that `report()` reports, and an exception that WP-CLI 3 catches around a command
+     * (see `WpCliLogger`). The entry is marked as handled.
+     *
+     * @param string|null $source What caught and reported the exception, or null for an uncaught exception
      */
-    public function recordException(Throwable $throwable): void
+    public function recordException(Throwable $throwable, ?string $source = null): void
     {
         if (!$this->started || $this->recording) {
             return;
         }
 
-        $this->exceptionRecorded = true;
-        $this->write(fn(): array => $this->entries->fromThrowable($throwable));
+        if ($source === null) {
+            $this->exceptionRecorded = true;
+        }
+
+        $this->write(fn(): array => $this->entries->fromThrowable($throwable, $source));
     }
 
     /**

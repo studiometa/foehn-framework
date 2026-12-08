@@ -43,6 +43,7 @@ use Studiometa\Foehn\Errors\BrowserErrorStore;
 use Studiometa\Foehn\Errors\EntryBuilder;
 use Studiometa\Foehn\Errors\ErrorLog;
 use Studiometa\Foehn\Errors\ErrorRecorder;
+use Studiometa\Foehn\Errors\Reporting;
 use Studiometa\Foehn\Errors\SourcePaths;
 use Studiometa\Foehn\Errors\WpCliLogger;
 use Studiometa\Foehn\Icons\ThemeIcons;
@@ -499,19 +500,29 @@ final class Kernel
     /**
      * Start writing errors to the log `wp foehn errors` reads, when the config asks
      * for it: by default in the `local` and `development` environments only.
+     *
+     * Under WP-CLI, also put `WpCliLogger` in front of the WP-CLI logger when the
+     * recorder runs or a reporter exists: WP-CLI 3 catches the `Exception` of a command
+     * before PHP's exception handler, so in production a reporter gets it only there.
+     * Asking for the reporters runs discovery now and not at `after_setup_theme`: only
+     * under WP-CLI, and only when the recorder is off.
      */
     private function startErrorRecorder(): void
     {
-        if (!$this->container->get(ErrorsConfig::class)->recordsErrors()) {
+        $records = $this->container->get(ErrorsConfig::class)->recordsErrors();
+
+        if ($records) {
+            $this->container->get(ErrorRecorder::class)->start();
+        }
+
+        if (!WpCli::isAvailable()) {
             return;
         }
 
-        $recorder = $this->container->get(ErrorRecorder::class);
-        $recorder->start();
+        $reporting = $this->container->get(Reporting::class);
 
-        // WP-CLI 3 catches the `Exception` of a command before PHP's exception handler.
-        if (WpCli::isAvailable()) {
-            WpCliLogger::install($recorder);
+        if ($records || $reporting->hasReporters()) {
+            WpCliLogger::install($reporting);
         }
     }
 

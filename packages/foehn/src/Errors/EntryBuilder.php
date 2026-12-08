@@ -42,11 +42,13 @@ final readonly class EntryBuilder
     ) {}
 
     /**
-     * The entry of an uncaught exception.
+     * The entry of an exception.
      *
+     * @param string|null $source What caught and reported the exception (`report`,
+     *     `wp-cli`), or null for an uncaught exception
      * @return array<string, mixed>
      */
-    public function fromThrowable(Throwable $throwable): array
+    public function fromThrowable(Throwable $throwable, ?string $source = null): array
     {
         $previous = [];
 
@@ -67,6 +69,7 @@ final readonly class EntryBuilder
             $throwable->getTrace(),
             self::twigFromThrowable($throwable),
             $previous,
+            $source,
         );
     }
 
@@ -86,7 +89,7 @@ final readonly class EntryBuilder
         array $trace = [],
         ?string $twig = null,
     ): array {
-        return $this->entry($level, self::typeName($type), $message, $file, $line, $trace, $twig, []);
+        return $this->entry($level, self::typeName($type), $message, $file, $line, $trace, $twig, [], null);
     }
 
     /**
@@ -161,10 +164,14 @@ final readonly class EntryBuilder
         array $trace,
         ?string $twig,
         array $previous,
+        ?string $source,
     ): array {
         return [
             'time' => gmdate('Y-m-d\TH:i:s\Z'),
             'level' => $level,
+            // Caught and reported: by `report()`, or by WP-CLI around a command.
+            'handled' => $source !== null,
+            'source' => $source,
             'class' => $class,
             'message' => self::shorten($message),
             'file' => $file === '' ? null : $this->paths->relative($file),

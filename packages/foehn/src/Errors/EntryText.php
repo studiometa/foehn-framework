@@ -30,8 +30,11 @@ final class EntryText
         )];
         $where = self::text($entry['file'] ?? null);
         $lines[] = sprintf(
-            '  %s at %s%s',
+            '  %s%s at %s%s',
             self::text($entry['level'] ?? null),
+            ($entry['handled'] ?? false) === true
+                ? sprintf(', handled (%s)', self::text($entry['source'] ?? null))
+                : '',
             str_replace(['T', 'Z'], [' ', ' UTC'], self::text($entry['time'] ?? null)),
             $where === '' ? '' : sprintf(' in %s:%d', $where, is_int($entry['line'] ?? null) ? $entry['line'] : 0),
         );

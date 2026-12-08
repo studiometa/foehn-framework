@@ -249,9 +249,19 @@ if (!class_exists('WP_CLI')) {
             wp_stub_record('wp_cli_success', compact('message'));
         }
 
-        public static function error(string $message, bool $exit = true): void
+        /**
+         * As WP-CLI: a logger set with set_logger() prints the message. WP_CLI\Runner
+         * gives the exception it caught, which WP-CLI prints as `<class>: <message>`.
+         */
+        public static function error(string|Throwable $message, bool $exit = true): void
         {
-            wp_stub_record('wp_cli_error', compact('message', 'exit'));
+            // A new variable: the logger reads the exception from the arguments of this frame.
+            $text = $message instanceof Throwable
+                ? sprintf('%s: %s', $message::class, $message->getMessage())
+                : $message;
+
+            wp_stub_record('wp_cli_error', ['message' => $text, 'exit' => $exit]);
+            self::$logger?->error($text);
         }
 
         public static function warning(string $message): void
