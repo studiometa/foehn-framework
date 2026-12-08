@@ -279,7 +279,7 @@ final class ClearCacheCommand implements CliCommandInterface {
 }
 ```
 
-Write one class for each command. These commands run as `wp app import:products` and `wp app cache:clear`. See [Command Namespace](/guide/cli-commands#command-namespace).
+Write one class for each command. These commands run as `wp app import:products` and `wp app cache:clear`. See [Command Namespace](/guide/custom-cli-commands#command-namespace).
 
 ### Block Patterns
 

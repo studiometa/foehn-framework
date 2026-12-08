@@ -117,5 +117,5 @@ The demo site was seeded once. It gets the content of a new release through the 
 ## See Also
 
 - [Seeders](/guide/seeders)
-- [CLI Commands](/guide/cli-commands#migrations)
+- [CLI Commands](/guide/cli-deploy#migrations)
 - [Verification](/guide/verification)

@@ -22,7 +22,7 @@ wp foehn upgrade                                          # every entry since th
 wp foehn upgrade --from=0.13.0 --breaking --format=json   # the breaking entries, for an agent
 ```
 
-The command prints the entries of each version after the old one, up to the installed one, oldest version first. An entry that starts with `**Breaking:**` says what the project must change, and whether `rector/upgrade.php` applies it. See [CLI Commands](./cli-commands.md#upgrade) for the options.
+The command prints the entries of each version after the old one, up to the installed one, oldest version first. An entry that starts with `**Breaking:**` says what the project must change, and whether `rector/upgrade.php` applies it. See [CLI Commands](./upgrading.md#the-upgrade-command) for the options.
 
 When WordPress does not boot after the update, read `vendor/studiometa/foehn/CHANGELOG.md`. Every Føhn package carries the same file.
 
@@ -81,3 +81,27 @@ gh pr diff 442 --repo studiometa/foehn-framework
 ```
 
 Read the files under `packages/starter/` and `packages/demo/`. Then run steps 3 to 5 again, until they pass, and commit `composer.lock`, the changed code and `AGENTS.md` together.
+
+## The `upgrade` command
+
+```bash
+# After composer update, before you commit composer.lock
+wp foehn upgrade
+
+# The breaking entries since 0.12.0, for an agent
+wp foehn upgrade --from=0.12.0 --breaking --format=json
+```
+
+`upgrade` prints what changed in Føhn between the version a project had and the version it has now: the entries of each version after the old one, up to the installed one, from `CHANGELOG.md`. The oldest version comes first, and the entries of each version are grouped by section (`Added`, `Changed`, `Removed`, …). An entry that starts with `**Breaking:**` says what a project must change. The command reads files only.
+
+| Option             | Effect                                                                                                                                             |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--from=<version>` | The version the project updated from, such as `0.12.0`. Without it, the command reads the old version from the `composer.lock` of the last commit. |
+| `--breaking`       | Print only the breaking entries.                                                                                                                   |
+| `--format=json`    | Print a list of `{version, section, breaking, text}`, on one line.                                                                                 |
+
+The entries come from the `CHANGELOG.md` of each installed Føhn package: `vendor/studiometa/foehn/CHANGELOG.md`, `vendor/studiometa/foehn-acf/CHANGELOG.md` and the others. All Føhn packages carry the same file, so an entry is printed once. `text` is the entry without its `- ` marker, with its paragraphs and tables, and `([#430])` becomes `(#430)`.
+
+Without `--from`, the command compares the Føhn versions of the `composer.lock` of the last Git commit with the installed ones. Run it after `composer update` and before you commit the lock. When Git cannot give the old lock, or the lock has the same Føhn versions, the command stops and asks for `--from`.
+
+When WordPress cannot boot after an update, read `vendor/studiometa/foehn/CHANGELOG.md` directly.

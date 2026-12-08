@@ -37,7 +37,7 @@ Extend `Studiometa\Foehn\Models\Post` instead of `Timber\Post` to get built-in q
 wp foehn make:post-type event --rewrite-slug=events --meta=start_date,venue,capacity:integer
 ```
 
-The class extends `Studiometa\Foehn\Models\Post`. Each `--meta` field gets a `#[AsPostMeta]` and a typed accessor. See [CLI Commands](./cli-commands#post-types) for every option.
+The class extends `Studiometa\Foehn\Models\Post`. Each `--meta` field gets a `#[AsPostMeta]` and a typed accessor. See [CLI Commands](./cli-scaffolding#post-types) for every option.
 
 After you add a post type, or change its `rewriteSlug`, flush the rewrite rules:
 

@@ -87,4 +87,4 @@ Each traced request writes a file and sends a header. A trace holds URLs, templa
 - [Problems and Errors](/guide/troubleshooting)
 - [Template Controllers](/guide/template-controllers)
 - [Context Providers](/guide/context-providers)
-- [CLI Commands](/guide/cli-commands#request-trace)
+- [CLI Commands](/guide/cli-diagnostics#request-trace)

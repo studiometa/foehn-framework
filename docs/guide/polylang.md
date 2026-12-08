@@ -133,3 +133,24 @@ Only `Setting::string()` takes `translatable`, and not with `options`: a select 
 ## Database export
 
 Polylang keeps the languages and the links between translations in taxonomies (`language`, `term_language`, `post_translations`, `term_translations`) and its settings in the `polylang` option. [`wp foehn db:export`](/guide/database-export) keeps the core tables, so no rule is necessary.
+
+## Package translations
+
+Each package that prints text to visitors ships its translations in its `languages/` directory, as `<domain>-<locale>.mo`:
+
+| Package                   | Text domain    | Strings                                                        |
+| ------------------------- | -------------- | -------------------------------------------------------------- |
+| `studiometa/foehn`        | `foehn`        | The lazy section placeholder, the login error, the admin pages |
+| `studiometa/foehn-places` | `foehn-places` | The templates of the place locator, the distances              |
+
+`load_plugin_textdomain()` reads a path in the plugins directory, and a Composer package is in `vendor/`. So `Studiometa\Foehn\Translations\TextDomain` loads a `.mo` file with `load_textdomain()`, for the locale of the request, on `init`. It loads one file: `WP_LANG_DIR/plugins/<domain>-<locale>.mo` (`wp-content/languages/plugins/` by default) when this file is readable, and otherwise the file of the package. It loads it again on `change_locale`, because `switch_to_locale()` unloads every text domain. The framework registers the `foehn` domain. `PlacesHooks` registers `foehn-places`.
+
+To change a string for one project, use the `gettext` filter. To translate a package into a language it does not ship, or to replace its translation, put a `<domain>-<locale>.mo` file in `WP_LANG_DIR/plugins/`. The package then loads this file, and not its own file. A string that this file does not translate stays in English.
+
+In the monorepo, `scripts/translations.sh` writes the `.pot` file of each package and updates its `.po` and `.mo` files. It runs in Docker, so the host needs neither WP-CLI nor gettext:
+
+```bash
+scripts/translations.sh
+```
+
+WP-CLI reads the strings of the PHP classes. xgettext reads the strings of the Twig templates, as `packages/demo/theme/languages/update.sh` does for the theme of the demo. A new string gets an empty translation, or a guess marked `fuzzy`: translate it in the `.po` file, then run the script again. To add a language, copy `<domain>.pot` to `<domain>-<locale>.po`, set its `Language` and `Plural-Forms` headers, translate it, and run the script. A unit test of each package fails when a string of the `.pot` file has no French translation.

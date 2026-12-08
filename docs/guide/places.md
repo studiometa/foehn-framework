@@ -347,7 +347,7 @@ To change a string for one project, use the `gettext` filter, or override the te
 
 The distance of a place uses the decimal separator of the locale: `2.4 km` in English, `2,4 km` in French.
 
-To add a language to the package, or after a change to a string, see [Package translations](/guide/section-rendering#package-translations).
+To add a language to the package, or after a change to a string, see [Package translations](/guide/polylang#package-translations).
 
 ## Browser integration
 

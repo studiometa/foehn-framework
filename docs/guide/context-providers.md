@@ -127,7 +127,7 @@ A plugin that renders its own Twig files with Timber gets the `*` providers too.
 
 ### See What Applies
 
-`wp foehn inspect views` lists each Twig file of the theme with the providers its view name matches, in the order they run, and the keys they add. See [Template context](./cli-commands#template-context).
+`wp foehn inspect views` lists each Twig file of the theme with the providers its view name matches, in the order they run, and the keys they add. See [Template context](./cli-diagnostics#template-context).
 
 ## Priority
 

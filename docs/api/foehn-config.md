@@ -89,7 +89,7 @@ When enabled, discovery failures (reflection errors, missing classes) are logged
 
 ### CLI Namespace
 
-`cliNamespace` is the WP-CLI command the `#[AsCliCommand]` classes of the project go under: `wp app <name>` by default. The commands of Føhn stay under `wp foehn <name>`, and the commands of each other package go under the namespace of that package. It is one word of lowercase letters, digits, `-` and `_`, and not `foehn`: another value throws an `InvalidArgumentException`. See [Command Namespace](/guide/cli-commands#command-namespace).
+`cliNamespace` is the WP-CLI command the `#[AsCliCommand]` classes of the project go under: `wp app <name>` by default. The commands of Føhn stay under `wp foehn <name>`, and the commands of each other package go under the namespace of that package. It is one word of lowercase letters, digits, `-` and `_`, and not `foehn`: another value throws an `InvalidArgumentException`. See [Command Namespace](/guide/custom-cli-commands#command-namespace).
 
 ## All Config Classes
 

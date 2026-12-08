@@ -19,12 +19,12 @@ final readonly class AsCliCommand
 
 ## Parameters
 
-| Parameter         | Type      | Default | Description                                                                                                                                                                                                                                                             |
-| ----------------- | --------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`            | `string`  | —       | Command name (required)                                                                                                                                                                                                                                                 |
-| `description`     | `string`  | —       | Short description (required)                                                                                                                                                                                                                                            |
-| `longDescription` | `?string` | `null`  | Detailed help (docblock format)                                                                                                                                                                                                                                         |
-| `writes`          | `bool`    | `false` | The command changes content or files. When `wp_get_environment_type()` is `production`, it runs only with `--force` or `--dry-run`. Declare `[--force]` in `longDescription`, so WP-CLI accepts it. See [Command that Writes](/guide/cli-commands#command-that-writes). |
+| Parameter         | Type      | Default | Description                                                                                                                                                                                                                                                                    |
+| ----------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`            | `string`  | —       | Command name (required)                                                                                                                                                                                                                                                        |
+| `description`     | `string`  | —       | Short description (required)                                                                                                                                                                                                                                                   |
+| `longDescription` | `?string` | `null`  | Detailed help (docblock format)                                                                                                                                                                                                                                                |
+| `writes`          | `bool`    | `false` | The command changes content or files. When `wp_get_environment_type()` is `production`, it runs only with `--force` or `--dry-run`. Declare `[--force]` in `longDescription`, so WP-CLI accepts it. See [Command that Writes](/guide/custom-cli-commands#command-that-writes). |
 
 ## Requirements
 
@@ -32,7 +32,7 @@ The class must implement `Studiometa\Foehn\Console\CliCommandInterface`, which d
 
 ## Namespace
 
-A command of your project is registered as `wp app <name>`. A command of Føhn is registered as `wp foehn <name>`. A command of another package is registered under the namespace of that package: `wp foehn-acf <name>` for `studiometa/foehn-acf`. `FoehnConfig::$cliNamespace` changes `app` to another name, and `extra.foehn.cli-namespace` in the `composer.json` of a package changes the name of that package. See [Command Namespace](/guide/cli-commands#command-namespace).
+A command of your project is registered as `wp app <name>`. A command of Føhn is registered as `wp foehn <name>`. A command of another package is registered under the namespace of that package: `wp foehn-acf <name>` for `studiometa/foehn-acf`. `FoehnConfig::$cliNamespace` changes `app` to another name, and `extra.foehn.cli-namespace` in the `composer.json` of a package changes the name of that package. See [Command Namespace](/guide/custom-cli-commands#command-namespace).
 
 ## Usage
 
