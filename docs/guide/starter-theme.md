@@ -103,7 +103,8 @@ Every class in `theme/app/` is one a theme needs before it renders anything:
 | `Hooks/AssetHooks`      | Enqueues the Vite build                                                                                  |
 | `Hooks/ThemeHooks`      | Theme supports, excerpt length and more                                                                  |
 | `JsonLd/PostJsonLd`     | The schema.org `BlogPosting` node of a post, built with `spatie/schema-org`: see [JSON-LD](./json-ld.md) |
-| `foehn.config.php`      | The discovery cache, and the framework's cleanup and security hooks                                      |
+| `discovery.config.php`  | The [discovery cache](./discovery-cache.md), on in every environment                                     |
+| `foehn.config.php`      | The framework's cleanup and security hooks                                                               |
 | `page-cache.config.php` | The [static page cache](./page-cache.md), on in production only                                          |
 
 There are no post types, blocks, taxonomies, settings pages or bindings. Add your own with the [`make:` commands](/guide/cli-commands), or copy one from [the demo](/guide/demo).
@@ -114,7 +115,6 @@ There are no post types, blocks, taxonomies, settings pages or bindings. Add you
 
 ```php
 return new FoehnConfig(
-    discoveryCacheStrategy: DiscoveryCacheStrategy::FULL,
     hooks: [
         CleanHeadTags::class,             // Remove unnecessary <head> tags
         DisableEmoji::class,              // Remove emoji scripts and styles
@@ -279,7 +279,7 @@ For each release in production:
 6. Run WordPress cron from a real cron, every minute: `wp cron event run --due-now`. See [The real cron](./verification.md#the-real-cron).
 7. Check the release: `wp foehn verify --profile=production`. A failed check exits with a status that is not `0`. See [Verification](./verification.md).
 
-The discovery cache is already on (`DiscoveryCacheStrategy::FULL`). `composer install` clears it, and the first request writes it again.
+The discovery cache is already on (`DiscoveryCacheStrategy::FULL` in `app/discovery.config.php`). `composer install` clears it, and the first request writes it again.
 
 ### Behind a Proxy That Terminates TLS
 

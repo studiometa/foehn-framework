@@ -90,7 +90,6 @@ it('removes the author sitemap of Rank Math with the hook', function () {
         $config = require __DIR__ . '/foehn.config.php';
 
         return new Studiometa\Foehn\Config\FoehnConfig(
-            discoveryCacheStrategy: $config->discoveryCacheStrategy,
             hooks: [...$config->hooks, Studiometa\Foehn\Hooks\Security\DisableAuthorSitemap::class],
         );
         PHP);

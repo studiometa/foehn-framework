@@ -27,45 +27,45 @@ To read a setting, inject its config class in a constructor, or get it from the 
 
 A file can be named for an environment, and is then read only in that one, as reported by [`wp_get_environment_type()`](https://developer.wordpress.org/reference/functions/wp_get_environment_type/):
 
-| File                          | Read when the environment is |
-| ----------------------------- | ---------------------------- |
-| `foehn.config.php`            | always                       |
-| `foehn.local.config.php`      | `local`                      |
-| `foehn.dev.config.php`        | `development`                |
-| `foehn.staging.config.php`    | `staging`                    |
-| `foehn.production.config.php` | `production`                 |
+| File                              | Read when the environment is |
+| --------------------------------- | ---------------------------- |
+| `discovery.config.php`            | always                       |
+| `discovery.local.config.php`      | `local`                      |
+| `discovery.dev.config.php`        | `development`                |
+| `discovery.staging.config.php`    | `staging`                    |
+| `discovery.production.config.php` | `production`                 |
 
 The environment's own file wins over the plain file beside it, so the plain one holds what every environment shares:
 
 ```php
 <?php
-// app/foehn.config.php — the default everywhere
+// app/discovery.config.php — the default everywhere
 
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\DiscoveryConfig;
 use Tempest\Discovery\DiscoveryCacheStrategy;
 
-return new FoehnConfig(discoveryCacheStrategy: DiscoveryCacheStrategy::NONE);
+return new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::NONE);
 ```
 
 ```php
 <?php
-// app/foehn.production.config.php — production caches discovery
+// app/discovery.production.config.php — production caches discovery
 
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\DiscoveryConfig;
 use Tempest\Discovery\DiscoveryCacheStrategy;
 
-return new FoehnConfig(discoveryCacheStrategy: DiscoveryCacheStrategy::FULL);
+return new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::FULL);
 ```
 
 ::: warning
-A config file replaces the object, it does not merge into it. `Kernel::boot()`'s configuration array is a default that a `foehn.config.php` overrides wholesale — prefer the file.
+A config file replaces the object of its class, it does not merge into it. Each concern has its own config class, so a file for one environment changes that concern only: `trace.staging.config.php` turns on the request traces of a staging site and leaves the hooks, the discovery cache and the error log alone.
 :::
 
 ## Available Config Classes
 
-### FoehnConfig — Core Settings
+### FoehnConfig — Global Settings
 
-Controls the bootstrap process: discovery caching, debug mode, and opt-in hooks.
+Debug mode, opt-in hooks and the CLI namespace.
 
 ```php
 <?php
@@ -73,28 +73,109 @@ Controls the bootstrap process: discovery caching, debug mode, and opt-in hooks.
 
 use Studiometa\Foehn\Config\FoehnConfig;
 use Studiometa\Foehn\Hooks\Cleanup\CleanHeadTags;
-use Tempest\Discovery\DiscoveryCacheStrategy;
 
 return new FoehnConfig(
-    discoveryCacheStrategy: DiscoveryCacheStrategy::FULL,
+    debug: WP_DEBUG,
     hooks: [CleanHeadTags::class],
-    debug: false,
 );
 ```
 
-| Property                 | Type                     | Default | Description                                                                                                                                    |
-| ------------------------ | ------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `discoveryCacheStrategy` | `DiscoveryCacheStrategy` | `NONE`  | Discovery cache strategy                                                                                                                       |
-| `discoveryCachePath`     | `?string`                | `null`  | Custom cache path                                                                                                                              |
-| `hooks`                  | `class-string[]`         | `[]`    | Opt-in hook classes                                                                                                                            |
-| `imageTransformer`       | `?class-string`          | `null`  | The `ImageTransformer` class `image_url()` uses. `null` gives back the URL unchanged. See [Images](/guide/images)                              |
-| `debug`                  | `bool`                   | `false` | Raise PHP warnings: each class discovery skips, a discovery cache it cannot write, a missing block editor registrar                            |
-| `recordErrors`           | `?bool`                  | `null`  | Write errors to the log `wp foehn errors` reads. `null` records them in the `local` and `development` environments                             |
-| `recordBrowserErrors`    | `?bool`                  | `null`  | Print the browser error collector and accept its reports for `wp foehn errors --browser`. `null` is on in `local`, `development` and `staging` |
-| `traceRequests`          | `?bool`                  | `null`  | Store a trace of each front-end request for `wp foehn trace`. `null` traces them in `local` and `development`                                  |
-| `cliNamespace`           | `string`                 | `'app'` | The WP-CLI command the project's `#[AsCliCommand]` classes go under: `wp app <name>`                                                           |
+| Property       | Type             | Default | Description                                                                                                         |
+| -------------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `debug`        | `bool`           | `false` | Raise PHP warnings: each class discovery skips, a discovery cache it cannot write, a missing block editor registrar |
+| `hooks`        | `class-string[]` | `[]`    | Opt-in hook classes                                                                                                 |
+| `cliNamespace` | `string`         | `'app'` | The WP-CLI command the project's `#[AsCliCommand]` classes go under: `wp app <name>`                                |
 
 See [FoehnConfig API](/api/foehn-config) for details.
+
+### DiscoveryConfig — Discovery Cache
+
+```php
+<?php
+// app/discovery.config.php
+
+use Studiometa\Foehn\Config\DiscoveryConfig;
+use Tempest\Discovery\DiscoveryCacheStrategy;
+
+return new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::FULL);
+```
+
+| Property        | Type                     | Default | Description              |
+| --------------- | ------------------------ | ------- | ------------------------ |
+| `cacheStrategy` | `DiscoveryCacheStrategy` | `NONE`  | Discovery cache strategy |
+| `cachePath`     | `?string`                | `null`  | Custom cache path        |
+
+See [DiscoveryConfig API](/api/discovery-config) and [Discovery Cache](/guide/discovery-cache) for details.
+
+### ImageConfig — Image Transformer
+
+```php
+<?php
+// app/image.config.php
+
+use Studiometa\Foehn\Config\ImageConfig;
+use Studiometa\Foehn\Images\GlideTransformer;
+
+return new ImageConfig(transformer: GlideTransformer::class);
+```
+
+| Property      | Type            | Default | Description                                                                          |
+| ------------- | --------------- | ------- | ------------------------------------------------------------------------------------ |
+| `transformer` | `?class-string` | `null`  | The `ImageTransformer` class `image_url()` uses. `null` gives back the URL unchanged |
+
+See [ImageConfig API](/api/image-config) and [Images](/guide/images) for details.
+
+### ErrorsConfig — Error Logs
+
+```php
+<?php
+// app/errors.config.php
+
+use Studiometa\Foehn\Config\ErrorsConfig;
+
+return new ErrorsConfig(recordErrors: true);
+```
+
+| Property              | Type    | Default | Description                                                                                                                                    |
+| --------------------- | ------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recordErrors`        | `?bool` | `null`  | Write errors to the log `wp foehn errors` reads. `null` records them in the `local` and `development` environments                             |
+| `recordBrowserErrors` | `?bool` | `null`  | Print the browser error collector and accept its reports for `wp foehn errors --browser`. `null` is on in `local`, `development` and `staging` |
+
+See [ErrorsConfig API](/api/errors-config) for details.
+
+### TraceConfig — Request Traces
+
+```php
+<?php
+// app/trace.staging.config.php
+
+use Studiometa\Foehn\Config\TraceConfig;
+
+return new TraceConfig(traceRequests: true);
+```
+
+| Property        | Type    | Default | Description                                                                                                   |
+| --------------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `traceRequests` | `?bool` | `null`  | Store a trace of each front-end request for `wp foehn trace`. `null` traces them in `local` and `development` |
+
+See [TraceConfig API](/api/trace-config) and [Request Trace](/guide/request-trace) for details.
+
+### PrepublishChecksConfig — Accessibility Checks
+
+```php
+<?php
+// app/prepublish-checks.config.php
+
+use Studiometa\Foehn\Config\PrepublishChecksConfig;
+
+return new PrepublishChecksConfig(blockPublication: true);
+```
+
+| Property           | Type   | Default | Description                                                                                        |
+| ------------------ | ------ | ------- | -------------------------------------------------------------------------------------------------- |
+| `blockPublication` | `bool` | `false` | Refuse to publish a post while the checks find an issue. `false` shows the issues as warnings only |
+
+See [PrepublishChecksConfig API](/api/prepublish-checks-config) and [Accessibility checks before publication](/guide/block-editor#accessibility-checks-before-publication) for details.
 
 ### TimberConfig — Templates
 
@@ -237,8 +318,7 @@ When multiple sources provide the same config:
 1. **Environment config file** (`app/*.{environment}.config.php`) — highest priority
 2. **Config file** (`app/*.config.php`)
 3. **Package config file** — defaults an installed package ships
-4. **Kernel::boot() array** — legacy fallback (only for `FoehnConfig`)
-5. **Defaults** — built-in defaults from the config class constructor
+4. **Defaults** — built-in defaults from the config class constructor
 
 ## Environment-Specific Configuration
 
@@ -246,18 +326,17 @@ Use PHP logic in your config files for environment-specific settings:
 
 ```php
 <?php
-// app/foehn.config.php
+// app/discovery.config.php
 
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\DiscoveryConfig;
 use Tempest\Discovery\DiscoveryCacheStrategy;
 
 $isDev = defined('WP_DEBUG') && WP_DEBUG;
 
-return new FoehnConfig(
-    discoveryCacheStrategy: $isDev
+return new DiscoveryConfig(
+    cacheStrategy: $isDev
         ? DiscoveryCacheStrategy::NONE
         : DiscoveryCacheStrategy::FULL,
-    debug: $isDev,
 );
 ```
 
@@ -266,7 +345,12 @@ return new FoehnConfig(
 ```
 theme/
 ├── app/
-│   ├── foehn.config.php         # Core configuration
+│   ├── foehn.config.php         # Debug mode, opt-in hooks, CLI namespace
+│   ├── discovery.config.php     # Discovery cache
+│   ├── image.config.php         # Image transformer
+│   ├── errors.config.php        # Error logs
+│   ├── trace.config.php         # Request traces
+│   ├── prepublish-checks.config.php # Accessibility checks before publication
 │   ├── timber.config.php        # Template directories
 │   ├── acf.config.php           # ACF settings
 │   ├── rest.config.php          # REST API defaults
@@ -274,7 +358,7 @@ theme/
 │   ├── page-cache.config.php    # Page cache
 │   ├── db-export.config.php     # Database export
 │   ├── proxy-cache.production.config.php # nginx proxy cache purge
-│   ├── foehn.production.config.php # Read in production only
+│   ├── discovery.production.config.php # Read in production only
 │   ├── Hooks/
 │   ├── Models/
 │   └── ...
@@ -284,6 +368,11 @@ theme/
 ## Related
 
 - [API: FoehnConfig](/api/foehn-config)
+- [API: DiscoveryConfig](/api/discovery-config)
+- [API: ImageConfig](/api/image-config)
+- [API: ErrorsConfig](/api/errors-config)
+- [API: TraceConfig](/api/trace-config)
+- [API: PrepublishChecksConfig](/api/prepublish-checks-config)
 - [API: TimberConfig](/api/timber-config)
 - [API: AcfConfig](/api/acf-config)
 - [API: RestConfig](/api/rest-config)

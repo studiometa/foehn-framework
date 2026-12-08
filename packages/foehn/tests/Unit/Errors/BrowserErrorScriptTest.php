@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\ErrorsConfig;
 use Studiometa\Foehn\Errors\BrowserErrorScript;
 
 describe('BrowserErrorScript', function () {
@@ -26,7 +26,7 @@ describe('BrowserErrorScript', function () {
     });
 
     it('prints nothing and adds no action when browser errors are not recorded', function () {
-        new BrowserErrorScript(new FoehnConfig(recordBrowserErrors: false))->register();
+        new BrowserErrorScript(new ErrorsConfig(recordBrowserErrors: false))->register();
 
         expect(wp_stub_get_calls('add_action'))->toBe([]);
     });
@@ -34,7 +34,7 @@ describe('BrowserErrorScript', function () {
     it('prints the collector early in wp_head, with the endpoint and the build id', function () {
         file_put_contents($this->theme . '/dist/.vite/manifest.json', '{"app.js":{"file":"app-1.js","isEntry":true}}');
 
-        new BrowserErrorScript(new FoehnConfig(recordBrowserErrors: true))->register();
+        new BrowserErrorScript(new ErrorsConfig(recordBrowserErrors: true))->register();
 
         $action = wp_stub_get_calls('add_action')[0]['args'];
 
@@ -60,7 +60,7 @@ describe('BrowserErrorScript', function () {
     it('prints nothing while the Vite dev server runs', function () {
         file_put_contents($this->theme . '/dist/hot', 'https://localhost:5173');
 
-        new BrowserErrorScript(new FoehnConfig(recordBrowserErrors: true))->print();
+        new BrowserErrorScript(new ErrorsConfig(recordBrowserErrors: true))->print();
 
         expect(wp_stub_get_calls('wp_print_inline_script_tag'))->toBe([]);
     });

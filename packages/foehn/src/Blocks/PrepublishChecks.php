@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Blocks;
 
 use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\PrepublishChecksConfig;
 use Studiometa\Foehn\Discovery\BlockDiscovery;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
 
@@ -46,6 +47,7 @@ final readonly class PrepublishChecks
     public function __construct(
         private DiscoveryRunner $runner,
         private FoehnConfig $config,
+        private PrepublishChecksConfig $checks,
     ) {}
 
     /**
@@ -79,7 +81,7 @@ final readonly class PrepublishChecks
         }
 
         $json = wp_json_encode([
-            'blockPublication' => $this->config->blockPublicationOnAccessibilityIssues,
+            'blockPublication' => $this->checks->blockPublication,
             'blocks' => (object) $this->getBlocks(),
         ]);
 

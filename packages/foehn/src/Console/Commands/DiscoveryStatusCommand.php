@@ -6,7 +6,7 @@ namespace Studiometa\Foehn\Console\Commands;
 
 use Psr\Cache\CacheItemPoolInterface;
 use Studiometa\Foehn\Attributes\AsCliCommand;
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\DiscoveryConfig;
 use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Discovery\DiscoveryLocations;
@@ -34,7 +34,7 @@ final class DiscoveryStatusCommand implements CliCommandInterface
         private readonly WpCli $cli,
         private readonly CacheItemPoolInterface $pool,
         private readonly DiscoveryLocations $locations,
-        private readonly FoehnConfig $config,
+        private readonly DiscoveryConfig $config,
         private readonly DiscoveryRunner $runner,
     ) {}
 
@@ -49,16 +49,16 @@ final class DiscoveryStatusCommand implements CliCommandInterface
         $this->cli->line('');
 
         // Strategy
-        $strategy = $this->config->discoveryCacheStrategy;
+        $strategy = $this->config->cacheStrategy;
         $this->cli->log("Strategy: {$strategy->value}");
 
         // Enabled
-        $enabled = $this->config->isDiscoveryCacheEnabled();
+        $enabled = $this->config->isCacheEnabled();
         $enabledText = $enabled ? 'Yes' : 'No';
         $this->cli->log("Enabled: {$enabledText}");
 
         // Cache path
-        $cachePath = $this->config->getDiscoveryCachePath();
+        $cachePath = $this->config->getCachePath();
         $this->cli->log("Cache path: {$cachePath}");
 
         // The cache is written per discovery location, so a partly warmed cache is

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Trace;
 
 use Studiometa\Foehn\Attributes\AsCliCommand;
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\TraceConfig;
 use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Errors\ErrorLog;
@@ -22,7 +22,7 @@ use Studiometa\Foehn\Helpers\Env;
     request recorded.
 
     Requests are traced in the `local` and `development` environments. Set
-    `traceRequests` in `app/foehn.config.php` (FoehnConfig) to change this.
+    `traceRequests` in `app/trace.config.php` (TraceConfig) to change this.
     Each traced request sends its id in the `X-Foehn-Trace` response
     header. The last 100 traces are kept in `wp-content/cache/foehn/traces`.
 
@@ -69,7 +69,7 @@ final readonly class TraceCommand implements CliCommandInterface
         private WpCli $cli,
         private TraceStore $store,
         private ErrorLog $log,
-        private FoehnConfig $config,
+        private TraceConfig $config,
     ) {}
 
     /**
@@ -220,7 +220,7 @@ final readonly class TraceCommand implements CliCommandInterface
     {
         if (!$this->config->tracesRequests()) {
             return sprintf(
-                'Requests are not traced in the %s environment. Set traceRequests: true in app/foehn.config.php to trace them.',
+                'Requests are not traced in the %s environment. Set traceRequests: true in app/trace.config.php to trace them.',
                 Env::get(),
             );
         }
@@ -315,7 +315,7 @@ final readonly class TraceCommand implements CliCommandInterface
         }
 
         $this->cli->log(sprintf(
-            'Requests are not traced in the %s environment. Set traceRequests: true in app/foehn.config.php to trace them.',
+            'Requests are not traced in the %s environment. Set traceRequests: true in app/trace.config.php to trace them.',
             Env::get(),
         ));
     }

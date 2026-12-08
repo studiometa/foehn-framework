@@ -115,28 +115,34 @@ your-theme/
 
 ## Configuration Options
 
-The recommended way to configure Føhn is an `app/foehn.config.php` file. See [Configuration](/guide/configuration). You can also pass a legacy array when you boot the kernel:
+Føhn reads its configuration from the `*.config.php` files of the app directory, one file for each config class. `Kernel::boot()` takes the app path only. See [Configuration](/guide/configuration).
 
 ```php
-Kernel::boot(__DIR__ . '/app', [
-    // Enable discovery cache for production
-    'discovery_cache' => 'full',  // 'full', 'partial', 'none'
+<?php
+// app/foehn.config.php
 
-    // Custom cache path (optional)
-    'discovery_cache_path' => WP_CONTENT_DIR . '/cache/foehn/discovery',
+use Studiometa\Foehn\Config\FoehnConfig;
 
-    // Enable debug mode (defaults to WP_DEBUG)
-    'debug' => true,
-]);
+return new FoehnConfig(debug: WP_DEBUG);
+```
+
+```php
+<?php
+// app/discovery.config.php
+
+use Studiometa\Foehn\Config\DiscoveryConfig;
+use Tempest\Discovery\DiscoveryCacheStrategy;
+
+return new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::FULL);
 ```
 
 ### Debug Mode
 
 When `debug` is enabled, Føhn will log discovery failures (e.g., classes that cannot be reflected) via `trigger_error()` with `E_USER_WARNING`. This helps identify misconfigured classes during development.
 
-With the `Kernel::boot()` array, debug mode follows the `WP_DEBUG` constant when the array has no `'debug'` key. With `foehn.config.php`, the default is `false`: write `debug: WP_DEBUG` to follow the constant.
+The default is `false`: write `debug: WP_DEBUG` in `foehn.config.php` to follow the constant.
 
-For production deployments, enable the discovery cache and generate it after deployment:
+For production deployments, enable the discovery cache in `discovery.config.php` and generate it after deployment:
 
 ```bash
 wp foehn discovery:generate

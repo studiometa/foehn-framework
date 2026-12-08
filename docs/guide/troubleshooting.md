@@ -154,14 +154,14 @@ The log is `wp-content/cache/foehn/errors/errors.jsonl`, one JSON object per lin
 
 ### When errors are recorded
 
-`FoehnConfig::$recordErrors` decides. With the default, `null`, errors are recorded when the environment (`WP_ENVIRONMENT_TYPE`) is `local` or `development`. Set it to `true` to record them in another environment, such as a staging site, and to `false` to never record them:
+`ErrorsConfig::$recordErrors` decides. With the default, `null`, errors are recorded when the environment (`WP_ENVIRONMENT_TYPE`) is `local` or `development`. Set it to `true` to record them in another environment, such as a staging site, and to `false` to never record them:
 
 ```php
-// app/foehn.config.php
-return new FoehnConfig(
-    recordErrors: true,
-);
+// app/errors.staging.config.php
+return new ErrorsConfig(recordErrors: true);
 ```
+
+See [ErrorsConfig](/api/errors-config).
 
 An entry holds paths, messages and URLs. The cache directory can be served by the web server: do not turn recording on where people you do not trust can read the files of `wp-content`.
 
@@ -199,13 +199,11 @@ Anyone can post to the endpoint of the collector, so a message, a URL or a stack
 
 ### The browser error collector
 
-`FoehnConfig::$recordBrowserErrors` decides. With the default, `null`, the collector runs when the environment is `local`, `development` or `staging`, and not in `production`. Set it to `true` to run it in production, and to `false` to never run it:
+`ErrorsConfig::$recordBrowserErrors` decides. With the default, `null`, the collector runs when the environment is `local`, `development` or `staging`, and not in `production`. Set it to `true` to run it in production, and to `false` to never run it:
 
 ```php
-// app/foehn.config.php
-return new FoehnConfig(
-    recordBrowserErrors: true,
-);
+// app/errors.config.php
+return new ErrorsConfig(recordBrowserErrors: true);
 ```
 
 When it is on, Føhn prints an inline script early in `wp_head`, so it catches the errors of the first scripts of the page. It does not need Vite. While the Vite dev server runs (`dist/hot` exists), the script is not printed: the Vite log covers development. The script records:

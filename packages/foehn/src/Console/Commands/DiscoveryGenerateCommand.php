@@ -6,7 +6,7 @@ namespace Studiometa\Foehn\Console\Commands;
 
 use Psr\Cache\CacheItemPoolInterface;
 use Studiometa\Foehn\Attributes\AsCliCommand;
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\DiscoveryConfig;
 use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
@@ -51,7 +51,7 @@ final class DiscoveryGenerateCommand implements CliCommandInterface
         private readonly DiscoveryCache $discoveryCache,
         private readonly CacheItemPoolInterface $pool,
         private readonly DiscoveryRunner $runner,
-        private readonly FoehnConfig $config,
+        private readonly DiscoveryConfig $config,
     ) {}
 
     /**
@@ -63,7 +63,9 @@ final class DiscoveryGenerateCommand implements CliCommandInterface
         $strategy = $this->determineStrategy($assocArgs);
 
         if ($strategy === DiscoveryCacheStrategy::NONE) {
-            $this->cli->warning('Discovery cache is disabled. Set discovery_cache config or use --strategy option.');
+            $this->cli->warning(
+                'Discovery cache is disabled. Set cacheStrategy in app/discovery.config.php or use --strategy option.',
+            );
 
             return;
         }
@@ -99,7 +101,7 @@ final class DiscoveryGenerateCommand implements CliCommandInterface
         }
 
         // Use configured strategy, defaulting to FULL if not set
-        $configuredStrategy = $this->config->discoveryCacheStrategy;
+        $configuredStrategy = $this->config->cacheStrategy;
 
         if ($configuredStrategy === DiscoveryCacheStrategy::NONE) {
             // Default to FULL for generate command if no strategy configured

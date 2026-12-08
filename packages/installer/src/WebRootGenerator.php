@@ -772,7 +772,7 @@ final class WebRootGenerator
      * WordPress for it; the files are simply removed.
      *
      * Only the default location is cleared. A project that set
-     * `FoehnConfig::$discoveryCachePath` or `PageCacheConfig::$path` chose a path this
+     * `DiscoveryConfig::$cachePath` or `PageCacheConfig::$path` chose a path this
      * plugin cannot read, and owns clearing it.
      */
     private function clearCaches(): void

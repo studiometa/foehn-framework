@@ -23,7 +23,7 @@ describe('Kernel: the request tracer', function () {
     });
 
     it('does not start it in production', function () {
-        Kernel::boot(dirname(__DIR__, 3) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 3) . '/src');
 
         expect(Kernel::get(RequestTracer::class)->isStarted())->toBeFalse();
     });
@@ -31,19 +31,19 @@ describe('Kernel: the request tracer', function () {
     it('starts it in the local environment', function () {
         $GLOBALS['wp_stub_environment_type'] = 'local';
 
-        Kernel::boot(dirname(__DIR__, 3) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 3) . '/src');
 
         expect(Kernel::get(RequestTracer::class)->isStarted())->toBeTrue();
     });
 
     it('starts it in production when the config asks for it', function () {
-        Kernel::boot(dirname(__DIR__, 3) . '/src', ['trace_requests' => true]);
+        Kernel::boot(testConfigApp('trace', 'new Studiometa\\Foehn\\Config\\TraceConfig(traceRequests: true)'));
 
         expect(Kernel::get(RequestTracer::class)->isStarted())->toBeTrue();
     });
 
     it('gives the view engine the request trace the tracer stores', function () {
-        Kernel::boot(dirname(__DIR__, 3) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 3) . '/src');
 
         $engine = Kernel::get(ViewEngineInterface::class);
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\DiscoveryConfig;
 use Studiometa\Foehn\Console\Commands\DiscoveryStatusCommand;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Discovery\DiscoveryLocations;
@@ -34,7 +34,7 @@ beforeEach(function () {
         new WpCli(),
         $this->pool,
         $this->locations,
-        new FoehnConfig(discoveryCacheStrategy: $strategy),
+        new DiscoveryConfig(cacheStrategy: $strategy),
         testDiscoveryRunner(bootTestContainer(), testFixturePath($app)),
     );
 });

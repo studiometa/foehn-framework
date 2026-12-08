@@ -8,25 +8,19 @@ You do not have to run anything. `composer install` clears the cache, and the fi
 
 ## Configuration
 
-Set the strategy in `app/foehn.config.php`. The starter ships this file with the `FULL` strategy:
+Set the strategy in `app/discovery.config.php`. The starter ships this file with the `FULL` strategy:
 
 ```php
 <?php
-// app/foehn.config.php
+// app/discovery.config.php
 
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\DiscoveryConfig;
 use Tempest\Discovery\DiscoveryCacheStrategy;
 
-return new FoehnConfig(
-    discoveryCacheStrategy: DiscoveryCacheStrategy::FULL,
-);
+return new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::FULL);
 ```
 
-Without a `foehn.config.php`, the strategy is `NONE`. See [Configuration](/guide/configuration) for the other config files.
-
-::: warning Legacy boot array
-`Kernel::boot(__DIR__ . '/app', ['discovery_cache' => 'full'])` also sets the strategy. A `foehn.config.php` replaces this array completely, so in a starter project the array has no effect. Use `foehn.config.php`.
-:::
+Without a `discovery.config.php`, the strategy is `NONE`. See [DiscoveryConfig](/api/discovery-config), and [Configuration](/guide/configuration) for the other config files.
 
 ### Cache Strategies
 
@@ -41,9 +35,9 @@ Without a `foehn.config.php`, the strategy is `NONE`. See [Configuration](/guide
 By default, cache files are stored in `wp-content/cache/foehn/discovery/`. You can customize this:
 
 ```php
-return new FoehnConfig(
-    discoveryCacheStrategy: DiscoveryCacheStrategy::FULL,
-    discoveryCachePath: WP_CONTENT_DIR . '/cache/my-theme/discovery',
+return new DiscoveryConfig(
+    cacheStrategy: DiscoveryCacheStrategy::FULL,
+    cachePath: WP_CONTENT_DIR . '/cache/my-theme/discovery',
 );
 ```
 
@@ -227,29 +221,16 @@ php wp-cli.phar cache flush
 
 ## Environment-Based Configuration
 
-Add a config file for each environment. A file such as `foehn.local.config.php` or `foehn.staging.config.php` loads after `foehn.config.php` in that environment, and replaces it. It does not merge with it, so start from the shared file and change only the strategy:
+Add a config file for each environment. A file such as `discovery.local.config.php` or `discovery.staging.config.php` loads after `discovery.config.php` in that environment, and replaces it. It changes the discovery cache only: the hooks of `foehn.config.php` and the other configs keep their values.
 
 ```php
 <?php
-// app/foehn.local.config.php
+// app/discovery.local.config.php
 
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\DiscoveryConfig;
 use Tempest\Discovery\DiscoveryCacheStrategy;
 
-/** @var FoehnConfig $shared */
-$shared = require __DIR__ . '/foehn.config.php';
-
-return new FoehnConfig(
-    discoveryCacheStrategy: DiscoveryCacheStrategy::NONE,
-    discoveryCachePath: $shared->discoveryCachePath,
-    hooks: $shared->hooks,
-    imageTransformer: $shared->imageTransformer,
-    debug: $shared->debug,
-    recordErrors: $shared->recordErrors,
-    recordBrowserErrors: $shared->recordBrowserErrors,
-    traceRequests: $shared->traceRequests,
-    cliNamespace: $shared->cliNamespace,
-);
+return new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::NONE);
 ```
 
 The suffix comes from `wp_get_environment_type()`: `.local` for `local`, `.dev` or `.development` for `development`, `.staging` or `.stg` for `staging`, `.production` or `.prod` for `production`.
@@ -265,7 +246,7 @@ The suffix comes from `wp_get_environment_type()`: `.local` for `local`, `.dev` 
 4. **Invalidation**: `composer install` and `composer update` delete the cache, through the same installer plugin that generates the web root. That is the deploy hook, and it needs no database and no WP-CLI. A cache written by a version of Føhn whose attributes have a different shape is ignored rather than half-restored. A cache that names a class that no longer exists, for example a class you deleted, is emptied, and discovery scans again.
 
 ::: warning
-Two cases invalidation does not cover. A project that sets `FoehnConfig::$discoveryCachePath` puts the cache somewhere the installer cannot find, and owns clearing it. And editing a class on a live server without running Composer leaves the cache describing the previous code — run `wp foehn discovery:clear`.
+Two cases invalidation does not cover. A project that sets `DiscoveryConfig::$cachePath` puts the cache somewhere the installer cannot find, and owns clearing it. And editing a class on a live server without running Composer leaves the cache describing the previous code — run `wp foehn discovery:clear`.
 :::
 
 ### What's Cached
@@ -325,7 +306,7 @@ If your code changes aren't taking effect:
 
 ### Development Mode
 
-Disable caching in development to see changes immediately. Set `DiscoveryCacheStrategy::NONE` in `foehn.local.config.php`, as shown in [Environment-Based Configuration](#environment-based-configuration).
+Disable caching in development to see changes immediately. Set `DiscoveryCacheStrategy::NONE` in `discovery.local.config.php`, as shown in [Environment-Based Configuration](#environment-based-configuration).
 
 ## Performance Impact
 

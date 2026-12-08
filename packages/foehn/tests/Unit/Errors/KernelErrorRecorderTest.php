@@ -22,7 +22,7 @@ describe('Kernel: the error recorder', function () {
     });
 
     it('does not start it in production', function () {
-        Kernel::boot(dirname(__DIR__, 3) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 3) . '/src');
 
         expect(Kernel::get(ErrorRecorder::class)->isStarted())->toBeFalse();
     });
@@ -30,19 +30,19 @@ describe('Kernel: the error recorder', function () {
     it('starts it in the local environment', function () {
         $GLOBALS['wp_stub_environment_type'] = 'local';
 
-        Kernel::boot(dirname(__DIR__, 3) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 3) . '/src');
 
         expect(Kernel::get(ErrorRecorder::class)->isStarted())->toBeTrue();
     });
 
     it('starts it in production when the config asks for it', function () {
-        Kernel::boot(dirname(__DIR__, 3) . '/src', ['record_errors' => true]);
+        Kernel::boot(testConfigApp('errors', 'new Studiometa\\Foehn\\Config\\ErrorsConfig(recordErrors: true)'));
 
         expect(Kernel::get(ErrorRecorder::class)->isStarted())->toBeTrue();
     });
 
     it('builds the command WP-CLI resolves, and shares one request context', function () {
-        Kernel::boot(dirname(__DIR__, 3) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 3) . '/src');
 
         expect(Kernel::get(ErrorsCommand::class))->toBeInstanceOf(ErrorsCommand::class);
         expect(Kernel::get(RequestTrace::class))->toBe(Kernel::get(RequestTrace::class));
@@ -57,7 +57,7 @@ describe('Kernel: the error recorder under WP-CLI', function () {
             define('WP_CLI', true);
             $GLOBALS['wp_stub_environment_type'] = 'local';
             WP_CLI::set_logger(new stdClass());
-            Studiometa\Foehn\Kernel::boot(%s, []);
+            Studiometa\Foehn\Kernel::boot(%s);
             echo get_class(WP_CLI::get_logger()), "\n";
             PHP;
 

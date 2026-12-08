@@ -13,7 +13,7 @@ describe('Kernel: wp foehn log', function () {
     });
 
     it('builds the command WP-CLI resolves, with the log of the WordPress constants', function () {
-        Kernel::boot(dirname(__DIR__, 3) . '/src', []);
+        Kernel::boot(dirname(__DIR__, 3) . '/src');
 
         expect(Kernel::get(LogCommand::class))->toBeInstanceOf(LogCommand::class);
         expect(Kernel::get(DebugLog::class)->path)->toBeNull();

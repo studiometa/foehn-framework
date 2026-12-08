@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Errors;
 
 use Studiometa\Foehn\Assets\ViteManifest;
-use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Config\ErrorsConfig;
 
 /**
  * Prints the browser error collector (`resources/js/browser-errors.js`) inline, early
  * in `wp_head`, so it catches the errors of the first scripts of the page.
  *
- * Only when `FoehnConfig::recordsBrowserErrors()` is true, and not while the Vite dev
+ * Only when `ErrorsConfig::recordsBrowserErrors()` is true, and not while the Vite dev
  * server runs (`dist/hot` exists): the Vite log of `@studiometa/foehn-vite-plugin`
  * covers development. It does not need Vite: a theme without a build prints it too,
  * with no build id.
@@ -21,7 +21,7 @@ final readonly class BrowserErrorScript
     public const string SOURCE = __DIR__ . '/../../resources/js/browser-errors.js';
 
     public function __construct(
-        private FoehnConfig $config,
+        private ErrorsConfig $config,
     ) {}
 
     public function register(): void
