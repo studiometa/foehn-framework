@@ -111,6 +111,7 @@ Studiometa\Foehn\Views\ViewRenderingFailed: Rendering the view 'pages/404' faile
 - each uncaught exception;
 - each exception that code gives to `Studiometa\Foehn\report()`, marked as handled. See [Error Reporting](/guide/error-reporting);
 - each `Exception` that WP-CLI catches around a command, marked as handled;
+- each exception of an `#[AsJob]` handler or an `#[AsCron]` class, marked as handled. Action Scheduler catches it and marks the action failed;
 - each fatal error;
 - each warning and notice raised in the theme's own code: a PHP file of the theme directory, or a Twig template of the theme. The `vendor` and `node_modules` directories of the theme are not its own code. A warning of WordPress, a plugin or a Composer package is not recorded.
 
@@ -125,7 +126,7 @@ Recording starts when the theme boots Føhn. An error raised before, in WordPres
 | `time`            | UTC, ISO 8601                                                                                                              |
 | `level`           | `exception`, `fatal`, `warning` or `notice`                                                                                |
 | `handled`         | `true` for an exception that code caught and reported, `false` for the others                                              |
-| `source`          | What caught and reported a handled exception: `report` or `wp-cli`. `null` for the others                                  |
+| `source`          | What caught and reported a handled exception: `report`, `wp-cli`, `job` or `cron`. `null` for the others                   |
 | `class`           | The exception class, or the PHP error type, such as `E_WARNING`                                                            |
 | `message`         | The message, cut after 2000 characters                                                                                     |
 | `file`, `line`    | Where it was thrown or raised, relative to the Composer project or to WordPress                                            |

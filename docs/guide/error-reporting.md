@@ -89,11 +89,24 @@ Each reporter gets the context of the exception merged with the context of the c
 | ---------------------------------------------------------------- | --------- | -------- |
 | Given to `report()`                                              | Yes       | `report` |
 | An `Exception` that WP-CLI catches around a command              | Yes       | `wp-cli` |
+| An exception of an `#[AsJob]` handler                            | Yes       | `job`    |
+| An exception of an `#[AsCron]` class                             | Yes       | `cron`   |
 | An uncaught exception, a fatal error, a PHP warning or a notice  | No        |          |
 | An exception that code catches and does not give to `report()`   | No        |          |
 | An exception that a command gives to `WP_CLI::error()` by itself | No        |          |
 
 WP-CLI 3 catches each `Exception` that a command throws, the callbacks of `wp cron event run` included. PHP's exception handler does not see it, so an error tracker does not see it either. Under WP-CLI, Føhn puts its own logger in front of the WP-CLI logger when the error recorder runs or at least one reporter exists, and reports the exception from there. In production, where the recorder is off, a reporter still gets these exceptions.
+
+## Job and cron failures
+
+Action Scheduler catches each exception of an action, wraps it in a new `Exception`, marks the action failed and keeps the message in its log. No global handler sees the exception. So Føhn runs each `#[AsJob]` handler and each `#[AsCron]` class in `Studiometa\Foehn\Jobs\JobRunner`, which gives the exception to the reporters and then throws it again. Action Scheduler still marks the action failed.
+
+- The reporters get the original exception, with its class and its stack, not the wrapper of Action Scheduler.
+- The context has `source` (`job` or `cron`), `job.class` (the handler or the cron class), `job.hook`, `job.group` and `action_id` (the ID of the Action Scheduler action, or `null` when the hook runs outside Action Scheduler).
+- There is no attempt number: Action Scheduler does not retry a failed action.
+- When the error recorder runs, `wp foehn errors` shows the exception as `exception, handled (job)` or `exception, handled (cron)`.
+
+`JobRunner::runJob()` and `JobRunner::runCron()` are the callbacks of the hooks, so an OpenTelemetry hook on these methods watches each run with no code in the project.
 
 ## A reporter never breaks the request
 
@@ -103,5 +116,6 @@ Each reporter runs in a `try`, with its PHP warnings silenced. A reporter that t
 
 - Føhn never gives an uncaught exception, a fatal error or a PHP warning to the reporters. The error tracker gets them through its own handlers, which wp-sentry or `\Sentry\init()` installs before Føhn boots. The error recorder keeps those handlers in the chain.
 - WP-CLI catches a command exception, so no global handler sees it. Føhn reports it once, from its WP-CLI logger.
+- Action Scheduler catches a job or cron exception, so no global handler sees it. Føhn reports it once, from `JobRunner`. A job that WP-CLI then sees, for example with `wp eval 'do_action(...)'`, is not reported again.
 - Each exception object reaches each reporter once per request, for example with `report($e)` and then a second `report($e)` in the code that called it. Do not call `report($e)` and then `throw $e`: the uncaught exception also goes to the handlers of the error tracker.
 - Do not add a reporter that calls `do_action('sentry/captureException')` together with a reporter that calls the Sentry SDK: both would send the exception.

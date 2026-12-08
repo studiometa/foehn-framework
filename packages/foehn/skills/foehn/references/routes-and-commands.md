@@ -231,6 +231,7 @@ The class needs a public `__invoke()` with no required arguments. Føhn schedule
 - An interval starts at the first request after a deploy, so a daily job runs at any hour. Use an expression for a fixed time of day.
 - An expression has five fields (minute, hour, day of month, month, day of week). Each field takes `*`, numbers, ranges, lists and steps; no names, no `@daily`. An invalid expression skips the class and records a discovery problem.
 - Føhn does not use `as_schedule_cron_action()`: it reads expressions in UTC. Føhn saves the action with `SiteTimezoneCronSchedule` instead.
+- An exception of a `#[AsJob]` handler or a `#[AsCron]` class goes to the error reporters (`source: job` or `cron`) and is thrown again, so Action Scheduler marks the action failed. See `references/operations.md`, Error reporting.
 
 ## `#[AsTwigExtension]`
 
