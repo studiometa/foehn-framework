@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Discovery;
 
+use Psr\Log\LoggerInterface;
 use Studiometa\Foehn\Attributes\AsDiscovery;
 use Studiometa\Foehn\Attributes\AsTemplateController;
 use Studiometa\Foehn\Contracts\TemplateControllerInterface;
@@ -20,6 +21,7 @@ use Tempest\Discovery\DiscoveryLocation;
 use Tempest\Reflection\ClassReflector;
 use Timber\Timber;
 
+use function Studiometa\Foehn\report;
 use function Tempest\Container\get;
 
 /**
@@ -246,7 +248,13 @@ final class TemplateControllerDiscovery implements Discovery
             return 404;
         } catch (\Throwable $throwable) {
             $this->discardBuffersSince($bufferLevel);
-            error_log('[foehn] section rendering: ' . $throwable->getMessage());
+            // The reporters get the exception. The log gets one line, so a site with
+            // no reporter still shows why a section answered 500.
+            report($throwable, ['sections' => implode(',', $this->sectionRequest->names())]);
+
+            /** @var LoggerInterface $logger */
+            $logger = get(LoggerInterface::class);
+            $logger->error('section rendering: ' . $throwable->getMessage());
 
             return 500;
         }

@@ -29,6 +29,7 @@
     "require": {
         "php": "^8.5",
         "druidfi/mysqldump-php": "^2",
+        "psr/log": "^3",
         "psr/simple-cache": "^3",
         "spatie/sourcemaps-lookup": "^1.0",
         "studiometa/twig-toolkit": "^2.1",

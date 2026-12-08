@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Views\Twig;
 
 use InvalidArgumentException;
+use Psr\Log\LoggerInterface;
 use Studiometa\Foehn\Attributes\AsTwigExtension;
 use Studiometa\Foehn\Config\PageCacheConfig;
 use Studiometa\Foehn\Views\Sections\SectionCollector;
@@ -24,6 +25,7 @@ final class SectionExtension extends AbstractExtension
         private readonly SectionCollector $collector,
         private readonly SectionRenderer $renderer,
         private readonly PageCacheConfig $pageCacheConfig,
+        private readonly LoggerInterface $logger,
     ) {}
 
     public function getName(): string
@@ -66,7 +68,9 @@ final class SectionExtension extends AbstractExtension
         }
 
         if (!$this->request->isSelected() && !$this->collector->declare($name, $context)) {
-            error_log("[foehn] section '{$name}' is declared more than once; skipping the duplicate.");
+            $this->logger->warning("section '{$name}' is declared more than once; skipping the duplicate.", [
+                'section' => $name,
+            ]);
 
             return '';
         }

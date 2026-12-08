@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Studiometa\Foehn;
 
 use Psr\Cache\CacheItemPoolInterface;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Studiometa\Foehn\Admin\AdminBar;
 use Studiometa\Foehn\Admin\CacheActions;
@@ -19,6 +20,7 @@ use Studiometa\Foehn\Config\DiscoveryConfig;
 use Studiometa\Foehn\Config\ErrorsConfig;
 use Studiometa\Foehn\Config\FoehnConfig;
 use Studiometa\Foehn\Config\ImageConfig;
+use Studiometa\Foehn\Config\LoggerConfig;
 use Studiometa\Foehn\Config\PageCacheConfig;
 use Studiometa\Foehn\Config\PageCacheStorage;
 use Studiometa\Foehn\Config\PrepublishChecksConfig;
@@ -53,6 +55,7 @@ use Studiometa\Foehn\Integrations\RankMath\RankMath;
 use Studiometa\Foehn\Integrations\RankMath\RedirectionPurger;
 use Studiometa\Foehn\Jobs\ActionSchedulerJobDispatcher;
 use Studiometa\Foehn\Jobs\JobRegistry;
+use Studiometa\Foehn\Logging\ErrorLogLogger;
 use Studiometa\Foehn\PageCache\BucketStore;
 use Studiometa\Foehn\PageCache\Bypass;
 use Studiometa\Foehn\PageCache\CanonicalRedirect;
@@ -251,6 +254,8 @@ final class Kernel
         // Register infrastructure services
         $this->registerInfrastructureServices();
 
+        $this->registerLogger();
+
         // Registered whether or not browser errors are recorded: `wp foehn errors
         // --browser` reads and clears the store on a site that has just turned them off.
         $this->container->singleton(BrowserErrorStore::class, static fn() => BrowserErrorStore::inContentDirectory());
@@ -272,6 +277,7 @@ final class Kernel
         $this->container->config(new FoehnConfig());
         $this->container->config(new DiscoveryConfig());
         $this->container->config(new ImageConfig());
+        $this->container->config(new LoggerConfig());
         $this->container->config(new ErrorsConfig());
         $this->container->config(new TraceConfig());
         $this->container->config(new PrepublishChecksConfig());
@@ -282,6 +288,19 @@ final class Kernel
         $this->container->config(new ProxyCacheConfig());
 
         new ConfigLoader($this->container)->load($this->container->get(DiscoveryLocations::class)->all());
+    }
+
+    /**
+     * Bind the PSR-3 logger: the class of `LoggerConfig`, made by the container, or
+     * `ErrorLogLogger`. Føhn and a project ask the interface for the same one.
+     */
+    private function registerLogger(): void
+    {
+        $this->container->singleton(LoggerInterface::class, function (): LoggerInterface {
+            $logger = $this->container->get(LoggerConfig::class)->logger;
+
+            return $logger === null ? new ErrorLogLogger() : $this->container->get($logger);
+        });
     }
 
     /**

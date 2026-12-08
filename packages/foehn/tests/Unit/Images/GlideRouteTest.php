@@ -7,6 +7,7 @@ use League\Flysystem\Local\LocalFilesystemAdapter;
 use League\Flysystem\UnableToReadFile;
 use Studiometa\Foehn\Images\GlideConfig;
 use Studiometa\Foehn\Images\GlideRoute;
+use Tests\Fixtures\Logging\RecordingLogger;
 
 /**
  * A filesystem whose streaming read fails and whose plain read does not.
@@ -72,7 +73,7 @@ describe('GlideRoute', function () {
     // else: the media type follows from it with no round trip to the bucket.
     it('derives the media type from the format that was asked for', function () {
         $mimeType = new ReflectionMethod(GlideRoute::class, 'mimeType');
-        $route = new GlideRoute(new GlideConfig());
+        $route = new GlideRoute(new GlideConfig(), new RecordingLogger());
         $cache = new Filesystem(new LocalFilesystemAdapter(glideRouteTestDir()));
 
         $types = [
@@ -93,7 +94,7 @@ describe('GlideRoute', function () {
     it('sends nosniff with a transform', function () {
         $headers = new ReflectionMethod(GlideRoute::class, 'headers');
 
-        expect($headers->invoke(new GlideRoute(new GlideConfig()), 'image/webp', 11))->toBe([
+        expect($headers->invoke(new GlideRoute(new GlideConfig(), new RecordingLogger()), 'image/webp', 11))->toBe([
             'Content-Type: image/webp',
             'Content-Length: 11',
             'Cache-Control: max-age=31536000, public',
@@ -108,7 +109,12 @@ describe('GlideRoute', function () {
         $cache->write('a/photo.jpg/600x-max-', 'GIF89a');
 
         $mimeType = new ReflectionMethod(GlideRoute::class, 'mimeType');
-        $type = $mimeType->invoke(new GlideRoute(new GlideConfig()), [], $cache, 'a/photo.jpg/600x-max-');
+        $type = $mimeType->invoke(
+            new GlideRoute(new GlideConfig(), new RecordingLogger()),
+            [],
+            $cache,
+            'a/photo.jpg/600x-max-',
+        );
 
         expect($type)->toBeString()->not->toBe('');
     });

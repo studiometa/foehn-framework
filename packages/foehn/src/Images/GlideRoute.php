@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Images;
 
 use League\Flysystem\FilesystemOperator;
+use Psr\Log\LoggerInterface;
 use Studiometa\Foehn\Attributes\AsRewriteRule;
 use Studiometa\Foehn\Contracts\RewriteHandlerInterface;
 use Throwable;
@@ -39,6 +40,7 @@ final readonly class GlideRoute implements RewriteHandlerInterface
 
     public function __construct(
         private GlideConfig $config,
+        private LoggerInterface $logger,
     ) {}
 
     public function handle(WP $wp): void
@@ -154,7 +156,7 @@ final readonly class GlideRoute implements RewriteHandlerInterface
 
         // The reason goes to the log, never to the response: it names paths.
         if (defined('WP_DEBUG') && constant('WP_DEBUG')) {
-            error_log(sprintf('[foehn] image %d : %s', $status, $raison));
+            $this->logger->warning(sprintf('image %d : %s', $status, $raison), ['status' => $status]);
         }
 
         echo $status === 400 ? "Bad Request\n" : "Not Found\n";

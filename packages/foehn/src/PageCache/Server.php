@@ -48,6 +48,9 @@ final readonly class Server
             // A page cache is an optimisation, never a reason for a site not to come up.
             // Reported to the log while the site is in debug, and swallowed otherwise:
             // there is no visitor who benefits from seeing this.
+            //
+            // error_log() and not the logger or report(): this runs from the drop-in,
+            // before WordPress, the theme and the Føhn container load. Neither exists yet.
             if (defined('WP_DEBUG') && (bool) constant('WP_DEBUG')) {
                 error_log('Foehn page cache: ' . $throwable->getMessage());
             }

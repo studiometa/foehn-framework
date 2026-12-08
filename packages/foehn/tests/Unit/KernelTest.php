@@ -205,6 +205,7 @@ describe('Kernel respects user config files', function () {
             \Studiometa\Foehn\Config\FoehnConfig::class,
             \Studiometa\Foehn\Config\DiscoveryConfig::class,
             \Studiometa\Foehn\Config\ImageConfig::class,
+            \Studiometa\Foehn\Config\LoggerConfig::class,
             \Studiometa\Foehn\Config\ErrorsConfig::class,
             \Studiometa\Foehn\Config\TraceConfig::class,
             \Studiometa\Foehn\Config\PrepublishChecksConfig::class,
@@ -238,5 +239,24 @@ describe('Kernel respects user config files', function () {
 
         expect(Kernel::get(\Studiometa\Foehn\Config\ImageConfig::class)->transformer)
             ->toBe(\Studiometa\Foehn\Images\NullTransformer::class);
+    });
+
+    it('gives ErrorLogLogger as the PSR-3 logger by default', function () {
+        Kernel::boot(dirname(__DIR__, 2) . '/src');
+
+        expect(Kernel::get(\Psr\Log\LoggerInterface::class))
+            ->toBeInstanceOf(\Studiometa\Foehn\Logging\ErrorLogLogger::class);
+    });
+
+    it('gives the logger of logger.config.php, made by the container', function () {
+        Kernel::boot(testConfigApp(
+            'logger',
+            'new Studiometa\\Foehn\\Config\\LoggerConfig(logger: Tests\\Fixtures\\Logging\\RecordingLogger::class)',
+        ));
+
+        $logger = Kernel::get(\Psr\Log\LoggerInterface::class);
+
+        expect($logger)->toBeInstanceOf(\Tests\Fixtures\Logging\RecordingLogger::class);
+        expect(Kernel::get(\Psr\Log\LoggerInterface::class))->toBe($logger);
     });
 });
