@@ -228,11 +228,13 @@ final readonly class SaltsGenerateCommand implements CliCommandInterface
         $values = [];
 
         foreach (Salts::NAMES as $name) {
-            if (preg_match("/define\\(\\s*'{$name}'\\s*,\\s*'([^']*)'\\s*\\)/", $contents, $match) !== 1) {
+            $pattern = '/define\(\s*([\'"])' . $name . '\1\s*,\s*([\'"])((?:\\\\.|(?!\2).)*)\2\s*\)/s';
+
+            if (preg_match($pattern, $contents, $match) !== 1) {
                 continue;
             }
 
-            $values[$name] = stripslashes($match[1]);
+            $values[$name] = (string) preg_replace('/\\\\([\\\\' . $match[2] . '])/', '$1', $match[3]);
         }
 
         return $values;

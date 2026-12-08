@@ -72,9 +72,10 @@ describe('salts:generate', function () {
         expect(preg_match_all('/^NONCE_KEY=/m', $contents))->toBe(1);
         expect(preg_match_all('/^AUTH_SALT=/m', $contents))->toBe(1);
         expect(wp_stub_get_calls('wp_cli_error'))->toBe([]);
-        expect(wp_stub_get_calls('wp_cli_success')[0]['args']['message'])->toBe(
-            "Wrote SECURE_AUTH_KEY, LOGGED_IN_KEY, NONCE_KEY, AUTH_SALT, SECURE_AUTH_SALT, LOGGED_IN_SALT, NONCE_SALT to {$this->env}.",
-        );
+        expect(wp_stub_get_calls('wp_cli_success')[0]['args']['message'])
+            ->toBe(
+                "Wrote SECURE_AUTH_KEY, LOGGED_IN_KEY, NONCE_KEY, AUTH_SALT, SECURE_AUTH_SALT, LOGGED_IN_SALT, NONCE_SALT to {$this->env}.",
+            );
     });
 
     it('writes nothing and succeeds when all the keys are set', function () {
@@ -86,9 +87,8 @@ describe('salts:generate', function () {
 
         expect(file_get_contents($this->env))->toBe($first);
         expect(wp_stub_get_calls('wp_cli_error'))->toBe([]);
-        expect(wp_stub_get_calls('wp_cli_success')[0]['args']['message'])->toBe(
-            "All 8 security keys are set in {$this->env}. Nothing to do.",
-        );
+        expect(wp_stub_get_calls('wp_cli_success')[0]['args']['message'])
+            ->toBe("All 8 security keys are set in {$this->env}. Nothing to do.");
     });
 
     it('replaces them when forced', function () {
@@ -150,6 +150,30 @@ describe('salts:generate', function () {
             ->toStartWith($without)
             ->toMatch("/^define\('NONCE_SALT', '[^']{64,}'\);\n\z/m");
         expect(wp_stub_get_calls('wp_cli_success')[0]['args']['message'])->toBe("Wrote NONCE_SALT to {$this->php}.");
+    });
+
+    it('keeps the keys of a PHP file written with double quotes', function () {
+        is_dir(dirname($this->php)) || mkdir(dirname($this->php), 0o777, true);
+        file_put_contents($this->php, "<?php\ndefine(\"AUTH_KEY\", \"mine\");\ndefine( 'NONCE_KEY' , \"it\\\"s\" );\n");
+
+        ($this->command)([], ['file' => 'config/wordpress-salts.config.php']);
+
+        expect(file_get_contents($this->php))
+            ->toContain("define('AUTH_KEY', 'mine');")
+            ->toContain("define('NONCE_KEY', 'it\"s');");
+        expect(wp_stub_get_calls('wp_cli_success')[0]['args']['message'])
+            ->toBe(
+                "Wrote SECURE_AUTH_KEY, LOGGED_IN_KEY, AUTH_SALT, SECURE_AUTH_SALT, LOGGED_IN_SALT, NONCE_SALT to {$this->php}.",
+            );
+    });
+
+    it('keeps a PHP key whose value holds an escaped quote', function () {
+        is_dir(dirname($this->php)) || mkdir(dirname($this->php), 0o777, true);
+        file_put_contents($this->php, "<?php\ndefine('AUTH_KEY', 'it\\'s\\\\');\n");
+
+        ($this->command)([], ['file' => 'config/wordpress-salts.config.php']);
+
+        expect(file_get_contents($this->php))->toContain("define('AUTH_KEY', 'it\\'s\\\\');");
     });
 
     it('says nothing about permissions on a file only its owner can read', function () {
@@ -216,10 +240,12 @@ describe('salts:generate', function () {
     });
 
     it('names the missing keys a dry run would write', function () {
-        file_put_contents($this->env, implode("\n", array_map(
-            static fn(string $name): string => $name === 'NONCE_SALT' ? 'NONCE_SALT=' : "{$name}=\"set\"",
-            Salts::NAMES,
-        )));
+        file_put_contents(
+            $this->env,
+            implode("\n", array_map(static fn(string $name): string => $name === 'NONCE_SALT'
+                ? 'NONCE_SALT='
+                : "{$name}=\"set\"", Salts::NAMES)),
+        );
 
         ($this->command)([], ['dry-run' => true]);
 

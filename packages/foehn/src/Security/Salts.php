@@ -137,7 +137,7 @@ final readonly class Salts
         ];
 
         foreach ($this->values as $name => $value) {
-            $lines[] = sprintf("define('%s', '%s');", $name, addslashes($value));
+            $lines[] = sprintf("define('%s', '%s');", $name, addcslashes($value, "'\\"));
         }
 
         return implode("\n", $lines) . "\n";
