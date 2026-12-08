@@ -227,6 +227,7 @@ export default defineConfig({
             { text: "FoehnConfig", link: "/api/foehn-config" },
             { text: "DiscoveryConfig", link: "/api/discovery-config" },
             { text: "ImageConfig", link: "/api/image-config" },
+            { text: "LoggerConfig", link: "/api/logger-config" },
             { text: "ErrorsConfig", link: "/api/errors-config" },
             { text: "TraceConfig", link: "/api/trace-config" },
             { text: "PrepublishChecksConfig", link: "/api/prepublish-checks-config" },

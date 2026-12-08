@@ -24,6 +24,7 @@ use Studiometa\Foehn\Console\CliNamespace;
  * changes that concern only:
  * - `app/discovery.config.php` → DiscoveryConfig
  * - `app/image.config.php` → ImageConfig
+ * - `app/logger.config.php` → LoggerConfig
  * - `app/errors.config.php` → ErrorsConfig
  * - `app/trace.config.php` → TraceConfig
  * - `app/prepublish-checks.config.php` → PrepublishChecksConfig
