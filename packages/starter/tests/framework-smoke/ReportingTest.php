@@ -13,7 +13,8 @@ use Studiometa\Foehn\Smoke\Support\Site;
  * production, where the error recorder is off, and that the exception of a job or a cron
  * that Action Scheduler runs reaches it. It also shows that a class of one line that
  * extends a Sentry or OpenTelemetry adapter is discovered, and does nothing on a site
- * without the SDK. The starter ships no reporter, no job and no cron, so this file copies
+ * without the SDK, and that a cron with `monitor` is discovered with its slug and its
+ * schedule, and runs as before without the SDK. The starter ships no reporter, no job and no cron, so this file copies
  * them in, with Action Scheduler, and removes them afterwards.
  */
 
@@ -225,6 +226,16 @@ it('gives the exception of a job to the reporter once, and Action Scheduler mark
     expect($errors[0]['message'] ?? null)->toBe('Reporting smoke job');
     expect($errors[0]['handled'] ?? null)->toBeTrue();
     expect($errors[0]['source'] ?? null)->toBe('job');
+});
+
+it('discovers a monitored cron with its slug and its schedule', function () {
+    $monitor = json_decode((string) Site::wp('wp eval-file tests/framework-smoke/fixtures/cron-monitor.php'), true);
+
+    expect($monitor)->toBe([
+        'slug' => 'foehn-app-jobs-smoke_failing_cron',
+        'intervalSeconds' => null,
+        'expression' => '0 0 1 1 *',
+    ]);
 });
 
 it('gives the exception of a cron to the reporter, and Action Scheduler marks the action failed', function () {
