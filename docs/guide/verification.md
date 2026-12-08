@@ -69,11 +69,12 @@ So a passing run means "this WP-CLI process raised nothing actionable", not "the
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "profile": "updates",
   "status": "fail",
   "summary": {
     "passed": 0,
+    "warned": 0,
     "failed": 1,
     "ignored": 0
   },
@@ -101,7 +102,7 @@ So a passing run means "this WP-CLI process raised nothing actionable", not "the
 }
 ```
 
-`schema` is `1`; bump-aware consumers should refuse a version they do not know. `status` is `fail` when any check failed, and `pass` otherwise — an `ignored` finding never fails a report.
+`schema` is `2`; bump-aware consumers should refuse a version they do not know. A check has one of four statuses: `pass`, `warn`, `fail` or `ignored`. The report `status` is `fail` when any check failed, and `pass` otherwise: a `warn` or an `ignored` check never fails a report. A `warn` is a finding to act on that does not make the site unsafe. The table output prints its details, as for a failure.
 
 The report is deterministic, and that is a requirement rather than a nicety: two runs of an unchanged site produce the same bytes, so a diff between two CI artifacts is a change in the site.
 

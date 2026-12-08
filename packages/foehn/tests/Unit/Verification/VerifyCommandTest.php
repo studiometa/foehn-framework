@@ -246,7 +246,7 @@ describe('verify: a run with something to report', function () {
         $report = json_decode((string) file_get_contents($this->output), true);
 
         expect($report['status'])->toBe('fail');
-        expect($report['summary'])->toBe(['passed' => 0, 'failed' => 1, 'ignored' => 0]);
+        expect($report['summary'])->toBe(['passed' => 0, 'warned' => 0, 'failed' => 1, 'ignored' => 0]);
         expect($report['checks'][0]['details']['diagnostics'][0])->toMatchArray([
             'type' => 'doing_it_wrong',
             'symbol' => 'wp_enqueue_script',
@@ -345,7 +345,7 @@ describe('verify: what it prints', function () {
         expect($printed)->toContain('Verification: updates');
         expect($printed)->toContain('pass');
         expect($printed)->toContain('runtime-diagnostics');
-        expect($printed)->toContain('1 passed, 0 failed, 0 ignored.');
+        expect($printed)->toContain('1 passed, 0 warned, 0 failed, 0 ignored.');
     });
 
     it('prints the evidence behind a failing check', function () {

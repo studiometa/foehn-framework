@@ -7,14 +7,17 @@ namespace Studiometa\Foehn\Verification;
 /**
  * What one check, or a whole report, concluded.
  *
- * `Ignored` is a third state rather than a pass: the finding stays in the report
- * where somebody can read it, and it does not decide the exit status. The updates
- * profile uses it for diagnostics raised inside the WP-CLI Phar, which no project
- * can act on.
+ * `Warn` and `Ignored` do not decide the exit status either. `Warn` is a finding a
+ * project should act on but that does not make the site unsafe: the production
+ * profile uses it for a site with no error reporting at all. `Ignored` is a finding
+ * that stays in the report where somebody can read it: the updates profile uses it
+ * for diagnostics raised inside the WP-CLI Phar, which no project can act on.
  */
 enum VerificationStatus: string
 {
     case Pass = 'pass';
+
+    case Warn = 'warn';
 
     case Fail = 'fail';
 

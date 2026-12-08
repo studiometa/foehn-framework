@@ -22,7 +22,7 @@ namespace Studiometa\Foehn\Verification;
 final readonly class VerificationReport
 {
     /** Bumped when the shape below changes, so a consumer can refuse a report it cannot read. */
-    public const SCHEMA = 1;
+    public const SCHEMA = 2;
 
     /** @var list<VerificationResult> */
     public array $checks;
@@ -42,8 +42,9 @@ final readonly class VerificationReport
     /**
      * The run's verdict: one failing check fails the report.
      *
-     * An ignored check does not, which is what makes {@see VerificationStatus::Ignored}
-     * worth having — a report of nothing but ignored findings still passes.
+     * A warning or an ignored check does not, which is what makes
+     * {@see VerificationStatus::Warn} and {@see VerificationStatus::Ignored} worth
+     * having — a report of nothing but warnings and ignored findings still passes.
      */
     public function status(): VerificationStatus
     {
@@ -57,15 +58,16 @@ final readonly class VerificationReport
     }
 
     /**
-     * @return array{passed: int, failed: int, ignored: int}
+     * @return array{passed: int, warned: int, failed: int, ignored: int}
      */
     public function summary(): array
     {
-        $summary = ['passed' => 0, 'failed' => 0, 'ignored' => 0];
+        $summary = ['passed' => 0, 'warned' => 0, 'failed' => 0, 'ignored' => 0];
 
         foreach ($this->checks as $check) {
             $key = match ($check->status) {
                 VerificationStatus::Pass => 'passed',
+                VerificationStatus::Warn => 'warned',
                 VerificationStatus::Fail => 'failed',
                 VerificationStatus::Ignored => 'ignored',
             };
