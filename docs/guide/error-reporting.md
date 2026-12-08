@@ -160,6 +160,7 @@ Each reporter gets the context of the exception merged with the context of the c
 | An `Exception` that WP-CLI catches around a command              | Yes       | `wp-cli` |
 | An exception of an `#[AsJob]` handler                            | Yes       | `job`    |
 | An exception of an `#[AsCron]` class                             | Yes       | `cron`   |
+| An exception in a section that a section request renders         | Yes       | `report` |
 | An uncaught exception, a fatal error, a PHP warning or a notice  | No        |          |
 | An exception that code catches and does not give to `report()`   | No        |          |
 | An exception that a command gives to `WP_CLI::error()` by itself | No        |          |
@@ -188,3 +189,98 @@ Each reporter runs in a `try`, with its PHP warnings silenced. A reporter that t
 - Action Scheduler catches a job or cron exception, so no global handler sees it. Føhn reports it once, from `JobRunner`. A job that WP-CLI then sees, for example with `wp eval 'do_action(...)'`, is not reported again.
 - Each exception object reaches each reporter once per request, for example with `report($e)` and then a second `report($e)` in the code that called it. Do not call `report($e)` and then `throw $e`: the uncaught exception also goes to the handlers of the error tracker.
 - Do not turn on two reporters for one backend. See [One reporter for each backend](#one-reporter-for-each-backend).
+- Do not add a reporter that calls `do_action('sentry/captureException')` together with a reporter that calls the Sentry SDK: both would send the exception.
+
+## Logger
+
+Føhn writes its own messages to a PSR-3 logger (`Psr\Log\LoggerInterface`) from its container. By default, `ErrorLogLogger` writes `[foehn] {message}` to `error_log()`, which `wp foehn log` reads. The level and the context do not change that line.
+
+| Message                                                     | Level     | When                                                          |
+| ----------------------------------------------------------- | --------- | ------------------------------------------------------------- |
+| `section '<name>' is declared more than once; skipping ...` | `warning` | A page declares a section twice                               |
+| `section rendering: <message>`                              | `error`   | A section request fails. The exception goes to `report()` too |
+| `image <status> : <reason>`                                 | `warning` | The image route refuses a transform, with `WP_DEBUG` on       |
+
+The page cache drop-in does not use the logger. It runs before WordPress, the theme and the Føhn container load, so it writes `Foehn page cache: <message>` to `error_log()` itself, with `WP_DEBUG` on.
+
+### Give your own logger
+
+Name a class that implements `LoggerInterface` in `app/logger.config.php`. The container makes it, so its constructor can ask for services. Føhn and your own code get the same logger from the container.
+
+```php
+<?php
+// app/logger.config.php
+
+use App\Logging\AppLogger;
+use Studiometa\Foehn\Config\LoggerConfig;
+
+return new LoggerConfig(logger: AppLogger::class);
+```
+
+A Monolog logger with the OpenTelemetry handler (`open-telemetry/opentelemetry-logger-monolog`):
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Logging;
+
+use Monolog\Level;
+use Monolog\Logger;
+use OpenTelemetry\API\Globals;
+use OpenTelemetry\Contrib\Logs\Monolog\Handler;
+
+final class AppLogger extends Logger
+{
+    public function __construct()
+    {
+        parent::__construct('foehn', [new Handler(Globals::loggerProvider(), Level::Info)]);
+    }
+}
+```
+
+The Monolog handlers of Sentry (`Sentry\Monolog\Handler`) work the same way. A logger that wraps `\Sentry\logger()`, for the Sentry logs of wp-sentry (`WP_SENTRY_ENABLE_LOGS`):
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Logging;
+
+use Psr\Log\AbstractLogger;
+use Stringable;
+
+final class SentryLogger extends AbstractLogger
+{
+    public function log($level, string|Stringable $message, array $context = []): void
+    {
+        $logger = \Sentry\logger();
+        // The message of Sentry is a sprintf() template: give it as a value.
+        $arguments = ['%s', [(string) $message], array_filter($context, is_scalar(...))];
+
+        match ($level) {
+            'emergency', 'alert', 'critical' => $logger->fatal(...$arguments),
+            'error' => $logger->error(...$arguments),
+            'warning' => $logger->warn(...$arguments),
+            'notice', 'info' => $logger->info(...$arguments),
+            default => $logger->debug(...$arguments),
+        };
+    }
+}
+```
+
+Do not send `error` messages of the logger to Sentry as events together with a Sentry reporter: a section that fails to render goes to `report()` and to the logger, so the exception would reach Sentry twice. Send the logger to Sentry logs, or start the Monolog handler at a level above `error`.
+
+### Plugins that bundle psr/log
+
+A WordPress plugin installed as a zip can bundle its own copy of `psr/log` without a prefix: Complianz and PW WooCommerce Gift Cards bundle v1, for example. When its autoloader loads `Psr\Log\LoggerInterface` first, that version is the one Føhn gets. `ErrorLogLogger` declares its methods with no type on `$level` and `$message`, so it works with `psr/log` v1, v2 and v3. Your own logger must be compatible with that version too: a class that extends Monolog 3 or `AbstractLogger` of v3 breaks with v1.
+
+Plugins installed with Composer share the `vendor/` of the project, so Composer resolves one `psr/log` for them. To find a bundled copy:
+
+```bash
+find web/wp-content/plugins -path '*/vendor/psr/log' -type d
+```
+
+A copy whose namespace is prefixed (for example `Vendor_Prefix\Psr\Log`) does not matter.

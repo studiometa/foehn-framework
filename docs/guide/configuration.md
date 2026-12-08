@@ -125,6 +125,24 @@ return new ImageConfig(transformer: GlideTransformer::class);
 
 See [ImageConfig API](/api/image-config) and [Images](/guide/images) for details.
 
+### LoggerConfig — PSR-3 Logger
+
+```php
+<?php
+// app/logger.config.php
+
+use App\Logging\AppLogger;
+use Studiometa\Foehn\Config\LoggerConfig;
+
+return new LoggerConfig(logger: AppLogger::class);
+```
+
+| Property | Type                             | Default | Description                                                                                                             |
+| -------- | -------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `logger` | `?class-string<LoggerInterface>` | `null`  | The PSR-3 logger Føhn writes its messages to, made by the container. `null` writes `[foehn] {message}` to `error_log()` |
+
+See [LoggerConfig API](/api/logger-config) and [Error Reporting](/guide/error-reporting#logger) for details.
+
 ### ErrorsConfig — Error Logs
 
 ```php
@@ -348,6 +366,7 @@ theme/
 │   ├── foehn.config.php         # Debug mode, opt-in hooks, CLI namespace
 │   ├── discovery.config.php     # Discovery cache
 │   ├── image.config.php         # Image transformer
+│   ├── logger.config.php        # PSR-3 logger
 │   ├── errors.config.php        # Error logs
 │   ├── trace.config.php         # Request traces
 │   ├── prepublish-checks.config.php # Accessibility checks before publication
@@ -370,6 +389,7 @@ theme/
 - [API: FoehnConfig](/api/foehn-config)
 - [API: DiscoveryConfig](/api/discovery-config)
 - [API: ImageConfig](/api/image-config)
+- [API: LoggerConfig](/api/logger-config)
 - [API: ErrorsConfig](/api/errors-config)
 - [API: TraceConfig](/api/trace-config)
 - [API: PrepublishChecksConfig](/api/prepublish-checks-config)

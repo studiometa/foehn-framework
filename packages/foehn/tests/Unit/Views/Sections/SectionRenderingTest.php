@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use Psr\Log\LoggerInterface;
 use Studiometa\Foehn\Config\PageCacheConfig;
 use Studiometa\Foehn\Contracts\ViewEngineInterface;
 use Studiometa\Foehn\Views\Sections\SectionCollector;
 use Studiometa\Foehn\Views\Sections\SectionRenderer;
 use Studiometa\Foehn\Views\Sections\SectionRequest;
 use Studiometa\Foehn\Views\Twig\SectionExtension;
+use Tests\Fixtures\Logging\RecordingLogger;
 
 #[\Studiometa\Foehn\Attributes\AsTemplateController('index')]
 final class SectionTestController implements \Studiometa\Foehn\Contracts\TemplateControllerInterface
@@ -36,8 +38,15 @@ function sectionExtension(
     SectionCollector $collector,
     SectionRenderer $renderer,
     ?PageCacheConfig $pageCacheConfig = null,
+    ?LoggerInterface $logger = null,
 ): SectionExtension {
-    return new SectionExtension($request, $collector, $renderer, $pageCacheConfig ?? new PageCacheConfig());
+    return new SectionExtension(
+        $request,
+        $collector,
+        $renderer,
+        $pageCacheConfig ?? new PageCacheConfig(),
+        $logger ?? new RecordingLogger(),
+    );
 }
 
 final class SectionTestViewEngine implements ViewEngineInterface
@@ -395,15 +404,22 @@ describe('SectionExtension', function () {
     });
 
     it('skips duplicate declarations on normal pages instead of failing the page', function () {
+        $logger = new RecordingLogger();
         $extension = sectionExtension(
             new SectionRequest('GET', '/archive'),
             $this->collector,
             new SectionRenderer($this->view),
+            logger: $logger,
         );
 
         expect($extension->section([], 'results'))->toContain('foehn-section-results');
         expect($extension->section([], 'results'))->toBe('');
         expect($this->view->renders)->toHaveCount(1);
+        expect($logger->records)->toBe([[
+            'level' => 'warning',
+            'message' => "section 'results' is declared more than once; skipping the duplicate.",
+            'context' => ['section' => 'results'],
+        ]]);
     });
 
     it('rejects duplicate declarations during a selected request', function () {
@@ -571,6 +587,8 @@ describe('TemplateControllerDiscovery section responses', function () {
         $view->results['sections/filters'] = new RuntimeException('Secret exception details');
         $renderer = new SectionRenderer($view);
         $extension = sectionExtension($request, $collector, $renderer);
+        $logger = new RecordingLogger();
+        $container->singleton(LoggerInterface::class, static fn() => $logger);
         $container->singleton(SectionRenderer::class, static fn() => $renderer);
         $container->singleton(SectionTestController::class, static fn() => new SectionTestController($extension));
         $discovery = testTemplateControllerDiscovery($request, $collector);
@@ -590,6 +608,11 @@ describe('TemplateControllerDiscovery section responses', function () {
 
         expect($template)->toBe('');
         expect(http_response_code())->toBe(500);
+        expect($logger->records)->toBe([[
+            'level' => 'error',
+            'message' => 'section rendering: Secret exception details',
+            'context' => [],
+        ]]);
         expect($body)
             ->toContain('<h1>Unable to render sections</h1>')
             ->not->toContain('Partial result')

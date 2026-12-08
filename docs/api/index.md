@@ -109,6 +109,7 @@ Interfaces define contracts for classes used with specific attributes.
 | [`FoehnConfig`](./foehn-config)                                        | `app/foehn.config.php`             | Debug mode, opt-in hooks, CLI namespace           |
 | [`DiscoveryConfig`](./discovery-config)                                | `app/discovery.config.php`         | Discovery cache strategy and path                 |
 | [`ImageConfig`](./image-config)                                        | `app/image.config.php`             | The image transformer of `image_url()`            |
+| [`LoggerConfig`](./logger-config)                                      | `app/logger.config.php`            | The PSR-3 logger of the messages of Føhn          |
 | [`ErrorsConfig`](./errors-config)                                      | `app/errors.config.php`            | PHP error log and browser error collector         |
 | [`TraceConfig`](./trace-config)                                        | `app/trace.config.php`             | Request traces of `wp foehn trace`                |
 | [`PrepublishChecksConfig`](./prepublish-checks-config)                 | `app/prepublish-checks.config.php` | Whether accessibility issues block publication    |

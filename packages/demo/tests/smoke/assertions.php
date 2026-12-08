@@ -12,6 +12,8 @@ declare(strict_types=1);
  * Exits non-zero on the first failure so CI stops with a readable message.
  */
 
+use Demo\Logging\LevelLogger;
+use Psr\Log\LoggerInterface;
 use Studiometa\Foehn\Blocks\PrepublishChecks;
 use Studiometa\Foehn\Config\DiscoveryConfig;
 use Studiometa\Foehn\Config\ErrorsConfig;
@@ -116,6 +118,9 @@ $results->same(
     Kernel::get(ImageConfig::class)->transformer,
 );
 $results->true('the container resolves it', Kernel::get(ImageTransformer::class) instanceof GlideTransformer);
+
+// logger.config.php gives the logger of the demo, which writes the level and the context.
+$results->true('logger.config.php sets the PSR-3 logger', Kernel::get(LoggerInterface::class) instanceof LevelLogger);
 
 // ──────────────────────────────────────────────
 // Vendor discovery: the framework's own classes
