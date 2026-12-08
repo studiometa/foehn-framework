@@ -128,34 +128,13 @@ abstract class SentryReporter implements ExceptionReporter, TracesJobs
     {
         $hub = SentrySdk::getCurrentHub();
         $parent = $hub->getSpan();
-        $op = $run->source === 'cron' ? 'cron.run' : 'queue.process';
-        $data = array_filter(
-            [
-                'messaging.system' => 'action_scheduler',
-                'messaging.destination.name' => $run->group,
-                'messaging.message.id' => $run->actionId === null ? null : (string) $run->actionId,
-                'job.hook' => $run->hook,
-            ],
-            static fn(?string $value): bool => $value !== null,
-        );
-        $tags = ['foehn.source' => $run->source, 'job.class' => $run->className];
 
-        if ($parent === null) {
-            $context = TransactionContext::make();
-            $context->setName($run->className);
-            $context->setSource(TransactionSource::task());
-            $context->setOp($op);
-            $context->setData($data);
-            $context->setTags($tags);
-            $span = $hub->startTransaction($context);
-        } else {
-            $context = SpanContext::make();
-            $context->setOp($op);
-            $context->setDescription($run->className);
-            $context->setData($data);
-            $context->setTags($tags);
-            $span = $parent->startChild($context);
-        }
+        $span = $parent === null
+            ? $hub->startTransaction(self::describe(
+                TransactionContext::make()->setName($run->className)->setSource(TransactionSource::task()),
+                $run,
+            ))
+            : $parent->startChild(self::describe(SpanContext::make()->setDescription($run->className), $run));
 
         $hub->setSpan($span);
 
@@ -170,6 +149,31 @@ abstract class SentryReporter implements ExceptionReporter, TracesJobs
             $span->finish();
             $hub->setSpan($parent);
         }
+    }
+
+    /**
+     * Give the span of a run its op, its data and its tags.
+     *
+     * @template T of SpanContext
+     *
+     * @param T $context
+     * @return T
+     */
+    private static function describe(SpanContext $context, JobRun $run): SpanContext
+    {
+        $context->setOp($run->source === 'cron' ? 'cron.run' : 'queue.process');
+        $context->setData(array_filter(
+            [
+                'messaging.system' => 'action_scheduler',
+                'messaging.destination.name' => $run->group,
+                'messaging.message.id' => $run->actionId === null ? null : (string) $run->actionId,
+                'job.hook' => $run->hook,
+            ],
+            static fn(?string $value): bool => $value !== null,
+        ));
+        $context->setTags(['foehn.source' => $run->source, 'job.class' => $run->className]);
+
+        return $context;
     }
 
     /**

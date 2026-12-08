@@ -229,8 +229,12 @@ final class JobRunner
                     throw $e;
                 }
             });
-        } catch (Throwable) {
-            // The exception of the work, or one of the tracer: both are handled below.
+        } catch (Throwable $e) {
+            if ($e === $error) {
+                throw $e;
+            }
+
+            // The tracer failed: the run goes on below as if it had not.
         }
 
         if (!$called) {
