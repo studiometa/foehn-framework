@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Studiometa\Foehn\Smoke\Support\Client;
 use Studiometa\Foehn\Smoke\Support\Site;
 
 /**
@@ -89,7 +90,9 @@ it('prints the inline style of the block style on a page with the block', functi
     expect($id)->toMatch('/^\d+$/', "the page was not created: {$id}");
     $GLOBALS['foehn_smoke_block_looks_page'] = (int) $id;
 
-    $page = smokeGet('/?page_id=' . $id);
+    // `/?page_id=` redirects to the permalink, and the smoke client does not follow
+    // redirects: request the permalink itself.
+    $page = Client::get((string) Site::wp("wp post list --post_type=page --post__in={$id} --field=url"));
 
     expect($page->body)->toContain('.is-style-smoke-framed { outline: 1px solid; }');
 });
