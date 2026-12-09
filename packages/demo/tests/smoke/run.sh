@@ -18,6 +18,20 @@ fail() {
 	exit 1
 }
 
+# `ddev exec` starts the ddev CLI on each call, which costs about 0.7 s more than
+# `docker exec`. This script makes many calls, so `ddev exec` goes through `docker
+# exec` on the web container of this project: same user, same working directory,
+# same environment. When Docker does not find the container, `ddev exec` runs.
+web_container="$(docker ps --filter "label=com.ddev.approot=$(pwd)" --filter label=com.docker.compose.service=web --format '{{.Names}}' 2>/dev/null | head -n1 || true)"
+ddev() {
+	if [ "$1" = exec ] && [ -n "$web_container" ]; then
+		shift
+		docker exec "$web_container" bash -c "$*"
+	else
+		command ddev "$@"
+	fi
+}
+
 # `|| true` because a WordPress that cannot boot makes wp exit non-zero, and
 # `set -o pipefail` would then end the run here with status 255 and no message —
 # the fail below is what has something to say about it.
