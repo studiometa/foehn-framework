@@ -7,6 +7,7 @@ namespace Studiometa\Foehn\Console\Stubs;
 use StoutLogic\AcfBuilder\FieldsBuilder;
 use Studiometa\Foehn\Attributes\AsAcfBlock;
 use Studiometa\Foehn\Contracts\AcfBlockInterface;
+use Studiometa\Foehn\Contracts\ViewEngineInterface;
 use Tempest\Discovery\SkipDiscovery;
 
 #[SkipDiscovery]
@@ -24,8 +25,12 @@ use Tempest\Discovery\SkipDiscovery;
         'jsx' => true,
     ],
 )]
-final class AcfBlockStub implements AcfBlockInterface
+final readonly class AcfBlockStub implements AcfBlockInterface
 {
+    public function __construct(
+        private ViewEngineInterface $view,
+    ) {}
+
     /**
      * Define the block fields using ACF Builder.
      */
@@ -72,15 +77,14 @@ final class AcfBlockStub implements AcfBlockInterface
     /**
      * Render the block.
      *
-     * Return an empty string to use the default template rendering.
+     * The Twig template gets the data of compose() and the block data that Føhn adds.
      *
      * @param array<string, mixed> $context Composed context
      * @param bool $isPreview Whether rendering in editor preview
-     * @return string Rendered HTML (empty to use template)
+     * @return string Rendered HTML
      */
     public function render(array $context, bool $isPreview = false): string
     {
-        // Return empty string to use the default Twig template rendering
-        return '';
+        return $this->view->render('blocks/dummy-acf-block', $context);
     }
 }

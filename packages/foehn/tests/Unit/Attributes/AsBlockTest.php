@@ -19,7 +19,6 @@ describe('AsBlock', function () {
         expect($attribute->ancestor)->toBe([]);
         expect($attribute->interactivity)->toBeFalse();
         expect($attribute->interactivityNamespace)->toBeNull();
-        expect($attribute->template)->toBeNull();
         expect($attribute->allowedBlocks)->toBe([]);
         expect($attribute->innerBlocksTemplate)->toBe([]);
         expect($attribute->innerBlocksTemplateLock)->toBeNull();
@@ -38,7 +37,6 @@ describe('AsBlock', function () {
             ancestor: ['theme/layout'],
             interactivity: true,
             interactivityNamespace: 'custom/namespace',
-            template: 'blocks/counter',
             allowedBlocks: ['core/paragraph'],
             innerBlocksTemplate: [['core/paragraph', ['placeholder' => 'Text']]],
             innerBlocksTemplateLock: 'insert',
@@ -55,7 +53,6 @@ describe('AsBlock', function () {
         expect($attribute->ancestor)->toBe(['theme/layout']);
         expect($attribute->interactivity)->toBeTrue();
         expect($attribute->interactivityNamespace)->toBe('custom/namespace');
-        expect($attribute->template)->toBe('blocks/counter');
         expect($attribute->allowedBlocks)->toBe(['core/paragraph']);
         expect($attribute->innerBlocksTemplate)->toBe([['core/paragraph', ['placeholder' => 'Text']]]);
         expect($attribute->innerBlocksTemplateLock)->toBe('insert');

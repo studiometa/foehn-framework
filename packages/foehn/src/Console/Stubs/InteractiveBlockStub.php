@@ -6,6 +6,7 @@ namespace Studiometa\Foehn\Console\Stubs;
 
 use Studiometa\Foehn\Attributes\AsBlock;
 use Studiometa\Foehn\Contracts\InteractiveBlockInterface;
+use Studiometa\Foehn\Contracts\ViewEngineInterface;
 use Tempest\Discovery\SkipDiscovery;
 use WP_Block;
 
@@ -23,8 +24,12 @@ use WP_Block;
         'html' => false,
     ],
 )]
-final class InteractiveBlockStub implements InteractiveBlockInterface
+final readonly class InteractiveBlockStub implements InteractiveBlockInterface
 {
+    public function __construct(
+        private ViewEngineInterface $view,
+    ) {}
+
     /**
      * Define block attributes schema.
      *
@@ -89,16 +94,15 @@ final class InteractiveBlockStub implements InteractiveBlockInterface
     /**
      * Render the block.
      *
-     * Return an empty string to use the default template rendering.
+     * The Twig template gets the data of compose().
      *
      * @param array<string, mixed> $attributes Block attributes
      * @param string $content Inner block content
      * @param WP_Block $block Block instance
-     * @return string Rendered HTML (empty to use template)
+     * @return string Rendered HTML
      */
     public function render(array $attributes, string $content, WP_Block $block): string
     {
-        // Return empty string to use the default Twig template rendering
-        return '';
+        return $this->view->render('blocks/dummy-block', $this->compose($attributes, $content, $block));
     }
 }

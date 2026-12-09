@@ -16,7 +16,6 @@ describe('AsAcfBlock', function () {
         expect($attribute->keywords)->toBe([]);
         expect($attribute->mode)->toBe('preview');
         expect($attribute->supports)->toBe([]);
-        expect($attribute->template)->toBeNull();
         expect($attribute->postTypes)->toBe([]);
         expect($attribute->parent)->toBeNull();
     });
@@ -31,7 +30,6 @@ describe('AsAcfBlock', function () {
             keywords: ['banner', 'header'],
             mode: 'edit',
             supports: ['align' => true, 'mode' => false],
-            template: 'blocks/hero',
             postTypes: ['page'],
             parent: 'acf/section',
         );
@@ -44,7 +42,6 @@ describe('AsAcfBlock', function () {
         expect($attribute->keywords)->toBe(['banner', 'header']);
         expect($attribute->mode)->toBe('edit');
         expect($attribute->supports)->toBe(['align' => true, 'mode' => false]);
-        expect($attribute->template)->toBe('blocks/hero');
         expect($attribute->postTypes)->toBe(['page']);
         expect($attribute->parent)->toBe('acf/section');
     });

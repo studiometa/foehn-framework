@@ -416,22 +416,22 @@ jobs:
           restore-keys: ${{ runner.os }}-composer-integration-starter-
 
       # Each path repository says it is the version the starter pins, as for the demo:
-      # foehn-search and foehn-places require the exact framework version. The two
-      # packages are added for the framework end-to-end suite only; the starter does not
-      # ship them.
+      # foehn-search, foehn-places and foehn-acf require the exact framework version. The
+      # three packages are added for the framework end-to-end suite only; the starter does
+      # not ship them.
       # The packages carry the root CHANGELOG.md, as the split gives it to their
       # mirrors: `wp foehn upgrade` reads it in vendor/.
       - name: Point the starter at this checkout of the packages
         working-directory: packages/starter
         run: |
           version="$(node -p 'require("../../package.json").version')"
-          for package in foehn:foehn foehn-installer:installer foehn-search:search foehn-places:places; do
+          for package in foehn:foehn foehn-installer:installer foehn-search:search foehn-places:places foehn-acf:acf; do
             name="${package%%:*}"
             directory="${package##*:}"
             cp ../../CHANGELOG.md "../$directory/CHANGELOG.md"
             composer config "repositories.$name" "{\"type\":\"path\",\"url\":\"../$directory\",\"options\":{\"symlink\":false,\"versions\":{\"studiometa/$name\":\"$version\"}}}"
           done
-          composer require --no-update "studiometa/foehn-search:$version" "studiometa/foehn-places:$version"
+          composer require --no-update "studiometa/foehn-search:$version" "studiometa/foehn-places:$version" "studiometa/foehn-acf:$version"
 
       # The plugins the framework end-to-end suite tests Føhn with, installed with
       # Composer at a fixed version. They stay out of the starter's own composer.json,

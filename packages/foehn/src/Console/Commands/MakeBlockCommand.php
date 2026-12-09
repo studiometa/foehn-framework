@@ -104,6 +104,10 @@ final class MakeBlockCommand implements CliCommandInterface
                     'title' => $title,
                     'category' => $category,
                 ],
+                // The stub renders one template, named for the block without its namespace.
+                bodyReplacements: [
+                    'render' => ["'blocks/dummy-block'" => "'blocks/{$name}'"],
+                ],
             ),
             $assocArgs,
             'Block created',

@@ -36,7 +36,6 @@ final readonly class AsBlock
      * @param string[] $ancestor Ancestor block names
      * @param bool $interactivity Enable WordPress Interactivity API
      * @param string|null $interactivityNamespace Custom namespace for interactivity (defaults to block name)
-     * @param string|null $template Template path (auto-resolved if null)
      * @param list<string> $allowedBlocks Block names allowed inside this block
      * @param list<mixed> $innerBlocksTemplate InnerBlocks template array
      * @param string|bool|null $innerBlocksTemplateLock InnerBlocks template lock ('all', 'insert', 'contentOnly' or false)
@@ -53,7 +52,6 @@ final readonly class AsBlock
         public array $ancestor = [],
         public bool $interactivity = false,
         public ?string $interactivityNamespace = null,
-        public ?string $template = null,
         public array $allowedBlocks = [],
         public array $innerBlocksTemplate = [],
         public string|bool|null $innerBlocksTemplateLock = null,
