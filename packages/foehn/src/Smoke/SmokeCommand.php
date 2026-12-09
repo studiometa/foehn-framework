@@ -100,6 +100,17 @@ final readonly class SmokeCommand implements CliCommandInterface
      */
     public function __invoke(array $args, array $assocArgs): void
     {
+        $this->smoke($assocArgs, SignedRequest::fromSalts());
+    }
+
+    /**
+     * Run the command with the signer of its requests, or null when the salts of the
+     * site are not set. A parameter, so a test can sign without the salts.
+     *
+     * @param array<string, mixed> $assocArgs
+     */
+    public function smoke(array $assocArgs, ?SignedRequest $signer): void
+    {
         $failOn = FailOn::fromLevel(is_string($assocArgs['fail-on'] ?? null) ? $assocArgs['fail-on'] : FailOn::DEFAULT);
 
         if ($failOn === null) {
@@ -131,8 +142,6 @@ final readonly class SmokeCommand implements CliCommandInterface
 
             return;
         }
-
-        $signer = SignedRequest::fromSalts();
 
         if ($signer === null) {
             $this->cli->error(

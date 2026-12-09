@@ -95,7 +95,12 @@ describe('SmokeSources', function () {
         $news = new WP_Term();
         $news->slug = 'news';
         $news->taxonomy = 'category';
-        $GLOBALS['wp_stub_terms'] = ['category' => [$news]];
+        $aside = new WP_Term();
+        $aside->slug = 'post-format-aside';
+        $aside->taxonomy = 'post_format';
+        // A post format is public, but it is not a page of the site.
+        $GLOBALS['wp_stub_public_taxonomies'] = ['post_format'];
+        $GLOBALS['wp_stub_terms'] = ['category' => [$news], 'post_format' => [$aside]];
 
         try {
             $sources = SmokeSources::fromWordPress(testDiscoveryRunner(
