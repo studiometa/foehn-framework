@@ -75,10 +75,33 @@ final class LockComparison
             throw new ScaffoldException('--from-lock needs a composer.lock.');
         }
 
+        $local = $this->composer->getRepositoryManager()->getLocalRepository();
+        $lockData = $locker->getLockData();
+        /** @var list<array{name?: string}> $devPackages */
+        $devPackages = is_array($lockData['packages-dev'] ?? null) ? $lockData['packages-dev'] : [];
+        $devNames = array_map(static fn(array $package): string => (string) ($package['name'] ?? ''), $devPackages);
+
         foreach ($locker->getLockedRepository(true)->getPackages() as $locked) {
+            if ($locked instanceof AliasPackage) {
+                continue;
+            }
+
             $package = $installed[$locked->getName()] ?? null;
 
-            if ($locked instanceof AliasPackage || $package === null || self::sameVersion($locked, $package)) {
+            if ($package === null) {
+                // `composer install --no-dev` leaves out the dev packages of the lock.
+                if ($local->getDevMode() !== true && in_array($locked->getName(), $devNames, true)) {
+                    continue;
+                }
+
+                throw new ScaffoldException(sprintf(
+                    'vendor/ has no %s, and composer.lock has %s. Run composer install first.',
+                    $locked->getPrettyName(),
+                    $locked->getFullPrettyVersion(),
+                ));
+            }
+
+            if (self::sameVersion($locked, $package)) {
                 continue;
             }
 

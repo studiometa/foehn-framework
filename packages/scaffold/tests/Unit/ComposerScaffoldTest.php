@@ -593,9 +593,11 @@ describe('ScaffoldCommand --from-lock', function () {
                             'extra' => ['foehn-scaffold' => $this->merge],
                         ],
                         ['name' => 'acme/other', 'version' => '1.0.0'],
-                        ['name' => 'acme/removed', 'version' => '1.0.0'],
+                        // The update removed acme/removed: only the lock of the reference has it.
+                        ...($version === '0.9.0' ? [['name' => 'acme/removed', 'version' => '1.0.0']] : []),
                     ],
-                    'packages-dev' => [],
+                    // A dev package that `composer install --no-dev` leaves out of vendor/.
+                    'packages-dev' => [['name' => 'acme/tools', 'version' => '1.0.0']],
                     'aliases' => [[
                         'package' => 'acme/other',
                         'version' => '1.0.0.0',
@@ -680,6 +682,27 @@ describe('ScaffoldCommand --from-lock', function () {
 
         expect(($this->command)(($this->updated)(), ['--from-lock' => 'base/main']))->toBe(1);
         expect($this->io->getOutput())->toContain('Foehn: --from-lock needs a composer.lock.');
+    });
+
+    it('refuses a vendor directory that misses a package of composer.lock', function () {
+        $composer = ($this->composer)([
+            ($this->package)('acme/base', $this->merge, ['m.txt' => "level = 2\nkeep\nwidth = 80\n"]),
+        ]);
+
+        expect(($this->command)($composer, ['--from-lock' => 'base/main']))->toBe(1);
+        expect($this->io->getOutput())
+            ->toContain('vendor/ has no acme/other, and composer.lock has 1.0.0. Run composer install first.');
+    });
+
+    it('refuses a dev install that misses a dev package of composer.lock', function () {
+        $composer = ($this->updated)();
+        $local = $composer->getRepositoryManager()->getLocalRepository();
+        assert($local instanceof InstalledArrayRepository);
+        $local->write(true, $composer->getInstallationManager());
+
+        expect(($this->command)($composer, ['--from-lock' => 'base/main']))->toBe(1);
+        expect($this->io->getOutput())
+            ->toContain('vendor/ has no acme/tools, and composer.lock has 1.0.0. Run composer install first.');
     });
 
     it('refuses a vendor directory that does not match composer.lock', function () {
