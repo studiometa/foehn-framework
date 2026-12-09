@@ -99,6 +99,7 @@ it('renders the template of a block that make:acf-block made', function () {
     expect(Site::path('theme/app/Blocks/SmokeAcfMadeBlock.php'))->toBeFile();
 
     madeBlockTemplate('smoke-acf-made', '<p class="smoke-acf-made">{{ block_name }}</p>');
+    Site::wp('wp foehn discovery:clear');
 
     $html = (string) Site::wp('wp eval-file tests/framework-smoke/fixtures/made-acf-block.php');
 
