@@ -13,10 +13,16 @@
   is empty: the form never submits `near=` or `bbox=`, so an unpositioned search
   stays cacheable.
 
+  When studiometa/foehn-search indexes `place`, the text field names a
+  `SearchSuggestions` component, with the `input` and `list` refs and the `endpoint`
+  option. The package ships no script: the theme registers the component. A
+  suggestion is a link to its place page. Without the component, the list stays hidden.
+
   Context: `result` (PlaceSearchResult), `places` (PlacesView).
 #}
 {% set request = result.request %}
 {% set archive_url = places.archiveUrl() %}
+{% set suggestions_url = places.suggestionsUrl() %}
 <form
   id="place-search"
   class="places-filters"
@@ -45,14 +51,18 @@
     const bounds = document.querySelector('#foehn-section-place-results [data-bounds]')?.dataset.bounds;
     if (bounds) target.map.fitBounds(JSON.parse(bounds), { padding: 60, maxZoom: 12 });
   }">
-  <div class="places-filters__search">
+  <div class="places-filters__search"{% if suggestions_url %} data-component="SearchSuggestions" data-option-endpoint="{{ suggestions_url|esc_url }}"{% endif %}>
     <label for="place-search-q">{{ __('Search', 'foehn-places')|esc_html }}</label>
     <input
       id="place-search-q"
       type="search"
       name="q"
       maxlength="100"
-      value="{{ request.q|e }}">
+      value="{{ request.q|e }}"{% if suggestions_url %} data-ref="input" autocomplete="off" aria-controls="place-search-suggestions"{% endif %}>
+{# At the start of the line, so a field without suggestions renders as before. #}
+{% if suggestions_url %}
+    <ul id="place-search-suggestions" class="places-filters__suggestions" data-ref="list" hidden></ul>
+{% endif %}
   </div>
 
   {% if request.view != 'list' %}

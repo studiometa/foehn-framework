@@ -11,6 +11,7 @@ use Studiometa\Foehn\Search\Attributes\AsSearchDocument;
 use Studiometa\Foehn\Search\Contracts\SearchDocumentInterface;
 use Studiometa\Foehn\Search\Hooks\IndexHooks;
 use Studiometa\Foehn\Search\Query\SearchQuery;
+use Studiometa\Foehn\Search\Rest\SuggestionsEndpoint;
 use Studiometa\Foehn\Search\SearchDocuments;
 use Tempest\Discovery\Discovery;
 use Tempest\Discovery\DiscoveryLocation;
@@ -111,7 +112,7 @@ final class SearchDocumentDiscovery implements Discovery
     }
 
     /**
-     * Answer the search page from the index.
+     * Answer the search page from the index, and give the suggestions URL of a post type.
      */
     private function addQueryHooks(): void
     {
@@ -121,6 +122,14 @@ final class SearchDocumentDiscovery implements Discovery
             static fn(string $search, WP_Query $query): string => get(SearchQuery::class)->withoutLikeSearch(
                 $search,
                 $query,
+            ),
+            10,
+            2,
+        );
+        add_filter(
+            SuggestionsEndpoint::URL_FILTER,
+            static fn(mixed $url, string $postType = ''): mixed => (
+                get(SuggestionsEndpoint::class)->url($postType) ?? $url
             ),
             10,
             2,

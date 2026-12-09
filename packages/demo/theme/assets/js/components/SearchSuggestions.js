@@ -9,6 +9,10 @@ import { Base } from '@studiometa/js-toolkit';
  *
  * The endpoint is an option, from `rest_url()` in `components/search-form.twig`, so a
  * site in a sub-directory asks the right URL.
+ *
+ * The text field of the venue locator uses it too: `Filters.twig` of studiometa/foehn-places
+ * names this component when the index holds the venues. Its endpoint asks the venues
+ * only (`post_type=place`), and a suggestion opens the venue page.
  */
 export class SearchSuggestions extends Base {
   static config = {

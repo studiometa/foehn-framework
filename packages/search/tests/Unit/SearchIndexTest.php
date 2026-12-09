@@ -80,6 +80,16 @@ it('suggests the best matches with their title and post type', function () {
     expect($suggestions[0])->toHaveKeys(['id', 'title', 'post_type']);
 });
 
+it('suggests only the posts of a post type when it is given one', function () {
+    $this->index->saveMany('en', [
+        ['id' => 1, 'post_type' => 'post', 'title' => 'Bread'],
+        ['id' => 2, 'post_type' => 'place', 'title' => 'Bread bakery'],
+    ]);
+
+    expect(array_column($this->index->suggest('en', 'bread', 5, 'place'), 'id'))->toBe([2]);
+    expect($this->index->suggest('en', 'bread', 5, 'page'))->toBe([]);
+});
+
 it('deletes a document from the indexes it is given', function () {
     $this->index->save('en', ['id' => 1, 'post_type' => 'post', 'title' => 'Bread']);
     $this->index->delete(1, ['en', 'fr']);

@@ -28,6 +28,9 @@ final readonly class PlacesView
     /** How a map frames the result: on the first load and after each Fetch update. */
     public const array FIT_BOUNDS_OPTIONS = ['padding' => 60, 'maxZoom' => 12];
 
+    /** The filter of studiometa/foehn-search that gives the suggestions URL of a post type. */
+    public const string SUGGESTIONS_URL_FILTER = 'foehn/search/suggestions_url';
+
     public function __construct(
         public PlacesConfig $config,
     ) {}
@@ -114,6 +117,20 @@ final readonly class PlacesView
         }
 
         return $options;
+    }
+
+    /**
+     * The URL of the place suggestions of studiometa/foehn-search, or null.
+     *
+     * Read through the `foehn/search/suggestions_url` filter, so the package does not
+     * require foehn-search: without it, or when `place` has no search document, nothing
+     * adds the filter and the field has no suggestions.
+     */
+    public function suggestionsUrl(): ?string
+    {
+        $url = apply_filters(self::SUGGESTIONS_URL_FILTER, null, Place::POST_TYPE);
+
+        return is_string($url) && $url !== '' ? $url : null;
     }
 
     /**

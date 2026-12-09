@@ -250,6 +250,39 @@ describe('Filters', function () {
 
         expect($html)->toMatch('/value="agency"\s+disabled\s*>/');
     });
+
+    it('renders a plain text field when foehn-search gives no suggestions URL', function () {
+        $html = renderPlaces('Filters.twig', placesResult());
+
+        expect($html)
+            ->toContain('<div class="places-filters__search">')
+            ->not->toContain('SearchSuggestions')
+            ->not->toContain('data-ref="list"');
+    });
+
+    it('names the suggestions component when foehn-search gives the URL of the place suggestions', function () {
+        add_filter(
+            PlacesView::SUGGESTIONS_URL_FILTER,
+            static fn(?string $url, string $postType): ?string => $postType === 'place'
+                ? 'https://example.com/wp-json/foehn-search/v1/suggestions?post_type=place&lang=en'
+                : $url,
+            10,
+            2,
+        );
+
+        $html = renderPlaces('Filters.twig', placesResult());
+
+        expect($html)
+            ->toContain('data-component="SearchSuggestions"')
+            ->toContain(
+                'data-option-endpoint="https://example.com/wp-json/foehn-search/v1/suggestions?post_type=place&amp;lang=en"',
+            )
+            ->toMatch('/name="q"\s+maxlength="100"\s+value="" data-ref="input" autocomplete="off"/')
+            ->toContain('aria-controls="place-search-suggestions"')
+            ->toContain(
+                '<ul id="place-search-suggestions" class="places-filters__suggestions" data-ref="list" hidden></ul>',
+            );
+    });
 });
 
 describe('Geocoder', function () {
@@ -468,6 +501,25 @@ describe('PlacesView', function () {
             ->toBe('https://example.com/place/?view=map');
     });
 
+    it('reads the place suggestions URL through the filter of foehn-search, and null without it', function () {
+        $view = new PlacesView(new PlacesConfig());
+
+        expect($view->suggestionsUrl())->toBeNull();
+
+        add_filter(PlacesView::SUGGESTIONS_URL_FILTER, static fn(): string => '', 10, 2);
+
+        expect($view->suggestionsUrl())->toBeNull();
+
+        add_filter(
+            PlacesView::SUGGESTIONS_URL_FILTER,
+            static fn(?string $url, string $postType): string => '/suggestions?post_type=' . $postType,
+            20,
+            2,
+        );
+
+        expect($view->suggestionsUrl())->toBe('/suggestions?post_type=place');
+    });
+
     it('lets a configured geocoder language win', function () {
         $view = new PlacesView(new PlacesConfig(geocoderOptions: ['language' => 'de']));
 
@@ -570,9 +622,18 @@ describe('Browser fixtures', function () {
                 'total' => 2,
                 'bounds' => [[4.6278, 43.6767], [4.8357, 45.764]],
             ],
+            // With foehn-search indexing `place`: the text field has its suggestions.
+            'list-suggestions' => ['request' => $request(''), 'places' => [$paris, $lyon], 'total' => 3, 'pages' => 2],
         ];
 
         foreach ($states as $name => $state) {
+            if ($name === 'list-suggestions') {
+                add_filter(
+                    PlacesView::SUGGESTIONS_URL_FILTER,
+                    static fn(): string => '/wp-json/foehn-search/v1/suggestions?post_type=place&lang=en',
+                );
+            }
+
             $html = $renderPage(placesResult([...$state, 'facets' => $facets], $config), $config);
             $path = $fixtures . '/' . $name . '.html';
 

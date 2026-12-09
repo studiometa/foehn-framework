@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Studiometa\Foehn\Search\Config\SearchConfig;
 use Studiometa\Foehn\Search\Discovery\SearchDocumentDiscovery;
 use Studiometa\Foehn\Search\SearchDocuments;
 use Studiometa\Foehn\Search\Tests\Fixtures\NotADocumentFixture;
@@ -44,7 +45,27 @@ it('adds the index and query hooks when there is a search document', function ()
         'shutdown',
         'pre_get_posts',
         'posts_search',
+        'foehn/search/suggestions_url',
     ]);
+});
+
+it('gives the suggestions URL of a searchable post type through a filter, and null for another', function () {
+    wp_stub_reset();
+    $documents = new SearchDocuments();
+    $container = bootTestContainer();
+    $container->singleton(SearchDocuments::class, $documents);
+    $container->singleton(SearchConfig::class, new SearchConfig(directory: sys_get_temp_dir() . '/foehn-search-url'));
+
+    $discovery = new SearchDocumentDiscovery($documents);
+    $discovery->discover(testDiscoveryLocation(), new ClassReflector(PostDocumentFixture::class));
+    $discovery->apply();
+
+    expect(apply_filters('foehn/search/suggestions_url', null, 'post'))
+        ->toStartWith('http://example.com/wp-json/foehn-search/v1/suggestions?post_type=post&lang=')
+        ->and(apply_filters('foehn/search/suggestions_url', null, 'place'))
+        ->toBeNull();
+
+    tearDownTestContainer();
 });
 
 it('adds no hook to a site without a search document', function () {
