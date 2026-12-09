@@ -244,6 +244,61 @@ Without it, a bound block still prints the value on the front end. For a form wi
 
 Declaring a key that ACF also manages is fine, and is the migration path: ACF keeps the editing UI, the declaration adds the REST schema. See [#[AsPostMeta]](/api/as-post-meta) for every parameter.
 
+## Admin list columns and filters
+
+`#[AsAdminColumn]` adds a column to the admin list of a post type, and `#[AsAdminFilter]` adds a dropdown above it. Both go on the model, as `#[AsPostMeta]` does, and take the post type from its `#[AsPostType]`.
+
+```php
+use Studiometa\Foehn\Attributes\AsAdminColumn;
+use Studiometa\Foehn\Attributes\AsAdminFilter;
+use Studiometa\Foehn\Attributes\AsPostMeta;
+use Studiometa\Foehn\Attributes\AsPostType;
+use Studiometa\Foehn\Models\Post;
+use WP_Query;
+
+#[AsPostType(name: 'event', singular: 'Event', plural: 'Events')]
+#[AsPostMeta(key: 'seats', type: 'integer', control: 'number', label: 'Seats')]
+#[AsPostMeta(key: 'room', control: 'select', label: 'Room', options: self::ROOMS)]
+#[AsAdminColumn(key: 'seats', label: 'Seats', meta: 'seats', sortable: true, numeric: true)]
+#[AsAdminColumn(key: 'room', label: 'Room', render: 'roomColumn')]
+#[AsAdminFilter(key: 'room', label: 'All rooms', options: self::ROOMS, meta: 'room')]
+#[AsAdminFilter(key: 'full', label: 'All events', options: ['yes' => 'Full'], query: 'filterFull')]
+final class Event extends Post
+{
+    public const array ROOMS = ['main' => 'Main hall', 'small' => 'Small hall'];
+
+    public static function roomColumn(int $postId): string
+    {
+        $room = (string) get_post_meta($postId, 'room', true);
+
+        return esc_html(self::ROOMS[$room] ?? $room);
+    }
+
+    public static function filterFull(WP_Query $query, string $value): void
+    {
+        $metaQuery = $query->get('meta_query');
+        $metaQuery = is_array($metaQuery) ? $metaQuery : [];
+        $metaQuery[] = ['key' => 'seats', 'value' => 0, 'type' => 'NUMERIC'];
+
+        $query->set('meta_query', $metaQuery);
+    }
+}
+```
+
+A column:
+
+- shows the value of its `meta` key, escaped, or the HTML that its `render` method returns;
+- goes before the date column, or after the column that `after` names;
+- sorts the list when it is `sortable` (by `meta`, as a number with `numeric: true`) or has a `sort` method. A post with no value stays in the sorted list.
+
+A filter:
+
+- shows `label` as its first option, then its `options`;
+- keeps the posts whose `meta` is the selected value, or calls its `query` method with the selected value;
+- ignores a value that is not one of its `options`.
+
+`render`, `sort` and `query` are names of public static methods on the class, never closures, for the same reason as `sanitize`. Føhn adds the columns and filters only in the admin, on the hooks of the classic list table. Føhn reports a declaration with nothing to show or to filter by, or a method that does not exist, and does not add it. See [#[AsAdminColumn]](/api/as-admin-column) and [#[AsAdminFilter]](/api/as-admin-filter) for every parameter.
+
 ## Using in Templates
 
 Your custom methods are available in Twig templates:

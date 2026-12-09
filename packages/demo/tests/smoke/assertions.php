@@ -158,6 +158,7 @@ $results->containsAll('the theme Twig filter is registered', ['plural'], array_m
 $results->containsAll(
     'every framework discovery is found by scanning',
     [
+        Discovery\AdminListDiscovery::class,
         Discovery\BlockCategoryDiscovery::class,
         Discovery\BlockDiscovery::class,
         Discovery\BlockPatternDiscovery::class,
@@ -339,6 +340,24 @@ $results->containsAll(
     'demo menus are registered',
     ['header', 'footer', 'legal'],
     array_keys(get_registered_nav_menus()),
+);
+
+// #[AsAdminColumn] and #[AsAdminFilter] on Project. WP-CLI is not the admin, so the
+// list table hooks are not added here: this asserts what the discovery found. The
+// framework smoke suite runs the real list table.
+$projectListTables = array_values(array_filter(
+    Kernel::get(DiscoveryRunner::class)->getDiscoveries()[Discovery\AdminListDiscovery::class]->tables(),
+    static fn(Studiometa\Foehn\Admin\PostListTable $table): bool => $table->postType === 'project',
+));
+$results->same(
+    'the project list has the admin columns and filters',
+    [['year', 'client', 'photographs'], ['capture_format', 'has_film']],
+    $projectListTables === []
+        ? []
+        : [
+            array_map(static fn($column): string => $column->key, $projectListTables[0]->columns),
+            array_map(static fn($filter): string => $filter->key, $projectListTables[0]->filters),
+        ],
 );
 
 // A meta key registered against every post type instead of one is the mistake

@@ -222,6 +222,34 @@ What an editor can use:
 
 Scripts and agents write values with `wp post meta update <id> <key> <value>`, or `--meta_input` on `wp post create` (see [Sample content and menus](#sample-content-and-menus-with-wp-cli)). The `sanitize` method runs in both cases.
 
+## Admin list columns and filters
+
+`#[AsAdminColumn]` and `#[AsAdminFilter]` are repeatable, on the model class. They take the post type from `#[AsPostType]` or `#[AsTimberModel]`, or from `postType`. Føhn adds them only in the admin, to the classic list table (`edit.php`).
+
+```php
+#[AsPostType(name: 'product', singular: 'Product', plural: 'Products')]
+#[AsAdminColumn(key: 'price', label: 'Price', meta: 'price', sortable: true, numeric: true)]
+#[AsAdminColumn(key: 'stock', label: 'Stock', render: 'stockColumn', after: 'title')]
+#[AsAdminFilter(key: 'color', label: 'All colors', options: ['red' => 'Red', 'blue' => 'Blue'], meta: 'color')]
+final class Product extends Post
+{
+    public static function stockColumn(int $postId): string
+    {
+        return esc_html((string) get_post_meta($postId, 'stock', true));
+    }
+}
+```
+
+Column arguments: `key`, `label`, `meta`, `render` (`(int $postId): string`, returns HTML that it escaped), `sortable`, `numeric` (sort `meta` as a number), `sort` (`(WP_Query $query, string $order): void`), `after` (the column before it; default: before the date), `postType`.
+
+Filter arguments: `key` (the URL parameter; not a WordPress query var such as `year`), `label` (the "All …" option), `options` (value => label), `meta`, `query` (`(WP_Query $query, string $value): void`; add to `meta_query`, do not replace it), `postType`.
+
+Rules:
+
+- `render`, `sort` and `query` are names of public static methods on the class. Never closures.
+- A filter ignores a value that is not one of its `options`.
+- A column sorted by `meta` keeps the posts with no value.
+
 ## Sample content and menus with WP-CLI
 
 Sample content and menus go in a seeder (see [Seeders](#seeders)): an item created by hand is lost when the database is rebuilt. Use these commands to check what a seeder wrote, or to change one item while you work. Read the project conventions first (`AGENTS.md`).

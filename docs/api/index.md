@@ -16,14 +16,16 @@ An attribute on a class tells discovery what the class declares. Discovery regis
 
 ### Content types
 
-| Attribute                               | Description                                |
-| --------------------------------------- | ------------------------------------------ |
-| [`#[AsPostType]`](./as-post-type)       | Register a custom post type                |
-| [`#[AsPostMeta]`](./as-post-meta)       | Register a meta key, with a REST schema    |
-| [`#[AsTaxonomy]`](./as-taxonomy)        | Register a custom taxonomy                 |
-| [`#[AsMenu]`](./as-menu)                | Register a navigation menu location        |
-| [`#[AsTimberModel]`](./as-timber-model) | Map Timber class without type registration |
-| [`#[AsImageSize]`](./as-image-size)     | Register a custom image size               |
+| Attribute                               | Description                                   |
+| --------------------------------------- | --------------------------------------------- |
+| [`#[AsPostType]`](./as-post-type)       | Register a custom post type                   |
+| [`#[AsPostMeta]`](./as-post-meta)       | Register a meta key, with a REST schema       |
+| [`#[AsAdminColumn]`](./as-admin-column) | Add a column to the admin list of a post type |
+| [`#[AsAdminFilter]`](./as-admin-filter) | Add a dropdown that filters the admin list    |
+| [`#[AsTaxonomy]`](./as-taxonomy)        | Register a custom taxonomy                    |
+| [`#[AsMenu]`](./as-menu)                | Register a navigation menu location           |
+| [`#[AsTimberModel]`](./as-timber-model) | Map Timber class without type registration    |
+| [`#[AsImageSize]`](./as-image-size)     | Register a custom image size                  |
 
 ### Views
 

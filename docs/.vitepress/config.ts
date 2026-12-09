@@ -174,6 +174,8 @@ export default defineConfig({
             { text: "#[AsFilter]", link: "/api/as-filter" },
             { text: "#[AsPostType]", link: "/api/as-post-type" },
             { text: "#[AsPostMeta]", link: "/api/as-post-meta" },
+            { text: "#[AsAdminColumn]", link: "/api/as-admin-column" },
+            { text: "#[AsAdminFilter]", link: "/api/as-admin-filter" },
             { text: "#[AsTaxonomy]", link: "/api/as-taxonomy" },
             { text: "#[AsMenu]", link: "/api/as-menu" },
             { text: "#[AsTimberModel]", link: "/api/as-timber-model" },
