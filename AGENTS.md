@@ -34,7 +34,8 @@ composer test          # all PHP suites (composer test:foehn, test:acf, test:pla
 composer test:smoke    # the framework smoke suite, against the starter
 composer lint          # mago lint + mago fmt --check + mago guard (package boundaries)
 composer fix           # mago lint --fix + mago fmt
-composer analyse       # mago analyse
+composer analyse       # mago analyse, with the baseline in mago-baseline.toml
+composer analyse:baseline # remove the baseline entries of the issues you fixed
 npm run test:editor    # JavaScript tests of packages/foehn
 npm run fmt:check      # Markdown format
 ```

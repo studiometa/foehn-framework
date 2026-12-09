@@ -1,0 +1,1885 @@
+variant = "loose"
+
+[[issues]]
+file = "packages/acf/src/Acf/Fragments/BackgroundBuilder.php"
+code = "mixed-method-access"
+message = "Attempting to call method `addRange()` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Acf/Fragments/BackgroundBuilder.php"
+code = "mixed-method-access"
+message = "Attempting to call method `addTrueFalse()` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Acf/Fragments/BackgroundBuilder.php"
+code = "mixed-method-access"
+message = "Attempting to call method `and()` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Acf/Fragments/BackgroundBuilder.php"
+code = "mixed-method-access"
+message = "Attempting to call method `conditional()` on a non-object type (`mixed`)."
+count = 3
+
+[[issues]]
+file = "packages/acf/src/Acf/Fragments/BackgroundBuilder.php"
+code = "non-documented-method"
+message = 'Ambiguous method call to `addImage` on class `StoutLogic\AcfBuilder\ConditionalBuilder`.'
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Blocks/AcfBlockFields.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #2 of `add_filter`: expected `(callable(...mixed): mixed)`, but provided type `array{0: class-string, 1: string}|callable-string` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Blocks/AcfBlockFields.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #2 of `add_filter`: expected `(callable(...mixed): mixed)`, but provided type `list{acf_field, string('format_value')}` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Blocks/AcfBlockFields.php"
+code = "less-specific-return-statement"
+message = 'Returned type `array<array-key, mixed>` is less specific than the declared return type `array<string, mixed>` for function `Studiometa\Foehn\Blocks\AcfBlockFields::get`.'
+count = 2
+
+[[issues]]
+file = "packages/acf/src/Blocks/AcfBlockFields.php"
+code = "redundant-condition"
+message = "This condition (type `true`) will always evaluate to true."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Blocks/AcfBlockRenderer.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #2 of `implode`: expected `array<array-key, Stringable|null|scalar>|null`, but provided type `list<truthy-mixed>` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Console/Commands/MakeAcfBlockCommand.php"
+code = "less-specific-argument"
+message = 'Argument type mismatch for argument #1 of `Studiometa\Foehn\Console\Commands\MakeAcfBlockCommand::formatArrayCode`: expected `array<string, mixed>`, but provided type `array<array-key, mixed>` is less specific.'
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfBlockDiscovery.php"
+code = "less-specific-argument"
+message = 'Argument type mismatch for argument #2 of `Studiometa\Foehn\Blocks\AcfBlockRenderer::render`: expected `array<string, mixed>`, but provided type `array<array-key, mixed>` is less specific.'
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfBlockDiscovery.php"
+code = "mixed-argument"
+message = "Invalid argument type for argument #1 of `acf_add_local_field_group`: expected `array<array-key, mixed>`, but found `mixed`."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfBlockDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\AcfBlockDiscovery::registerBlock`: expected `class-string<Studiometa\Foehn\Contracts\AcfBlockInterface>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfBlockDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 2
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfBlockDiscovery.php"
+code = "mixed-method-access"
+message = "Attempting to call method `build()` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfBlockDiscovery.php"
+code = "mixed-method-access"
+message = "Attempting to call method `setLocation()` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfBlockDiscovery.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$instance`."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfBlockDiscovery.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$renderer`."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"
+code = "docblock-type-mismatch"
+message = "Docblock type mismatch for variable `$location`."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"
+code = "mixed-argument"
+message = "Invalid argument type for argument #1 of `acf_add_local_field_group`: expected `array<array-key, mixed>`, but found `mixed`."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\AcfFieldGroupDiscovery::registerFieldGroup`: expected `class-string<Studiometa\Foehn\Contracts\AcfFieldGroupInterface>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 2
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"
+code = "mixed-array-assignment"
+message = "Unsafe array assignment on type `mixed`."
+count = 7
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"
+code = "mixed-method-access"
+message = "Attempting to call method `and()` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"
+code = "mixed-method-access"
+message = "Attempting to call method `build()` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"
+code = "mixed-method-access"
+message = "Attempting to call method `or()` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"
+code = "mixed-method-access"
+message = "Attempting to call method `setLocation()` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfOptionsPageDiscovery.php"
+code = "docblock-type-mismatch"
+message = "Docblock type mismatch for variable `$className`."
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfOptionsPageDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\AcfOptionsPageDiscovery::registerOptionsPage`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Discovery/AcfOptionsPageDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\AcfOptionsPageDiscovery::registerFields`: expected `class-string<Studiometa\Foehn\Contracts\AcfOptionsPageInterface>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Services/AcfOptionsService.php"
+code = "less-specific-return-statement"
+message = 'Returned type `array<array-key, mixed>` is less specific than the declared return type `array<string, mixed>` for function `Studiometa\Foehn\Services\AcfOptionsService::all`.'
+count = 1
+
+[[issues]]
+file = "packages/acf/src/Services/AcfOptionsService.php"
+code = "less-specific-return-statement"
+message = 'Returned type `array<array-key, mixed>|null` is less specific than the declared return type `array<string, mixed>|null` for function `Studiometa\Foehn\Services\AcfOptionsService::getObject`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Assets/ViteManifest.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #1 of `wp_enqueue_script`: expected `non-empty-string`, but possibly received `string`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Assets/ViteManifest.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #3 of `wp_enqueue_script`: expected `array<array-key, non-empty-string>`, but possibly received `array<array-key, string>`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Assets/WebpackManifest.php"
+code = "mixed-operand"
+message = "Invalid right operand: type `mixed` cannot be reliably used in string concatenation."
+count = 4
+
+[[issues]]
+file = "packages/foehn/src/Assets/WebpackManifest.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #3 of `wp_enqueue_script`: expected `array<array-key, non-empty-string>`, but possibly received `array<array-key, string>`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Blocks/BlockEditorAssets.php"
+code = "mixed-operand"
+message = "Invalid left operand: type `mixed` cannot be reliably used in string concatenation."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Blocks/BlockEditorAssets.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #3 of `wp_enqueue_script`: expected `array<array-key, non-empty-string>`, but possibly received `list<string>`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Blocks/BlockJsonGenerator.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Blocks\BlockAttributeSchema::toRegistration`: expected `array<string, array<string, mixed>>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Blocks/BlockSchedule.php"
+code = "mixed-operand"
+message = "Casting `mixed` to `bool`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Blocks/BlockSchedule.php"
+code = "mixed-operand"
+message = "Invalid left operand: type `mixed` cannot be reliably used in string concatenation."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Blocks/BlockSchedule.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #3 of `wp_enqueue_script`: expected `array<array-key, non-empty-string>`, but possibly received `list<string>`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Blocks/Concerns/ValidatesFields.php"
+code = "mixed-operand"
+message = "Casting `mixed` to `bool`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Blocks/PrepublishChecks.php"
+code = "mixed-operand"
+message = "Invalid left operand: type `mixed` cannot be reliably used in string concatenation."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Blocks/PrepublishChecks.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #3 of `wp_enqueue_script`: expected `array<array-key, non-empty-string>`, but possibly received `list<string>`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Cache/TaggedCache.php"
+code = "less-specific-return-statement"
+message = 'Returned type `array<array-key, mixed>` is less specific than the declared return type `array<string, list<string>>` for function `Studiometa\Foehn\Cache\TaggedCache::getTagsMapping`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Cache/TaggedCache.php"
+code = "mixed-return-statement"
+message = 'Could not infer a precise return type for function `Studiometa\Foehn\Cache\TaggedCache::remember`. Saw type `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Cache/TransientCache.php"
+code = "mixed-return-statement"
+message = 'Could not infer a precise return type for function `Studiometa\Foehn\Cache\TransientCache::remember`. Saw type `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Concerns/QueriesPostType.php"
+code = "docblock-type-mismatch"
+message = "Docblock type mismatch for expression."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Config/DiscoveryConfig.php"
+code = "mixed-operand"
+message = "Invalid left operand: type `mixed` cannot be reliably used in string concatenation."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Config/PageCacheConfig.php"
+code = "redundant-type-comparison"
+message = "Redundant type assertion: `$name` is already `string`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Console/ClassFileGenerator.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$attribute`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Console/Commands/DiscoveryListCommand.php"
+code = "mixed-argument"
+message = '''Invalid argument type for argument #1 of `Studiometa\Foehn\Console\Commands\DiscoveryListCommand::rows`: expected `list<array{'attribute': null|string, 'location': string, 'values': array<string, string>}>`, but found `mixed`.'''
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Console/Commands/DiscoveryListCommand.php"
+code = "mixed-argument"
+message = "Invalid argument type for argument #2 of `sprintf`: expected `Stringable|null|scalar`, but found `mixed`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Console/Commands/DiscoveryListCommand.php"
+code = "mixed-argument"
+message = "Invalid argument type for argument #3 of `sprintf`: expected `Stringable|null|scalar`, but found `mixed`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Console/Commands/DiscoveryListCommand.php"
+code = "mixed-argument"
+message = "Invalid argument type for argument #4 of `sprintf`: expected `Stringable|null|scalar`, but found `mixed`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Console/Commands/DiscoveryListCommand.php"
+code = "mixed-operand"
+message = "Left operand in `>` comparison has `mixed` type."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Console/Commands/DiscoveryListCommand.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #2 of `str_repeat`: expected `non-negative-int`, but possibly received `int`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Console/Commands/MakePostTypeCommand.php"
+code = "less-specific-argument"
+message = '''Argument type mismatch for argument #7 of `Studiometa\Foehn\Console\GenerationRequest::__construct`: expected `array<string, array{'body': string, 'returnType': string}>`, but provided type `array<array-key, mixed>` is less specific.'''
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Console/Commands/PageCacheStatusCommand.php"
+code = "mixed-operand"
+message = "Casting `mixed` to `bool`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Console/Commands/PageCacheStatusCommand.php"
+code = "mixed-operand"
+message = "Invalid left operand: type `mixed` cannot be reliably used in string concatenation."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Console/ProjectConventions.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #1 of `Studiometa\Foehn\Inspect\DiscoveredItems::of`: expected `class-string<Tempest\Discovery\Discovery>`, but possibly received `string`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Console/Stubs/ImageSizeStub.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #4 of `wp_get_attachment_image`: expected `array{'alt'?: string, 'class'?: string, 'decoding'?: string, 'fetchpriority'?: string, 'loading'?: false|string, 'sizes'?: string, 'src'?: string, 'srcset'?: string}`, but possibly received `array<string, string>`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Console/Stubs/ShortcodeStub.php"
+code = "mixed-argument"
+message = "Invalid argument type for argument #1 of `esc_attr`: expected `float|int|string`, but found `mixed`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Console/Stubs/ShortcodeStub.php"
+code = "mixed-argument"
+message = "Invalid argument type for argument #1 of `esc_html`: expected `float|int|string`, but found `mixed`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Console/WpCli.php"
+code = "mixed-operand"
+message = "Right operand in `&&` operation has `mixed` type."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Data/ImageData.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #3 of `Studiometa\Foehn\Data\ImageData::__construct`: expected `string`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Data/LinkData.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Data\LinkData::__construct`: expected `string`, but found `truthy-mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Data/LinkData.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Data\LinkData::__construct`: expected `string`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Data/LinkData.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #3 of `Studiometa\Foehn\Data\LinkData::__construct`: expected `string`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Data/SpacingData.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Data\SpacingData::__construct`: expected `string`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Data/SpacingData.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Data\SpacingData::__construct`: expected `string`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/DebugLog/DebugLog.php"
+code = "mixed-operand"
+message = "Casting `mixed` to `bool`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/BlockBindingDiscovery.php"
+code = "less-specific-argument"
+message = 'Argument type mismatch for argument #1 of `Studiometa\Foehn\Contracts\BlockBindingInterface::value`: expected `array<string, mixed>`, but provided type `array<array-key, mixed>` is less specific.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/BlockBindingDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\BlockBindingDiscovery::registerSource`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/BlockBindingDiscovery.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #1 of `register_block_bindings_source`: expected `truthy-lowercase-string`, but possibly received `string`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/BlockDiscovery.php"
+code = "less-specific-argument"
+message = 'Argument type mismatch for argument #2 of `Studiometa\Foehn\Blocks\BlockRenderer::render`: expected `array<string, mixed>`, but provided type `array<array-key, mixed>` is less specific.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/BlockDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Blocks\BlockAttributeSchema::toEditorFields`: expected `array<string, array<string, mixed>>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/BlockDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Blocks\BlockAttributeSchema::toRegistration`: expected `array<string, array<string, mixed>>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/BlockDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\BlockDiscovery::registerBlock`: expected `class-string<Studiometa\Foehn\Contracts\BlockInterface>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/BlockDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Discovery/BlockDiscovery.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$instance`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/BlockDiscovery.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$renderer`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/BlockPatternDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\BlockPatternDiscovery::registerPattern`: expected `class-string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/BlockPatternDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #3 of `Studiometa\Foehn\Discovery\BlockPatternDiscovery::registerPattern`: expected `bool`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/BlockPatternDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 3
+
+[[issues]]
+file = "packages/foehn/src/Discovery/BlockPatternDiscovery.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$view`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CliCommandDiscovery.php"
+code = "less-specific-argument"
+message = 'Argument type mismatch for argument #1 of `Studiometa\Foehn\Console\CliCommandInterface::__invoke`: expected `array<int, string>`, but provided type `array<array-key, mixed>` is less specific.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CliCommandDiscovery.php"
+code = "less-specific-argument"
+message = 'Argument type mismatch for argument #2 of `Studiometa\Foehn\Console\CliCommandInterface::__invoke`: expected `array<string, string>`, but provided type `array<array-key, mixed>` is less specific.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CliCommandDiscovery.php"
+code = "less-specific-argument"
+message = 'Argument type mismatch for argument #3 of `Studiometa\Foehn\Console\ProductionGuard::allows`: expected `array<string, mixed>`, but provided type `array<array-key, mixed>` is less specific.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CliCommandDiscovery.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #1 of `array_column`: expected `array<array-key, array<string('className'), ('V.array_column() extends mixed)>|object>|list<array<string('className'), ('V.array_column() extends mixed)>|object>`, but provided type `non-empty-list<mixed>` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CliCommandDiscovery.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #2 of `implode`: expected `array<array-key, Stringable|null|scalar>|null`, but provided type `array<array-key, mixed>` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CliCommandDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\CliCommandDiscovery::commandName`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CliCommandDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #3 of `Studiometa\Foehn\Discovery\CliCommandDiscovery::registerCommand`: expected `class-string<Studiometa\Foehn\Console\CliCommandInterface>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CliCommandDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CliCommandDiscovery.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$command`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/ContextProviderDiscovery.php"
+code = "less-specific-argument"
+message = 'Argument type mismatch for argument #1 of `Studiometa\Foehn\Views\TimberViewEngine::provideTimberData`: expected `array<string, mixed>`, but provided type `array<array-key, mixed>` is less specific.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/ContextProviderDiscovery.php"
+code = "mixed-argument"
+message = '''Invalid argument type for argument #1 of `Tempest\Container\get`: expected `class-string<'TClassName.tempest\container\get() extends object>`, but found `mixed`.'''
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/ContextProviderDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Discovery/ContextProviderDiscovery.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$registry`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CronDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\CronDiscovery::registerCron`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CronDiscovery.php"
+code = "mixed-method-access"
+message = "Attempting to call method `save_action()` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CustomizerSectionDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\CustomizerSectionDiscovery::registerSection`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CustomizerSectionDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Settings\Settings::register`: expected `array<string, Studiometa\Foehn\Settings\Setting>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CustomizerSectionDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #3 of `Studiometa\Foehn\Settings\Settings::register`: expected `class-string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/CustomizerSectionDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 3
+
+[[issues]]
+file = "packages/foehn/src/Discovery/DiscoveryRunner.php"
+code = "non-existent-method"
+message = 'Method `report` does not exist on type `Tempest\Discovery\Discovery`.'
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Discovery/HookDiscovery.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #2 of `add_action`: expected `(callable(...mixed): mixed)`, but provided type `list{object, mixed}` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/HookDiscovery.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #2 of `add_filter`: expected `(callable(...mixed): mixed)`, but provided type `list{object, mixed}` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/HookDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\HookDiscovery::registerHook`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/HookDiscovery.php"
+code = "mixed-argument"
+message = '''Invalid argument type for argument #1 of `Tempest\Container\Container::get`: expected `class-string<'TClassName.tempest\container\container::get() extends object>`, but found `mixed`.'''
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/ImageSizeDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\ImageSizeDiscovery::registerImageSize`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/ImageSizeDiscovery.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #2 of `add_image_size`: expected `non-negative-int`, but possibly received `int`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/ImageSizeDiscovery.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #3 of `add_image_size`: expected `non-negative-int`, but possibly received `int`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/InstalledPackages.php"
+code = "mixed-operand"
+message = "Invalid right operand: type `nonnull` cannot be reliably used in string concatenation."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/JobDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\JobDiscovery::registerJob`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/JsonLdDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Discovery/JsonLdDiscovery.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$provider`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/MenuDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/MenuDiscovery.php"
+code = "mixed-array-assignment"
+message = "Unsafe array assignment on type `nonnull`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/PostMetaDiscovery.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #3 of `register_meta`: expected `array{'auth_callback'?: (callable(...mixed): mixed), 'default'?: mixed, 'description'?: string, 'label'?: string, 'object_subtype'?: string, 'revisions_enabled'?: bool, 'sanitize_callback'?: (callable(...mixed): mixed), 'show_in_rest'?: array<array-key, mixed>|bool, 'single'?: bool, 'type'?: string}`, but provided type `array{'auth_callback': (closure(): bool), 'default'?: array<array-key, mixed>|scalar, 'description': string, 'object_subtype': mixed, 'sanitize_callback'?: list{class-string, string}, 'show_in_rest': array{'schema': array<string, mixed>}|bool, 'single': bool, 'type': string}` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/PostMetaDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\PostMetaDiscovery::registerMeta`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/PostMetaDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Discovery/PostTypeDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\PostTypeDiscovery::registerPostType`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/PostTypeDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\PostTypes\PostTypeRegistry::register`: expected `class-string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/PostTypeDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\PostTypeDiscovery::registerTimberClassMap`: expected `class-string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RestRouteDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\RestRouteDiscovery::isWanted`: expected `class-string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RestRouteDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\RestRouteDiscovery::registerRoute`: expected `class-string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RestRouteDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #3 of `Studiometa\Foehn\Discovery\RestRouteDiscovery::registerRoute`: expected `string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RestRouteDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 4
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RestRouteDiscovery.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #1 of `register_rest_route`: expected `truthy-string`, but possibly received `string`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RestRouteDiscovery.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #2 of `register_rest_route`: expected `truthy-string`, but possibly received `string`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RewriteRuleDiscovery.php"
+code = "less-specific-nested-argument-type"
+message = 'Argument type mismatch for argument #1 of `Studiometa\Foehn\Discovery\RewriteRuleDiscovery::registerDispatcher`: expected `list<array<string, mixed>>`, but provided type `list<mixed>` is less specific.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RewriteRuleDiscovery.php"
+code = "mixed-argument"
+message = '''Invalid argument type for argument #1 of `Tempest\Container\Container::get`: expected `class-string<'TClassName.tempest\container\container::get() extends object>`, but found `mixed`.'''
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RewriteRuleDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\RewriteRuleDiscovery::matches`: expected `array<string, string|true>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RewriteRuleDiscovery.php"
+code = "mixed-argument"
+message = "Invalid argument type for argument #2 of `sprintf`: expected `Stringable|null|scalar`, but found `mixed`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RewriteRuleDiscovery.php"
+code = "mixed-argument"
+message = "Invalid argument type for argument #3 of `sprintf`: expected `Stringable|null|scalar`, but found `mixed`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RewriteRuleDiscovery.php"
+code = "mixed-argument"
+message = "Invalid argument type for argument #4 of `sprintf`: expected `Stringable|null|scalar`, but found `mixed`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RewriteRuleDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RewriteRuleDiscovery.php"
+code = "mixed-property-access"
+message = "Attempting to access property `$after` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RewriteRuleDiscovery.php"
+code = "mixed-property-access"
+message = "Attempting to access property `$query` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RewriteRuleDiscovery.php"
+code = "mixed-property-access"
+message = "Attempting to access property `$regex` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RewriteRuleDiscovery.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #1 of `Studiometa\Foehn\Discovery\RewriteRuleDiscovery::flushWhenChanged`: expected `list<array<string, mixed>>`, but possibly received `non-empty-array<array-key, mixed>`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/RewriteRuleDiscovery.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #3 of `add_rewrite_rule`: expected `string('bottom')|string('top')`, but possibly received `string`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/SettingsPageDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\SettingsPageDiscovery::registerFields`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/SettingsPageDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\SettingsPageDiscovery::registerPage`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/SettingsPageDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Settings\Settings::register`: expected `array<string, Studiometa\Foehn\Settings\Setting>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/SettingsPageDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #3 of `Studiometa\Foehn\Settings\Settings::register`: expected `class-string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/SettingsPageDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 3
+
+[[issues]]
+file = "packages/foehn/src/Discovery/SettingsPageDiscovery.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #4 of `add_menu_page`: expected `truthy-string`, but possibly received `string`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Discovery/SettingsPageDiscovery.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #5 of `add_submenu_page`: expected `truthy-string`, but possibly received `string`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/ShortcodeDiscovery.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #2 of `add_shortcode`: expected `(callable(array<array-key, string>, null|string, string): string)`, but provided type `(closure(mixed, mixed=, mixed=): mixed)` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/ShortcodeDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\ShortcodeDiscovery::registerShortcode`: expected `string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/ShortcodeDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #3 of `Studiometa\Foehn\Discovery\ShortcodeDiscovery::registerShortcode`: expected `string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/ShortcodeDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 3
+
+[[issues]]
+file = "packages/foehn/src/Discovery/ShortcodeDiscovery.php"
+code = "possibly-invalid-argument"
+message = '''Possible argument type mismatch for argument #1 of `Tempest\Container\get`: expected `class-string<'TClassName.tempest\container\get() extends object>`, but possibly received `string`.'''
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/ShortcodeDiscovery.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #1 of `add_shortcode`: expected `non-empty-string`, but possibly received `string`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/TaxonomyDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\TaxonomyDiscovery::registerTaxonomy`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/TaxonomyDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\TaxonomyDiscovery::registerTimberClassMap`: expected `class-string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/TemplateControllerDiscovery.php"
+code = "less-specific-argument"
+message = 'Argument type mismatch for argument #1 of `Studiometa\Foehn\Views\TemplateContext::fromTimberContext`: expected `array<string, mixed>`, but provided type `array<array-key, mixed>` is less specific.'
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Discovery/TemplateControllerDiscovery.php"
+code = "mixed-operand"
+message = "Casting `mixed` to `bool`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/TemplateControllerDiscovery.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$logger`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/TemplateControllerDiscovery.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$renderer`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/TimberModelDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\TimberModelDiscovery::registerTimberModel`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/TimberModelDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\PostTypes\PostTypeRegistry::register`: expected `class-string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/TwigExtensionDiscovery.php"
+code = "mixed-argument"
+message = '''Invalid argument type for argument #1 of `Tempest\Container\Container::get`: expected `class-string<'TClassName.tempest\container\container::get() extends object>`, but found `mixed`.'''
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/TwigExtensionDiscovery.php"
+code = "mixed-operand"
+message = "Left operand in spaceship comparison (`<=>`) has `mixed` type."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/TwigExtensionDiscovery.php"
+code = "mixed-operand"
+message = "Right operand in spaceship comparison (`<=>`) has `mixed` type."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Discovery/TwigExtensionDiscovery.php"
+code = "mixed-property-access"
+message = "Attempting to access property `$priority` on a non-object type (`mixed`)."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Errors/BrowserEntries.php"
+code = "possibly-undefined-string-array-index"
+message = "Possibly undefined array key 'host' accessed on `array{'fragment'?: string, 'host'?: non-empty-string, 'pass'?: string, 'path'?: string, 'port'?: int<0, 65535>, 'query'?: string, 'scheme'?: string('http')|string('https'), 'user'?: string}`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/BrowserErrorEndpoint.php"
+code = "redundant-cast"
+message = "Redundant cast to `(string)`: the expression already has this type."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/BrowserErrorScript.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #1 of `file_get_contents`: expected `string`, but possibly received `Stringable|non-empty-string`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/EntryBuilder.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #6 of `Studiometa\Foehn\Errors\EntryBuilder::entry`: expected `list<array<string, mixed>>`, but possibly received `array<array-key, mixed>`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/EntryBuilder.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$argv`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/ErrorLog.php"
+code = "mixed-operand"
+message = "Invalid left operand: type `mixed` cannot be reliably used in string concatenation."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/ErrorRecorder.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #2 of `implode`: expected `array<array-key, Stringable|null|scalar>|null`, but provided type `list{mixed, mixed, mixed, mixed, mixed}` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/ErrorRecorder.php"
+code = "less-specific-nested-argument-type"
+message = 'Argument type mismatch for argument #3 of `Studiometa\Foehn\Errors\EntryBuilder::twigFromTrace`: expected `list<array<string, mixed>>`, but provided type `array<array-key, mixed>|list<mixed>` is less specific.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/ErrorRecorder.php"
+code = "less-specific-nested-argument-type"
+message = 'Argument type mismatch for argument #6 of `Studiometa\Foehn\Errors\EntryBuilder::fromError`: expected `list<array<string, mixed>>`, but provided type `array<array-key, mixed>|list<mixed>` is less specific.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/ErrorRecorder.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$previousExceptionHandler`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/ErrorsQuery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #3 of `Studiometa\Foehn\Errors\ErrorsQuery::__construct`: expected `string`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/ErrorsQuery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #7 of `Studiometa\Foehn\Errors\ErrorsQuery::__construct`: expected `null|string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/ErrorsQuery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #8 of `Studiometa\Foehn\Errors\ErrorsQuery::__construct`: expected `null|string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/Reporting.php"
+code = "possibly-invalid-argument"
+message = '''Possible argument type mismatch for argument #1 of `Tempest\Container\Container::get`: expected `class-string<'TClassName.tempest\container\container::get() extends object>`, but possibly received `string`.'''
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/WpCliLogger.php"
+code = "less-specific-argument"
+message = 'Argument type mismatch for argument #1 of `Studiometa\Foehn\Errors\WpCliLogger::__construct`: expected `WP_CLI\Loggers\Base`, but provided type `object` is less specific.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/WpCliLogger.php"
+code = "less-specific-argument"
+message = 'Argument type mismatch for argument #1 of `Studiometa\Foehn\Errors\WpCliLogger::caughtByRunner`: expected `array<int, array<string, mixed>>`, but provided type `array<array-key, mixed>` is less specific.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Errors/WpCliLogger.php"
+code = "non-existent-method"
+message = 'Method `error` does not exist on type `WP_CLI\Loggers\Base`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/FSE/ThemeJsonGenerator.php"
+code = "mixed-argument"
+message = "Invalid argument type for argument #1 of `array_merge_recursive`: expected `array<string, mixed>`, but found `nonnull`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/FSE/ThemeJsonGenerator.php"
+code = "mixed-array-assignment"
+message = "Unsafe array assignment on type `mixed`."
+count = 4
+
+[[issues]]
+file = "packages/foehn/src/Helpers/Env.php"
+code = "mixed-operand"
+message = "Casting `mixed` to `bool`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Helpers/UploadsBucket.php"
+code = "mixed-method-access"
+message = "Attempting to call method `s3()` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Helpers/UploadsBucket.php"
+code = "possibly-invalid-argument"
+message = '''Possible argument type mismatch for argument #1 of `call_user_func`: expected `(callable(...mixed): ('R.call_user_func() extends mixed))|string`, but possibly received `list{string('S3_Uploads\Plugin'), string('get_instance')}`.'''
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Helpers/VideoEmbed.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #2 of `preg_match`: expected `string`, but possibly received `array<array-key, array<array-key, mixed>|string>|string`."
+count = 3
+
+[[issues]]
+file = "packages/foehn/src/Helpers/WP.php"
+code = "mixed-return-statement"
+message = 'Could not infer a precise return type for function `Studiometa\Foehn\Helpers\WP::db`. Saw type `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Helpers/WP.php"
+code = "mixed-return-statement"
+message = 'Could not infer a precise return type for function `Studiometa\Foehn\Helpers\WP::post`. Saw type `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Helpers/WP.php"
+code = "mixed-return-statement"
+message = 'Could not infer a precise return type for function `Studiometa\Foehn\Helpers\WP::query`. Saw type `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Hooks/QueryFiltersHook.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #3 of `Studiometa\Foehn\Hooks\QueryFiltersHook::buildTaxQueryClause`: expected `list<string>`, but possibly received `non-empty-array<array-key, mixed>`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Icons/ThemeIcons.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #1 of `wp_register_icon_collection`: expected `lowercase-non-empty-string`, but possibly received `string`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Icons/ThemeIcons.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #1 of `wp_register_icon`: expected `truthy-lowercase-string`, but possibly received `truthy-string`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Images/GlideConfig.php"
+code = "less-specific-argument"
+message = 'Argument type mismatch for argument #2 of `Studiometa\Foehn\Images\GlideConfig::cachePath`: expected `array<string, mixed>`, but provided type `array<array-key, mixed>` is less specific.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Images/GlideConfig.php"
+code = "redundant-cast"
+message = "Redundant cast to `(string)`: the expression already has this type."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Images/GlideConfig.php"
+code = "redundant-comparison"
+message = "Redundant `===` comparison: left-hand side is never identical to right-hand side."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Images/GlideConfig.php"
+code = "redundant-logical-operation"
+message = "Redundant `||` operation: left operand is always false and right operand is evaluated."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Images/GlideConfig.php"
+code = "redundant-null-coalesce"
+message = "Redundant null coalesce: left-hand side can never be `null` or undefined."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Images/GlideRoute.php"
+code = "mixed-operand"
+message = "Right operand in `&&` operation has `mixed` type."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Images/GlideRoute.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #1 of `Studiometa\Foehn\Images\GlideConfig::normalise`: expected `array<string, mixed>`, but possibly received `array<int|non-empty-string, non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string>`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Inspect/ContentTypes.php"
+code = "mixed-property-access"
+message = "Attempting to access property `$name` on a non-object type (`mixed`)."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Inspect/ContentTypes.php"
+code = "mixed-return-statement"
+message = "Could not infer a precise return type for function `{closure:packages/foehn/src/Inspect/ContentTypes.php:185:40}`. Saw type `mixed`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Inspect/ContentTypes.php"
+code = "mixed-return-statement"
+message = "Could not infer a precise return type for function `{closure:packages/foehn/src/Inspect/ContentTypes.php:186:41}`. Saw type `mixed`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Inspect/DiscoveredItems.php"
+code = "less-specific-return-statement"
+message = 'Returned type `list<array<array-key, mixed>>` is less specific than the declared return type `list<array<string, mixed>>` for function `Studiometa\Foehn\Inspect\DiscoveredItems::of`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Inspect/Environment.php"
+code = "less-specific-argument"
+message = 'Argument type mismatch for argument #2 of `Studiometa\Foehn\Inspect\Environment::plugin`: expected `array<string, mixed>`, but provided type `array<array-key, mixed>` is less specific.'
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Inspect/InspectCommand.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #2 of `str_repeat`: expected `non-negative-int`, but possibly received `int`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Inspect/ProjectInspector.php"
+code = "mixed-operand"
+message = "Invalid left operand: type `mixed` cannot be reliably used in string concatenation."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Inspect/ProjectInspector.php"
+code = "mixed-operand"
+message = "Invalid right operand: type `mixed` cannot be reliably used in string concatenation."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Inspect/Registrations.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Inspect\Registrations::blockAttributes`: expected `class-string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Inspect/Registrations.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Inspect\Registrations::settingRows`: expected `array<string, Studiometa\Foehn\Settings\Setting>`, but found `mixed`.'
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Inspect/Registrations.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\ImageSizeDiscovery::sizeName`: expected `string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Inspect/Registrations.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Inspect\Registrations::settingRows`: expected `class-string`, but found `mixed`.'
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Inspect/Registrations.php"
+code = "mixed-operand"
+message = "Invalid left operand: type `mixed` cannot be reliably used in string concatenation."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Inspect/Registrations.php"
+code = "mixed-operand"
+message = "Invalid right operand: type `mixed` cannot be reliably used in string concatenation."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Integrations/Polylang/Polylang.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$codes`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Integrations/Polylang/Polylang.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$names`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Integrations/RankMath/RankMath.php"
+code = "mixed-operand"
+message = "Casting `mixed` to `bool`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Jobs/JobRunner.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #1 of `Studiometa\Foehn\Jobs\JobRegistry::getForDto`: expected `class-string`, but possibly received `string`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Jobs/JobSerializer.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$reflection`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Jobs/SiteTimezoneCronSchedule.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #1 of `array_diff`: expected `array<array-key, string('cron')|string('start_timestamp')>`, but provided type `array<array-key, mixed>` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Jobs/SiteTimezoneCronSchedule.php"
+code = "template-constraint-violation"
+message = "Argument type mismatch for template `V`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Kernel.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$actions`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Kernel.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$adminBar`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Kernel.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$assets`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Kernel.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$checks`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Kernel.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$config`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Kernel.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$dashboard`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Kernel.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$proxyCache`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Kernel.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$purger`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Kernel.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$recorder`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Kernel.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$runner`."
+count = 3
+
+[[issues]]
+file = "packages/foehn/src/Kernel.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$timberConfig`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Logging/ErrorLogLogger.php"
+code = "mixed-operand"
+message = "Invalid right operand: type `mixed` cannot be reliably used in string concatenation."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Migrations/MigrationCatalog.php"
+code = "possibly-invalid-argument"
+message = '''Possible argument type mismatch for argument #1 of `Tempest\Container\Container::get`: expected `class-string<'TClassName.tempest\container\container::get() extends object>`, but possibly received `string`.'''
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PageCache/Bypass.php"
+code = "mixed-operand"
+message = "Casting `mixed` to `bool`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PageCache/PurgeTargets.php"
+code = "redundant-condition"
+message = "Redundant ternary operator: condition is always truthy."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/PageCache/PurgeTargets.php"
+code = "redundant-type-comparison"
+message = "Redundant type assertion: `$link` is already `string`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PageCache/PurgeTargets.php"
+code = "redundant-type-comparison"
+message = "Redundant type assertion: `$permalink` is already `string`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PageCache/Purger.php"
+code = "mixed-operand"
+message = "Casting `mixed` to `bool`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PageCache/Recorder.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #2 of `Studiometa\Foehn\PageCache\Bypass::forContext`: expected `array<string, mixed>`, but possibly received `array<int|non-empty-string, non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string>`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PageCache/Recorder.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #3 of `Studiometa\Foehn\PageCache\Bypass::forContext`: expected `array<string, mixed>`, but possibly received `array<int|non-empty-string, non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string>`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PageCache/Recorder.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #5 of `Studiometa\Foehn\PageCache\Bypass::forResponse`: expected `array<string, mixed>`, but possibly received `array<int|non-empty-string, non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string>`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PageCache/Recorder.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #6 of `Studiometa\Foehn\PageCache\Bypass::forResponse`: expected `array<string, mixed>`, but possibly received `array<int|non-empty-string, non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string>`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PageCache/Server.php"
+code = "mixed-operand"
+message = "Casting `mixed` to `bool`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PageCache/Server.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #2 of `Studiometa\Foehn\PageCache\Bypass::forRequest`: expected `array<string, mixed>`, but possibly received `array<int|non-empty-string, non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string>`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PageCache/Server.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #3 of `Studiometa\Foehn\PageCache\Bypass::forRequest`: expected `array<string, mixed>`, but possibly received `array<int|non-empty-string, non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string>`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PageCache/Warmer.php"
+code = "redundant-condition"
+message = "Redundant ternary operator: condition is always truthy."
+count = 3
+
+[[issues]]
+file = "packages/foehn/src/PageCache/Warmer.php"
+code = "redundant-type-comparison"
+message = "Redundant type assertion: `$entry` is already `array<array-key, mixed>`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PageCache/Warmer.php"
+code = "redundant-type-comparison"
+message = "Redundant type assertion: `$type` is already `array<array-key, mixed>`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/PostTypes/PostMetaBox.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #1 of `call_user_func`: expected `(callable(...mixed): mixed)|string`, but provided type `(closure(mixed): mixed)|array{0: class-string, 1: string}|string` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PostTypes/PostMetaBox.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #1 of `delete_post_meta`: expected `positive-int`, but possibly received `int`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PostTypes/PostMetaBox.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #3 of `Studiometa\Foehn\Settings\Setting::int`: expected `array<int, string>`, but possibly received `array<int|string, string>`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PostTypes/PostMetaBox.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #3 of `Studiometa\Foehn\Settings\Setting::string`: expected `array<string, string>`, but possibly received `array<int|string, string>`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PostTypes/PostTypeBuilder.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #1 of `register_post_type`: expected `truthy-lowercase-string`, but possibly received `string`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PostTypes/PostTypeBuilder.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #2 of `register_post_type`: expected `array{'_builtin'?: bool, '_edit_link'?: string, 'autosave_rest_controller_class'?: bool|string, 'can_export'?: bool, 'capabilities'?: array<array-key, string>, 'capability_type'?: array<array-key, mixed>|string, 'delete_with_user'?: bool, 'description'?: string, 'exclude_from_search'?: bool, 'has_archive'?: bool|string, 'hierarchical'?: bool, 'label'?: string, 'labels'?: array<array-key, string>, 'late_route_registration'?: bool, 'map_meta_cap'?: bool, 'menu_icon'?: string, 'menu_position'?: int, 'public'?: bool, 'publicly_queryable'?: bool, 'query_var'?: bool|string, 'randomable'?: bool, 'register_meta_box_cb'?: (callable(...mixed): mixed), 'rest_base'?: string, 'rest_controller_class'?: string, 'rest_namespace'?: string, 'revisions_rest_controller_class'?: bool|string, 'rewrite'?: array{'ep_mask'?: int, 'feeds'?: bool, 'pages'?: bool, 'slug'?: string, 'with_front'?: bool}|bool, 'show_in_abilities'?: bool, 'show_in_admin_bar'?: bool, 'show_in_menu'?: bool|string, 'show_in_nav_menus'?: bool, 'show_in_rest'?: bool, 'show_ui'?: bool, 'supports'?: array<array-key, mixed>|false, 'taxonomies'?: array<array-key, string>, 'template'?: array<array-key, mixed>, 'template_lock'?: false|string}`, but possibly received `array<string, mixed>`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PostTypes/TaxonomyBuilder.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #1 of `register_taxonomy`: expected `truthy-lowercase-string`, but possibly received `string`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/PostTypes/TaxonomyBuilder.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #3 of `register_taxonomy`: expected `array{'_builtin'?: bool, 'args'?: array<array-key, mixed>, 'capabilities'?: array{'assign_terms'?: string, 'delete_terms'?: string, 'edit_terms'?: string, 'manage_terms'?: string}, 'default_term'?: array{'description'?: string, 'name'?: string, 'slug'?: string}|string, 'description'?: string, 'hierarchical'?: bool, 'labels'?: array<array-key, string>, 'meta_box_cb'?: (callable(...mixed): mixed)|bool, 'meta_box_sanitize_cb'?: (callable(...mixed): mixed), 'public'?: bool, 'publicly_queryable'?: bool, 'query_var'?: bool|string, 'rest_base'?: string, 'rest_controller_class'?: string, 'rest_namespace'?: string, 'rewrite'?: array{'ep_mask'?: int, 'hierarchical'?: bool, 'slug'?: string, 'with_front'?: bool}|bool, 'show_admin_column'?: bool, 'show_in_menu'?: bool, 'show_in_nav_menus'?: bool, 'show_in_quick_edit'?: bool, 'show_in_rest'?: bool, 'show_tagcloud'?: bool, 'show_ui'?: bool, 'sort'?: bool, 'update_count_callback'?: (callable(...mixed): mixed)}`, but possibly received `array<string, mixed>`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Query/Facets.php"
+code = "less-specific-return-statement"
+message = 'Returned type `array<array-key, mixed>` is less specific than the declared return type `array<string, mixed>` for function `Studiometa\Foehn\Query\Facets::varsWithout`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Query/PostQueryBuilder.php"
+code = "mixed-array-assignment"
+message = "Unsafe array assignment on type `nonnull`."
+count = 4
+
+[[issues]]
+file = "packages/foehn/src/Query/PostQueryBuilder.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for expression."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Seeders/SeedCommand.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$instance`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Seeders/SeederCatalog.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Seeders/Upsert.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #1 of `wp_insert_post`: expected `array{'ID'?: int, 'comment_status'?: string, 'guid'?: string, 'import_id'?: int, 'menu_order'?: int, 'meta_input'?: array<array-key, mixed>, 'page_template'?: string, 'ping_status'?: string, 'pinged'?: string, 'post_author'?: int, 'post_category'?: array<array-key, int>, 'post_content'?: string, 'post_content_filtered'?: string, 'post_date'?: string, 'post_date_gmt'?: string, 'post_excerpt'?: string, 'post_mime_type'?: string, 'post_name'?: string, 'post_parent'?: int, 'post_password'?: string, 'post_status'?: string, 'post_title'?: string, 'post_type'?: string, 'tags_input'?: array<array-key, mixed>, 'tax_input'?: array<array-key, mixed>, 'to_ping'?: string}`, but possibly received `array{'post_name': mixed, 'post_status': mixed, 'post_type': mixed, ...<string, mixed>}`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Settings/SettingField.php"
+code = "mixed-operand"
+message = "Casting `mixed` to `bool`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Settings/Settings.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #3 of `register_setting`: expected `(callable(...mixed): mixed)|array{'default'?: mixed, 'description'?: string, 'label'?: string, 'sanitize_callback'?: (callable(...mixed): mixed)|null, 'show_in_abilities'?: array<array-key, mixed>|bool, 'show_in_rest'?: array<array-key, mixed>|bool, 'type'?: string}`, but provided type `array{'default': array<array-key, mixed>|null|scalar, 'description': string, 'sanitize_callback': (closure(mixed): mixed)|array{0: class-string, 1: string}|string, 'show_in_rest': bool, 'type': string}` is less specific."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Settings/Settings.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #3 of `register_setting`: expected `(callable(...mixed): mixed)|array{'default'?: mixed, 'description'?: string, 'label'?: string, 'sanitize_callback'?: (callable(...mixed): mixed)|null, 'show_in_abilities'?: array<array-key, mixed>|bool, 'show_in_rest'?: array<array-key, mixed>|bool, 'type'?: string}`, but provided type `array{'default': string(''), 'description': string, 'sanitize_callback': (closure(mixed): mixed)|array{0: class-string, 1: string}|string, 'show_in_rest': false, 'type': string}` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Settings/Settings.php"
+code = "mixed-operand"
+message = "Casting `mixed` to `bool`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Skills/SkillCommand.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #2 of `str_repeat`: expected `non-negative-int`, but possibly received `int`."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Trace/TraceStore.php"
+code = "mixed-operand"
+message = "Invalid left operand: type `mixed` cannot be reliably used in string concatenation."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Verification/Production/ProductionChecks.php"
+code = "mixed-operand"
+message = "Casting `mixed` to `bool`."
+count = 2
+
+[[issues]]
+file = "packages/foehn/src/Verification/Production/ProductionChecks.php"
+code = "redundant-cast"
+message = "Redundant cast to `(string)`: the expression already has this type."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Verification/Updates/DiagnosticsCollector.php"
+code = "mixed-operand"
+message = "Cannot reliably increment a `mixed` operand."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Verification/Updates/RuntimeDiagnosticsCheck.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #1 of `array_sum`: expected `array<array-key, numeric>`, but provided type `array<array-key, mixed>` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Verification/Updates/RuntimeDiagnosticsCheck.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #1 of `Studiometa\Foehn\Verification\Updates\RuntimeDiagnosticsCheck::summary`: expected `int`, but possibly received `float|int`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Views/Sections/SectionResponse.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #5 of `Studiometa\Foehn\PageCache\Bypass::forResponse`: expected `array<string, mixed>`, but possibly received `array<int|non-empty-string, non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string>`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Views/Sections/SectionResponse.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #6 of `Studiometa\Foehn\PageCache\Bypass::forResponse`: expected `array<string, mixed>`, but possibly received `array<int|non-empty-string, non-empty-array<int|non-empty-string, array<int|non-empty-string, mixed>|string>|string>`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Views/TimberViewEngine.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Views\TemplateContext::fromTimberContext`: expected `array<string, mixed>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/foehn/src/Views/Twig/ImageExtension.php"
+code = "possibly-invalid-argument"
+message = '''Possible argument type mismatch for argument #1 of `Studiometa\Foehn\Views\Twig\ImageExtension::ratio`: expected `array{'height': int|null, 'width': int|null}`, but possibly received `array{'height': int|null, 'mime': string, 'src': string, 'width': int|null}`.'''
+count = 1
+
+[[issues]]
+file = "packages/installer/src/InstallerConfig.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\FoehnInstaller\InstallerConfig::__construct`: expected `string`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "packages/installer/src/InstallerConfig.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #3 of `Studiometa\FoehnInstaller\InstallerConfig::__construct`: expected `string`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "packages/installer/src/InstallerConfig.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #4 of `Studiometa\FoehnInstaller\InstallerConfig::__construct`: expected `string`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "packages/installer/src/InstallerConfig.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #5 of `Studiometa\FoehnInstaller\InstallerConfig::__construct`: expected `string`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "packages/installer/src/InstallerConfig.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #6 of `Studiometa\FoehnInstaller\InstallerConfig::__construct`: expected `string`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "packages/installer/src/InstallerConfig.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #7 of `Studiometa\FoehnInstaller\InstallerConfig::__construct`: expected `string`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "packages/installer/src/InstallerConfig.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #8 of `Studiometa\FoehnInstaller\InstallerConfig::__construct`: expected `string`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "packages/installer/src/InstallerConfig.php"
+code = "mixed-operand"
+message = "Invalid right operand: type `nonnull` cannot be reliably used in string concatenation."
+count = 1
+
+[[issues]]
+file = "packages/installer/src/Plugin.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\FoehnInstaller\InstallerConfig::fromArray`: expected `array<array-key, mixed>`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "packages/installer/src/WebRootGenerator.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #2 of `array_fill`: expected `non-negative-int`, but possibly received `int`."
+count = 1
+
+[[issues]]
+file = "packages/places/src/Admin/PlaceMetaBox.php"
+code = "less-specific-nested-argument-type"
+message = "Argument type mismatch for argument #1 of `call_user_func`: expected `(callable(...mixed): mixed)|string`, but provided type `(closure(mixed): mixed)|array{0: class-string, 1: string}|string` is less specific."
+count = 1
+
+[[issues]]
+file = "packages/places/src/Admin/PlaceMetaBox.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #1 of `delete_post_meta`: expected `positive-int`, but possibly received `int`."
+count = 3
+
+[[issues]]
+file = "packages/places/src/Models/Place.php"
+code = "less-specific-return-statement"
+message = 'Returned type `list<Timber\Post>` is less specific than the declared return type `list<Studiometa\Foehn\Places\Models\Place&static>` for function `Studiometa\Foehn\Places\Models\Place::locatable`.'
+count = 1
+
+[[issues]]
+file = "packages/places/src/Search/PlaceSearch.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #1 of `get_terms`: expected `array{'cache_domain'?: string, 'cache_results'?: bool, 'child_of'?: int, 'childless'?: bool, 'description__like'?: string, 'exclude'?: array<array-key, int>|string, 'exclude_tree'?: array<array-key, int>|string, 'fields'?: string, 'get'?: string, 'hide_empty'?: bool|int, 'hierarchical'?: bool, 'include'?: array<array-key, int>|string, 'meta_compare'?: string, 'meta_compare_key'?: string, 'meta_key'?: array<array-key, string>|string, 'meta_query'?: array<array-key, mixed>, 'meta_type'?: string, 'meta_type_key'?: string, 'meta_value'?: array<array-key, string>|string, 'name'?: array<array-key, string>|string, 'name__like'?: string, 'number'?: int|string, 'object_ids'?: array<array-key, int>|int, 'offset'?: int, 'order'?: string, 'orderby'?: string, 'pad_counts'?: bool, 'parent'?: int, 'search'?: string, 'slug'?: array<array-key, string>|string, 'taxonomy'?: array<array-key, string>|string, 'term_taxonomy_id'?: array<array-key, int>|int, 'update_term_meta_cache'?: bool}`, but possibly received `array{'hide_empty': false, 'lang'?: string, 'slug': list<string>, 'taxonomy': string}`."
+count = 1
+
+[[issues]]
+file = "packages/places/src/Search/PlaceSearch.php"
+code = "possibly-null-iterator"
+message = "Expression being iterated (type `array<array-key, WP_Post|int>|null`) might be `null` at runtime."
+count = 2
+
+[[issues]]
+file = "packages/places/src/View/PlacesView.php"
+code = "redundant-condition-given-docblock-type"
+message = "Redundant null coalesce: left-hand side can never be `null` or undefined."
+count = 1
+
+[[issues]]
+file = "packages/search/src/Discovery/SearchDocumentDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Search\SearchDocuments::register`: expected `string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/search/src/Discovery/SearchDocumentDiscovery.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Search\SearchDocuments::register`: expected `class-string<Studiometa\Foehn\Search\Contracts\SearchDocumentInterface>`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "packages/search/src/Discovery/SearchDocumentDiscovery.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 2
+
+[[issues]]
+file = "packages/search/src/Discovery/SearchDocumentDiscovery.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #5 of `Studiometa\Foehn\Search\Hooks\IndexHooks::onDeleteTerm`: expected `list<int|string>`, but possibly received `array<array-key, mixed>`.'
+count = 1
+
+[[issues]]
+file = "packages/search/src/Document.php"
+code = "non-iterable-object-iteration"
+message = "Iterating over object of type `WP_Error` which does not implement `Iterator` or `IteratorAggregate`."
+count = 1
+
+[[issues]]
+file = "packages/search/src/Hooks/IndexHooks.php"
+code = "mixed-operand"
+message = "Right operand in `&&` operation has `mixed` type."
+count = 1
+
+[[issues]]
+file = "packages/search/src/Hooks/IndexHooks.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #1 of `Studiometa\Foehn\Search\Hooks\IndexHooks::queue`: expected `list<int>`, but possibly received `array<array-key, int>|list<int>`.'
+count = 1
+
+[[issues]]
+file = "packages/search/src/Indexer.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #1 of `Studiometa\Foehn\Search\Languages::of`: expected `WP_Post`, but possibly received `WP_Post|int`.'
+count = 1
+
+[[issues]]
+file = "packages/search/src/Indexer.php"
+code = "possibly-invalid-argument"
+message = "Possible argument type mismatch for argument #1 of `get_posts`: expected `array{'attachment_id'?: int, 'author'?: int|string, 'author__in'?: array<array-key, int>, 'author__not_in'?: array<array-key, int>, 'author_name'?: string, 'cache_results'?: bool, 'cat'?: int|string, 'category'?: int|string, 'category__and'?: array<array-key, int>, 'category__in'?: array<array-key, int>, 'category__not_in'?: array<array-key, int>, 'category_name'?: string, 'comment_count'?: array<array-key, mixed>|int, 'comment_status'?: string, 'comments_per_page'?: int, 'date_query'?: array<array-key, mixed>, 'day'?: int, 'exact'?: bool, 'exclude'?: array<array-key, int>, 'fields'?: string, 'hour'?: int, 'ignore_sticky_posts'?: bool|int, 'include'?: array<array-key, int>, 'lazy_load_term_meta'?: bool, 'm'?: int, 'menu_order'?: int, 'meta_compare'?: string, 'meta_compare_key'?: string, 'meta_key'?: array<array-key, string>|string, 'meta_query'?: array<array-key, mixed>, 'meta_type'?: string, 'meta_type_key'?: string, 'meta_value'?: array<array-key, string>|string, 'minute'?: int, 'monthnum'?: int, 'name'?: string, 'no_found_rows'?: bool, 'nopaging'?: bool, 'numberposts'?: int, 'offset'?: int, 'order'?: string, 'orderby'?: array<array-key, mixed>|string, 'p'?: int, 'page'?: int, 'page_id'?: int, 'paged'?: int, 'pagename'?: string, 'perm'?: string, 'ping_status'?: string, 'post__in'?: array<array-key, int>, 'post__not_in'?: array<array-key, int>, 'post_mime_type'?: string, 'post_name__in'?: array<array-key, string>, 'post_parent'?: int, 'post_parent__in'?: array<array-key, int>, 'post_parent__not_in'?: array<array-key, int>, 'post_status'?: array<array-key, string>|string, 'post_type'?: array<array-key, string>|string, 'posts_per_archive_page'?: int, 'posts_per_page'?: int, 's'?: string, 'search_columns'?: array<array-key, string>, 'second'?: int, 'sentence'?: bool, 'suppress_filters'?: bool, 'tag'?: string, 'tag__and'?: array<array-key, int>, 'tag__in'?: array<array-key, int>, 'tag__not_in'?: array<array-key, int>, 'tag_id'?: int, 'tag_slug__and'?: array<array-key, string>, 'tag_slug__in'?: array<array-key, string>, 'tax_query'?: array<array-key, mixed>, 'title'?: string, 'update_menu_item_cache'?: bool, 'update_post_meta_cache'?: bool, 'update_post_term_cache'?: bool, 'w'?: int, 'year'?: int}|null`, but possibly received `array{'lang': string(''), 'no_found_rows': true, 'order': string('ASC'), 'orderby': string('ID'), 'paged': positive-int, 'post_status': string('publish'), 'post_type': non-empty-list<string>, 'posts_per_page': int(200), 'suppress_filters': false}`."
+count = 1
+
+[[issues]]
+file = "packages/search/src/Query/SearchGroups.php"
+code = "mixed-property-access"
+message = "Attempting to access property `$ID` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/search/src/Query/SearchGroups.php"
+code = "mixed-property-access"
+message = "Attempting to access property `$post_type` on a non-object type (`mixed`)."
+count = 1
+
+[[issues]]
+file = "packages/search/src/Query/SearchGroups.php"
+code = "possibly-invalid-argument"
+message = 'Possible argument type mismatch for argument #1 of `Studiometa\Foehn\Search\Query\SearchGroups::postTypes`: expected `list<int>`, but possibly received `non-empty-array<array-key, int>|non-empty-list<int>`.'
+count = 1
+
+[[issues]]
+file = "packages/starter/theme/app/Controllers/ArchiveController.php"
+code = "mixed-operand"
+message = "Invalid right operand: type `nonnull` cannot be reliably used in string concatenation."
+count = 1
+
+[[issues]]
+file = "packages/starter/theme/app/Seeders/MenusSeeder.php"
+code = "mixed-array-assignment"
+message = "Unsafe array assignment on type `nonnull`."
+count = 1

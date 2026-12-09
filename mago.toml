@@ -36,30 +36,21 @@ sensitive-parameter = { enabled = true }
 # WordPress stubs are loaded from vendor/php-stubs/wordpress-stubs
 # ACF stubs from vendor/php-stubs/acf-pro-stubs
 
-# Ignore common false positives with Tempest Discovery patterns (mixed iterators)
-# and WordPress's dynamic array structures
+# The baseline lists the issues that the code had when the global ignores were
+# removed. Fix them and run `composer analyse:baseline` to remove their entries.
+# Do not add new entries: fix the code, or suppress one issue inline with a reason.
+baseline = "mago-baseline.toml"
+
 ignore = [
+    # WordPress functions (get_option(), get_post_meta(), apply_filters()) and the
+    # Tempest container return mixed by contract. Assigning such a value is not an
+    # error: each wrong use of it is reported as mixed-argument, mixed-operand,
+    # mixed-method-access and the other mixed-* kinds.
     "mixed-assignment",
-    "mixed-array-access",
-    "mixed-array-assignment",
-    "mixed-argument",
-    "mixed-return-statement",
-    "mixed-operand",
-    "mixed-method-access",
-    "mixed-property-access",
-    "less-specific-nested-argument-type",
-    "less-specific-argument",
-    "less-specific-return-statement",
-    "docblock-type-mismatch",
-    "possibly-invalid-argument",
-    "invalid-class-string-expression",
+    # A discovery calls the method that an attribute names (`$instance->{$method}()`),
+    # because attribute arguments cannot hold closures. A dynamic member name is
+    # the design, not an error.
     "string-member-selector",
-    "redundant-docblock-type",
-    "redundant-type-comparison",  # WP runtime types differ from stubs
-    "redundant-condition",        # Intentional defensive code for WP
-    "non-existent-method",        # Traits calling methods from other traits
-    "non-documented-method",      # ACF Builder uses __call() extensively
-    "template-constraint-violation",  # WP_REST_Request::get_param() has complex generics
 ]
 
 # Package boundaries, checked by `mago guard` (part of `composer lint`).
