@@ -133,9 +133,11 @@ beforeEach(function () {
     /**
      * Write the composer.json of the project.
      *
-     * @param array<string, mixed> $extra
+     * @param array<string, mixed> $extra The project allows the `acme/*` packages, unless it sets `allowed-packages`.
      */
     $this->writeProject = function (string $baseVersion, array $extra = []) use ($repositories): void {
+        $extra['foehn-scaffold']['allowed-packages'] ??= ['acme/*'];
+
         file_put_contents($this->project . '/composer.json', json_encode([
             'name' => 'acme/project',
             'version' => '1.0.0',
@@ -143,7 +145,7 @@ beforeEach(function () {
             'require' => ['acme/layer' => '1.0.0', 'acme/base' => $baseVersion],
             'require-dev' => ['acme/layer-dev' => '1.0.0'],
             'config' => ['allow-plugins' => ['studiometa/foehn-scaffold' => true]],
-            'extra' => $extra === [] ? new stdClass() : $extra,
+            'extra' => $extra,
         ], JSON_PRETTY_PRINT));
     };
 
@@ -240,5 +242,35 @@ it('keeps the file of a dev package on an install without dev packages', functio
     [$code, $output] = composerIn($this->project, 'install --no-dev');
 
     expect($code)->toBe(0, $output);
+    expect(($this->read)('ci.yml'))->toBe("dev: ci\n");
+});
+
+it('writes nothing for a package that the project does not allow', function () {
+    ($this->writeProject)('1.0.0', ['foehn-scaffold' => ['allowed-packages' => []]]);
+
+    [$code, $output] = composerIn($this->project, 'install');
+
+    expect($code)->toBe(0, $output);
+    expect($output)
+        ->toContain('Foehn: acme/base declares extra.foehn-scaffold, but the project does not allow it.')
+        ->toContain('add "acme/layer-dev" to extra.foehn-scaffold.allowed-packages');
+    expect(glob($this->project . '/{nginx.conf,mago.toml,.env.example,ci.yml}', GLOB_BRACE))->toBe([]);
+
+    [$code, $output] = composerIn($this->project, 'foehn:scaffold --check');
+
+    expect($code)->toBe(0, $output);
+    expect($output)->toContain('Foehn: acme/layer declares extra.foehn-scaffold');
+
+    ($this->writeProject)('1.0.0', [
+        'foehn-scaffold' => [
+            'allowed-packages' => ['acme/base', 'acme/layer', 'acme/layer-dev'],
+        ],
+    ]);
+
+    [$code, $output] = composerIn($this->project, 'foehn:scaffold');
+
+    expect($code)->toBe(0, $output);
+    expect($output)->not->toContain('does not allow');
+    expect(($this->read)('nginx.conf'))->toBe("layer nginx\n");
     expect(($this->read)('ci.yml'))->toBe("dev: ci\n");
 });

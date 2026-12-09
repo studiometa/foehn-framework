@@ -53,10 +53,34 @@ A package declares its files in `extra.foehn-scaffold.files` of its `composer.js
 - When the source in the package is executable, the file in the project is executable too.
 - The package requires `studiometa/foehn-scaffold`, so that the project gets the plugin with the package.
 - When a new version of the package does not ship a file any more, the plugin does not remove the file from the project.
+- The project must allow the package. See [Allowed packages](#allowed-packages).
+
+## Allowed packages
+
+A package that ships files can write into the project. For this reason, the plugin uses only the packages that the project allows:
+
+- the packages with a name that starts with `studiometa/foehn-`,
+- the packages in `extra.foehn-scaffold.allowed-packages` of the root `composer.json`.
+
+```json
+{
+  "extra": {
+    "foehn-scaffold": {
+      "allowed-packages": ["acme/wordpress-layer", "acme/wordpress-layer-dev"]
+    }
+  }
+}
+```
+
+A name can have the `*` wildcard: `acme/wordpress-*` allows all the packages of `acme` with a name that starts with `wordpress-`. The plugin compares the names with the PHP function `fnmatch()`. Do not use `*` alone, because it allows all packages.
+
+The plugin does not use a package that the project does not allow. The package writes no file, and it does not replace a file of a lower layer. The plugin shows a warning that names the package and tells how to allow it. `composer foehn:scaffold --check` shows the same warning, but it does not fail.
+
+The packages of a dependency of an allowed package are not allowed automatically. Add each package that ships files to the list.
 
 ## Layers
 
-Many packages can ship files. A package that requires another package, directly or through other packages, is a higher layer. When two packages ship the same file, the file of the higher layer replaces the file of the lower layer.
+Many packages can ship files. Only the [allowed packages](#allowed-packages) have a layer. A package that requires another package, directly or through other packages, is a higher layer. When two packages ship the same file, the file of the higher layer replaces the file of the lower layer.
 
 For example, `acme/wordpress-layer` requires `acme/base`. Both ship `nginx/foehn.conf`. The project gets the file of `acme/wordpress-layer`.
 
@@ -66,12 +90,13 @@ A package of `require-dev` can also replace a file of a lower layer. `composer i
 
 ## Configure the project
 
-The project changes the files in `extra.foehn-scaffold.files` of its root `composer.json`. `false` opts a file out: the plugin never writes it. An object with a `mode` replaces the mode that the package gives.
+The project allows packages in `extra.foehn-scaffold.allowed-packages` of its root `composer.json` (see [Allowed packages](#allowed-packages)), and changes the files in `extra.foehn-scaffold.files`. `false` opts a file out: the plugin never writes it. An object with a `mode` replaces the mode that the package gives.
 
 ```json
 {
   "extra": {
     "foehn-scaffold": {
+      "allowed-packages": ["acme/wordpress-layer"],
       "files": {
         ".gitlab-ci.yml": false,
         "mago.toml": { "mode": "seed" }

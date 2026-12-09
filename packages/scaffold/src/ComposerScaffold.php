@@ -34,6 +34,7 @@ final class ComposerScaffold
     {
         $installed = $this->installedPackages();
         $known = $installed + $this->lockedPackages();
+        $config = ProjectConfig::fromExtra($this->composer->getPackage()->getExtra());
 
         $requires = [];
         $scaffolds = [];
@@ -42,9 +43,23 @@ final class ComposerScaffold
             $requires[$name] = array_keys($package->getRequires());
             $scaffold = PackageScaffold::fromExtra($name, $package->getExtra());
 
-            if (!$scaffold->isEmpty()) {
-                $scaffolds[] = $scaffold;
+            if ($scaffold->isEmpty()) {
+                continue;
             }
+
+            // A package that the project does not allow has no layer: it writes
+            // no file, and it replaces no file of another package.
+            if (!$config->isAllowed($name)) {
+                $this->io->writeError(sprintf(
+                    '<warning>Foehn: %1$s declares extra.%2$s, but the project does not allow it. The scaffold skips it. To allow it, add "%1$s" to extra.%2$s.allowed-packages of the root composer.json.</warning>',
+                    $name,
+                    PackageScaffold::EXTRA_KEY,
+                ));
+
+                continue;
+            }
+
+            $scaffolds[] = $scaffold;
         }
 
         if ($scaffolds === []) {
@@ -66,7 +81,6 @@ final class ComposerScaffold
             $paths[$name] = $this->composer->getInstallationManager()->getInstallPath($package) ?? '';
         }
 
-        $config = ProjectConfig::fromExtra($this->composer->getPackage()->getExtra());
         $previousVersions = new PreviousVersions($this->composer, $this->io);
         $scaffolder = new Scaffolder($this->projectRoot, $config);
 

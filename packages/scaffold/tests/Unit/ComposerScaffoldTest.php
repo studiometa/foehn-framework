@@ -59,9 +59,10 @@ beforeEach(function () {
      * installed packages, their paths, the lock and the extra of the project.
      *
      * @param list<PackageInterface> $packages
-     * @param array<string, mixed>   $extra
+     * @param array<string, mixed>   $extra    The project allows the `acme/*` packages, unless it sets `allowed-packages`.
      */
     $this->composer = function (array $packages, array $extra = []): Composer {
+        $extra['foehn-scaffold']['allowed-packages'] ??= ['acme/*'];
         $composer = new Composer();
         $config = new Config(false, $this->root);
         $config->merge(['config' => ['vendor-dir' => $this->vendor]]);
@@ -137,6 +138,51 @@ describe('ComposerScaffold', function () {
         expect(new ComposerScaffold($composer, $this->io, $this->root)->run(check: true))->toBeFalse();
         expect(file_exists($this->root . '/a.txt'))->toBeFalse();
         expect($this->io->getOutput())->toContain('Created: a.txt (acme/base, managed)');
+    });
+
+    it('skips a package that the project does not allow, and tells how to allow it', function () {
+        $composer = ($this->composer)([
+            ($this->package)('acme/base', ['files' => ['a.txt' => 'a.txt']], ['a.txt' => "base\n"]),
+            ($this->package)(
+                'acme/layer',
+                ['files' => ['a.txt' => 'a.txt', 'b.txt' => 'b.txt']],
+                [
+                    'a.txt' => "layer a\n",
+                    'b.txt' => "layer b\n",
+                ],
+                ['acme/base'],
+            ),
+        ], ['foehn-scaffold' => ['allowed-packages' => ['acme/base']]]);
+
+        expect(new ComposerScaffold($composer, $this->io, $this->root)->run())->toBeTrue();
+
+        // The package that is not allowed does not replace the file of the lower layer.
+        expect(file_get_contents($this->root . '/a.txt'))->toBe("base\n");
+        expect(file_exists($this->root . '/b.txt'))->toBeFalse();
+        expect($this->io->getOutput())
+            ->toContain('Foehn: acme/layer declares extra.foehn-scaffold, but the project does not allow it.')
+            ->toContain('add "acme/layer" to extra.foehn-scaffold.allowed-packages')
+            ->not->toContain('acme/base declares');
+    });
+
+    it('does not fail the check for a package that the project does not allow', function () {
+        $composer = ($this->composer)([
+            ($this->package)('acme/base', ['files' => ['a.txt' => 'a.txt']], ['a.txt' => "base\n"]),
+        ], ['foehn-scaffold' => ['allowed-packages' => []]]);
+
+        expect(new ComposerScaffold($composer, $this->io, $this->root)->run(check: true))->toBeTrue();
+        expect(file_exists($this->root . '/a.txt'))->toBeFalse();
+        expect($this->io->getOutput())->toContain('Foehn: acme/base declares extra.foehn-scaffold');
+    });
+
+    it('allows the studiometa/foehn-* packages with no configuration', function () {
+        $composer = ($this->composer)([
+            ($this->package)('studiometa/foehn-base', ['files' => ['a.txt' => 'a.txt']], ['a.txt' => "base\n"]),
+        ], ['foehn-scaffold' => ['allowed-packages' => []]]);
+
+        expect(new ComposerScaffold($composer, $this->io, $this->root)->run())->toBeTrue();
+        expect(file_get_contents($this->root . '/a.txt'))->toBe("base\n");
+        expect($this->io->getOutput())->not->toContain('does not allow');
     });
 
     it('reads the configuration of the project', function () {
