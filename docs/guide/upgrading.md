@@ -90,6 +90,61 @@ gh pr diff 444 --repo studiometa/foehn-framework
 
 Read the files under `packages/starter/` and `packages/demo/`. Then run steps 3 to 5 again, until they pass, and commit `composer.lock`, the changed code and `AGENTS.md` together.
 
+## Prereleases
+
+Føhn can release a prerelease before a stable version, for example `0.15.0-beta.0`, then `0.15.0-beta.1`. Use a prerelease to try a new feature in a project before the stable release. Do not use one in production.
+
+| Where         | What a prerelease does                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| Packagist     | Lists the version as `beta` (or `alpha`, `rc`). Composer installs it only when the project accepts it.     |
+| npm           | Publishes `@studiometa/foehn-vite-plugin` under the `next` dist-tag. `latest` stays on the stable version. |
+| GitHub        | Marks the release as a prerelease.                                                                         |
+| Runtime image | Publishes `foehn-wordpress:<version>` and `<version>-db` only. `latest` does not move.                     |
+| Demo          | Is not deployed. The demo shows the stable release.                                                        |
+
+### Accept a prerelease with Composer
+
+Composer reads the stability flags only from the root `composer.json` of the project. With `"minimum-stability": "stable"`, Composer accepts a beta only for a package that the root `composer.json` requires with a beta version, such as `0.15.0-beta.0`, or with `@beta`. The flag does not go to the dependencies of that package. Most Føhn packages require `studiometa/foehn`. If the root does not require `studiometa/foehn` too, Composer stops with this error:
+
+```text
+studiometa/foehn-acf 0.15.0-beta.0 requires studiometa/foehn 0.15.0-beta.0 -> found studiometa/foehn[0.15.0-beta.0] but it does not match your minimum-stability.
+```
+
+Use one of these two setups:
+
+1. **Require each Føhn package with the exact version.** Name every Føhn package that the project installs, also the packages that other Føhn packages require, such as `studiometa/foehn` and `studiometa/foehn-installer`. The starter does this, so it needs no other change:
+
+   ```bash
+   composer require studiometa/foehn:0.15.0-beta.0 studiometa/foehn-installer:0.15.0-beta.0 studiometa/foehn-acf:0.15.0-beta.0 --with-all-dependencies
+   ```
+
+2. **Lower the minimum stability.** Composer then accepts a beta for every package, but `prefer-stable` makes it keep the stable version of a package when one matches:
+
+   ```json
+   {
+     "minimum-stability": "beta",
+     "prefer-stable": true
+   }
+   ```
+
+   After the stable release, set `minimum-stability` back to `stable`.
+
+For the Vite plugin, install the exact version, or the `next` dist-tag:
+
+```bash
+npm install --save-exact @studiometa/foehn-vite-plugin@0.15.0-beta.0
+```
+
+### Start a project from a prerelease
+
+`composer create-project` installs the last stable starter. Add `--stability=beta` to install the last prerelease:
+
+```bash
+composer create-project studiometa/foehn-starter my-project --stability=beta
+```
+
+The starter keeps `"minimum-stability": "stable"`. It requires each Føhn package with the exact version, so the install accepts the beta packages. When the stable version comes out, update the project as [Before you start](#before-you-start) says.
+
 ## The `upgrade` command
 
 ```bash
