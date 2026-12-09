@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Studiometa\FoehnScaffold;
 
+use Composer\Semver\Comparator;
+
 /**
  * What one package declares in `extra.foehn-scaffold` of its `composer.json`.
  *
@@ -13,12 +15,17 @@ namespace Studiometa\FoehnScaffold;
  *         "files": {
  *             "nginx/foehn.conf": "scaffold/nginx/foehn.conf",
  *             "mago.toml": { "source": "scaffold/mago.toml", "mode": "merge" }
+ *         },
+ *         "migrations": {
+ *             "1.2.0": "migrations/1.2.0.php",
+ *             "2.0.0": { "rector": "migrations/rector-2.0.0.php" }
  *         }
  *     }
  * }
  * ```
  *
- * A string is the source of a `managed` file.
+ * A file that is a string is the source of a `managed` file. A migration that is
+ * a string is a PHP script.
  */
 final readonly class PackageScaffold
 {
@@ -26,11 +33,13 @@ final readonly class PackageScaffold
 
     /**
      * @param string                      $package The name of the package.
-     * @param array<string, ScaffoldFile> $files   The files, by destination.
+     * @param array<string, ScaffoldFile> $files      The files, by destination.
+     * @param list<Migration>             $migrations The migrations, oldest version first.
      */
     public function __construct(
         public string $package,
         public array $files,
+        public array $migrations = [],
     ) {}
 
     /**
@@ -60,12 +69,50 @@ final readonly class PackageScaffold
             $files[$file->destination] = $file;
         }
 
-        return new self($package, $files);
+        $migrations = $config['migrations'] ?? [];
+
+        if (!is_array($migrations)) {
+            throw new ScaffoldException(sprintf(
+                '%s: extra.%s.migrations must be an object.',
+                $package,
+                self::EXTRA_KEY,
+            ));
+        }
+
+        $parsed = [];
+
+        foreach ($migrations as $version => $declaration) {
+            $parsed[] = Migration::fromDeclaration($package, (string) $version, $declaration);
+        }
+
+        usort($parsed, static fn(Migration $one, Migration $other): int => version_compare(
+            $one->normalizedVersion,
+            $other->normalizedVersion,
+        ));
+
+        return new self($package, $files, $parsed);
     }
 
     public function isEmpty(): bool
     {
-        return $this->files === [];
+        return $this->files === [] && $this->migrations === [];
+    }
+
+    /**
+     * The migrations of an update from `$from` to `$to`: after `$from`, and not
+     * after `$to`, oldest first. Both are versions normalized by Composer.
+     *
+     * @return list<Migration>
+     */
+    public function migrationsBetween(string $from, string $to): array
+    {
+        return array_values(array_filter(
+            $this->migrations,
+            static fn(Migration $migration): bool => (
+                Comparator::greaterThan($migration->normalizedVersion, $from)
+                && Comparator::lessThanOrEqualTo($migration->normalizedVersion, $to)
+            ),
+        ));
     }
 
     private static function file(string $destination, mixed $declaration, string $package): ScaffoldFile
