@@ -154,8 +154,10 @@ There is no JavaScript test setup here, because there is no JavaScript to test y
 After the new code is on the server, with `composer install --no-dev` and `npm ci && npm run build` done, run the release step on the site:
 
 ```bash
-wp foehn deploy --warm
+vendor/bin/wp foehn deploy --warm
 ```
+
+WP-CLI is a dependency of the project (`wp-cli/wp-cli-bundle`): deploy scripts run `vendor/bin/wp`, at the version of `composer.lock`.
 
 It runs these steps in this order, and stops at the first one that fails:
 
@@ -169,7 +171,7 @@ wp foehn cache:warm --sync             # render the sitemap again, so the first 
 wp foehn verify --profile=production   # exit 1 on unsafe configuration or on a pending migration
 ```
 
-`wp foehn deploy --dry-run` lists the steps. WordPress must be installed: check `wp core is-installed` first on a new server.
+`vendor/bin/wp foehn deploy --dry-run` lists the steps. WordPress must be installed: check `vendor/bin/wp core is-installed` first on a new server.
 
 See [Deployment](https://studiometa.github.io/foehn-framework/guide/starter-theme#deployment) for the full list, and the [deploy script of the demo](https://github.com/studiometa/foehn-framework/blob/main/packages/demo/config/forge/deploy.sh) for a worked example.
 

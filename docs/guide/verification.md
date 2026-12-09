@@ -202,9 +202,9 @@ composer install --no-dev --optimize-autoloader
 
 # The keys, the migrations, the caches, then the release gate: refuse to finish
 # the deploy on unsafe production configuration.
-wp foehn deploy --warm
+vendor/bin/wp foehn deploy --warm
 
-wp foehn cache:config --server=nginx --write
+vendor/bin/wp foehn cache:config --server=nginx --write
 ```
 
 This is the order of the [deploy script of the demo](https://github.com/studiometa/foehn-framework/blob/main/packages/demo/config/forge/deploy.sh). [`wp foehn deploy`](/guide/cli-deploy#the-deploy-command) runs `salts:generate --yes`, `wp core update-db`, `migrate --force`, `discovery:clear`, `cache:clear`, `cache:warm --sync` and `verify --profile=production`, in this order. `salts:generate --yes` writes only the security keys that are missing. `migrate --force` runs before `verify`, because the production profile fails on a pending migration. See [Deploy Commands](/guide/cli-deploy).

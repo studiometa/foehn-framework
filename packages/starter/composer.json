@@ -25,7 +25,8 @@
         "spatie/schema-org": "^5.0",
         "studiometa/ui": "2.0.0-rc.4",
         "studiometa/foehn": "0.14.0",
-        "studiometa/foehn-installer": "0.14.0"
+        "studiometa/foehn-installer": "0.14.0",
+        "wp-cli/wp-cli-bundle": "^3"
     },
     "repositories": [
         {

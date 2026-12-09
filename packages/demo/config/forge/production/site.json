@@ -29,7 +29,7 @@
   "nginx": "nginx.conf",
   "schedule": [
     {
-      "command": "{{ FORGE_PHP }} {{ FORGE_SITE_PATH }}/.forge/wp-cli.phar cron event run --due-now --quiet --path={{ FORGE_SITE_PATH }}/web/wp",
+      "command": "{{ FORGE_PHP }} {{ FORGE_SITE_PATH }}/vendor/bin/wp cron event run --due-now --quiet --path={{ FORGE_SITE_PATH }}/web/wp",
       "frequency": "custom",
       "cron": "*/5 * * * *"
     }

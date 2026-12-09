@@ -7,9 +7,11 @@ A deploy changes the code, and WordPress and Føhn keep data derived from the co
 After `composer install`, the deploy script of the demo (`packages/demo/config/forge/deploy.sh`) runs:
 
 ```bash
-wp foehn deploy --warm                          # the Føhn steps, in order: see below
-wp foehn cache:config --server=nginx            # the page cache rules of this release
+vendor/bin/wp foehn deploy --warm               # the Føhn steps, in order: see below
+vendor/bin/wp foehn cache:config --server=nginx # the page cache rules of this release
 ```
+
+WP-CLI is a dependency of the project (`wp-cli/wp-cli-bundle`), so a deploy script runs `vendor/bin/wp`: the WP-CLI version of `composer.lock`, the same in development, in CI and on each server. Do not download a WP-CLI phar in the script.
 
 A site with [search](/guide/search) also runs `wp foehn-search reindex` when the document classes change.
 
@@ -60,10 +62,10 @@ WordPress must be installed. Føhn boots with the theme, and WP-CLI stops before
 
 ```bash
 installed=0
-wp core is-installed --quiet || installed=$?
+vendor/bin/wp core is-installed --quiet || installed=$?
 
 case "$installed" in
-  0) wp foehn deploy ;;
+  0) vendor/bin/wp foehn deploy ;;
   1) echo 'WordPress is not installed yet: the Føhn steps wait for the first install.' ;;
   *) echo "wp core is-installed failed (status $installed)." >&2; exit "$installed" ;;
 esac

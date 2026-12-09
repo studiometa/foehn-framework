@@ -77,6 +77,7 @@ final class ThemeHooks
 - PHP 8.5+
 - WordPress 7.0+
 - Composer
+- WP-CLI 3, from Composer (`wp-cli/wp-cli-bundle`)
 
 ## Next steps
 
