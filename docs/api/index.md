@@ -36,12 +36,14 @@ An attribute on a class tells discovery what the class declares. Discovery regis
 
 ### Blocks
 
-| Attribute                                   | Description                       |
-| ------------------------------------------- | --------------------------------- |
-| [`#[AsBlock]`](./as-block)                  | Register a native Gutenberg block |
-| [`#[AsBlockPattern]`](./as-block-pattern)   | Register a block pattern          |
-| [`#[AsBlockCategory]`](./as-block-category) | Register a block category         |
-| [`#[AsBlockBinding]`](./as-block-binding)   | Register a block bindings source  |
+| Attribute                                     | Description                       |
+| --------------------------------------------- | --------------------------------- |
+| [`#[AsBlock]`](./as-block)                    | Register a native Gutenberg block |
+| [`#[AsBlockPattern]`](./as-block-pattern)     | Register a block pattern          |
+| [`#[AsBlockCategory]`](./as-block-category)   | Register a block category         |
+| [`#[AsBlockBinding]`](./as-block-binding)     | Register a block bindings source  |
+| [`#[AsBlockStyle]`](./as-block-style)         | Register a block style            |
+| [`#[AsBlockVariation]`](./as-block-variation) | Register a block variation        |
 
 ### Settings
 
