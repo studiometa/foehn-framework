@@ -341,6 +341,7 @@ final readonly class PageCacheConfig
         foreach ($this->responseHeaders as $name => $value) {
             // A config file can give a list of `Name: value` lines, whose keys are integers.
             // @mago-expect analysis:redundant-logical-operation
+            // @mago-expect analysis:redundant-type-comparison
             if (!is_string($name) || preg_match(self::RESPONSE_HEADER_NAME, $name) !== 1) {
                 throw new InvalidArgumentException(sprintf(
                     'responseHeaders: "%s" is not a header name. Use [\'Name\' => \'value\'], with letters, digits and hyphens in the name.',

@@ -158,12 +158,6 @@ count = 1
 
 [[issues]]
 file = "packages/acf/src/Discovery/AcfOptionsPageDiscovery.php"
-code = "docblock-type-mismatch"
-message = "Docblock type mismatch for variable `$className`."
-count = 1
-
-[[issues]]
-file = "packages/acf/src/Discovery/AcfOptionsPageDiscovery.php"
 code = "mixed-argument"
 message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\AcfOptionsPageDiscovery::registerOptionsPage`: expected `array<string, mixed>`, but found `mixed`.'
 count = 1
@@ -292,12 +286,6 @@ count = 1
 file = "packages/foehn/src/Config/DiscoveryConfig.php"
 code = "mixed-operand"
 message = "Invalid left operand: type `mixed` cannot be reliably used in string concatenation."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Config/PageCacheConfig.php"
-code = "redundant-type-comparison"
-message = "Redundant type assertion: `$name` is already `string`."
 count = 1
 
 [[issues]]
@@ -593,12 +581,6 @@ file = "packages/foehn/src/Discovery/CustomizerSectionDiscovery.php"
 code = "mixed-array-access"
 message = "Unsafe array access on type `mixed`."
 count = 3
-
-[[issues]]
-file = "packages/foehn/src/Discovery/DiscoveryRunner.php"
-code = "non-existent-method"
-message = 'Method `report` does not exist on type `Tempest\Discovery\Discovery`.'
-count = 2
 
 [[issues]]
 file = "packages/foehn/src/Discovery/HookDiscovery.php"
@@ -1072,24 +1054,6 @@ count = 1
 file = "packages/foehn/src/Helpers/UploadsBucket.php"
 code = "possibly-invalid-argument"
 message = '''Possible argument type mismatch for argument #1 of `call_user_func`: expected `(callable(...mixed): ('R.call_user_func() extends mixed))|string`, but possibly received `list{string('S3_Uploads\Plugin'), string('get_instance')}`.'''
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Helpers/WP.php"
-code = "mixed-return-statement"
-message = 'Could not infer a precise return type for function `Studiometa\Foehn\Helpers\WP::db`. Saw type `mixed`.'
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Helpers/WP.php"
-code = "mixed-return-statement"
-message = 'Could not infer a precise return type for function `Studiometa\Foehn\Helpers\WP::post`. Saw type `mixed`.'
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Helpers/WP.php"
-code = "mixed-return-statement"
-message = 'Could not infer a precise return type for function `Studiometa\Foehn\Helpers\WP::query`. Saw type `mixed`.'
 count = 1
 
 [[issues]]

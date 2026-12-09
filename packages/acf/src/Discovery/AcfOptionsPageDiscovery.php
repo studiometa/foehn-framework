@@ -129,7 +129,8 @@ final class AcfOptionsPageDiscovery implements Discovery
             return;
         }
 
-        /** @var AcfOptionsPageInterface $className */
+        // discover() keeps concrete classes only, never the interface itself.
+        // @mago-expect analysis:possibly-static-access-on-interface
         $fields = $className::fields();
 
         // Set the location to this options page
