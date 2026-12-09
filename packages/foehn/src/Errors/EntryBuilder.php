@@ -256,7 +256,6 @@ final readonly class EntryBuilder
     private static function request(): array
     {
         if (PHP_SAPI === 'cli') {
-            /** @var list<string> $argv */
             $argv = is_array($_SERVER['argv'] ?? null) ? $_SERVER['argv'] : [];
 
             return ['method' => 'CLI', 'url' => self::shorten(self::redactCommand(array_slice($argv, 1)))];

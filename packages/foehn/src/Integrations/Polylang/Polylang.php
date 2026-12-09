@@ -56,9 +56,7 @@ final readonly class Polylang implements Multilingual
 
     public function languages(): array
     {
-        /** @var list<string> $codes */
         $codes = pll_languages_list(['fields' => 'slug']);
-        /** @var list<string> $names */
         $names = pll_languages_list(['fields' => 'name']);
 
         return array_combine($codes, count($names) === count($codes) ? $names : $codes);

@@ -436,7 +436,6 @@ final class Kernel
         // Registered whether or not the cache is on, because `wp foehn cache:clear`
         // and `cache:status` have to work on a site that has just turned it off.
         $this->container->singleton(PageStore::class, function (): PageStore {
-            /** @var PageCacheConfig $config */
             $config = $this->container->get(PageCacheConfig::class);
 
             return $config->storage === PageCacheStorage::Bucket
@@ -606,7 +605,6 @@ final class Kernel
         Timber::init();
 
         // Set Timber templates directory from config
-        /** @var TimberConfig $timberConfig */
         $timberConfig = $this->container->get(TimberConfig::class);
         Timber::$dirname = $timberConfig->templatesDir;
 
@@ -683,15 +681,12 @@ final class Kernel
      */
     private function registerAdminControls(): void
     {
-        /** @var CacheActions $actions */
         $actions = $this->container->get(CacheActions::class);
         $actions->register();
 
-        /** @var Dashboard $dashboard */
         $dashboard = $this->container->get(Dashboard::class);
         $dashboard->register();
 
-        /** @var AdminBar $adminBar */
         $adminBar = $this->container->get(AdminBar::class);
         $adminBar->register();
     }
@@ -707,18 +702,15 @@ final class Kernel
      */
     private function registerPageCache(): void
     {
-        /** @var PageCacheConfig $config */
         $config = $this->container->get(PageCacheConfig::class);
 
         if (!$config->enabled || !$config->allowsEnvironment()) {
             return;
         }
 
-        /** @var Recorder $recorder */
         $recorder = $this->container->get(Recorder::class);
         $recorder->register();
 
-        /** @var Purger $purger */
         $purger = $this->container->get(Purger::class);
         $purger->register();
 
@@ -740,7 +732,6 @@ final class Kernel
      */
     private function registerProxyCachePurge(): void
     {
-        /** @var UploadsProxyCache $proxyCache */
         $proxyCache = $this->container->get(UploadsProxyCache::class);
 
         if (!$proxyCache->enabled()) {
@@ -756,7 +747,6 @@ final class Kernel
      */
     public function onAfterSetupTheme(): void
     {
-        /** @var DiscoveryRunner $runner */
         $runner = $this->container->get(DiscoveryRunner::class);
         $runner->runEarlyDiscoveries();
     }
@@ -767,7 +757,6 @@ final class Kernel
      */
     public function onInit(): void
     {
-        /** @var DiscoveryRunner $runner */
         $runner = $this->container->get(DiscoveryRunner::class);
         $runner->runMainDiscoveries();
 
@@ -780,7 +769,6 @@ final class Kernel
      */
     public function onWpLoaded(): void
     {
-        /** @var DiscoveryRunner $runner */
         $runner = $this->container->get(DiscoveryRunner::class);
         $runner->runLateDiscoveries();
     }
@@ -794,11 +782,9 @@ final class Kernel
      */
     public function onEnqueueBlockEditorAssets(): void
     {
-        /** @var BlockEditorAssets $assets */
         $assets = $this->container->get(BlockEditorAssets::class);
         $assets->enqueue();
 
-        /** @var PrepublishChecks $checks */
         $checks = $this->container->get(PrepublishChecks::class);
         $checks->enqueue();
     }

@@ -222,7 +222,6 @@ final class CliCommandDiscovery implements Discovery
                 return;
             }
 
-            /** @var CliCommandInterface $command */
             $command = $container->get($className);
             $command($args, $assocArgs);
         };

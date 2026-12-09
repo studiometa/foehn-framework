@@ -183,7 +183,6 @@ final class ClassFileGenerator
      */
     private function classAttribute(string $stub): ?ReflectionAttribute
     {
-        /** @var ReflectionAttribute<object> $attribute */
         foreach (new ReflectionClass($stub)->getAttributes() as $attribute) {
             if ($attribute->getName() === SkipDiscovery::class) {
                 continue;

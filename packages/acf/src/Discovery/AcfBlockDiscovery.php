@@ -147,10 +147,8 @@ final class AcfBlockDiscovery implements Discovery
     private function createRenderCallback(string $className): callable
     {
         return static function (array $block, string $content, bool $isPreview, int $postId) use ($className): void {
-            /** @var AcfBlockInterface $instance */
             $instance = get($className);
 
-            /** @var AcfBlockRenderer $renderer */
             $renderer = get(AcfBlockRenderer::class);
 
             echo $renderer->render($instance, $block, $isPreview);

@@ -104,7 +104,6 @@ final readonly class SeedCommand implements CliCommandInterface
             $this->cli->log('Seeding: ' . self::describe($className, $seeder['attribute']));
 
             try {
-                /** @var SeederInterface $instance */
                 $instance = $this->container->get($className);
                 $instance->run();
             } catch (Throwable $e) {

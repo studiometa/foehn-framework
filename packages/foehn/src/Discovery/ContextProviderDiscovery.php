@@ -75,7 +75,6 @@ final class ContextProviderDiscovery implements Discovery
      */
     public function apply(): void
     {
-        /** @var ContextProviderRegistry $registry */
         $registry = get(ContextProviderRegistry::class);
 
         foreach ($this->getItems() as $item) {

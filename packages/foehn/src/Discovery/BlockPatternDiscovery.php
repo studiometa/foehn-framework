@@ -110,7 +110,6 @@ final class BlockPatternDiscovery implements Discovery
      */
     private function renderPatternContent(string $templatePath, string $className, bool $implementsInterface): string
     {
-        /** @var ViewEngineInterface $view */
         $view = get(ViewEngineInterface::class);
 
         $context = [];

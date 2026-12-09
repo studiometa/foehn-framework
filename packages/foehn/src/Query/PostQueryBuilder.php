@@ -388,7 +388,6 @@ final class PostQueryBuilder
         // Timber answers with a collection object, not the list this method promises.
         $posts = Timber::get_posts($this->params);
 
-        /** @var list<\Timber\Post> */
         return $posts === null ? [] : array_values($posts->to_array());
     }
 

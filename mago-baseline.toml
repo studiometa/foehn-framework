@@ -103,18 +103,6 @@ message = "Attempting to call method `setLocation()` on a non-object type (`mixe
 count = 1
 
 [[issues]]
-file = "packages/acf/src/Discovery/AcfBlockDiscovery.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$instance`."
-count = 1
-
-[[issues]]
-file = "packages/acf/src/Discovery/AcfBlockDiscovery.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$renderer`."
-count = 1
-
-[[issues]]
 file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"
 code = "docblock-type-mismatch"
 message = "Docblock type mismatch for variable `$location`."
@@ -313,12 +301,6 @@ message = "Redundant type assertion: `$name` is already `string`."
 count = 1
 
 [[issues]]
-file = "packages/foehn/src/Console/ClassFileGenerator.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$attribute`."
-count = 1
-
-[[issues]]
 file = "packages/foehn/src/Console/Commands/DiscoveryListCommand.php"
 code = "mixed-argument"
 message = '''Invalid argument type for argument #1 of `Studiometa\Foehn\Console\Commands\DiscoveryListCommand::rows`: expected `list<array{'attribute': null|string, 'location': string, 'values': array<string, string>}>`, but found `mixed`.'''
@@ -493,18 +475,6 @@ message = "Unsafe array access on type `mixed`."
 count = 2
 
 [[issues]]
-file = "packages/foehn/src/Discovery/BlockDiscovery.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$instance`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Discovery/BlockDiscovery.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$renderer`."
-count = 1
-
-[[issues]]
 file = "packages/foehn/src/Discovery/BlockPatternDiscovery.php"
 code = "mixed-argument"
 message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\BlockPatternDiscovery::registerPattern`: expected `class-string`, but found `mixed`.'
@@ -521,12 +491,6 @@ file = "packages/foehn/src/Discovery/BlockPatternDiscovery.php"
 code = "mixed-array-access"
 message = "Unsafe array access on type `mixed`."
 count = 3
-
-[[issues]]
-file = "packages/foehn/src/Discovery/BlockPatternDiscovery.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$view`."
-count = 1
 
 [[issues]]
 file = "packages/foehn/src/Discovery/CliCommandDiscovery.php"
@@ -577,12 +541,6 @@ message = "Unsafe array access on type `mixed`."
 count = 2
 
 [[issues]]
-file = "packages/foehn/src/Discovery/CliCommandDiscovery.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$command`."
-count = 1
-
-[[issues]]
 file = "packages/foehn/src/Discovery/ContextProviderDiscovery.php"
 code = "less-specific-argument"
 message = 'Argument type mismatch for argument #1 of `Studiometa\Foehn\Views\TimberViewEngine::provideTimberData`: expected `array<string, mixed>`, but provided type `array<array-key, mixed>` is less specific.'
@@ -599,12 +557,6 @@ file = "packages/foehn/src/Discovery/ContextProviderDiscovery.php"
 code = "mixed-array-access"
 message = "Unsafe array access on type `mixed`."
 count = 2
-
-[[issues]]
-file = "packages/foehn/src/Discovery/ContextProviderDiscovery.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$registry`."
-count = 1
 
 [[issues]]
 file = "packages/foehn/src/Discovery/CronDiscovery.php"
@@ -707,12 +659,6 @@ file = "packages/foehn/src/Discovery/JsonLdDiscovery.php"
 code = "mixed-array-access"
 message = "Unsafe array access on type `mixed`."
 count = 2
-
-[[issues]]
-file = "packages/foehn/src/Discovery/JsonLdDiscovery.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$provider`."
-count = 1
 
 [[issues]]
 file = "packages/foehn/src/Discovery/MenuDiscovery.php"
@@ -973,18 +919,6 @@ message = "Casting `mixed` to `bool`."
 count = 1
 
 [[issues]]
-file = "packages/foehn/src/Discovery/TemplateControllerDiscovery.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$logger`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Discovery/TemplateControllerDiscovery.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$renderer`."
-count = 1
-
-[[issues]]
 file = "packages/foehn/src/Discovery/TimberModelDiscovery.php"
 code = "mixed-argument"
 message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\TimberModelDiscovery::registerTimberModel`: expected `array<string, mixed>`, but found `mixed`.'
@@ -1045,12 +979,6 @@ message = 'Possible argument type mismatch for argument #6 of `Studiometa\Foehn\
 count = 1
 
 [[issues]]
-file = "packages/foehn/src/Errors/EntryBuilder.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$argv`."
-count = 1
-
-[[issues]]
 file = "packages/foehn/src/Errors/ErrorLog.php"
 code = "mixed-operand"
 message = "Invalid left operand: type `mixed` cannot be reliably used in string concatenation."
@@ -1072,12 +1000,6 @@ count = 1
 file = "packages/foehn/src/Errors/ErrorRecorder.php"
 code = "less-specific-nested-argument-type"
 message = 'Argument type mismatch for argument #6 of `Studiometa\Foehn\Errors\EntryBuilder::fromError`: expected `list<array<string, mixed>>`, but provided type `array<array-key, mixed>|list<mixed>` is less specific.'
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Errors/ErrorRecorder.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$previousExceptionHandler`."
 count = 1
 
 [[issues]]
@@ -1321,18 +1243,6 @@ message = "Invalid right operand: type `mixed` cannot be reliably used in string
 count = 1
 
 [[issues]]
-file = "packages/foehn/src/Integrations/Polylang/Polylang.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$codes`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Integrations/Polylang/Polylang.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$names`."
-count = 1
-
-[[issues]]
 file = "packages/foehn/src/Integrations/RankMath/RankMath.php"
 code = "mixed-operand"
 message = "Casting `mixed` to `bool`."
@@ -1345,12 +1255,6 @@ message = 'Possible argument type mismatch for argument #1 of `Studiometa\Foehn\
 count = 1
 
 [[issues]]
-file = "packages/foehn/src/Jobs/JobSerializer.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$reflection`."
-count = 1
-
-[[issues]]
 file = "packages/foehn/src/Jobs/SiteTimezoneCronSchedule.php"
 code = "less-specific-nested-argument-type"
 message = "Argument type mismatch for argument #1 of `array_diff`: expected `array<array-key, string('cron')|string('start_timestamp')>`, but provided type `array<array-key, mixed>` is less specific."
@@ -1360,72 +1264,6 @@ count = 1
 file = "packages/foehn/src/Jobs/SiteTimezoneCronSchedule.php"
 code = "template-constraint-violation"
 message = "Argument type mismatch for template `V`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Kernel.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$actions`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Kernel.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$adminBar`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Kernel.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$assets`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Kernel.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$checks`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Kernel.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$config`."
-count = 2
-
-[[issues]]
-file = "packages/foehn/src/Kernel.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$dashboard`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Kernel.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$proxyCache`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Kernel.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$purger`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Kernel.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$recorder`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Kernel.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$runner`."
-count = 3
-
-[[issues]]
-file = "packages/foehn/src/Kernel.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$timberConfig`."
 count = 1
 
 [[issues]]
@@ -1589,18 +1427,6 @@ file = "packages/foehn/src/Query/PostQueryBuilder.php"
 code = "mixed-array-assignment"
 message = "Unsafe array assignment on type `nonnull`."
 count = 4
-
-[[issues]]
-file = "packages/foehn/src/Query/PostQueryBuilder.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for expression."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Seeders/SeedCommand.php"
-code = "redundant-docblock-type"
-message = "Redundant docblock type for variable `$instance`."
-count = 1
 
 [[issues]]
 file = "packages/foehn/src/Seeders/SeederCatalog.php"

@@ -239,7 +239,6 @@ final class TemplateControllerDiscovery implements Discovery
                 return 404;
             }
 
-            /** @var SectionRenderer $renderer */
             $renderer = get(SectionRenderer::class);
             $html = $renderer->renderSelected($this->sectionRequest->names(), $this->sectionCollector);
         } catch (SectionNotFoundException) {
@@ -252,7 +251,6 @@ final class TemplateControllerDiscovery implements Discovery
             // no reporter still shows why a section answered 500.
             report($throwable, ['sections' => implode(',', $this->sectionRequest->names())]);
 
-            /** @var LoggerInterface $logger */
             $logger = get(LoggerInterface::class);
             $logger->error('section rendering: ' . $throwable->getMessage());
 
