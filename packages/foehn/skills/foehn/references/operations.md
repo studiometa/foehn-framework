@@ -98,7 +98,7 @@ Indexing protection is not opt-in: outside `production`, Føhn always adds `noin
 
 ## Deploy
 
-- `wp foehn deploy` runs the Føhn steps of a deploy, after `composer install`, in this order: `salts:generate --yes`, `migrate --force`, `discovery:clear`, `cache:clear`, `cache:warm --sync` (only with `--warm`), `verify --profile=<profile>`. A deploy script keeps only Composer, the front-end build and the PHP-FPM and nginx reloads.
+- `wp foehn deploy` runs the Føhn steps of a deploy, after `composer install`, in this order: `salts:generate --yes`, `wp core update-db`, `migrate --force`, `discovery:clear`, `cache:clear`, `cache:warm --sync` (only with `--warm`), `verify --profile=<profile>`. A deploy script keeps only Composer, the front-end build and the PHP-FPM and nginx reloads.
 - It stops at the first step that fails, with the exit status of that step: `1`, or `2` when verify could not reach a verdict. It runs in production with no `--force`.
 - `--profile` is the verify profile. Without it, verify runs `production` in production and does not run in the other environments. `--output=<path>` is the verify report, required with `--profile=updates`. `--warm` is skipped when the page cache is off in the environment. `--dry-run` lists the steps and runs nothing.
 - WordPress must be installed: Føhn boots with the theme, and WP-CLI stops before the theme loads on an empty database. The script checks `wp core is-installed` first. Only exit status `1` means "not installed"; another status is a failure.

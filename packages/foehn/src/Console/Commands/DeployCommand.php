@@ -18,15 +18,16 @@ use Tempest\Container\Container;
 
     Runs the steps of Føhn that a deploy needs, in this order:
 
-    1. `salts:generate --yes`: write the security keys that are missing.
-    2. `migrate --force`: run the pending migrations.
-    3. `discovery:clear`: clear the discovery cache.
-    4. `cache:clear`: clear the page cache.
-    5. `cache:warm --sync`: fill the page cache from the sitemap. Only with --warm.
-    6. `verify --profile=<profile>`: the release gate.
+    1. `foehn salts:generate --yes`: write the security keys that are missing.
+    2. `core update-db`: run the database upgrade of a new WordPress version.
+    3. `foehn migrate --force`: run the pending migrations.
+    4. `foehn discovery:clear`: clear the discovery cache.
+    5. `foehn cache:clear`: clear the page cache.
+    6. `foehn cache:warm --sync`: fill the page cache from the sitemap. Only with --warm.
+    7. `foehn verify --profile=<profile>`: the release gate.
 
-    Each step is the command of the same name, run in this process. Run it after
-    `composer install`, after the new code is on the server.
+    Each step is the WP-CLI command of the same name, run in this process. Run it
+    after `composer install`, after the new code is on the server.
 
     The command stops at the first step that fails, with the exit status of that
     step: 1 for most failures, 2 when verify could not reach a verdict.
@@ -97,10 +98,10 @@ final readonly class DeployCommand implements CliCommandInterface
         $number = 0;
 
         foreach ($steps as $step) {
-            $command = self::describe($step['name'], $step['options']);
+            $command = self::describe($step);
 
             if ($step['skip'] !== null) {
-                $this->cli->log(sprintf('Skipped: wp foehn %s (%s)', $command, $step['skip']));
+                $this->cli->log(sprintf('Skipped: wp %s (%s)', $command, $step['skip']));
 
                 continue;
             }
@@ -108,16 +109,22 @@ final readonly class DeployCommand implements CliCommandInterface
             $number++;
 
             if ($dryRun) {
-                $this->cli->log(sprintf('  %d. wp foehn %s', $number, $command));
+                $this->cli->log(sprintf('  %d. wp %s', $number, $command));
 
                 continue;
             }
 
             $this->cli->log('');
-            $this->cli->log($this->cli->colorize(sprintf('%%B[%d/%d] wp foehn %s%%n', $number, $count, $command)));
+            $this->cli->log($this->cli->colorize(sprintf('%%B[%d/%d] wp %s%%n', $number, $count, $command)));
 
             // A step that fails ends the process: WP_CLI::error() exits 1, and verify
             // halts with its own status. So the steps after it do not run.
+            if ($step['class'] === null) {
+                $this->cli->runcommand($command);
+
+                continue;
+            }
+
             /** @var CliCommandInterface $handler */
             $handler = $this->container->get($step['class']);
             $handler([], $step['options']);
@@ -132,10 +139,11 @@ final readonly class DeployCommand implements CliCommandInterface
     }
 
     /**
-     * The steps, in order. A step with a `skip` reason does not run.
+     * The steps, in order. A step with a `skip` reason does not run. A step with no
+     * class is a WP-CLI command of WordPress, not of Føhn.
      *
      * @param array<string, mixed> $assocArgs
-     * @return list<array{name: string, class: class-string<CliCommandInterface>, options: array<string, mixed>, skip: string|null}>
+     * @return list<array{name: string, class: class-string<CliCommandInterface>|null, options: array<string, mixed>, skip: string|null}>
      */
     public function steps(array $assocArgs): array
     {
@@ -154,6 +162,7 @@ final readonly class DeployCommand implements CliCommandInterface
 
         $steps = [
             self::step('salts:generate', SaltsGenerateCommand::class, ['yes' => true]),
+            self::step('core update-db', null),
             self::step('migrate', MigrateCommand::class, ['force' => true]),
             self::step('discovery:clear', DiscoveryClearCommand::class),
             self::step('cache:clear', PageCacheClearCommand::class),
@@ -181,25 +190,25 @@ final readonly class DeployCommand implements CliCommandInterface
     }
 
     /**
-     * @param class-string<CliCommandInterface> $class
+     * @param class-string<CliCommandInterface>|null $class
      * @param array<string, mixed> $options
-     * @return array{name: string, class: class-string<CliCommandInterface>, options: array<string, mixed>, skip: string|null}
+     * @return array{name: string, class: class-string<CliCommandInterface>|null, options: array<string, mixed>, skip: string|null}
      */
-    private static function step(string $name, string $class, array $options = [], ?string $skip = null): array
+    private static function step(string $name, ?string $class, array $options = [], ?string $skip = null): array
     {
         return ['name' => $name, 'class' => $class, 'options' => $options, 'skip' => $skip];
     }
 
     /**
-     * The step as the command a person would type.
+     * The step as the command a person would type, without `wp`.
      *
-     * @param array<string, mixed> $options
+     * @param array{name: string, class: class-string<CliCommandInterface>|null, options: array<string, mixed>, skip: string|null} $step
      */
-    private static function describe(string $name, array $options): string
+    private static function describe(array $step): string
     {
-        $parts = [$name];
+        $parts = [$step['class'] === null ? $step['name'] : 'foehn ' . $step['name']];
 
-        foreach ($options as $option => $value) {
+        foreach ($step['options'] as $option => $value) {
             $parts[] = $value === true ? '--' . $option : sprintf('--%s=%s', $option, (string) $value);
         }
 

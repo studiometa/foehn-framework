@@ -161,6 +161,7 @@ It runs these steps in this order, and stops at the first one that fails:
 
 ```bash
 wp foehn salts:generate --yes          # the security keys .env does not set yet; keeps the others
+wp core update-db                      # the database upgrade of a new WordPress version
 wp foehn migrate --force               # the migrations this site has not run; exit 1 when one fails
 wp foehn discovery:clear               # the discovery cache of the previous release
 wp foehn cache:clear                   # the pages of the previous release

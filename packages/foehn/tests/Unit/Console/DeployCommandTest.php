@@ -81,7 +81,24 @@ describe('wp foehn deploy', function () {
             [PageCacheClearCommand::class, []],
             [VerifyCommand::class, ['profile' => 'production']],
         ]);
-        expect(deployMessages('wp_cli_success'))->toBe(['Deploy steps done (5).']);
+        expect(array_column(array_column(wp_stub_get_calls('wp_cli_runcommand'), 'args'), 'command'))->toBe([
+            'core update-db',
+        ]);
+        expect(deployMessages('wp_cli_success'))->toBe(['Deploy steps done (6).']);
+    });
+
+    it('runs the database upgrade of WordPress in this process, after the keys and before the migrations', function () {
+        deployCommand()([], []);
+
+        $logged = implode("\n", deployMessages('wp_cli_log'));
+
+        expect(wp_stub_get_calls('wp_cli_runcommand')[0]['args'])->toBe([
+            'command' => 'core update-db',
+            'options' => ['launch' => false, 'exit_error' => true],
+        ]);
+        expect(strpos($logged, '[2/6] wp core update-db'))
+            ->toBeGreaterThan(strpos($logged, '[1/6] wp foehn salts:generate --yes'))
+            ->toBeLessThan(strpos($logged, '[3/6] wp foehn migrate --force'));
     });
 
     it('names each step before it runs', function () {
@@ -89,9 +106,10 @@ describe('wp foehn deploy', function () {
 
         $logged = implode("\n", deployMessages('wp_cli_log'));
 
-        expect($logged)->toContain('[1/5] wp foehn salts:generate --yes');
-        expect($logged)->toContain('[2/5] wp foehn migrate --force');
-        expect($logged)->toContain('[5/5] wp foehn verify --profile=production');
+        expect($logged)->toContain('[1/6] wp foehn salts:generate --yes');
+        expect($logged)->toContain('[2/6] wp core update-db');
+        expect($logged)->toContain('[3/6] wp foehn migrate --force');
+        expect($logged)->toContain('[6/6] wp foehn verify --profile=production');
     });
 
     it('warms the page cache between the clear and the verify step with --warm', function () {
@@ -122,7 +140,7 @@ describe('wp foehn deploy', function () {
         deployCommand()([], []);
 
         expect(array_column($GLOBALS['deploy_steps'], 0))->not->toContain(VerifyCommand::class);
-        expect(deployMessages('wp_cli_success'))->toBe(['Deploy steps done (4).']);
+        expect(deployMessages('wp_cli_success'))->toBe(['Deploy steps done (5).']);
     });
 
     it('passes the profile and the report path to verify', function () {
@@ -143,11 +161,13 @@ describe('wp foehn deploy', function () {
         expect(deployMessages('wp_cli_log'))->toBe([
             'Would run, in order:',
             '  1. wp foehn salts:generate --yes',
-            '  2. wp foehn migrate --force',
-            '  3. wp foehn discovery:clear',
-            '  4. wp foehn cache:clear',
-            '  5. wp foehn verify --profile=production',
+            '  2. wp core update-db',
+            '  3. wp foehn migrate --force',
+            '  4. wp foehn discovery:clear',
+            '  5. wp foehn cache:clear',
+            '  6. wp foehn verify --profile=production',
         ]);
         expect(wp_stub_get_calls('wp_cli_success'))->toBe([]);
+        expect(wp_stub_get_calls('wp_cli_runcommand'))->toBe([]);
     });
 });

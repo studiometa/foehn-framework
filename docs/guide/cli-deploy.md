@@ -15,16 +15,19 @@ A site with [search](/guide/search) also runs `wp foehn-search reindex` when the
 
 ## The deploy command
 
-`wp foehn deploy` runs the Føhn steps of a deploy, in this order:
+`wp foehn deploy` runs the steps of a deploy that come after the install, in this order:
 
-| Step | Command                      | What it does                                                                                       |
-| ---- | ---------------------------- | -------------------------------------------------------------------------------------------------- |
-| 1    | `salts:generate --yes`       | Writes the [security keys](#security-keys) that are missing, and keeps the others.                 |
-| 2    | `migrate --force`            | Runs the pending [migrations](#migrations).                                                        |
-| 3    | `discovery:clear`            | Clears the [discovery cache](#discovery-commands). `composer install` clears it too.               |
-| 4    | `cache:clear`                | Clears the [page cache](#page-cache): the pages of the previous release.                           |
-| 5    | `cache:warm --sync`          | Fills the page cache from the sitemap. Only with `--warm`.                                         |
-| 6    | `verify --profile=<profile>` | The [release gate](/guide/verification). `production` in production, skipped elsewhere by default. |
+| Step | Command                            | What it does                                                                                        |
+| ---- | ---------------------------------- | --------------------------------------------------------------------------------------------------- |
+| 1    | `foehn salts:generate --yes`       | Writes the [security keys](#security-keys) that are missing, and keeps the others.                  |
+| 2    | `core update-db`                   | Runs the database upgrade of a new WordPress version. Does nothing when the database is up to date. |
+| 3    | `foehn migrate --force`            | Runs the pending [migrations](#migrations), after the database upgrade of WordPress.                |
+| 4    | `foehn discovery:clear`            | Clears the [discovery cache](#discovery-commands). `composer install` clears it too.                |
+| 5    | `foehn cache:clear`                | Clears the [page cache](#page-cache): the pages of the previous release.                            |
+| 6    | `foehn cache:warm --sync`          | Fills the page cache from the sitemap. Only with `--warm`.                                          |
+| 7    | `foehn verify --profile=<profile>` | The [release gate](/guide/verification). `production` in production, skipped elsewhere by default.  |
+
+A Composer update can bring a new WordPress version. Without step 2, WordPress asks for the upgrade in the admin, and the site runs the new code on the old database until someone clicks. On a multisite network, `core update-db` upgrades the main site only: run `wp core update-db --network` in the deploy script too.
 
 ```bash
 # After composer install, on a production server
@@ -47,7 +50,7 @@ wp foehn deploy --dry-run
 | `--warm`          | Runs `cache:warm --sync` after `cache:clear`. Skipped, with a message, when the page cache is off in the environment.                  |
 | `--dry-run`       | Lists the steps in order, and runs nothing.                                                                                            |
 
-Each step is the command of the same name, run in the same process. The command prints the step before it runs it, such as `[2/5] wp foehn migrate --force`, then the output of that step. It stops at the first step that fails, with the exit status of that step: `1`, or `2` when `verify` could not reach a verdict. The steps after it do not run.
+Each step is the WP-CLI command of the same name, run in the same process. The command prints the step before it runs it, such as `[3/6] wp foehn migrate --force`, then the output of that step. It stops at the first step that fails, with the exit status of that step: `1`, or `2` when `verify` could not reach a verdict. The steps after it do not run.
 
 The command runs in production with no `--force`, because it is the deploy. Its `migrate` step runs as `migrate --force` does.
 
