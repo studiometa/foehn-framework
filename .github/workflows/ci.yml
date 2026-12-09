@@ -424,14 +424,15 @@ jobs:
       # Each path repository says it is the version the starter pins, as for the demo:
       # foehn-search, foehn-places and foehn-acf require the exact framework version. The
       # three packages are added for the framework end-to-end suite only; the starter does
-      # not ship them.
+      # not ship them. The starter gets the layers (foehn-base, foehn-base-dev) and the
+      # scaffold plugin from this checkout too, so this job tests them.
       # The packages carry the root CHANGELOG.md, as the split gives it to their
       # mirrors: `wp foehn upgrade` reads it in vendor/.
       - name: Point the starter at this checkout of the packages
         working-directory: packages/starter
         run: |
           version="$(node -p 'require("../../package.json").version')"
-          for package in foehn:foehn foehn-installer:installer foehn-search:search foehn-places:places foehn-acf:acf; do
+          for package in foehn:foehn foehn-installer:installer foehn-scaffold:scaffold foehn-base:base foehn-base-dev:base-dev foehn-search:search foehn-places:places foehn-acf:acf; do
             name="${package%%:*}"
             directory="${package##*:}"
             cp ../../CHANGELOG.md "../$directory/CHANGELOG.md"
@@ -452,6 +453,21 @@ jobs:
         run: |
           cp .env.example .env
           composer install --prefer-dist --no-progress --no-interaction
+
+      # The starter keeps the files that the layers ship, as a project does. The
+      # install above wrote them with the scaffold plugin: they must be the files of
+      # the repository. composer.json changed in the steps above, so it is not compared.
+      - name: Check the scaffold files of the starter
+        working-directory: packages/starter
+        run: |
+          composer foehn:scaffold --check
+          git diff --exit-code -- . ':(exclude)composer.json'
+          changed="$(git status --porcelain --untracked-files=all -- . ':(exclude)composer.json')"
+          if [ -n "$changed" ]; then
+            echo "::error::The scaffold wrote files that the starter does not have:"
+            echo "$changed"
+            exit 1
+          fi
 
       # theme/dist is generated, so it is not in the repository — and a starter that
       # serves no stylesheet is the bug this job exists to catch.

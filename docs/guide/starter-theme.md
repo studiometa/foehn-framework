@@ -20,6 +20,7 @@ npm install && npm run build
 1. Installs the dependencies
 2. Generates `web/`, the symlinks and `wp-config.php`
 3. Writes `.env` from `.env.example`, with new security keys
+4. Writes the project files of the layers `studiometa/foehn-base` and `studiometa/foehn-base-dev`: the nginx rules, the test configuration, the Mago configuration. See [Layers](#layers)
 
 To start from a prerelease, add `--stability=beta`. See [Prereleases](./upgrading.md#prereleases).
 
@@ -80,6 +81,7 @@ my-project/
 │   └── style.css                   # Theme header
 │
 ├── config/
+│   ├── nginx/                      # nginx rules of Føhn, to include in the server configuration
 │   └── wordpress.production.config.php # WordPress constants for production
 ├── public/                         # Files copied into web/ (robots.txt, .well-known/)
 ├── web/                            # Generated document root (gitignored)
@@ -93,6 +95,8 @@ my-project/
 ├── .ddev/                          # DDEV configuration
 ├── vite.config.js                  # Vite, with @studiometa/foehn-vite-plugin
 ├── mago.toml                       # Mago: lint, format, static analysis
+├── phpunit.xml                     # The unit test suite
+├── wp-cli.yml                      # WP-CLI: the path of WordPress core
 ├── AGENTS.md                       # Instructions for coding agents, with the Føhn block
 ├── .env                            # Environment variables
 └── composer.json                   # Dependencies
@@ -127,6 +131,31 @@ The other files of the project:
 | `config/wordpress.production.config.php` | The WordPress constants of production. See [Installer Options](#installer-options)                          |
 | `mago.toml`                              | The configuration of Mago. See [Static Analysis](#static-analysis)                                          |
 | `AGENTS.md`                              | The instructions for coding agents, with the block of `wp foehn agents-md`. See [AI Agents](./ai-agents.md) |
+
+## Layers
+
+The starter does not require each Føhn package and each tool itself. It requires two layer packages, at the exact version of Føhn:
+
+- `studiometa/foehn-base` requires Føhn, the installer, the scaffold plugin, WP-CLI and `composer/installers`.
+- `studiometa/foehn-base-dev`, in `require-dev`, requires Pest, Mago and the WordPress stubs.
+
+The two packages also ship project files. [`studiometa/foehn-scaffold`](./scaffold.md) writes them on each `composer install` and `composer update`, each with a mode:
+
+| File                                     | Mode      | Who changes it                                                                     |
+| ---------------------------------------- | --------- | ---------------------------------------------------------------------------------- |
+| `config/nginx/foehn-http.conf`           | `managed` | The package. Add lines in `config/scaffold/config/nginx/foehn-http.conf.append`.   |
+| `config/nginx/foehn-server.conf`         | `managed` | The package. Add lines in `config/scaffold/config/nginx/foehn-server.conf.append`. |
+| `tests/php/Pest.php`                     | `managed` | The package. Add helpers in `config/scaffold/tests/php/Pest.php.append`.           |
+| `tests/php/bootstrap.php`                | `managed` | The package.                                                                       |
+| `config/wordpress.production.config.php` | `merge`   | The project and the package: an update merges the change of the package.           |
+| `wp-cli.yml`, `phpunit.xml`, `mago.toml` | `merge`   | The project and the package.                                                       |
+| `tests/php/stubs.php`                    | `seed`    | The project. The package writes it only when it does not exist.                    |
+
+Commit these files. A change of a `managed` file is lost at the next Composer run. `composer foehn:scaffold --check` exits with `1` when a file is not in the state that the packages ask for: add it to the CI of the project. See [Scaffold](./scaffold.md#the-base-layers).
+
+`composer.json` keeps a line for `studiometa/foehn`, `studiometa/foehn-installer` and `studiometa/foehn-scaffold`, at the version of the layers. Do not remove them: without them, a prerelease of Føhn does not install. See [Exact pins in the project](./scaffold.md#exact-pins-in-the-project).
+
+To share more files across many projects, such as the CI configuration, the deploy script or the local environment, build your own layer on top of these two packages. See [Scaffold](./scaffold.md#layers).
 
 There are no post types, blocks, taxonomies, settings pages or bindings. Add your own with the [`make:` commands](/guide/cli-scaffolding), or copy one from [the demo](/guide/demo).
 
@@ -168,7 +197,7 @@ ddev describe           # Show URLs and info
 
 ## Unit Tests
 
-`composer test` runs the Pest suite in `tests/php/` without WordPress. `tests/php/bootstrap.php` loads two files of WordPress function stubs, in this order:
+`composer test` runs the Pest suite in `tests/php/` without WordPress. `studiometa/foehn-base-dev` writes `tests/php/Pest.php` and `tests/php/bootstrap.php` on each Composer run: do not change them (see [Layers](#layers)). `tests/php/bootstrap.php` loads two files of WordPress function stubs, in this order:
 
 1. `tests/php/stubs.php`: the stubs of your project.
 2. `vendor/studiometa/foehn/tests/wp-stubs.php`: the stubs of Føhn.
@@ -313,7 +342,8 @@ The starter ships a `renovate.json` for [Renovate](https://docs.renovatebot.com/
 
 - The shared preset [`studiometa/renovate-config`](https://github.com/studiometa/renovate-config) sets the rules: an update waits 3 days after its release (`minimumReleaseAge`), merges automatically when all checks pass, and the dependency dashboard lists what is pending.
 - `vulnerabilityAlerts` removes the 3-day wait from security updates.
-- The `Føhn` group puts `studiometa/foehn`, `studiometa/foehn-installer` and `@studiometa/foehn-vite-plugin` in one pull request, also for a major version. Each Føhn package requires the others at the same exact version, so one package alone cannot update.
+- The `Føhn` group puts `studiometa/foehn`, `studiometa/foehn-base`, `studiometa/foehn-base-dev`, `studiometa/foehn-installer`, `studiometa/foehn-scaffold` and `@studiometa/foehn-vite-plugin` in one pull request, also for a major version. Each Føhn package requires the others at the same exact version, so one package alone cannot update.
+- Renovate runs Composer without plugins, so the update does not write the files of the layers. A self-hosted Renovate can run `composer foehn:scaffold --from-lock=HEAD` after the update, and commit the files. See [Scaffold](./scaffold.md#renovate).
 
 To use it, install the [Renovate GitHub App](https://github.com/apps/renovate) on the repository of the project. The shared preset sets `"platform": "github"`.
 

@@ -1,0 +1,48 @@
+{
+    "name": "studiometa/foehn-base",
+    "description": "The base layer of a Foehn project: the Foehn packages, WP-CLI and the generic project files, kept up to date by studiometa/foehn-scaffold.",
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Studio Meta",
+            "email": "agence@studiometa.fr",
+            "homepage": "https://www.studiometa.fr"
+        }
+    ],
+    "keywords": [
+        "wordpress",
+        "foehn",
+        "scaffold",
+        "layer"
+    ],
+    "require": {
+        "php": "^8.5",
+        "composer/installers": "^2.0",
+        "studiometa/foehn": "0.14.0",
+        "studiometa/foehn-installer": "0.14.0",
+        "studiometa/foehn-scaffold": "0.14.0",
+        "wp-cli/wp-cli-bundle": "^3.0"
+    },
+    "extra": {
+        "foehn-scaffold": {
+            "files": {
+                "config/nginx/foehn-http.conf": "scaffold/config/nginx/foehn-http.conf",
+                "config/nginx/foehn-server.conf": "scaffold/config/nginx/foehn-server.conf",
+                "config/wordpress.production.config.php": {
+                    "source": "scaffold/config/wordpress.production.config.php",
+                    "mode": "merge"
+                },
+                "wp-cli.yml": {
+                    "source": "scaffold/wp-cli.yml",
+                    "mode": "merge"
+                }
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

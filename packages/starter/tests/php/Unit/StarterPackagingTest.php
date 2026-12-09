@@ -62,7 +62,12 @@ describe('starter packaging', function () {
         $composer = json_decode((string) file_get_contents($racine . '/composer.json'), true);
         $smoke = (string) file_get_contents($racine . '/phpunit.smoke.xml');
 
-        expect($composer['require-dev'] ?? [])->toHaveKey('pestphp/pest');
+        $dev = json_decode((string) file_get_contents(dirname($racine) . '/base-dev/composer.json'), true);
+
+        // Pest vient de la couche de développement, dans son `require` : Composer
+        // n'installe pas le `require-dev` d'une dépendance.
+        expect($composer['require-dev'] ?? [])->toHaveKey('studiometa/foehn-base-dev');
+        expect($dev['require'] ?? [])->toHaveKey('pestphp/pest');
         expect($composer['scripts'] ?? [])->toHaveKey('test')->toHaveKey('test:smoke');
         // Sans cette autorisation, `composer install` s'arrête sur le plugin de Pest.
         expect($composer['config']['allow-plugins'] ?? [])->toHaveKey('pestphp/pest-plugin');
@@ -74,16 +79,20 @@ describe('starter packaging', function () {
     // et les stubs WordPress ; Føhn est lu dans vendor/.
     it('livre l\'analyse statique', function () use ($racine) {
         $composer = json_decode((string) file_get_contents($racine . '/composer.json'), true);
-        $attributs = (string) file_get_contents($racine . '/.gitattributes');
+        $dev = json_decode((string) file_get_contents(dirname($racine) . '/base-dev/composer.json'), true);
         $mago = (string) file_get_contents($racine . '/mago.toml');
 
-        expect($composer['require-dev'] ?? [])
+        expect($dev['require'] ?? [])
             ->toHaveKey('carthage-software/mago')
             ->toHaveKey('php-stubs/wordpress-stubs');
         expect($composer['scripts'] ?? [])->toHaveKey('analyse')->toHaveKey('lint');
         // Sans cette autorisation, `composer install` s'arrête sur le plugin de Mago.
         expect($composer['config']['allow-plugins'] ?? [])->toHaveKey('carthage-software/mago');
-        expect($attributs)->not->toContain('mago.toml');
+        // mago.toml vient du scaffold de la couche de développement, en mode `merge`.
+        expect($dev['extra']['foehn-scaffold']['files']['mago.toml'] ?? null)->toBe([
+            'source' => 'scaffold/mago.toml',
+            'mode' => 'merge',
+        ]);
         expect($mago)->toContain('paths = ["theme/app"]')->toContain('includes = ["vendor"]')->not->toContain('../');
     });
 
@@ -91,14 +100,60 @@ describe('starter packaging', function () {
     // une combinaison que quelqu'un a fait tourner, pas ce que la plage admet ce
     // jour-là. Une plage remise à la place d'un pin ne casserait rien tout de
     // suite — elle rendrait juste le pin sans objet, sans bruit.
+    //
+    // Composer ne lit les drapeaux de stabilité que dans le `composer.json` racine.
+    // Chaque paquet Føhn que les couches demandent est donc aussi demandé ici, à la
+    // même version exacte : sinon une version bêta des couches ne s'installe pas.
     it('épingle le framework à une version exacte', function () use ($racine) {
         $composer = json_decode((string) file_get_contents($racine . '/composer.json'), true);
+        $base = json_decode((string) file_get_contents(dirname($racine) . '/base/composer.json'), true);
+        $dev = json_decode((string) file_get_contents(dirname($racine) . '/base-dev/composer.json'), true);
 
-        foreach (['studiometa/foehn', 'studiometa/foehn-installer'] as $paquet) {
+        $paquets = ['studiometa/foehn', 'studiometa/foehn-installer', 'studiometa/foehn-scaffold', 'studiometa/foehn-base'];
+
+        foreach ($paquets as $paquet) {
             $contrainte = $composer['require'][$paquet] ?? '';
 
             // Une préversion (`0.15.0-beta.0`) est aussi une version exacte.
             expect($contrainte)->toMatch('/^\\d+\\.\\d+\\.\\d+(-(alpha|beta|rc)\\.\\d+)?$/');
+        }
+
+        expect($composer['require-dev']['studiometa/foehn-base-dev'] ?? null)->toBe($composer['require']['studiometa/foehn']);
+
+        foreach ([...array_keys($base['require']), ...array_keys($dev['require'])] as $paquet) {
+            if (str_starts_with($paquet, 'studiometa/foehn')) {
+                expect($composer['require'])->toHaveKey($paquet);
+            }
+        }
+    });
+
+    // Le starter est un projet : il garde les fichiers que les couches livrent,
+    // tels que le scaffold les écrit. Un projet créé ne les reçoit pas de
+    // l'archive, mais du plugin.
+    it('garde les fichiers du scaffold des couches, sans les livrer dans l\'archive', function () use ($racine) {
+        $composer = json_decode((string) file_get_contents($racine . '/composer.json'), true);
+        $attributs = (string) file_get_contents($racine . '/.gitattributes');
+
+        // Sans cette autorisation, `composer create-project` n'écrit aucun fichier.
+        expect($composer['config']['allow-plugins'] ?? [])->toHaveKey('studiometa/foehn-scaffold', true);
+
+        foreach (['base', 'base-dev'] as $couche) {
+            $dossier = dirname($racine) . '/' . $couche;
+            $paquet = json_decode((string) file_get_contents($dossier . '/composer.json'), true);
+            $fichiers = $paquet['extra']['foehn-scaffold']['files'] ?? [];
+
+            expect($fichiers)->not->toBeEmpty();
+
+            foreach ($fichiers as $destination => $fichier) {
+                $source = is_string($fichier) ? $fichier : $fichier['source'];
+
+                expect($dossier . '/' . $source)->toBeFile();
+                expect((string) file_get_contents($racine . '/' . $destination))->toBe(
+                    (string) file_get_contents($dossier . '/' . $source),
+                    $destination,
+                );
+                expect($attributs)->toContain('/' . $destination . ' export-ignore');
+            }
         }
     });
 

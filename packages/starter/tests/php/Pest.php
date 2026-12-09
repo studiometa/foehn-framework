@@ -7,8 +7,13 @@ use Timber\Post;
 
 /*
  |--------------------------------------------------------------------------
- | Pest Configuration for Foehn Starter
+ | Pest configuration of a Foehn project
  |--------------------------------------------------------------------------
+ |
+ | Written by studiometa/foehn-base-dev on each `composer install` and
+ | `composer update`. Do not change this file: the next Composer run writes it
+ | again. Add your own helpers and `uses()` calls in
+ | config/scaffold/tests/php/Pest.php.append, without the `<?php` tag.
  */
 
 /**

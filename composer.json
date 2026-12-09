@@ -35,6 +35,14 @@
         },
         {
             "type": "path",
+            "url": "packages/base"
+        },
+        {
+            "type": "path",
+            "url": "packages/base-dev"
+        },
+        {
+            "type": "path",
             "url": "packages/starter"
         },
         {

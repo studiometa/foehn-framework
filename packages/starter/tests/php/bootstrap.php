@@ -5,6 +5,10 @@ declare(strict_types=1);
 /**
  * Amorçage de la suite.
  *
+ * Écrit par studiometa/foehn-base-dev à chaque `composer install` et
+ * `composer update` : ne pas le modifier, la prochaine exécution de Composer
+ * l'écrit de nouveau. Les stubs du projet vont dans stubs.php.
+ *
  * L'autoloader ne se trouve pas au même endroit selon la disposition : à la
  * racine du paquet dans un projet créé depuis ce starter, à la racine du dépôt
  * dans ce monorepo, qui installe une seule fois pour tous les paquets. Compter

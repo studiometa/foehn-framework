@@ -10,3 +10,17 @@
 # ce fichier-ci, qui ne part pas dans l'archive. Livrée, elle rendait
 # `composer test` rouge dans tout projet créé depuis ce starter.
 /tests/php/Unit/StarterPackagingTest.php export-ignore
+
+# Les fichiers que studiometa/foehn-base et studiometa/foehn-base-dev livrent par
+# le scaffold. Le starter les garde dans le dépôt, comme tout projet, et la CI
+# vérifie qu'ils sont ceux des paquets (`composer foehn:scaffold --check`). Ils ne
+# partent pas dans l'archive : un projet créé les reçoit du plugin, avec leur mode.
+/config/nginx/foehn-http.conf export-ignore
+/config/nginx/foehn-server.conf export-ignore
+/config/wordpress.production.config.php export-ignore
+/wp-cli.yml export-ignore
+/mago.toml export-ignore
+/phpunit.xml export-ignore
+/tests/php/Pest.php export-ignore
+/tests/php/bootstrap.php export-ignore
+/tests/php/stubs.php export-ignore

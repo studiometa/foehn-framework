@@ -2,6 +2,8 @@
 
 A project gets copies of many files from the packages that it uses: the CI configuration, the test configuration, the nginx rules, the deploy script. After the first copy, a package update changes `vendor/`, but not these copies. `studiometa/foehn-scaffold` is a Composer plugin that keeps these files up to date. A package declares the files that it ships, and the plugin writes them into the project on each `composer install` and `composer update`.
 
+A project made from the [starter](./starter-theme.md) has the plugin already: it requires the [base layers](#the-base-layers) of Føhn. In another project, install the plugin:
+
 ```bash
 composer require studiometa/foehn-scaffold
 ```
@@ -87,6 +89,60 @@ For example, `acme/wordpress-layer` requires `acme/base`. Both ship `nginx/foehn
 When two packages ship the same file and neither requires the other, the plugin does not know which file to use. It stops with an error, and it writes nothing. Make one package require the other, or opt the file out in the project.
 
 A package of `require-dev` can also replace a file of a lower layer. `composer install --no-dev` does not install that package, so the plugin does not write that file: the file of the lower layer does not replace it.
+
+## The base layers
+
+Føhn ships two layer packages. A layer package has the files **and** the dependencies of its layer, so the `composer.json` of a project stays short, and a release of the layer updates them all. The [starter](./starter-theme.md) requires the two packages.
+
+| Package                     | Where in the project | Requires                                                                                                                     |
+| --------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `studiometa/foehn-base`     | `require`            | `studiometa/foehn`, `studiometa/foehn-installer`, `studiometa/foehn-scaffold`, `wp-cli/wp-cli-bundle`, `composer/installers` |
+| `studiometa/foehn-base-dev` | `require-dev`        | `studiometa/foehn-scaffold`, `pestphp/pest`, `carthage-software/mago`, `php-stubs/wordpress-stubs`                           |
+
+The files of `studiometa/foehn-base`:
+
+| File                                     | Mode      | Contents                                                                                                                                                              |
+| ---------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config/nginx/foehn-http.conf`           | `managed` | The `limit_req_zone` of [`/_image/`](./images.md#rate-limiting-and-where-it-can-actually-go) and of the [browser error endpoint](./browser-errors.md#the-rate-limit). |
+| `config/nginx/foehn-server.conf`         | `managed` | The `/_image/` rule for uploads on the local disk, and the rate limit of the browser error endpoint.                                                                  |
+| `config/wordpress.production.config.php` | `merge`   | The WordPress constants of production.                                                                                                                                |
+| `wp-cli.yml`                             | `merge`   | The path of WordPress core for WP-CLI.                                                                                                                                |
+
+The files of `studiometa/foehn-base-dev`:
+
+| File                      | Mode      | Contents                                                                           |
+| ------------------------- | --------- | ---------------------------------------------------------------------------------- |
+| `tests/php/Pest.php`      | `managed` | The Pest helpers of a Føhn theme: `createFakeViewEngine()` and `createFakePost()`. |
+| `tests/php/bootstrap.php` | `managed` | Loads the autoloader, `tests/php/stubs.php`, then the WordPress stubs of Føhn.     |
+| `tests/php/stubs.php`     | `seed`    | The WordPress stubs of the project.                                                |
+| `phpunit.xml`             | `merge`   | The unit test suite in `tests/php/Unit`, for the code in `theme/app`.              |
+| `mago.toml`               | `merge`   | The configuration of Mago for `theme/app`.                                         |
+
+- The nginx files are not in the configuration of the server until you include them. Include `foehn-http.conf` in the `http` context, and `foehn-server.conf` in the `server` block of the site, before `location /`. With uploads in a bucket, the `/_image/` rule is different: see [Images](./images.md#serve-the-cache-from-the-webserver).
+- To add your own Pest helpers, write them in `config/scaffold/tests/php/Pest.php.append`, without the `<?php` tag. See [Add to a managed file](#add-to-a-managed-file).
+- Composer does not install the `require-dev` of a dependency, so the tools are in the `require` of `studiometa/foehn-base-dev`. `composer install --no-dev` does not install this package, and does not change its files.
+
+### Exact pins in the project
+
+All Føhn packages have the same version, and each one requires the others at that exact version. A project requires the layer packages at one exact version, and also each Føhn package that the layers require:
+
+```json
+{
+  "require": {
+    "studiometa/foehn": "0.15.0",
+    "studiometa/foehn-base": "0.15.0",
+    "studiometa/foehn-installer": "0.15.0",
+    "studiometa/foehn-scaffold": "0.15.0"
+  },
+  "require-dev": {
+    "studiometa/foehn-base-dev": "0.15.0"
+  }
+}
+```
+
+Composer reads the stability flag of an exact prerelease version (`0.15.0-beta.1`) only in the root `composer.json`. Without the lines of `studiometa/foehn`, `studiometa/foehn-installer` and `studiometa/foehn-scaffold`, a prerelease of the layers does not install. Renovate updates the five lines in one pull request with the `Føhn` group of the [starter](./starter-theme.md#dependency-updates).
+
+WordPress core (`johnpbloch/wordpress`) stays a direct dependency of the project: a security release of WordPress gets to the project in its own update, and does not wait for a release of Føhn.
 
 ## Configure the project
 

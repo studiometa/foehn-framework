@@ -22,6 +22,8 @@ This monorepo contains the following packages:
 | [`studiometa/foehn-search`](packages/search)            | Native search with Loupe, in SQLite                              | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-search)](https://packagist.org/packages/studiometa/foehn-search)       |
 | [`studiometa/foehn-installer`](packages/installer)      | Composer plugin — generates web root, symlinks, wp-config        | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-installer)](https://packagist.org/packages/studiometa/foehn-installer) |
 | [`studiometa/foehn-scaffold`](packages/scaffold)        | Composer plugin — keeps the project files of packages up to date | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-scaffold)](https://packagist.org/packages/studiometa/foehn-scaffold)   |
+| [`studiometa/foehn-base`](packages/base)                | Base layer — Føhn, WP-CLI and the generic project files          | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-base)](https://packagist.org/packages/studiometa/foehn-base)           |
+| [`studiometa/foehn-base-dev`](packages/base-dev)        | Development layer — Pest, Mago and their configuration files     | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-base-dev)](https://packagist.org/packages/studiometa/foehn-base-dev)   |
 | [`studiometa/foehn-starter`](packages/starter)          | Starter theme — the minimum a new project needs                  | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-starter)](https://packagist.org/packages/studiometa/foehn-starter)     |
 | [`studiometa/foehn-demo`](packages/demo)                | Demo theme — every feature, and the end-to-end tests             | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-demo)](https://packagist.org/packages/studiometa/foehn-demo)           |
 | [`@studiometa/foehn-vite-plugin`](packages/vite-plugin) | Vite plugin for Føhn themes                                      | [![Latest](https://img.shields.io/npm/v/@studiometa/foehn-vite-plugin)](https://www.npmjs.com/package/@studiometa/foehn-vite-plugin)  |
@@ -167,7 +169,7 @@ Contributions are welcome. Open an issue or a pull request on [GitHub](https://g
 
 `studiometa/foehn`, `studiometa/foehn-acf`, `studiometa/foehn-places` and `studiometa/foehn-search` are released under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
 
-`studiometa/foehn-starter`, `studiometa/foehn-installer`, `studiometa/foehn-scaffold`, `@studiometa/foehn-vite-plugin` and the demo are released under the MIT License, so the code that `composer create-project` copies into a project stays MIT.
+`studiometa/foehn-starter`, `studiometa/foehn-installer`, `studiometa/foehn-scaffold`, `studiometa/foehn-base`, `studiometa/foehn-base-dev`, `@studiometa/foehn-vite-plugin` and the demo are released under the MIT License, so the code that `composer create-project` copies into a project stays MIT.
 
 ## Credits
 
