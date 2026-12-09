@@ -68,6 +68,9 @@ describe('DtoMapper::hydrate', function () {
             );
     })->with([
         'word' => ['maybe'],
+        'yes' => ['yes'],
+        'off' => ['off'],
+        'integer 2' => [2],
         'list' => [[true]],
     ]);
 

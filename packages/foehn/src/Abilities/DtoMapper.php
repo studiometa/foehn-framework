@@ -167,9 +167,11 @@ final class DtoMapper
             return $value;
         }
 
-        $boolean = is_scalar($value) ? filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) : null;
-
-        return $boolean ?? self::wrongType($where, 'a boolean');
+        return match ($value) {
+            'true', '1', 1 => true,
+            'false', '0', '', 0 => false,
+            default => self::wrongType($where, 'a boolean'),
+        };
     }
 
     private static function wrongType(string $where, string $expected): never
