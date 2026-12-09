@@ -1643,15 +1643,3 @@ file = "packages/search/src/Query/SearchGroups.php"
 code = "possibly-invalid-argument"
 message = 'Possible argument type mismatch for argument #1 of `Studiometa\Foehn\Search\Query\SearchGroups::postTypes`: expected `list<int>`, but possibly received `non-empty-array<array-key, int>|non-empty-list<int>`.'
 count = 1
-
-[[issues]]
-file = "packages/starter/theme/app/Controllers/ArchiveController.php"
-code = "mixed-operand"
-message = "Invalid right operand: type `nonnull` cannot be reliably used in string concatenation."
-count = 1
-
-[[issues]]
-file = "packages/starter/theme/app/Seeders/MenusSeeder.php"
-code = "mixed-array-assignment"
-message = "Unsafe array assignment on type `nonnull`."
-count = 1

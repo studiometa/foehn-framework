@@ -23,7 +23,8 @@ final class MenusSeeder implements SeederInterface
 
     public function run(): void
     {
-        $locations = get_theme_mod('nav_menu_locations') ?: [];
+        $locations = get_theme_mod('nav_menu_locations');
+        $locations = is_array($locations) ? $locations : [];
 
         foreach (self::MENUS as $location => $name) {
             $locations[$location] = $this->menu($name);

@@ -8,6 +8,7 @@ use Studiometa\Foehn\Attributes\AsTemplateController;
 use Studiometa\Foehn\Contracts\TemplateControllerInterface;
 use Studiometa\Foehn\Contracts\ViewEngineInterface;
 use Studiometa\Foehn\Views\TemplateContext;
+use WP_Post_Type;
 
 #[AsTemplateController(['archive', 'archive-*', 'front-page', 'home', 'category', 'tag', 'tax-*'])]
 final readonly class ArchiveController implements TemplateControllerInterface
@@ -38,9 +39,10 @@ final readonly class ArchiveController implements TemplateControllerInterface
         // `get_queried_object()->name` plutôt que `get_query_var('post_type')` :
         // celui-ci peut rendre un tableau, qui s'interpole en « Array » et
         // demande un gabarit `pages/archive-Array`.
+        $queried = get_queried_object();
         $templates = match (true) {
             is_post_type_archive() => [
-                'pages/archive-' . (get_queried_object()->name ?? ''),
+                'pages/archive-' . ($queried instanceof WP_Post_Type ? $queried->name : ''),
                 'pages/archive',
             ],
             is_category() => ['pages/category', 'pages/archive'],
