@@ -1,6 +1,6 @@
 # Scaffolding Commands
 
-A new post type, block or hook needs a class, an attribute and often a template. The `make:*` commands write them for you, with the names, the folder and the parent class that the project already uses. They never ask a question, so a script or a coding agent can run them. See [CLI Commands](/guide/cli-commands) for the global options and the production rules.
+A new post type, block, hook or ability needs a class, an attribute and often a template. The `make:*` commands write them for you, with the names, the folder and the parent class that the project already uses. They never ask a question, so a script or a coding agent can run them. See [CLI Commands](/guide/cli-commands) for the global options and the production rules.
 
 ```bash
 wp foehn make:post-type event --rewrite-slug=events --meta=start_date,venue,capacity:integer
@@ -194,6 +194,27 @@ wp foehn make:shortcode button
 | ----------------- | -------------------------------- | ------------------------------------------------ |
 | `<tag>`           | Required                         | The shortcode tag, such as `button`              |
 | `--class=<class>` | The PascalCase tag + `Shortcode` | The class name: `button` gives `ButtonShortcode` |
+
+### make:ability
+
+Writes an ability and its input DTO, in two files. See [Abilities](/guide/abilities).
+
+```bash
+wp foehn make:ability find-events --description="Finds the published events of a month."
+wp foehn make:ability shop/update-stock --capability=edit_others_posts --public
+```
+
+| Option                 | Default             | Effect                                                                                        |
+| ---------------------- | ------------------- | --------------------------------------------------------------------------------------------- |
+| `<name>`               | Required            | The ability name, with or without its namespace, such as `find-events` or `shop/update-stock` |
+| `--class=<class>`      | The PascalCase name | The class name: `find-events` gives `FindEvents`. The input DTO is the class name + `Input`   |
+| `--label=<label>`      | The humanized name  | The label                                                                                     |
+| `--description=<text>` | The label           | What the ability does and when to use it. An agent reads it to choose the ability             |
+| `--capability=<cap>`   | `edit_posts`        | The capability that the user must have to run the ability                                     |
+| `--namespace=<name>`   | `theme`             | The namespace of the ability name, when `<name>` has none: the ability is `theme/find-events` |
+| `--public`             | Off                 | Show the ability to the REST API and the MCP adapter (`meta.public`)                          |
+
+When one of the two files exists, the command writes neither, unless `--force` is given.
 
 ## Blocks
 

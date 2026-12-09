@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Console;
 
 use ReflectionClass;
+use Studiometa\Foehn\Attributes\AsAbility;
 use Studiometa\Foehn\Attributes\AsAction;
 use Studiometa\Foehn\Attributes\AsBlock;
 use Studiometa\Foehn\Attributes\AsBlockPattern;
@@ -17,6 +18,8 @@ use Studiometa\Foehn\Attributes\AsSeeder;
 use Studiometa\Foehn\Attributes\AsShortcode;
 use Studiometa\Foehn\Attributes\AsTaxonomy;
 use Studiometa\Foehn\Attributes\AsTemplateController;
+use Studiometa\Foehn\Console\Stubs\AbilityInputStub;
+use Studiometa\Foehn\Console\Stubs\AbilityStub;
 use Studiometa\Foehn\Console\Stubs\BlockPatternStub;
 use Studiometa\Foehn\Console\Stubs\BlockStub;
 use Studiometa\Foehn\Console\Stubs\ContextProviderStub;
@@ -217,6 +220,22 @@ describe('Stubs', function (): void {
         expect($attribute->width)->toBe(800);
         expect($attribute->height)->toBe(600);
         expect($attribute->crop)->toBeTrue();
+    });
+
+    it('AbilityStub has correct attributes and takes the input stub', function (): void {
+        $reflection = new ReflectionClass(AbilityStub::class);
+
+        expect($reflection->getAttributes(SkipDiscovery::class))
+            ->toHaveCount(1)
+            ->and($reflection->getAttributes(AsAbility::class))
+            ->toHaveCount(1)
+            ->and(new ReflectionClass(AbilityInputStub::class)->getAttributes(SkipDiscovery::class))
+            ->toHaveCount(1);
+
+        $attribute = $reflection->getAttributes(AsAbility::class)[0]->newInstance();
+        expect($attribute->name)->toBe('theme/dummy-ability');
+        expect((string) $reflection->getMethod('__invoke')->getParameters()[0]->getType())
+            ->toBe(AbilityInputStub::class);
     });
 
     it('SeederStub has correct attributes and implements SeederInterface', function (): void {

@@ -8,6 +8,7 @@ use Studiometa\Foehn\Console\Commands\DiscoveryClearCommand;
 use Studiometa\Foehn\Console\Commands\DiscoveryGenerateCommand;
 use Studiometa\Foehn\Console\Commands\DiscoveryListCommand;
 use Studiometa\Foehn\Console\Commands\DiscoveryStatusCommand;
+use Studiometa\Foehn\Console\Commands\MakeAbilityCommand;
 use Studiometa\Foehn\Console\Commands\MakeBlockCommand;
 use Studiometa\Foehn\Console\Commands\MakeContextCommand;
 use Studiometa\Foehn\Console\Commands\MakeContextProviderCommand;
@@ -59,6 +60,7 @@ function foehnCommandsWrite(): array
         SeedCommand::class => true,
         MigrateCommand::class => true,
         MakeMigrationCommand::class => true,
+        MakeAbilityCommand::class => true,
         MakeBlockCommand::class => true,
         MakeContextCommand::class => true,
         MakeContextProviderCommand::class => true,

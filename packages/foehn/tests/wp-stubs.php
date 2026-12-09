@@ -141,6 +141,9 @@ function wp_stub_reset(): void
 
     // The Icons API registry: icon name => SVG markup wp_get_icon() answers with.
     $GLOBALS['wp_stub_icons'] = [];
+
+    // The WordPress version wp_get_wp_version() answers with.
+    unset($GLOBALS['wp_stub_wp_version']);
 }
 
 /**
@@ -319,6 +322,7 @@ if (!class_exists('WP_Error')) {
         public function __construct(
             public string $code = '',
             public string $message = '',
+            public mixed $data = '',
         ) {}
 
         public function get_error_message(): string
@@ -1045,6 +1049,26 @@ if (!function_exists('register_rest_route')) {
     function register_rest_route(string $namespace, string $route, array $args = []): void
     {
         wp_stub_record('register_rest_route', compact('namespace', 'route', 'args'));
+    }
+}
+
+// ──────────────────────────────────────────────
+// Abilities API
+// ──────────────────────────────────────────────
+
+if (!function_exists('wp_register_ability')) {
+    function wp_register_ability(string $name, array $args): ?object
+    {
+        wp_stub_record('wp_register_ability', compact('name', 'args'));
+
+        return null;
+    }
+}
+
+if (!function_exists('wp_get_wp_version')) {
+    function wp_get_wp_version(): string
+    {
+        return $GLOBALS['wp_stub_wp_version'] ?? '7.1';
     }
 }
 

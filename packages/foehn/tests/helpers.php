@@ -376,7 +376,10 @@ function removeTestDirectory(string $directory): void
  * Expects the calling suite's beforeEach to have set $this->appPath and a
  * $this->make factory.
  *
- * @param array<string, array{class: class-string, args: list<string>, path: string}> $contracts
+ * A command that writes several files names the others in `also`: they are
+ * checked like the first one.
+ *
+ * @param array<string, array{class: class-string, args: list<string>, path: string, also?: list<string>}> $contracts
  */
 function makeCommandContractSuite(array $contracts): void
 {
@@ -384,39 +387,51 @@ function makeCommandContractSuite(array $contracts): void
         $class = $case['class'];
         $args = $case['args'];
         $relative = $case['path'] . '.php';
+        $all = [$relative, ...array_map(static fn(string $path): string => $path . '.php', $case['also'] ?? [])];
 
-        it("{$label} generates its file", function () use ($class, $args, $relative) {
+        it("{$label} generates its file", function () use ($class, $args, $all) {
             ($this->make)($class)($args, []);
 
-            $path = "{$this->appPath}/{$relative}";
+            foreach ($all as $relative) {
+                $path = "{$this->appPath}/{$relative}";
 
-            expect($path)->toBeFile();
-            expect(file_get_contents($path))->toContain('declare(strict_types=1);');
+                expect($path)->toBeFile();
+                expect(file_get_contents($path))->toContain('declare(strict_types=1);');
+            }
+
             expect(wp_stub_get_calls('wp_cli_success'))->toHaveCount(1);
             expect(wp_stub_get_calls('wp_cli_error'))->toBeEmpty();
         });
 
-        it("{$label} generates valid PHP", function () use ($class, $args, $relative) {
+        it("{$label} generates valid PHP", function () use ($class, $args, $all) {
             ($this->make)($class)($args, []);
 
-            exec('php -l ' . escapeshellarg("{$this->appPath}/{$relative}") . ' 2>&1', $output, $status);
+            foreach ($all as $relative) {
+                exec('php -l ' . escapeshellarg("{$this->appPath}/{$relative}") . ' 2>&1', $output, $status);
 
-            expect($status)->toBe(0, implode("\n", $output));
+                expect($status)->toBe(0, implode("\n", $output));
+            }
         });
 
-        it("{$label} leaves no placeholder behind", function () use ($class, $args, $relative) {
+        it("{$label} leaves no placeholder behind", function () use ($class, $args, $all) {
             ($this->make)($class)($args, []);
 
-            $contents = (string) file_get_contents("{$this->appPath}/{$relative}");
+            foreach ($all as $relative) {
+                $contents = (string) file_get_contents("{$this->appPath}/{$relative}");
 
-            expect($contents)->not->toContain('dummy');
-            expect($contents)->not->toContain('Dummy');
+                expect($contents)->not->toContain('dummy');
+                expect($contents)->not->toContain('Dummy');
+                expect($contents)->not->toContain('Stub');
+            }
         });
 
-        it("{$label} writes nothing on --dry-run but previews the file", function () use ($class, $args, $relative) {
+        it("{$label} writes nothing on --dry-run but previews the file", function () use ($class, $args, $all) {
             ($this->make)($class)($args, ['dry-run' => true]);
 
-            expect(file_exists("{$this->appPath}/{$relative}"))->toBeFalse();
+            foreach ($all as $relative) {
+                expect(file_exists("{$this->appPath}/{$relative}"))->toBeFalse();
+            }
+
             expect(wp_stub_get_calls('wp_cli_success'))->toBeEmpty();
 
             $logged = implode("\n", array_column(array_column(wp_stub_get_calls('wp_cli_log'), 'args'), 'message'));
@@ -424,38 +439,45 @@ function makeCommandContractSuite(array $contracts): void
             expect($logged)->toContain('Would create:');
         });
 
-        it("{$label} reports the file it would write as JSON on --dry-run", function () use ($class, $args, $relative) {
+        it("{$label} reports the file it would write as JSON on --dry-run", function () use ($class, $args, $all) {
             ($this->make)($class)($args, ['dry-run' => true, 'format' => 'json']);
 
-            $path = "{$this->appPath}/{$relative}";
             $lines = wp_stub_get_calls('wp_cli_line');
 
-            expect(file_exists($path))->toBeFalse();
             expect($lines)->toHaveCount(1);
 
             $report = json_decode($lines[0]['args']['message'], true, flags: JSON_THROW_ON_ERROR);
 
             expect($report['dryRun'])->toBeTrue();
-            expect($report['files'])->toHaveCount(1);
-            expect($report['files'][0]['path'])->toBe($path);
-            expect($report['files'][0]['status'])->toBe('would-create');
-            expect($report['files'][0]['contents'])->toContain('declare(strict_types=1);');
+            expect($report['files'])->toHaveCount(count($all));
+
+            foreach ($all as $index => $relative) {
+                $path = "{$this->appPath}/{$relative}";
+
+                expect(file_exists($path))->toBeFalse();
+                expect($report['files'][$index]['path'])->toBe($path);
+                expect($report['files'][$index]['status'])->toBe('would-create');
+                expect($report['files'][$index]['contents'])->toContain('declare(strict_types=1);');
+            }
+
             expect(wp_stub_get_calls('wp_cli_error'))->toBeEmpty();
         });
 
-        it("{$label} reports the file it wrote as JSON", function () use ($class, $args, $relative) {
+        it("{$label} reports the file it wrote as JSON", function () use ($class, $args, $all) {
             ($this->make)($class)($args, ['format' => 'json']);
 
-            $path = "{$this->appPath}/{$relative}";
             $lines = wp_stub_get_calls('wp_cli_line');
+            $expected = array_map(fn(string $relative): array => [
+                'path' => "{$this->appPath}/{$relative}",
+                'status' => 'created',
+            ], $all);
 
-            expect($path)->toBeFile();
             expect($lines)->toHaveCount(1);
 
             $report = json_decode($lines[0]['args']['message'], true, flags: JSON_THROW_ON_ERROR);
 
             expect($report['dryRun'])->toBeFalse();
-            expect($report['files'])->toBe([['path' => $path, 'status' => 'created']]);
+            expect($report['files'])->toBe($expected);
             expect($report['notes'])->toBeArray();
             expect(wp_stub_get_calls('wp_cli_success'))->toBeEmpty();
         });
