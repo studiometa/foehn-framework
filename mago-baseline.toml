@@ -1075,12 +1075,6 @@ message = '''Possible argument type mismatch for argument #1 of `call_user_func`
 count = 1
 
 [[issues]]
-file = "packages/foehn/src/Helpers/VideoEmbed.php"
-code = "possibly-invalid-argument"
-message = "Possible argument type mismatch for argument #2 of `preg_match`: expected `string`, but possibly received `array<array-key, array<array-key, mixed>|string>|string`."
-count = 3
-
-[[issues]]
 file = "packages/foehn/src/Helpers/WP.php"
 code = "mixed-return-statement"
 message = 'Could not infer a precise return type for function `Studiometa\Foehn\Helpers\WP::db`. Saw type `mixed`.'
