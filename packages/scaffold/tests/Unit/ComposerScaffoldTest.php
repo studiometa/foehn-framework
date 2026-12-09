@@ -729,6 +729,43 @@ describe('ScaffoldCommand --from-lock', function () {
 });
 
 describe('Migrations', function () {
+    beforeEach(function () {
+        $this->migrating = fn(): Composer => ($this->composer)([
+            ($this->package)(
+                'acme/base',
+                ['files' => ['a.txt' => 'a.txt'], 'migrations' => ['1.0.0' => 'migrations/1.0.0.php']],
+                [
+                    'a.txt' => "base\n",
+                    'migrations/1.0.0.php' => <<<'PHP'
+                        <?php
+                        file_put_contents('migrated.txt', getenv('FOEHN_SCAFFOLD_FROM') . ' to ' . getenv('FOEHN_SCAFFOLD_TO'));
+                        PHP,
+                ],
+            ),
+        ]);
+    });
+
+    it('runs the migrations of an updated package after the files', function () {
+        $previous = new Package('acme/base', '0.9.0.0', '0.9.0');
+
+        expect(new ComposerScaffold(($this->migrating)(), $this->io, $this->root)->run([
+            'acme/base' => $previous,
+        ]))->toBeTrue();
+
+        expect(file_get_contents($this->root . '/migrated.txt'))->toBe('0.9.0 to 1.0.0');
+        expect($this->io->getOutput())->toContain('Migration: acme/base 1.0.0 (php)');
+    });
+
+    it('does not run the migrations of a development version', function () {
+        $previous = new Package('acme/base', 'dev-main', 'dev-main');
+
+        new ComposerScaffold(($this->migrating)(), $this->io, $this->root)->run(['acme/base' => $previous]);
+
+        expect(file_exists($this->root . '/migrated.txt'))->toBeFalse();
+        expect($this->io->getOutput())
+            ->toContain('Foehn: the migrations of acme/base did not run: dev-main or 1.0.0 is a development version.');
+    });
+
     it('does not run the migrations when the files have conflicts, and gives the command to run again', function () {
         $previous = new Package('acme/base', '0.9.0.0', '0.9.0');
         writeFile($this->root . '/a.txt', "<<<<<<< project\nmine\n=======\ntheirs\n>>>>>>> acme/base\n");
