@@ -1615,12 +1615,6 @@ message = "Possible argument type mismatch for argument #1 of `get_terms`: expec
 count = 1
 
 [[issues]]
-file = "packages/places/src/Search/PlaceSearch.php"
-code = "possibly-null-iterator"
-message = "Expression being iterated (type `array<array-key, WP_Post|int>|null`) might be `null` at runtime."
-count = 2
-
-[[issues]]
 file = "packages/places/src/View/PlacesView.php"
 code = "redundant-condition-given-docblock-type"
 message = "Redundant null coalesce: left-hand side can never be `null` or undefined."
@@ -1648,12 +1642,6 @@ count = 2
 file = "packages/search/src/Discovery/SearchDocumentDiscovery.php"
 code = "possibly-invalid-argument"
 message = 'Possible argument type mismatch for argument #5 of `Studiometa\Foehn\Search\Hooks\IndexHooks::onDeleteTerm`: expected `list<int|string>`, but possibly received `array<array-key, mixed>`.'
-count = 1
-
-[[issues]]
-file = "packages/search/src/Document.php"
-code = "non-iterable-object-iteration"
-message = "Iterating over object of type `WP_Error` which does not implement `Iterator` or `IteratorAggregate`."
 count = 1
 
 [[issues]]

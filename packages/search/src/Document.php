@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Search;
 
 use WP_Post;
-use WP_Term;
 
 /**
  * The default fields of a search document.
@@ -53,12 +52,14 @@ final class Document
                 continue;
             }
 
-            // A WP_Error, for a taxonomy that is gone, holds no WP_Term.
-            foreach (wp_get_post_terms($post->ID, $taxonomy->name) as $term) {
-                if (!$term instanceof WP_Term) {
-                    continue;
-                }
+            $terms = wp_get_post_terms($post->ID, $taxonomy->name);
 
+            // A WP_Error, for a taxonomy that is gone, holds no term.
+            if (!is_array($terms)) {
+                continue;
+            }
+
+            foreach ($terms as $term) {
                 $names[] = $term->name;
             }
         }
