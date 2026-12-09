@@ -147,6 +147,7 @@ The two packages also ship project files. [`studiometa/foehn-scaffold`](./scaffo
 | `config/nginx/foehn-server.conf`         | `managed` | The package. Add lines in `config/scaffold/config/nginx/foehn-server.conf.append`. |
 | `tests/php/Pest.php`                     | `managed` | The package. Add helpers in `config/scaffold/tests/php/Pest.php.append`.           |
 | `tests/php/bootstrap.php`                | `managed` | The package.                                                                       |
+| `mago-foehn.toml`                        | `managed` | The package. See [Static Analysis](#static-analysis).                              |
 | `config/wordpress.production.config.php` | `merge`   | The project and the package: an update merges the change of the package.           |
 | `wp-cli.yml`, `phpunit.xml`, `mago.toml` | `merge`   | The project and the package.                                                       |
 | `tests/php/stubs.php`                    | `seed`    | The project. The package writes it only when it does not exist.                    |
@@ -222,7 +223,7 @@ The Føhn stubs record their calls. `wp_stub_reset()` clears the recorded calls 
 
 `composer analyse` runs `mago analyse` on `theme/app/`, with the configuration in `mago.toml`. It reads the code in `vendor/` and the WordPress stubs of `php-stubs/wordpress-stubs`, and it has no baseline. After `composer update`, it lists each class that uses a Føhn class, interface or method that the update removed or changed, before the site runs.
 
-`composer lint` runs `mago lint` and `mago fmt --check`. `composer fix` corrects what they report.
+`composer lint` runs `mago lint`, `mago fmt --check` and `mago --config mago-foehn.toml guard`. `composer fix` corrects what the first two report. The guard checks the [conventions of Føhn](./scaffold.md#the-conventions-of-foehn): the code of the project does not use the internal classes of Føhn, or the parts of Tempest that Føhn keeps for its own use.
 
 To check the code that calls a plugin, add the plugin folder to `includes` in `mago.toml`, for example `web/wp-content/plugins`.
 

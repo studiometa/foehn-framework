@@ -184,7 +184,7 @@ A change to the data that a release needs, such as a renamed meta key or a moved
 
 The starter requires two layer packages, at the exact version of Føhn. `studiometa/foehn-base` requires Føhn, the installer, the scaffold plugin, WP-CLI and `composer/installers`. `studiometa/foehn-base-dev`, in `require-dev`, requires Pest, Mago and the WordPress stubs.
 
-The two packages also ship files, and [`studiometa/foehn-scaffold`](https://studiometa.github.io/foehn-framework/guide/scaffold) writes them on each `composer install` and `composer update`: `config/nginx/`, `config/wordpress.production.config.php`, `wp-cli.yml`, `phpunit.xml`, `mago.toml` and `tests/php/` (`Pest.php`, `bootstrap.php`, `stubs.php`). Commit them. Do not change `config/nginx/*.conf`, `tests/php/Pest.php` and `tests/php/bootstrap.php`: the next Composer run writes them again. Add lines to them in `config/scaffold/<path>.append`. `composer foehn:scaffold --check` exits with `1` when a file is not in the state that the packages ask for.
+The two packages also ship files, and [`studiometa/foehn-scaffold`](https://studiometa.github.io/foehn-framework/guide/scaffold) writes them on each `composer install` and `composer update`: `config/nginx/`, `config/wordpress.production.config.php`, `wp-cli.yml`, `phpunit.xml`, `mago.toml`, `mago-foehn.toml` and `tests/php/` (`Pest.php`, `bootstrap.php`, `stubs.php`). Commit them. Do not change `config/nginx/*.conf`, `mago-foehn.toml`, `tests/php/Pest.php` and `tests/php/bootstrap.php`: the next Composer run writes them again. Add lines to them in `config/scaffold/<path>.append`. `composer foehn:scaffold --check` exits with `1` when a file is not in the state that the packages ask for.
 
 Keep the lines of `studiometa/foehn`, `studiometa/foehn-installer` and `studiometa/foehn-scaffold` in `composer.json`: without them, a prerelease of Føhn does not install. See [Layers](https://studiometa.github.io/foehn-framework/guide/starter-theme#layers).
 
@@ -192,7 +192,7 @@ Keep the lines of `studiometa/foehn`, `studiometa/foehn-installer` and `studiome
 
 ```bash
 composer analyse         # Mago static analysis of theme/app, with no baseline
-composer lint            # Mago lint and format check (`composer fix` corrects them)
+composer lint            # Mago lint, format check and the conventions of Føhn (`composer fix` corrects the first two)
 composer test            # unit tests, against WordPress function stubs
 composer test:smoke      # the site in a started ddev: wp foehn smoke, active theme
 ./tests/smoke/run.sh     # the site in a started ddev: wp foehn smoke, discovery cache, assets, password form

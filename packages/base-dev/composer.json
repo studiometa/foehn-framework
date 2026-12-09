@@ -40,7 +40,8 @@
                 "mago.toml": {
                     "source": "scaffold/mago.toml",
                     "mode": "merge"
-                }
+                },
+                "mago-foehn.toml": "scaffold/mago-foehn.toml"
             }
         }
     },

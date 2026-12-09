@@ -1,0 +1,36 @@
+# The conventions of Føhn, checked by `mago --config mago-foehn.toml guard`.
+#
+# studiometa/foehn-base-dev manages this file: each `composer install` and
+# `composer update` writes it again. Put the rules of the project in `mago.toml`.
+#
+# These rules do not depend on the folders of the project: discovery finds a
+# class in any folder. The source pattern `**` matches each namespace, and also
+# the global namespace of the `*.config.php` files.
+php-version = "8.5"
+
+[source]
+paths = ["theme/app"]
+includes = ["vendor"]
+
+[guard]
+mode = "perimeter"
+
+# A class with `@internal` in studiometa/foehn is not part of its API. A release
+# can change or remove it without a note in the changelog.
+
+[[guard.perimeter.restrictions]]
+dependency = "Studiometa\\Foehn\\Cache\\Ttl"
+deny-from = ["**"]
+reason = "`Ttl` is internal to the cache of studiometa/foehn."
+
+# Føhn uses Tempest, and keeps it behind its own API. The project can use only
+# the parts of Tempest that the documentation of Føhn shows: the container
+# (`Tempest\Container\get()`, `Container`), the discoveries
+# (`Tempest\Discovery\Discovery`, `DiscoveryCacheStrategy`) and the reflection
+# that a discovery receives (`Tempest\Reflection\ClassReflector`). The other
+# packages of Tempest that Føhn installs are internal to Føhn.
+
+[[guard.perimeter.restrictions]]
+dependency = "Tempest\\{Support,Generation}\\**"
+deny-from = ["**"]
+reason = "Føhn installs this package of Tempest for its own use. It is not part of the API of Føhn."

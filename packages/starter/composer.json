@@ -79,7 +79,7 @@
         "test": "pest --configuration=phpunit.xml --test-directory=tests/php",
         "test:smoke": "pest --configuration=phpunit.smoke.xml --test-directory=tests/smoke",
         "analyse": "mago analyse",
-        "lint": "mago lint && mago fmt --check",
+        "lint": "mago lint && mago fmt --check && mago --config mago-foehn.toml guard",
         "fix": "mago lint --fix && mago fmt"
     }
 }

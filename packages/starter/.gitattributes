@@ -20,6 +20,7 @@
 /config/wordpress.production.config.php export-ignore
 /wp-cli.yml export-ignore
 /mago.toml export-ignore
+/mago-foehn.toml export-ignore
 /phpunit.xml export-ignore
 /tests/php/Pest.php export-ignore
 /tests/php/bootstrap.php export-ignore

@@ -82,9 +82,7 @@ describe('starter packaging', function () {
         $dev = json_decode((string) file_get_contents(dirname($racine) . '/base-dev/composer.json'), true);
         $mago = (string) file_get_contents($racine . '/mago.toml');
 
-        expect($dev['require'] ?? [])
-            ->toHaveKey('carthage-software/mago')
-            ->toHaveKey('php-stubs/wordpress-stubs');
+        expect($dev['require'] ?? [])->toHaveKey('carthage-software/mago')->toHaveKey('php-stubs/wordpress-stubs');
         expect($composer['scripts'] ?? [])->toHaveKey('analyse')->toHaveKey('lint');
         // Sans cette autorisation, `composer install` s'arrête sur le plugin de Mago.
         expect($composer['config']['allow-plugins'] ?? [])->toHaveKey('carthage-software/mago');
@@ -94,6 +92,23 @@ describe('starter packaging', function () {
             'mode' => 'merge',
         ]);
         expect($mago)->toContain('paths = ["theme/app"]')->toContain('includes = ["vendor"]')->not->toContain('../');
+    });
+
+    // Les conventions de Føhn : Føhn possède les règles (`managed`), et la CI de
+    // chaque projet les vérifie avec `composer lint`. Les règles ne dépendent pas
+    // des dossiers du projet : la découverte trouve une classe dans tout dossier.
+    it('vérifie les conventions de Føhn dans `composer lint`', function () use ($racine) {
+        $composer = json_decode((string) file_get_contents($racine . '/composer.json'), true);
+        $dev = json_decode((string) file_get_contents(dirname($racine) . '/base-dev/composer.json'), true);
+        $conventions = (string) file_get_contents($racine . '/mago-foehn.toml');
+
+        expect($dev['extra']['foehn-scaffold']['files']['mago-foehn.toml'] ?? null)->toBe('scaffold/mago-foehn.toml');
+        expect($composer['scripts']['lint'] ?? '')->toContain('mago --config mago-foehn.toml guard');
+        expect($conventions)
+            ->toContain('paths = ["theme/app"]')
+            ->toContain('mode = "perimeter"')
+            ->toContain('deny-from = ["**"]')
+            ->not->toContain('App\\\\');
     });
 
     // Une version exacte, pas une plage : `composer create-project` doit installer
@@ -109,7 +124,12 @@ describe('starter packaging', function () {
         $base = json_decode((string) file_get_contents(dirname($racine) . '/base/composer.json'), true);
         $dev = json_decode((string) file_get_contents(dirname($racine) . '/base-dev/composer.json'), true);
 
-        $paquets = ['studiometa/foehn', 'studiometa/foehn-installer', 'studiometa/foehn-scaffold', 'studiometa/foehn-base'];
+        $paquets = [
+            'studiometa/foehn',
+            'studiometa/foehn-installer',
+            'studiometa/foehn-scaffold',
+            'studiometa/foehn-base',
+        ];
 
         foreach ($paquets as $paquet) {
             $contrainte = $composer['require'][$paquet] ?? '';
@@ -118,7 +138,8 @@ describe('starter packaging', function () {
             expect($contrainte)->toMatch('/^\\d+\\.\\d+\\.\\d+(-(alpha|beta|rc)\\.\\d+)?$/');
         }
 
-        expect($composer['require-dev']['studiometa/foehn-base-dev'] ?? null)->toBe($composer['require']['studiometa/foehn']);
+        expect($composer['require-dev']['studiometa/foehn-base-dev'] ?? null)
+            ->toBe($composer['require']['studiometa/foehn']);
 
         foreach ([...array_keys($base['require']), ...array_keys($dev['require'])] as $paquet) {
             if (str_starts_with($paquet, 'studiometa/foehn')) {
@@ -148,10 +169,8 @@ describe('starter packaging', function () {
                 $source = is_string($fichier) ? $fichier : $fichier['source'];
 
                 expect($dossier . '/' . $source)->toBeFile();
-                expect((string) file_get_contents($racine . '/' . $destination))->toBe(
-                    (string) file_get_contents($dossier . '/' . $source),
-                    $destination,
-                );
+                expect((string) file_get_contents($racine . '/' . $destination))
+                    ->toBe((string) file_get_contents($dossier . '/' . $source), $destination);
                 expect($attributs)->toContain('/' . $destination . ' export-ignore');
             }
         }

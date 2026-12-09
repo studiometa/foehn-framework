@@ -19,6 +19,7 @@ A project requires this package in `require-dev`. It requires Pest, Mago and `ph
 | `tests/php/stubs.php`     | `seed`    | The WordPress stubs of the project.                                             |
 | `phpunit.xml`             | `merge`   | The unit test suite in `tests/php/Unit`, for the code in `theme/app`.           |
 | `mago.toml`               | `merge`   | The configuration of Mago for `theme/app`.                                      |
+| `mago-foehn.toml`         | `managed` | The conventions of Føhn, checked by `mago --config mago-foehn.toml guard`.      |
 
 `composer install --no-dev` does not install this package, and does not change its files.
 

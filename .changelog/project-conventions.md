@@ -1,0 +1,3 @@
+### Added
+
+- `studiometa/foehn-base-dev` writes `mago-foehn.toml` (`managed`), the conventions of Føhn for the code of a project, and the `composer lint` script of the starter runs it with `mago --config mago-foehn.toml guard`. The code in `theme/app` does not use `Studiometa\Foehn\Cache\Ttl` (`@internal`), `Tempest\Support\**` or `Tempest\Generation\**`. `Tempest\Container\`, `Tempest\Discovery\` and `Tempest\Reflection\` stay allowed. To run the rules in an existing project, add `mago --config mago-foehn.toml guard` to its `lint` script after `composer update`. See [Scaffold](https://studiometa.github.io/foehn-framework/guide/scaffold#the-conventions-of-foehn).
