@@ -6,6 +6,7 @@ use Studiometa\Foehn\Discovery\BlockDiscovery;
 use Studiometa\Foehn\Discovery\DiscoveryProblems;
 use Tests\Fixtures\BlockFixture;
 use Tests\Fixtures\ContainerBlockFixture;
+use Tests\Fixtures\HookedBlockFixture;
 
 beforeEach(function () {
     $this->location = testDiscoveryLocation();
@@ -86,6 +87,28 @@ describe('BlockDiscovery apply', function () {
         // The template and the template lock are editor-side only.
         expect($args)->not->toHaveKey('template');
         expect($args)->not->toHaveKey('template_lock');
+    });
+
+    it('passes block_hooks for a block that declares them', function () {
+        $this->discovery->discover($this->location, new \Tempest\Reflection\ClassReflector(HookedBlockFixture::class));
+        $this->discovery->apply();
+
+        $callback = wp_stub_get_calls('add_action')[0]['args']['callback'];
+        $callback();
+
+        $args = wp_stub_get_calls('register_block_type')[0]['args']['args'];
+
+        expect($args['block_hooks'])->toBe(['core/post-title' => 'after', 'core/group' => 'lastChild']);
+    });
+
+    it('omits block_hooks for a block that declares none', function () {
+        $this->discovery->discover($this->location, new \Tempest\Reflection\ClassReflector(BlockFixture::class));
+        $this->discovery->apply();
+
+        $callback = wp_stub_get_calls('add_action')[0]['args']['callback'];
+        $callback();
+
+        expect(wp_stub_get_calls('register_block_type')[0]['args']['args'])->not->toHaveKey('block_hooks');
     });
 
     it('attaches the per-block assets found by convention', function () {

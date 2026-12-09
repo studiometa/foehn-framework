@@ -22,6 +22,7 @@ describe('AsBlock', function () {
         expect($attribute->allowedBlocks)->toBe([]);
         expect($attribute->innerBlocksTemplate)->toBe([]);
         expect($attribute->innerBlocksTemplateLock)->toBeNull();
+        expect($attribute->blockHooks)->toBe([]);
     });
 
     it('can be instantiated with all parameters', function () {
@@ -40,6 +41,7 @@ describe('AsBlock', function () {
             allowedBlocks: ['core/paragraph'],
             innerBlocksTemplate: [['core/paragraph', ['placeholder' => 'Text']]],
             innerBlocksTemplateLock: 'insert',
+            blockHooks: ['core/post-content' => 'after'],
         );
 
         expect($attribute->name)->toBe('theme/counter');
@@ -56,6 +58,7 @@ describe('AsBlock', function () {
         expect($attribute->allowedBlocks)->toBe(['core/paragraph']);
         expect($attribute->innerBlocksTemplate)->toBe([['core/paragraph', ['placeholder' => 'Text']]]);
         expect($attribute->innerBlocksTemplateLock)->toBe('insert');
+        expect($attribute->blockHooks)->toBe(['core/post-content' => 'after']);
     });
 
     it('has no inner blocks by default', function () {

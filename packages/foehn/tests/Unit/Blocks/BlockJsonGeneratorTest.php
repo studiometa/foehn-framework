@@ -183,6 +183,27 @@ describe('BlockJsonGenerator', function () {
         expect($json)->not->toHaveKey('templateLock');
     });
 
+    it('emits the block hooks', function () {
+        $generator = new BlockJsonGenerator();
+        $attribute = new AsBlock(name: 'theme/byline', title: 'Byline', blockHooks: [
+            'core/post-title' => 'after',
+            'core/group' => 'lastChild',
+        ]);
+
+        $json = $generator->generate($attribute, EmptyBlockStub::class);
+
+        expect($json['blockHooks'])->toBe(['core/post-title' => 'after', 'core/group' => 'lastChild']);
+    });
+
+    it('omits blockHooks for a block with no hooks', function () {
+        $generator = new BlockJsonGenerator();
+        $attribute = new AsBlock(name: 'theme/simple', title: 'Simple');
+
+        $json = $generator->generate($attribute, EmptyBlockStub::class);
+
+        expect($json)->not->toHaveKey('blockHooks');
+    });
+
     it('omits allowedBlocks for a non container block', function () {
         $generator = new BlockJsonGenerator();
         $attribute = new AsBlock(name: 'theme/simple', title: 'Simple');

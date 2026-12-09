@@ -15,7 +15,9 @@ Docs: [Native blocks](https://studiometa.github.io/foehn-framework/guide/native-
 
 ## `#[AsBlock]` arguments
 
-`name` (required, `namespace/slug`), `title` (required), `category` (`'widgets'`), `icon` (dashicon name), `description`, `keywords`, `supports` (WordPress block supports, for example `['align' => ['wide', 'full']]`), `parent`, `ancestor`, `interactivity` (`false`), `interactivityNamespace` (defaults to `name`), `allowedBlocks`, `innerBlocksTemplate`, `innerBlocksTemplateLock`.
+`name` (required, `namespace/slug`), `title` (required), `category` (`'widgets'`), `icon` (dashicon name), `description`, `keywords`, `supports` (WordPress block supports, for example `['align' => ['wide', 'full']]`), `parent`, `ancestor`, `interactivity` (`false`), `interactivityNamespace` (defaults to `name`), `allowedBlocks`, `innerBlocksTemplate`, `innerBlocksTemplateLock`, `blockHooks` (`[]`).
+
+`blockHooks` makes WordPress insert the block next to or inside an anchor block, with no edit of the content: `blockHooks: ['theme/contact-sheet' => 'after']`. The positions are `'before'`, `'after'`, `'firstChild'` and `'lastChild'`. WordPress inserts the block in templates, template parts, patterns, navigation menus and post content, with the default values of its attributes.
 
 `BlockInterface`:
 

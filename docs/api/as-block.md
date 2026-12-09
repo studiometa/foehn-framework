@@ -23,6 +23,7 @@ final readonly class AsBlock
         public array $allowedBlocks = [],
         public array $innerBlocksTemplate = [],
         public string|bool|null $innerBlocksTemplateLock = null,
+        public array $blockHooks = [],
     ) {}
 
     public function getInteractivityNamespace(): string {}
@@ -37,24 +38,39 @@ final readonly class AsBlock
 
 ## Parameters
 
-| Parameter                 | Type                 | Default     | Description                                                                  |
-| ------------------------- | -------------------- | ----------- | ---------------------------------------------------------------------------- |
-| `name`                    | `string`             | —           | Block name with namespace (required)                                         |
-| `title`                   | `string`             | —           | Display title (required)                                                     |
-| `category`                | `string`             | `'widgets'` | Block category                                                               |
-| `icon`                    | `?string`            | `null`      | Dashicon name or SVG                                                         |
-| `description`             | `?string`            | `null`      | Block description                                                            |
-| `keywords`                | `string[]`           | `[]`        | Search keywords                                                              |
-| `supports`                | `array`              | `[]`        | Block supports configuration. `html` is `false` when you do not set it       |
-| `parent`                  | `?string`            | `null`      | Parent block name                                                            |
-| `ancestor`                | `string[]`           | `[]`        | Ancestor block names                                                         |
-| `interactivity`           | `bool`               | `false`     | Enable WordPress Interactivity API. Adds `interactivity: true` to `supports` |
-| `interactivityNamespace`  | `?string`            | Block name  | Custom interactivity namespace                                               |
-| `allowedBlocks`           | `string[]`           | `[]`        | Block names allowed as inner blocks                                          |
-| `innerBlocksTemplate`     | `array`              | `[]`        | InnerBlocks template                                                         |
-| `innerBlocksTemplateLock` | `string\|bool\|null` | `null`      | InnerBlocks lock: `'all'`, `'insert'`, `'contentOnly'` or `false`            |
+| Parameter                 | Type                    | Default     | Description                                                                                                                                      |
+| ------------------------- | ----------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`                    | `string`                | —           | Block name with namespace (required)                                                                                                             |
+| `title`                   | `string`                | —           | Display title (required)                                                                                                                         |
+| `category`                | `string`                | `'widgets'` | Block category                                                                                                                                   |
+| `icon`                    | `?string`               | `null`      | Dashicon name or SVG                                                                                                                             |
+| `description`             | `?string`               | `null`      | Block description                                                                                                                                |
+| `keywords`                | `string[]`              | `[]`        | Search keywords                                                                                                                                  |
+| `supports`                | `array`                 | `[]`        | Block supports configuration. `html` is `false` when you do not set it                                                                           |
+| `parent`                  | `?string`               | `null`      | Parent block name                                                                                                                                |
+| `ancestor`                | `string[]`              | `[]`        | Ancestor block names                                                                                                                             |
+| `interactivity`           | `bool`                  | `false`     | Enable WordPress Interactivity API. Adds `interactivity: true` to `supports`                                                                     |
+| `interactivityNamespace`  | `?string`               | Block name  | Custom interactivity namespace                                                                                                                   |
+| `allowedBlocks`           | `string[]`              | `[]`        | Block names allowed as inner blocks                                                                                                              |
+| `innerBlocksTemplate`     | `array`                 | `[]`        | InnerBlocks template                                                                                                                             |
+| `innerBlocksTemplateLock` | `string\|bool\|null`    | `null`      | InnerBlocks lock: `'all'`, `'insert'`, `'contentOnly'` or `false`                                                                                |
+| `blockHooks`              | `array<string, string>` | `[]`        | Where WordPress inserts the block, by anchor block name: `'before'`, `'after'`, `'firstChild'` or `'lastChild'`. See [Block Hooks](#block-hooks) |
 
 Setting any of the three `allowedBlocks` / `innerBlocksTemplate` / `innerBlocksTemplateLock` parameters makes the block a container: the editor mounts the inner blocks where the Twig template prints `content`, and on the site the inner markup reaches the template as `content`.
+
+## Block Hooks
+
+`blockHooks` makes WordPress insert the block next to or inside other blocks, with no edit of the content. The key is the name of the anchor block. The value is the position: `'before'` or `'after'` the anchor, or `'firstChild'` or `'lastChild'` inside it.
+
+```php
+#[AsBlock(
+    name: 'theme/photo-licence',
+    title: 'Photo licence',
+    blockHooks: ['theme/contact-sheet' => 'after'],
+)]
+```
+
+Føhn gives the hooks to `register_block_type()` as `block_hooks`. WordPress inserts the block where it finds an anchor block in templates, template parts, patterns, navigation menus and post content. It inserts the block with its default attributes, so give each attribute a `default`. In the editor, the block shows in the "Plugins" panel of the anchor block, where an author can remove it from one place.
 
 ## Assets
 

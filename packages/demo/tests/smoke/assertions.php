@@ -257,6 +257,7 @@ $results->containsAll(
         'theme/fact',
         'theme/faq',
         'theme/faq-question',
+        'theme/photo-licence',
     ],
     array_keys(WP_Block_Type_Registry::get_instance()->get_all_registered()),
 );
@@ -279,6 +280,13 @@ $results->same(
 $results->true(
     'the contact sheet declares interactivity support',
     ($blockTypes->get_registered('theme/contact-sheet')?->supports['interactivity'] ?? false) === true,
+);
+
+// `blockHooks` reaches the block type, where the Block Hooks API reads it.
+$results->same(
+    'the photo licence is hooked after each contact sheet',
+    ['theme/contact-sheet' => 'after'],
+    $blockTypes->get_registered('theme/photo-licence')?->block_hooks,
 );
 
 $results->same(

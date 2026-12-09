@@ -61,6 +61,10 @@ final class BlockJsonGenerator
             $json['allowedBlocks'] = $attribute->allowedBlocks;
         }
 
+        if ($attribute->blockHooks !== []) {
+            $json['blockHooks'] = $attribute->blockHooks;
+        }
+
         // Attributes from class, without the editor-only keys
         if (method_exists($className, 'attributes')) {
             $json['attributes'] = BlockAttributeSchema::toRegistration($className::attributes());

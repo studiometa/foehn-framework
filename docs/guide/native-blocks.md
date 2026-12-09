@@ -302,6 +302,24 @@ final class AcmeBlocks {}
 
 The categories go first in the inserter. A slug that is already registered, by core or by another class, is skipped. See [`#[AsBlockCategory]`](/api/as-block-category#registration).
 
+## Block Hooks
+
+A block can insert itself next to or inside other blocks, with no edit of the content. Give the anchor block names and the positions in `blockHooks`:
+
+```php
+#[AsBlock(
+    name: 'theme/photo-licence',
+    title: 'Photo licence',
+    blockHooks: ['theme/contact-sheet' => 'after'],
+)]
+final readonly class PhotoLicenceBlock implements BlockInterface
+{
+    // ...
+}
+```
+
+The positions are `'before'` and `'after'` the anchor block, and `'firstChild'` and `'lastChild'` inside it. WordPress inserts the block in templates, template parts, patterns, navigation menus and post content, with the default values of its attributes. An author can remove a hooked block from one place in the "Plugins" panel of the anchor block. See [`#[AsBlock]`](/api/as-block#block-hooks).
+
 ## Full Configuration Example
 
 ```php
