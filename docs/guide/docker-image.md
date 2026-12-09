@@ -49,7 +49,7 @@ The `vendor` stage runs `composer install`, which generates `web/`. When the pro
 | Browser error endpoint limit      | A `limit_req` zone on `POST /wp-json/foehn/v1/browser-errors`, and a 16 KB body                      |
 | Health endpoint                   | `GET /healthcheck`, answered by PHP-FPM, so it fails when PHP is down                                |
 | Error log directory               | `/var/log/foehn`, writable by PHP, for `wp foehn errors` and a log collector                         |
-| WP-CLI                            | `/usr/local/bin/wp` — the published 3.0.0 phar, with its SHA-512 sum checked                         |
+| WP-CLI                            | `/usr/local/bin/wp` runs the WP-CLI of the project, `/app/vendor/bin/wp`                             |
 | `mariadb-client`                  | `mysql` and `mysqldump`, which every `wp db` subcommand shells out to                                |
 | MariaDB (the `-db` tag only)      | A database in the same container, supervised beside PHP                                              |
 | Project rules from `config/nginx` | Included in the `server` block, after the page cache rules and before the media and `/_image/` rules |
@@ -133,7 +133,9 @@ The heartbeat needs nothing more. The `foehn_cron_heartbeat` event of Føhn is d
 
 ## WP-CLI
 
-The image installs the published WP-CLI phar of one release, pinned in the Dockerfile with its SHA-512 sum. WP-CLI 3 raises no PHP 8.5 deprecation.
+The image has no WP-CLI of its own. The project requires it with Composer, `composer require wp-cli/wp-cli-bundle:^3`, and `wp` in the container runs `/app/vendor/bin/wp`: the version of the project's `composer.lock`, the same in development, in CI and in production. In a container with no `vendor/bin/wp`, `wp` says so and exits with status `127`, and the page cache rules and the cron job do nothing.
+
+`wp foehn verify --profile=updates` does not count the diagnostics that WP-CLI raises itself, from `vendor/wp-cli/`. See [Verification](./verification.md).
 
 WP-CLI 3 does not set an unlimited `memory_limit` any more, and `wp cli info` warns below 512M. The CLI gets the base image's 512M. `PHP_MEMORY_LIMIT` changes the limit of PHP-FPM and of the CLI together, so a site that sets it below 512M gets that warning.
 

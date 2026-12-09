@@ -26,37 +26,19 @@ ARG PHP_VERSION=8.5
 FROM webdevops/php-nginx:${PHP_VERSION}-alpine AS base
 
 # WP-CLI. Clearing a cache, rewriting a URL, flushing rewrite rules: none of it
-# has a URL, all of it is done over a shell, and it is the same binary on every
-# site.
+# has a URL, all of it is done over a shell.
 #
-# The published phar of a release, pinned. The SHA-512 sum is written here and
-# is not downloaded with the phar: a sum from the same place as the file proves
-# only that the download is complete. To update, change the two values together,
-# with the sum from the `.sha512` asset of the GitHub release. A version without
-# its sum stops the build.
+# The image has no WP-CLI of its own. The project requires it with Composer
+# (`wp-cli/wp-cli-bundle`), and `wp` runs `/app/vendor/bin/wp`: the version of
+# the project's composer.lock, the same in development, in CI and in this
+# container. A copy here would be a second version to keep in step.
 #
-# 3.0.0 is the first release that runs on PHP 8.5 without deprecations. 2.12.0
-# raised some 100 `PHP Deprecated:` lines on one `wp foehn verify`, so until
-# then this image built its own phar from `wp-cli/wp-cli-bundle`.
-#
-# A phar and not a `vendor/` tree, on purpose: `wp foehn verify
-# --profile=updates` finds WP-CLI's own diagnostics by the `phar://` scheme of
-# their file and does not count them in the exit status. Installed as a
-# directory, a future WP-CLI deprecation (PHP changes) would count against the
-# project under verification.
+# `wp foehn verify --profile=updates` does not count WP-CLI's own diagnostics,
+# from a Phar or from `vendor/wp-cli/`.
 #
 # The CLI memory limit is the base image's 512M (`98-webdevops.ini`). WP-CLI 3
 # does not set an unlimited limit any more, and `wp cli info` warns below 512M.
-ARG WP_CLI_VERSION=3.0.0
-ARG WP_CLI_SHA512=52bf45fa89a98f67573a182cad2752a70c116611ea23bc8b086cc34897cf2479f487146ddb211431980f09a9b3df79bb4e32715abed53f5a6b77b1957729f9c2
-
-# `--retry-all-errors`: GitHub release downloads sometimes answer HTTP 618 for a
-# moment, and without a retry that one answer fails the whole image build.
-RUN curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o /usr/local/bin/wp \
-        "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar" \
-    && echo "${WP_CLI_SHA512}  /usr/local/bin/wp" | sha512sum -c - \
-    && chmod 755 /usr/local/bin/wp \
-    && wp --allow-root cli version | grep -Fx "WP-CLI ${WP_CLI_VERSION}"
+COPY wp-cli/wp /usr/local/bin/wp
 
 # The two halves of a database backup: something that reads the database and
 # something that stores what it read. Both belong in this image and not in a

@@ -50,6 +50,12 @@ fi
 # more here, not less.
 web_user="${APPLICATION_USER:-application}"
 
+# A container with no site in it has no WP-CLI either: the project brings it
+# with Composer. Nothing to run, and nothing to say.
+if [ ! -e /app/vendor/bin/wp ]; then
+    exit 0
+fi
+
 # No `--skip-plugins`. Scheduled events belong to plugins more often than to
 # core, so skipping them would run cron and accomplish nothing — the failure
 # would be invisible, because there is nothing left due to complain about.

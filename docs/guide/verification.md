@@ -48,7 +48,7 @@ That covers Føhn's own initialization, discovery, every WordPress lifecycle hoo
 
 Collection never changes behaviour. The error handler records and then calls whatever handler was installed before it, passing that handler's verdict through; with no previous handler it returns `false` so PHP's normal handling runs. Nothing is suppressed, converted or raised twice.
 
-Findings are deduplicated by type, symbol, message, file and line, and carry a `count`. Diagnostics raised inside the WP-CLI Phar stay in the report under `ignored` and do not affect the exit status: WP-CLI's own vendored code raises deprecations on new PHP versions and no project can act on them. That is the only ignore rule that ships, and there is no project allowlist.
+Findings are deduplicated by type, symbol, message, file and line, and carry a `count`. Diagnostics raised inside WP-CLI stay in the report under `ignored` and do not affect the exit status: WP-CLI's own code raises deprecations on new PHP versions and no project can act on them. WP-CLI is recognised as a Phar (`phar://`) or, when it is a Composer dependency of the project, by the folder of the `wp-cli/*` packages (`vendor/wp-cli/`). That is the only ignore rule that ships, and there is no project allowlist.
 
 ## What it cannot observe
 
