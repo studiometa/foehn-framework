@@ -50,10 +50,10 @@ final class Scaffolder
         $conflicts = array_filter($changes, static fn(Change $change): bool => $change->outcome === Outcome::Conflict);
 
         if ($conflicts !== [] && !$withConflicts) {
-            throw new ScaffoldException(sprintf('The scaffold has a conflict in %s. No file was written.', implode(', ', array_map(
-                static fn(Change $change): string => $change->file->destination,
-                $conflicts,
-            ))));
+            throw new ScaffoldException(sprintf(
+                'The scaffold has a conflict in %s. No file was written. To write the conflict markers and resolve them by hand, run composer foehn:scaffold --from-lock=HEAD --conflicts.',
+                implode(', ', array_map(static fn(Change $change): string => $change->file->destination, $conflicts)),
+            ));
         }
 
         foreach ($changes as $change) {

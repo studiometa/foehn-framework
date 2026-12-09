@@ -130,7 +130,13 @@ The plugin gets the previous version from the Composer cache, or downloads it. W
 
 When the change of the package and the change of the project touch the same lines, the merge has a conflict. A conflict stops the run, and the plugin writes no file at all: a conflict marker must not get into a commit. `composer update` fails after Composer wrote `composer.lock` and `vendor/`. The files of the project stay as they were.
 
-`composer foehn:scaffold --conflicts` writes the conflict markers in the files, so that you can resolve them by hand on a local copy. The markers follow `merge.conflictStyle` of your Git configuration.
+To resolve the conflict by hand on a local copy, do not commit `composer.lock` yet, and run:
+
+```bash
+composer foehn:scaffold --from-lock=HEAD --conflicts
+```
+
+The command compares `composer.lock` with the `composer.lock` of the last commit, and writes the conflict markers in the files. The markers follow `merge.conflictStyle` of your Git configuration. See [Apply an update from `composer.lock`](#apply-an-update-from-composer-lock).
 
 A file that still has conflict markers is a conflict too: each run fails until you resolve it.
 
@@ -138,10 +144,11 @@ A file that still has conflict markers is a conflict too: each run fails until y
 
 The command writes the files of the installed packages, as `composer install` does.
 
-| Option        | What it does                                                                                                                        |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `--check`     | Writes nothing. Exits with `1` when a file is not in the state that the packages ask for. Use it in a CI job that blocks the merge. |
-| `--conflicts` | Writes the conflict markers in the files instead of failing.                                                                        |
+| Option                | What it does                                                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `--check`             | Writes nothing. Exits with `1` when a file is not in the state that the packages ask for. Use it in a CI job that blocks the merge. |
+| `--conflicts`         | Writes the conflict markers in the files instead of failing.                                                                        |
+| `--from-lock[=<ref>]` | Applies the changes of the packages that changed since the `composer.lock` of the Git reference `<ref>`. The default is `HEAD`.     |
 
 `--check` fails when a `managed` file is missing or differs from the file of the package with the `.prepend` and `.append`, when a `merge` file is missing, and when a file has conflict markers. It ignores `seed` files, because they belong to the project.
 
@@ -153,3 +160,51 @@ scaffold:
 ```
 
 Add `-v` to list all the files, also the files that do not change.
+
+## Apply an update from `composer.lock`
+
+`composer update --no-plugins` updates the packages, but the plugin does not run, and it does not see the previous versions. `composer foehn:scaffold --from-lock=<ref>` applies the update later:
+
+1. It reads the `composer.lock` of the Git reference `<ref>` (`git show <ref>:./composer.lock`). The default is `HEAD`, the last commit.
+2. It compares it with the current `composer.lock`. A package with another version or another reference is an updated package. Its version in `<ref>` is the previous version.
+3. It writes the files, as `composer update` does, with the previous versions as the bases of the `merge` files.
+
+`vendor/` must have the versions of `composer.lock`: the command stops with an error when a package of `vendor/` has another version. Run `composer install` first.
+
+```bash
+composer update acme/wordpress-layer --no-plugins
+composer install
+composer foehn:scaffold --from-lock=HEAD
+```
+
+When the files already have the update, the command changes nothing. So you can run it again after you resolve a conflict.
+
+## Renovate
+
+Renovate runs `composer update` with `--no-plugins`, and it commits only `composer.json` and `composer.lock`. A `postUpgradeTasks` runs the scaffold after the update, and Renovate commits the files that the scaffold changed:
+
+```json
+{
+  "packageRules": [
+    {
+      "matchManagers": ["composer"],
+      "postUpgradeTasks": {
+        "commands": [
+          "composer install --no-interaction --no-progress",
+          "composer foehn:scaffold --from-lock=HEAD"
+        ],
+        "fileFilters": ["**/*"],
+        "executionMode": "branch"
+      }
+    }
+  ]
+}
+```
+
+- `HEAD` is the last commit of the base branch: Renovate runs the tasks before it commits the update.
+- `fileFilters` selects the changed files that Renovate commits. `**/*` takes each file that the scaffold changed. Git ignores `vendor/`, so Renovate does not commit it. You can give a shorter list, such as the destinations of the scaffold files.
+- `executionMode: "branch"` runs the commands once for each branch, after all the updates of the branch.
+- On a conflict, the command fails and writes nothing. Renovate shows an artifact error on the pull request, and does not automerge it. To resolve the conflict, check out the branch, run `composer install` and `composer foehn:scaffold --from-lock=origin/main --conflicts` (with the name of the base branch), resolve the markers, and push the result.
+- Renovate runs `postUpgradeTasks` only when its global configuration allows the commands, with `allowedCommands` (`allowedPostUpgradeCommands` in older versions of Renovate). The hosted Mend Renovate app does not run them. Use a self-hosted Renovate.
+
+A CI job with `composer foehn:scaffold --check` makes sure that no update pull request merges without its scaffold files.
