@@ -3,11 +3,12 @@
 declare(strict_types=1);
 
 /**
- * The site boots, serves its home page and runs the theme of this project.
+ * The site boots, serves its pages and runs the theme of this project.
  *
  * Needs a started ddev project: `ddev start`, then `composer test:smoke`. The unit tests
  * run against WordPress function stubs, so they pass even when WordPress cannot boot.
- * This test asks the real site. Add a test here for each page a release must not break.
+ * This test asks the real site. `wp foehn smoke` requests the pages Føhn finds; add a
+ * test here for a page it does not find, such as a URL with a parameter.
  */
 
 /**
@@ -30,20 +31,16 @@ function smokeWp(string $command): string
     return $lines === [] ? '' : $lines[array_key_last($lines)];
 }
 
-it('serves the home page with no PHP error', function () {
-    $home = rtrim(smokeWp('option get home'), '/');
-    $context = stream_context_create([
-        'http' => ['ignore_errors' => true, 'follow_location' => 0],
-        // ddev serves a local certificate.
-        'ssl' => ['verify_peer' => false, 'verify_peer_name' => false],
-    ]);
+it('serves the pages of the site with no PHP error', function () {
+    // `wp foehn smoke` requests the home page, the archives, one post of each post type,
+    // one term of each taxonomy and the routes of the theme, and fails on a status of
+    // 500 or more and on any warning PHP recorded, shown on the page or not.
+    $output = [];
+    $status = 0;
 
-    $body = (string) file_get_contents($home . '/', false, $context);
-    $status = http_get_last_response_headers()[0] ?? '';
+    exec('ddev exec ' . escapeshellarg('cd /var/www/html && wp foehn smoke') . ' 2>&1', $output, $status);
 
-    expect($status)->toMatch('#^HTTP/\S+ 200\b#', "{$home}/ answered {$status}");
-    // A PHP error in a template can come with a 200, so the body is checked too.
-    expect(preg_match('/Fatal error|Uncaught|Parse error/i', $body))->toBe(0, 'the home page contains a PHP error');
+    expect($status)->toBe(0, implode("\n", $output));
 });
 
 it('runs the theme of this project', function () {

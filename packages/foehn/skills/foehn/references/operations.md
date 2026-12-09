@@ -103,7 +103,7 @@ Check the environment before you run a command that writes on a server: `wp eval
 - When it is `production`, these commands refuse to run: `seed`, `migrate`, every `make:*` (with the `foehn-acf` ones) and `agents-md`. The error says why and how, and the exit status is 1. Nothing is written.
 - `--dry-run` writes nothing and runs in production. Use it to see what the command would do.
 - `--force` runs the command. On `make:*` it also overwrites a file that exists. Use it in production only when the user asks for that change on that site.
-- Not guarded: the commands that only read (`db:export`, `inspect`, `errors`, `log`, `trace`, `verify`, `skill`, `discovery:list`, `discovery:status`, `cache:status`), the deploy steps (`cache:clear`, `cache:config --write`, `cache:warm`, `discovery:clear`, `discovery:generate`, `rewrite:flush`) and `salts:generate`, which writes only the missing keys. `salts:generate --force` rotates the keys that are set and logs out every user: use it in production only when the user asks for a rotation on that site.
+- Not guarded: the commands that only read (`db:export`, `inspect`, `errors`, `log`, `trace`, `smoke`, `verify`, `skill`, `discovery:list`, `discovery:status`, `cache:status`), the deploy steps (`cache:clear`, `cache:config --write`, `cache:warm`, `discovery:clear`, `discovery:generate`, `rewrite:flush`) and `salts:generate`, which writes only the missing keys. `salts:generate --force` rotates the keys that are set and logs out every user: use it in production only when the user asks for a rotation on that site.
 - A project command opts in with `#[AsCliCommand(writes: true)]`. See [routes-and-commands.md](routes-and-commands.md).
 
 ## Agent skills
@@ -179,6 +179,16 @@ Docs: [Request Trace](https://studiometa.github.io/foehn-framework/guide/request
 - Traced: the requests that reach WordPress's `send_headers` action (front-end pages, feeds, redirects, 404s). Not traced: admin, `admin-ajax.php`, WP-Cron, REST, WP-CLI, `/favicon.ico`, `/robots.txt`, static files and pages the page cache serves. Errors raised after `send_headers` carry the id as `http.request.id`. Order: `TraceConfig(traceRequests: …)` > `FOEHN_TRACE_REQUESTS` > environment. A request with a valid `X-Foehn-Smoke: <expiry>.<hmac>` header (HMAC-SHA256 of method, path+query, expiry; key from `AUTH_KEY` + `AUTH_SALT`; expiry ≤ 60 s) is traced from boot (REST included), records its errors, bypasses the page cache and returns `X-Foehn-Request-Id`. `SignedRequest::fromSalts()?->header($method, $url)` makes it; `wp foehn trace <path>` signs its own request.
 - On by default in the `local` and `development` environments. `TraceConfig(traceRequests: true)` in `trace.config.php` (or `trace.staging.config.php`) turns it on elsewhere, `false` turns it off.
 - Store: `wp-content/cache/foehn/traces`, one JSON file per request, the last 100 kept. The page cache does not store the `X-Foehn-Trace` header.
+
+## Smoke
+
+Docs: [Diagnostic Commands](https://studiometa.github.io/foehn-framework/guide/cli-diagnostics.md#smoke).
+
+- `wp foehn smoke` requests, with a signed `X-Foehn-Smoke` header, the home page, the archive and newest post of each public post type, one term of each public taxonomy, a URL of each controller template (as `inspect` gives it), and each `#[AsRewriteRule]` and GET `#[AsRestRoute]` with no parameter. Routes with a parameter and templates with no sample URL are skipped, with a line. Then it reads the errors of each request in the error log by its `X-Foehn-Request-Id`.
+- Exit 1: a status of 500 or more, a response with no `X-Foehn-Request-Id` (not run by the site, or signature refused), or a recorded error at or above `--fail-on` (`deprecated`, `notice`, `warning` (default), `exception`, `fatal`). A 404 does not fail.
+- `--url=<base>` replaces scheme, host and port (a container's own address). `--output=<path>` writes a JSON report (`failOn`, `failed`, `urls[]` with `url`, `source`, `status`, `timeMs`, `requestId`, `problem`, `failed`, `errors[]`; `skipped`; `unusedKnownErrors`). `--dry-run` lists the URLs.
+- Known errors: `smoke-known-errors.json` at the project root, `[{"fingerprint": "3fa2c1b4", "reason": "…"}]`. Reported, not failed. An entry that matched nothing is reported: remove it.
+- Run it where the error log is, with the same `AUTH_KEY` and `AUTH_SALT` as the site. After a change to a page, `wp foehn smoke` is the check that no PHP warning hides behind a page that looks right.
 
 ## Discovery cache
 

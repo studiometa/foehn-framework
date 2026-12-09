@@ -125,6 +125,14 @@ ddev exec "cd /var/www/html && wp eval-file tests/smoke/assertions.php $attachme
 ddev exec 'cd /var/www/html && wp foehn discovery:status' >/dev/null 2>&1 ||
 	fail '`wp foehn discovery:status` did not run'
 
+# Every page Føhn finds, with a signed request: the home page, the archives, one post
+# of each post type, one term of each taxonomy, the 404 and search controllers, the
+# rewrite rules and REST routes with no parameter. It fails on a status of 500 or more
+# and on any warning PHP recorded. The pages above check what each one shows.
+ddev exec 'cd /var/www/html && wp foehn smoke' || fail '`wp foehn smoke` found a page that fails'
+
+printf '✓ wp foehn smoke: every page Føhn finds returns no server error and records no PHP error\n'
+
 printf '✓ wp foehn commands are registered\n'
 
 # AGENTS.md carries the block `wp foehn agents-md` writes, and the command reads it

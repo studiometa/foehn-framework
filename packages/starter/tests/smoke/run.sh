@@ -40,21 +40,14 @@ ddev exec 'cd /var/www/html && wp foehn cache:clear' >/dev/null 2>&1 || true
 body="$(mktemp)"
 trap 'rm -f "$body"' EXIT
 
-status="$(curl -sk -o "$body" -w '%{http_code}' "$url/")"
+# The pages Føhn finds: the home page, the archives, one post of each post type, one
+# term of each taxonomy and the routes of the theme. It fails on a status of 500 or
+# more and on any warning PHP recorded, shown on the page or not.
+ddev exec 'cd /var/www/html && wp foehn smoke' || fail '`wp foehn smoke` found a page that fails'
 
-# A PHP fatal inside a template still returns 200 in some configurations, so the
-# body is checked as well as the status.
-[ "$status" = "200" ] || fail "homepage returned HTTP $status
-$(head -c 800 "$body")"
+printf '✓ the pages return no server error and record no PHP error\n'
 
-if grep -qiE 'Fatal error|Uncaught|Parse error' "$body"; then
-	fail "homepage contains a PHP error
-$(grep -iE -m3 'Fatal error|Uncaught|Parse error' "$body" | head -c 800)"
-fi
-
-printf '✓ homepage returns 200 with no PHP error\n'
-
-# That request found no cache and had to scan, so it should have written one. This
+# Those requests found no cache and had to scan, so they should have written one. This
 # is what removes the deploy step: composer install clears, the next request fills.
 #
 # The output is captured rather than piped into grep: `grep -q` closes the pipe on

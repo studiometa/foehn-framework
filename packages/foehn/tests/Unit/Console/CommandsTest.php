@@ -35,6 +35,7 @@ use Studiometa\Foehn\DebugLog\LogCommand;
 use Studiometa\Foehn\Errors\ErrorsCommand;
 use Studiometa\Foehn\Migrations\MigrateCommand;
 use Studiometa\Foehn\Migrations\MigrateStatusCommand;
+use Studiometa\Foehn\Smoke\SmokeCommand;
 use Studiometa\Foehn\Trace\TraceCommand;
 use Studiometa\Foehn\Upgrade\UpgradeCommand;
 use Studiometa\Foehn\Verification\VerifyCommand;
@@ -73,6 +74,7 @@ describe('Commands', function (): void {
         'ErrorsCommand' => ['class' => ErrorsCommand::class, 'name' => 'errors'],
         'LogCommand' => ['class' => LogCommand::class, 'name' => 'log'],
         'TraceCommand' => ['class' => TraceCommand::class, 'name' => 'trace'],
+        'SmokeCommand' => ['class' => SmokeCommand::class, 'name' => 'smoke'],
         'UpgradeCommand' => ['class' => UpgradeCommand::class, 'name' => 'upgrade'],
         'VerifyCommand' => ['class' => VerifyCommand::class, 'name' => 'verify'],
     ];
