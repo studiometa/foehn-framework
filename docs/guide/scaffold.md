@@ -136,7 +136,7 @@ To resolve the conflict by hand on a local copy, do not commit `composer.lock` y
 composer foehn:scaffold --from-lock=HEAD --conflicts
 ```
 
-The command compares `composer.lock` with the `composer.lock` of the last commit, and writes the conflict markers in the files. The markers follow `merge.conflictStyle` of your Git configuration. See [Apply an update from `composer.lock`](#apply-an-update-from-composer-lock).
+The command compares `composer.lock` with the `composer.lock` of the last commit, and writes the conflict markers in the files. When `composer foehn:scaffold` fails on a conflict, its error gives the same command with `--conflicts`, with the same `--from-lock` reference. The markers follow `merge.conflictStyle` of your Git configuration. See [Apply an update from `composer.lock`](#apply-an-update-from-composer-lock).
 
 A file that still has conflict markers is a conflict too: each run fails until you resolve it.
 

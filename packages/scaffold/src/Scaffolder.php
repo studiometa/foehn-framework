@@ -44,16 +44,18 @@ final class Scaffolder
      *
      * @param list<Change> $changes
      * @param bool         $withConflicts Write the conflict markers, to resolve by hand. Otherwise a conflict writes nothing.
+     * @param string       $hint          What to do on a conflict, after the error message.
      */
-    public function write(array $changes, bool $withConflicts = false): void
+    public function write(array $changes, bool $withConflicts = false, string $hint = ''): void
     {
         $conflicts = array_filter($changes, static fn(Change $change): bool => $change->outcome === Outcome::Conflict);
 
         if ($conflicts !== [] && !$withConflicts) {
-            throw new ScaffoldException(sprintf(
-                'The scaffold has a conflict in %s. No file was written. To write the conflict markers and resolve them by hand, run composer foehn:scaffold --from-lock=HEAD --conflicts.',
+            throw new ScaffoldException(trim(sprintf(
+                'The scaffold has a conflict in %s. No file was written. %s',
                 implode(', ', array_map(static fn(Change $change): string => $change->file->destination, $conflicts)),
-            ));
+                $hint,
+            )));
         }
 
         foreach ($changes as $change) {

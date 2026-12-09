@@ -227,6 +227,8 @@ it('fails the update on a conflict and writes nothing', function () {
 
     expect($code)->not->toBe(0);
     expect($output)->toContain('The scaffold has a conflict in mago.toml. No file was written.');
+    // vendor/ has the new versions: only --from-lock with the composer.lock of before the update merges again.
+    expect($output)->toContain('--from-lock=<ref>');
     expect(($this->read)('mago.toml'))->toBe("[linter]\nlevel = 5\n\n[formatter]\nwidth = 80\n");
     expect(($this->read)('nginx.conf'))->toBe("changed\n");
 });

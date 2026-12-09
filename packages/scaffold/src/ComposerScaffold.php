@@ -27,11 +27,16 @@ final class ComposerScaffold
      * @param array<string, PackageInterface> $previous      The previous version of each updated package, by name.
      * @param bool                            $check         Write nothing, and return false when a file is not in the expected state.
      * @param bool                            $withConflicts Write the conflict markers instead of failing.
+     * @param string|null                     $command       The command that runs this scaffold again, for the hints. Null when the plugin runs it at the end of a Composer command.
      *
      * @return bool Whether the files are in the state that the packages ask for.
      */
-    public function run(array $previous = [], bool $check = false, bool $withConflicts = false): bool
-    {
+    public function run(
+        array $previous = [],
+        bool $check = false,
+        bool $withConflicts = false,
+        ?string $command = null,
+    ): bool {
         $installed = $this->installedPackages();
         $known = $installed + $this->lockedPackages();
         $config = ProjectConfig::fromExtra($this->composer->getPackage()->getExtra());
@@ -98,7 +103,7 @@ final class ComposerScaffold
             return array_filter($changes, static fn(Change $change): bool => $change->failsCheck()) === [];
         }
 
-        $scaffolder->write($changes, $withConflicts);
+        $scaffolder->write($changes, $withConflicts, self::conflictHint($command));
 
         return true;
     }
@@ -152,6 +157,24 @@ final class ComposerScaffold
         }
 
         return $bases;
+    }
+
+    /**
+     * How to write the conflict markers of a run that failed on a conflict.
+     *
+     * A command runs again with the same options, so it compares the same
+     * versions. After `composer install` or `composer update`, `vendor/` already
+     * has the new versions, and only `--from-lock` with the `composer.lock` of
+     * before the command gives the same previous versions. The plugin does not
+     * know which Git reference has that `composer.lock`.
+     */
+    private static function conflictHint(?string $command): string
+    {
+        if ($command !== null) {
+            return sprintf('To write the conflict markers and resolve them by hand, run %s --conflicts.', $command);
+        }
+
+        return 'To write the conflict markers and resolve them by hand, run composer foehn:scaffold --from-lock=<ref> --conflicts, with the Git reference of the composer.lock before this command as <ref> (HEAD when you did not commit composer.lock yet).';
     }
 
     /**
