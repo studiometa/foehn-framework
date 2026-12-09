@@ -95,6 +95,14 @@ describe('DtoMapper::hydrate', function () {
     });
 });
 
+describe('DtoMapper::hydrate with null', function () {
+    it('takes null for a value that is nullable', function () {
+        $author = DtoMapper::hydrate(Author::class, ['name' => 'Ada', 'email' => null]);
+
+        expect($author->email)->toBeNull();
+    });
+});
+
 describe('DtoMapper::extract', function () {
     it('turns a DTO into arrays and the values of its enums', function () {
         $result = new TaskResult('Docs', Priority::Low, new Author('Ada'), ['docs']);

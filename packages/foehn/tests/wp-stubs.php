@@ -2714,6 +2714,18 @@ if (!function_exists('get_permalink')) {
     }
 }
 
+if (!function_exists('get_the_title')) {
+    /**
+     * The title of a WP_Post, or of the post `$GLOBALS['wp_stub_posts']` has for an ID.
+     */
+    function get_the_title(int|WP_Post $post = 0): string
+    {
+        $post = $post instanceof WP_Post ? $post : $GLOBALS['wp_stub_posts'][$post] ?? null;
+
+        return $post?->post_title ?? '';
+    }
+}
+
 if (!function_exists('get_post_status')) {
     function get_post_status(mixed $post = null): string|false
     {

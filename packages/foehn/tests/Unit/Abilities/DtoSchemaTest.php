@@ -9,6 +9,7 @@ use Tests\Fixtures\Abilities\BoolKeysInput;
 use Tests\Fixtures\Abilities\MixedInput;
 use Tests\Fixtures\Abilities\Node;
 use Tests\Fixtures\Abilities\NotArrayDocInput;
+use Tests\Fixtures\Abilities\Priority;
 use Tests\Fixtures\Abilities\PureEnumInput;
 use Tests\Fixtures\Abilities\SearchAbility;
 use Tests\Fixtures\Abilities\TaskInput;
@@ -136,6 +137,12 @@ describe('DtoSchema', function () {
         $type = DtoType::ofReturn(new ReflectionMethod(SearchAbility::class, '__invoke'));
 
         expect(DtoSchema::ofType($type))->toBe(['type' => 'array', 'items' => ['type' => 'string']]);
+    });
+
+    it('adds null to the values of a nullable enum', function () {
+        $type = new DtoType(DtoType::ENUM, nullable: true, class: Priority::class);
+
+        expect(DtoSchema::ofType($type))->toBe(['type' => ['string', 'null'], 'enum' => ['low', 'high', null]]);
     });
 });
 

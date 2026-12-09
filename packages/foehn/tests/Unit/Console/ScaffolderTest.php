@@ -190,7 +190,7 @@ describe('Scaffolder errors', function () {
 
 describe('Scaffolder with several files', function () {
     beforeEach(function () {
-        $this->scaffoldAll = function (array $assocArgs): void {
+        $this->scaffoldAll = function (array $assocArgs, ?string $namespace = null): void {
             $this->scaffolder->scaffoldAll(
                 [
                     new GenerationRequest(
@@ -201,6 +201,7 @@ describe('Scaffolder with several files', function () {
                             'use ' . AbilityInputStub::class . ";\n" => '',
                             'AbilityInputStub' => 'FindEventsInput',
                         ],
+                        namespace: $namespace,
                     ),
                     new GenerationRequest(
                         stub: AbilityInputStub::class,
@@ -214,6 +215,7 @@ describe('Scaffolder with several files', function () {
         };
         $this->ability = $this->appPath . '/Abilities/FindEvents.php';
         $this->input = $this->appPath . '/Abilities/FindEventsInput.php';
+        $this->relative = static fn(string $path): string => new WpCli()->getRelativePath($path);
     });
 
     it('writes every file and reports them on one line', function () {
@@ -221,7 +223,8 @@ describe('Scaffolder with several files', function () {
 
         expect($this->ability)->toBeFile();
         expect($this->input)->toBeFile();
-        expect(($this->messages)('wp_cli_success'))->toBe("Ability created: {$this->ability}, {$this->input}");
+        expect(($this->messages)('wp_cli_success'))
+            ->toBe('Ability created: ' . ($this->relative)($this->ability) . ', ' . ($this->relative)($this->input));
     });
 
     it('writes no file when one of them exists', function () {
@@ -237,7 +240,7 @@ describe('Scaffolder with several files', function () {
             ['path' => $this->input, 'status' => 'exists'],
         ]);
         expect(($this->messages)('wp_cli_error'))
-            ->toBe("File already exists: {$this->input}\nUse --force to overwrite.");
+            ->toBe('File already exists: ' . ($this->relative)($this->input) . "\nUse --force to overwrite.");
     });
 
     it('previews every file on a dry run', function () {
@@ -245,5 +248,12 @@ describe('Scaffolder with several files', function () {
 
         expect(substr_count(($this->messages)('wp_cli_log'), 'Would create:'))->toBe(2);
         expect(file_exists($this->ability))->toBeFalse();
+    });
+
+    it('puts every file in the namespace of the first one', function () {
+        ($this->scaffoldAll)([], 'Theme\\Events');
+
+        expect(file_get_contents($this->ability))->toContain('namespace Theme\Events;');
+        expect(file_get_contents($this->input))->toContain('namespace Theme\Events;');
     });
 });
