@@ -12,6 +12,18 @@ final class EntryText
     /** The stack frames the text shows. JSON has all of them. */
     private const int FRAMES = 5;
 
+    /**
+     * The OpenTelemetry names of the error log, with the names that entries written
+     * before them, and the browser entries, still have.
+     *
+     * @var array<string, string>
+     */
+    private const array FORMER_NAMES = [
+        'exception.type' => 'class',
+        'exception.message' => 'message',
+        'http.request.id' => 'requestId',
+    ];
+
     /** The characters of a message the text shows. JSON has the whole message. */
     private const int MESSAGE = 300;
 
@@ -25,8 +37,8 @@ final class EntryText
     {
         $lines = [sprintf(
             '%s: %s',
-            self::text($entry['class'] ?? null),
-            self::cut(self::text($entry['message'] ?? null)),
+            self::text(self::field($entry, 'exception.type')),
+            self::cut(self::text(self::field($entry, 'exception.message'))),
         )];
         $where = self::text($entry['file'] ?? null);
         $lines[] = sprintf(
@@ -68,7 +80,7 @@ final class EntryText
             $lines[] = '  context ' . implode(', ', $context);
         }
 
-        $stack = self::strings($entry['stack'] ?? null);
+        $stack = array_map(self::clean(...), self::stack($entry));
 
         if (count($stack) > self::FRAMES) {
             $stack = [...array_slice($stack, 0, self::FRAMES - 1), '…'];
@@ -79,6 +91,40 @@ final class EntryText
         }
 
         return $lines;
+    }
+
+    /**
+     * A field of an entry by its OpenTelemetry name, such as `exception.type`, or by
+     * the name an entry written before had (`class`).
+     *
+     * @param array<string, mixed> $entry
+     */
+    public static function field(array $entry, string $name): mixed
+    {
+        return (
+            $entry[$name]
+            ?? (array_key_exists($name, self::FORMER_NAMES) ? $entry[self::FORMER_NAMES[$name]] ?? null : null)
+        );
+    }
+
+    /**
+     * The stack frames of an entry: the lines of `exception.stacktrace`, or the list
+     * `stack` of an entry written before, and of a browser entry.
+     *
+     * @param array<string, mixed> $entry
+     * @return list<string>
+     */
+    public static function stack(array $entry): array
+    {
+        $trace = $entry['exception.stacktrace'] ?? null;
+
+        if (is_string($trace)) {
+            return $trace === '' ? [] : explode("\n", $trace);
+        }
+
+        $stack = $entry['stack'] ?? null;
+
+        return is_array($stack) ? array_values(array_filter($stack, is_string(...))) : [];
     }
 
     /**

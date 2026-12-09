@@ -105,7 +105,7 @@ describe('wp foehn errors', function () {
 
         expect(errorsOutput())->toBe([
             'No errors recorded.',
-            'Errors are not recorded in the production environment. Set recordErrors: true in app/errors.config.php to record them.',
+            'Errors are not recorded in the production environment. Set FOEHN_RECORD_ERRORS=1, or recordErrors: true in app/errors.config.php, to record them.',
         ]);
     });
 

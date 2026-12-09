@@ -22,7 +22,7 @@ describe('RequestTrace', function () {
             'controller' => 'App\\Controllers\\SingleController',
             'view' => 'pages/single.twig',
             'context' => ['post', 'site'],
-            'requestId' => null,
+            'http.request.id' => null,
         ]);
         expect($this->trace->toArray()['hierarchy'])->toBe([]);
         expect($this->trace->toArray()['views'])->toBe([]);
@@ -46,7 +46,7 @@ describe('RequestTrace', function () {
         $this->trace->renderBlock('core/paragraph');
         $this->trace->renderBlock('app/hero');
 
-        expect($this->trace->errorFields()['requestId'])->toBe('a1b2c3');
+        expect($this->trace->errorFields()['http.request.id'])->toBe('a1b2c3');
         expect($this->trace->errorFields()['view'])->toBe('partials/card.twig');
         expect($this->trace->toArray())->toBe([
             'hierarchy' => ['single-post-hello.php', 'single-post.php', 'single.php', 'singular.php'],

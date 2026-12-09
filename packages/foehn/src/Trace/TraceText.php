@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Trace;
 
+use Studiometa\Foehn\Errors\EntryText;
+
 /**
  * A request trace as `wp foehn trace` prints it: what the request was, then what ran,
  * in short sections. Each list is cut; `--format=json` has all of it.
@@ -183,12 +185,12 @@ final class TraceText
         $lines = ['errors'];
 
         foreach (array_slice($errors, 0, self::ERRORS) as $error) {
-            $message = self::text($error['message'] ?? null);
+            $message = self::text(EntryText::field($error, 'exception.message'));
             $file = self::text($error['file'] ?? null);
             $lines[] = sprintf(
                 '  %s %s: %s%s',
                 self::text($error['level'] ?? null),
-                self::text($error['class'] ?? null),
+                self::text(EntryText::field($error, 'exception.type')),
                 mb_strlen($message) > self::MESSAGE ? mb_substr($message, 0, self::MESSAGE) . '…' : $message,
                 $file === '' ? '' : sprintf(' · %s:%d', $file, is_int($error['line'] ?? null) ? $error['line'] : 0),
             );

@@ -36,6 +36,12 @@ describe('Bypass: the request', function () {
             ->toBe(BypassReason::Method);
     })->with([['POST'], ['PUT'], ['HEAD'], ['DELETE']]);
 
+    it('refuses a request with the X-Foehn-Smoke header, signed or not', function () {
+        expect(pageCacheBypass()->forRequest([...pageCacheServer(), 'HTTP_X_FOEHN_SMOKE' => '1.abc']))
+            ->toBe(BypassReason::Smoke);
+        expect(pageCacheBypass()->forRequest([...pageCacheServer(), 'HTTP_X_FOEHN_SMOKE' => '']))->toBeNull();
+    });
+
     it('refuses a GET carrying a body', function () {
         expect(pageCacheBypass()->forRequest(pageCacheServer(), [], ['comment' => 'hi']))->toBe(BypassReason::PostData);
     });

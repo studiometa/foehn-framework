@@ -25,9 +25,14 @@ use Studiometa\Foehn\Helpers\Env;
         controller, the view and its context keys.
 
         Errors are recorded in the `local` and `development` environments. Set
-        `recordErrors` in `app/errors.config.php` (ErrorsConfig) to change this. The
-        log is `wp-content/cache/foehn/errors/errors.jsonl`, one JSON object per
-        line, in at most 3 files of 256 KB.
+        `recordErrors` in `app/errors.config.php` (ErrorsConfig), or the
+        `FOEHN_RECORD_ERRORS` environment variable, to change this. A request
+        signed with the `X-Foehn-Smoke` header records its errors in any
+        environment. The log is `var/log/foehn/errors.jsonl` in the project,
+        outside the web root, or `errors.jsonl` in the directory that the
+        `FOEHN_ERROR_LOG_DIR` environment variable gives. It has one JSON object
+        per line, with the OpenTelemetry field names, in at most 3 files of
+        256 KB. One error is written at most 10 times per minute.
 
         With no option, it prints the last entry, short enough to read whole.
 
@@ -70,7 +75,7 @@ use Studiometa\Foehn\Helpers\Env;
 
         [--request=<id>]
         : Only the entries of one traced request: the id in its X-Foehn-Trace
-          header, as `wp foehn trace` prints it.
+          or X-Foehn-Request-Id header, as `wp foehn trace` prints it.
 
         [--browser]
         : Read the browser logs: the browser error collector and the Vite dev server.
@@ -280,10 +285,37 @@ final readonly class ErrorsCommand implements CliCommandInterface
 
         if (!$this->config->recordsErrors()) {
             $this->cli->log(sprintf(
-                'Errors are not recorded in the %s environment. Set recordErrors: true in app/errors.config.php to record them.',
+                'Errors are not recorded in the %s environment. Set FOEHN_RECORD_ERRORS=1, or recordErrors: true in app/errors.config.php, to record them.',
                 Env::get(),
             ));
         }
+
+        if (!self::isWritable($this->log->directory())) {
+            $this->cli->warning(sprintf(
+                'The site cannot write the error log in %s. Make the directory writable by the PHP user, or set %s.',
+                $this->log->directory(),
+                ErrorLog::DIRECTORY_VARIABLE,
+            ));
+        }
+    }
+
+    /**
+     * Whether a directory is writable, or can be made in the nearest directory above it
+     * that exists.
+     */
+    private static function isWritable(string $directory): bool
+    {
+        while (!is_dir($directory)) {
+            $parent = dirname($directory);
+
+            if ($parent === $directory) {
+                return false;
+            }
+
+            $directory = $parent;
+        }
+
+        return is_writable($directory);
     }
 
     /**

@@ -5,7 +5,10 @@ declare(strict_types=1);
 use Studiometa\Foehn\Config\ErrorsConfig;
 
 describe('ErrorsConfig', function () {
-    afterEach(fn() => wp_stub_reset());
+    afterEach(function () {
+        wp_stub_reset();
+        putenv(ErrorsConfig::RECORD_ERRORS_VARIABLE);
+    });
 
     it('leaves both values to the environment by default', function () {
         $config = new ErrorsConfig();
@@ -37,6 +40,32 @@ describe('ErrorsConfig', function () {
             $GLOBALS['wp_stub_environment_type'] = 'production';
 
             expect(new ErrorsConfig(recordErrors: true)->recordsErrors())->toBeTrue();
+        });
+
+        it('follows FOEHN_RECORD_ERRORS when recordErrors is null', function () {
+            $GLOBALS['wp_stub_environment_type'] = 'production';
+            putenv('FOEHN_RECORD_ERRORS=1');
+
+            expect(new ErrorsConfig()->recordsErrors())->toBeTrue();
+
+            $GLOBALS['wp_stub_environment_type'] = 'local';
+            putenv('FOEHN_RECORD_ERRORS=0');
+
+            expect(new ErrorsConfig()->recordsErrors())->toBeFalse();
+        });
+
+        it('gives recordErrors precedence over FOEHN_RECORD_ERRORS', function () {
+            $GLOBALS['wp_stub_environment_type'] = 'production';
+            putenv('FOEHN_RECORD_ERRORS=1');
+
+            expect(new ErrorsConfig(recordErrors: false)->recordsErrors())->toBeFalse();
+        });
+
+        it('uses the environment when FOEHN_RECORD_ERRORS is empty', function () {
+            $GLOBALS['wp_stub_environment_type'] = 'production';
+            putenv('FOEHN_RECORD_ERRORS=');
+
+            expect(new ErrorsConfig()->recordsErrors())->toBeFalse();
         });
     });
 

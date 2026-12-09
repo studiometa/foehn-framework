@@ -65,6 +65,39 @@ final class RequestTracer
     ) {}
 
     /**
+     * Give a request with a valid `X-Foehn-Smoke` signature its id, and send the id
+     * back in the `X-Foehn-Request-Id` and `X-Foehn-Trace` headers. See `SignedRequest`.
+     *
+     * The kernel calls it before it starts the error recorder and the tracer, so the
+     * errors of the request carry its id from the start.
+     *
+     * @param array<string, mixed> $server The `$_SERVER` of the request
+     * @return bool Whether the request is signed
+     */
+    public static function beginSigned(RequestTrace $trace, array $server): bool
+    {
+        if (!SignedRequest::hasHeader($server)) {
+            return false;
+        }
+
+        $signer = SignedRequest::fromSalts();
+
+        if ($signer === null || !$signer->matches($server)) {
+            return false;
+        }
+
+        $id = TraceStore::newId();
+        $trace->begin($id, signed: true);
+
+        if (!headers_sent()) {
+            header(SignedRequest::REQUEST_ID_HEADER . ': ' . $id);
+            header(self::HEADER . ': ' . $id);
+        }
+
+        return true;
+    }
+
+    /**
      * Begin listening. Calling it again does nothing.
      */
     public function start(): void

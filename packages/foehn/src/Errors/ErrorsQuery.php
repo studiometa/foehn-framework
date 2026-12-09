@@ -98,7 +98,7 @@ final readonly class ErrorsQuery
         return (
             ($this->levels === [] || in_array($entry['level'] ?? null, $this->levels, true))
             && ($this->from === null || is_string($entry[$time] ?? null) && $entry[$time] >= $this->from)
-            && ($this->request === null || ($entry['requestId'] ?? null) === $this->request)
+            && ($this->request === null || EntryText::field($entry, 'http.request.id') === $this->request)
             && ($this->fingerprint === null || ($entry['fingerprint'] ?? null) === $this->fingerprint)
         );
     }

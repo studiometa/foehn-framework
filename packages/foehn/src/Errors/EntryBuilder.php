@@ -13,6 +13,16 @@ use Twig\Template;
 /**
  * Builds the JSON entry of one error: what failed, where, and on which request.
  *
+ * The fields that OpenTelemetry names have its names: `exception.type`,
+ * `exception.message`, `exception.stacktrace`, `http.request.id`, and the fields of
+ * `ServiceAttributes` (`service.name`, `service.version`, `deployment.environment.name`,
+ * `foehn.version`). A collector can send an entry as it is. The other fields are Føhn's
+ * own. The entry holds paths, messages and URLs: no request body, no cookie and no
+ * value of a query argument.
+ *
+ * The `fingerprint` groups the entries of one error: 8 hexadecimal characters from the
+ * type, the file, the line and the message with its numbers removed.
+ *
  * The stack is short. It gives the frames of the theme's own code, in call order,
  * and then the number of other frames (WordPress, plugins, Composer packages). The
  * place in a Twig template is given as `name:line` when the error comes from a view.
@@ -36,10 +46,28 @@ final readonly class EntryBuilder
 
     private const int MAX_MESSAGE = 2000;
 
+    private ServiceAttributes $service;
+
     public function __construct(
         private SourcePaths $paths,
         private RequestTrace $request,
-    ) {}
+        ?ServiceAttributes $service = null,
+    ) {
+        $this->service = $service ?? ServiceAttributes::detect();
+    }
+
+    /**
+     * The fingerprint of an error: 8 hexadecimal characters.
+     *
+     * The numbers of the message are removed, so an error whose message gives an id or
+     * a count keeps one fingerprint.
+     */
+    public static function fingerprint(string $type, ?string $file, int $line, string $message): string
+    {
+        $message = preg_replace('/\d+/', '0', $message) ?? $message;
+
+        return substr(hash('sha256', implode("\0", [$type, $file ?? '', (string) $line, $message])), 0, 8);
+    }
 
     /**
      * The entry of an exception.
@@ -166,21 +194,26 @@ final readonly class EntryBuilder
         array $previous,
         ?string $source,
     ): array {
+        $message = self::shorten($message);
+        $file = $file === '' ? null : $this->paths->relative($file);
+
         return [
             'time' => gmdate('Y-m-d\TH:i:s\Z'),
             'level' => $level,
             // Caught and reported: by `report()`, or by WP-CLI around a command.
             'handled' => $source !== null,
             'source' => $source,
-            'class' => $class,
-            'message' => self::shorten($message),
-            'file' => $file === '' ? null : $this->paths->relative($file),
+            'exception.type' => $class,
+            'exception.message' => $message,
+            'exception.stacktrace' => implode("\n", $this->stack($trace)),
+            'fingerprint' => self::fingerprint($class, $file, $line, $message),
+            'file' => $file,
             'line' => $line,
             'twig' => $twig,
             'previous' => $previous,
-            'stack' => $this->stack($trace),
             ...self::request(),
             ...$this->request->errorFields(),
+            ...$this->service->toArray(),
         ];
     }
 

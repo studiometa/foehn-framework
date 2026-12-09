@@ -102,7 +102,7 @@ describe('Reporting', function () {
         expect($entries[0]['level'])->toBe('exception');
         expect($entries[0]['handled'])->toBeTrue();
         expect($entries[0]['source'])->toBe('report');
-        expect($entries[0]['message'])->toBe('Handled');
+        expect($entries[0]['exception.message'])->toBe('Handled');
     });
 
     it('records the exception with no reporter', function () {
@@ -112,7 +112,7 @@ describe('Reporting', function () {
         $reporting->report(new RuntimeException('Only recorded'), ['source' => 'report']);
 
         expect($reporting->hasReporters())->toBeFalse();
-        expect(array_column($this->log->entries(), 'message'))->toBe(['Only recorded']);
+        expect(array_column($this->log->entries(), 'exception.message'))->toBe(['Only recorded']);
     });
 
     it('does nothing with no reporter and the recorder off, and does not write to error_log()', function () {
@@ -168,7 +168,7 @@ describe('Reporting', function () {
         $broken()->report(new RuntimeException('Recorded'));
 
         expect($broken()->hasReporters())->toBeFalse();
-        expect(array_column($this->log->entries(), 'message'))->toBe(['Recorded']);
+        expect(array_column($this->log->entries(), 'exception.message'))->toBe(['Recorded']);
         expect(ReportLog::$reports)->toBe([]);
     });
 

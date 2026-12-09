@@ -18,22 +18,34 @@ use Studiometa\Foehn\Helpers\Env;
  */
 final readonly class TraceConfig
 {
+    /** The environment variable that turns request tracing on or off, when `traceRequests` is null. */
+    public const string TRACE_REQUESTS_VARIABLE = 'FOEHN_TRACE_REQUESTS';
+
     public function __construct(
         /**
          * Trace front-end requests for `wp foehn trace`.
-         * Null traces them when the environment is `local` or `development`.
+         * Null reads the `FOEHN_TRACE_REQUESTS` environment variable, and without it
+         * traces them when the environment is `local` or `development`.
          */
         public ?bool $traceRequests = null,
     ) {}
 
     /**
-     * Whether front-end requests are traced for `wp foehn trace`.
+     * Whether every front-end request is traced for `wp foehn trace`.
      *
-     * Off in production unless a project turns it on: each request then writes a file
-     * and sends its id in a response header.
+     * In this order: `traceRequests`, then the `FOEHN_TRACE_REQUESTS` environment
+     * variable, then the environment. Off by default outside `local` and `development`:
+     * each request then writes a file and sends its id in a response header.
+     *
+     * A request signed with the `X-Foehn-Smoke` header is traced in any case. See
+     * `SignedRequest`.
      */
     public function tracesRequests(): bool
     {
-        return $this->traceRequests ?? in_array(Env::get(), ['local', 'development'], true);
+        return (
+            $this->traceRequests
+            ?? Env::flag(self::TRACE_REQUESTS_VARIABLE)
+            ?? in_array(Env::get(), ['local', 'development'], true)
+        );
     }
 }

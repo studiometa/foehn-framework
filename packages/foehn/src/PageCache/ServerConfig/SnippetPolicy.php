@@ -381,7 +381,7 @@ final readonly class SnippetPolicy
      * an include from before it kept answering HIT under the old rules with a matching
      * `# policy:` line.
      */
-    public const int GENERATOR_VERSION = 2;
+    public const int GENERATOR_VERSION = 3;
 
     /**
      * A short hash of the policy, so `cache:status` can spot a snippet left behind.

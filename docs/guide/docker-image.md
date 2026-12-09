@@ -48,6 +48,7 @@ The `vendor` stage runs `composer install`, which generates `web/`. When the pro
 | Database backups                  | Scheduled dumps to a Restic repository on object storage, off unless asked for                       |
 | Browser error endpoint limit      | A `limit_req` zone on `POST /wp-json/foehn/v1/browser-errors`, and a 16 KB body                      |
 | Health endpoint                   | `GET /healthcheck`, answered by PHP-FPM, so it fails when PHP is down                                |
+| Error log directory               | `/var/log/foehn`, writable by PHP, for `wp foehn errors` and a log collector                         |
 | WP-CLI                            | `/usr/local/bin/wp` — the published 3.0.0 phar, with its SHA-512 sum checked                         |
 | `mariadb-client`                  | `mysql` and `mysqldump`, which every `wp db` subcommand shells out to                                |
 | MariaDB (the `-db` tag only)      | A database in the same container, supervised beside PHP                                              |
@@ -329,6 +330,9 @@ Read from the same variables WordPress and `humanmade/s3-uploads` already read.
 | `FOEHN_PAGE_CACHE_CONFIG`   | —                   | `false` generates no page cache rules and leaves it to the drop-in                                                    |
 | `FOEHN_CRON_SCHEDULE`       | `15min`             | How often scheduled events run                                                                                        |
 | `FOEHN_NGINX_CONF_DIR`      | `/app/config/nginx` | Where the project's own NGINX rules are read from                                                                     |
+| `FOEHN_ERROR_LOG_DIR`       | `/var/log/foehn`    | The directory of the error log. See [The log file](/guide/troubleshooting#the-log-file)                               |
+| `FOEHN_RECORD_ERRORS`       | —                   | `1` records the errors of the site in the error log. See [ErrorsConfig](/api/errors-config)                           |
+| `FOEHN_TRACE_REQUESTS`      | —                   | `1` traces each front-end request. See [TraceConfig](/api/trace-config)                                               |
 | `LOG_OUTPUT_LEVEL`          | —                   | `debug` prints the generated page cache rules in the boot log                                                         |
 
 The `DB_*` and `BACKUP_*` variables are listed above, with the features that read them.

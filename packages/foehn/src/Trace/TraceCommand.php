@@ -8,6 +8,7 @@ use Studiometa\Foehn\Attributes\AsCliCommand;
 use Studiometa\Foehn\Config\TraceConfig;
 use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
+use Studiometa\Foehn\Errors\EntryText;
 use Studiometa\Foehn\Errors\ErrorLog;
 use Studiometa\Foehn\Helpers\Env;
 
@@ -22,9 +23,12 @@ use Studiometa\Foehn\Helpers\Env;
     request recorded.
 
     Requests are traced in the `local` and `development` environments. Set
-    `traceRequests` in `app/trace.config.php` (TraceConfig) to change this.
-    Each traced request sends its id in the `X-Foehn-Trace` response
-    header. The last 100 traces are kept in `wp-content/cache/foehn/traces`.
+    `traceRequests` in `app/trace.config.php` (TraceConfig), or the
+    `FOEHN_TRACE_REQUESTS` environment variable, to change this. A request
+    signed with the `X-Foehn-Smoke` header is traced in any environment:
+    the command signs the request it makes for a path or a URL. Each traced
+    request sends its id in the `X-Foehn-Trace` response header. The last
+    100 traces are kept in `wp-content/cache/foehn/traces`.
 
     ## OPTIONS
 
@@ -130,7 +134,7 @@ final readonly class TraceCommand implements CliCommandInterface
         $id = $trace['id'] ?? null;
         $errors = array_values(array_filter(
             $this->log->entries(),
-            static fn(array $entry): bool => is_string($id) && ($entry['requestId'] ?? null) === $id,
+            static fn(array $entry): bool => is_string($id) && EntryText::field($entry, 'http.request.id') === $id,
         ));
 
         if ($format === 'json') {
@@ -169,11 +173,14 @@ final readonly class TraceCommand implements CliCommandInterface
         // The certificate is not checked: the request goes to this site only, a local
         // site often has a certificate WordPress's own CA bundle does not know, and the
         // response gives nothing but an id the command reads back from its own disk.
+        // The request is signed, so the site traces it in any environment.
+        $signer = SignedRequest::fromSalts();
         $response = wp_remote_get($url, [
             'timeout' => 30,
             'cookies' => [],
             'redirection' => 0,
             'sslverify' => false,
+            'headers' => $signer === null ? [] : [SignedRequest::HEADER => $signer->header('GET', $url)],
         ]);
 
         if (is_wp_error($response)) {
@@ -218,9 +225,9 @@ final readonly class TraceCommand implements CliCommandInterface
      */
     private function noHeader(string $url, array $response): string
     {
-        if (!$this->config->tracesRequests()) {
+        if (!$this->config->tracesRequests() && SignedRequest::fromSalts() === null) {
             return sprintf(
-                'Requests are not traced in the %s environment. Set traceRequests: true in app/trace.config.php to trace them.',
+                'Requests are not traced in the %s environment, and the AUTH_KEY and AUTH_SALT constants that sign a request are not set. Set traceRequests: true in app/trace.config.php to trace them.',
                 Env::get(),
             );
         }

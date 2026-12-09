@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Studiometa\Foehn\Errors\EntryBuilder;
 use Studiometa\Foehn\Errors\ErrorLog;
 use Studiometa\Foehn\Errors\ErrorRecorder;
+use Studiometa\Foehn\Errors\RateLimit;
 use Studiometa\Foehn\Errors\SourcePaths;
 use Studiometa\Foehn\Trace\RequestTrace;
 
@@ -58,8 +59,8 @@ describe('ErrorRecorder', function () {
         expect($this->handled)->toBe(['A warning of the theme']);
         expect($entries)->toHaveCount(1);
         expect($entries[0]['level'])->toBe('warning');
-        expect($entries[0]['class'])->toBe('E_USER_WARNING');
-        expect($entries[0]['message'])->toBe('A warning of the theme');
+        expect($entries[0]['exception.type'])->toBe('E_USER_WARNING');
+        expect($entries[0]['exception.message'])->toBe('A warning of the theme');
         expect($entries[0]['file'])->toBe('tests/Unit/Errors/ErrorRecorderTest.php');
     });
 
@@ -112,7 +113,7 @@ describe('ErrorRecorder', function () {
         }
 
         expect($this->handled)->toBe(['Uncaught here']);
-        expect($this->log->entries()[0]['class'])->toBe(LogicException::class);
+        expect($this->log->entries()[0]['exception.type'])->toBe(LogicException::class);
         expect($this->log->entries()[0]['level'])->toBe('exception');
     });
 
@@ -129,9 +130,9 @@ describe('ErrorRecorder', function () {
         $this->recorder->start();
         $this->recorder->recordException(new RuntimeException('Caught by WP-CLI'));
 
-        expect(array_column($this->log->entries(), 'message'))->toBe(['Caught by WP-CLI']);
+        expect(array_column($this->log->entries(), 'exception.message'))->toBe(['Caught by WP-CLI']);
         expect($this->log->entries()[0]['level'])->toBe('exception');
-        expect($this->log->entries()[0]['class'])->toBe(RuntimeException::class);
+        expect($this->log->entries()[0]['exception.type'])->toBe(RuntimeException::class);
     });
 
     it('adds no warning of its own when it cannot write the log', function () {
@@ -174,8 +175,8 @@ describe('ErrorRecorder', function () {
         $entry = $this->log->entries()[0];
 
         expect($entry['level'])->toBe('fatal');
-        expect($entry['class'])->toBe('E_ERROR');
-        expect($entry['message'])->toBe('Allowed memory size exhausted');
+        expect($entry['exception.type'])->toBe('E_ERROR');
+        expect($entry['exception.message'])->toBe('Allowed memory size exhausted');
         expect($entry['file'])->toBe('/srv/site/web/wp/wp-includes/plugin.php');
     });
 
@@ -197,7 +198,7 @@ describe('ErrorRecorder', function () {
             restore_exception_handler();
         }
 
-        expect(array_column($this->log->entries(), 'message'))->toBe(['Once']);
+        expect(array_column($this->log->entries(), 'exception.message'))->toBe(['Once']);
     });
 
     it('records nothing at shutdown once stopped', function () {
@@ -217,7 +218,43 @@ describe('ErrorRecorder', function () {
 
         expect($entry['view'])->toBe('pages/page.twig');
         expect($entry['context'])->toBe(['post', 'site']);
-        expect($entry['requestId'])->toBe('a1b2c3');
+        expect($entry['http.request.id'])->toBe('a1b2c3');
+    });
+
+    it('writes one fingerprint at most 10 times per minute, for all requests together', function () {
+        $paths = new SourcePaths(dirname(__DIR__, 2));
+        $limit = RateLimit::forLog($this->log);
+
+        // Each recorder is one request: the same warning on 12 pages.
+        foreach (range(1, 12) as $_) {
+            $request = new RequestTrace();
+            new ErrorRecorder($this->log, new EntryBuilder($paths, $request), $paths, $request, $limit)->handleError(
+                E_WARNING,
+                'On each page',
+                __FILE__,
+                10,
+            );
+        }
+
+        expect($this->log->entries())->toHaveCount(RateLimit::PER_MINUTE);
+    });
+
+    it('does not limit a signed request', function () {
+        $paths = new SourcePaths(dirname(__DIR__, 2));
+        $limit = RateLimit::forLog($this->log);
+
+        foreach (range(1, 12) as $index) {
+            $request = new RequestTrace();
+            $request->begin(sprintf('%06x', $index), signed: true);
+            new ErrorRecorder($this->log, new EntryBuilder($paths, $request), $paths, $request, $limit)->handleError(
+                E_WARNING,
+                'On each page',
+                __FILE__,
+                10,
+            );
+        }
+
+        expect($this->log->entries())->toHaveCount(12);
     });
 
     it('starts once, and listens to the views Timber renders', function () {

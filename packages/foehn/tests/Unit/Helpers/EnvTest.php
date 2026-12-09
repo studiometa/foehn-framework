@@ -218,3 +218,38 @@ describe('Env: debug mode', function (): void {
             ->toBe('yes');
     });
 });
+
+describe('Env: variables', function (): void {
+    afterEach(function (): void {
+        putenv('FOEHN_TEST_FLAG');
+        unset($_ENV['FOEHN_TEST_FLAG'], $_SERVER['FOEHN_TEST_FLAG']);
+    });
+
+    it('reads an on/off variable', function (string $value, ?bool $expected): void {
+        putenv('FOEHN_TEST_FLAG=' . $value);
+
+        expect(Env::flag('FOEHN_TEST_FLAG'))->toBe($expected);
+    })->with([
+        '1' => ['1', true],
+        'true' => ['true', true],
+        'on' => ['on', true],
+        'yes' => ['yes', true],
+        '0' => ['0', false],
+        'false' => ['false', false],
+        'off' => ['off', false],
+        'empty' => ['', null],
+        'other' => ['maybe', null],
+    ]);
+
+    it('reads null when the variable is not set', function (): void {
+        expect(Env::flag('FOEHN_TEST_FLAG'))->toBeNull();
+        expect(Env::value('FOEHN_TEST_FLAG'))->toBeNull();
+    });
+
+    it('reads $_SERVER, where PHP-FPM puts a fastcgi_param', function (): void {
+        $_SERVER['FOEHN_TEST_FLAG'] = ' on ';
+
+        expect(Env::flag('FOEHN_TEST_FLAG'))->toBeTrue();
+        expect(Env::value('FOEHN_TEST_FLAG'))->toBe('on');
+    });
+});

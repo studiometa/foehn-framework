@@ -139,6 +139,13 @@ RUN sed -i 's/^user nginx;/user application;/' /opt/docker/etc/nginx/nginx.conf 
     && chown -R application:application /var/cache/nginx \
     && chown application:application /var/lib/nginx /var/lib/nginx/tmp /run/nginx /var/log/nginx
 
+# The error log of Føhn (`wp foehn errors`), outside the web root and outside the
+# code, which belongs to `root`. PHP-FPM and WP-CLI read the same variable, so
+# both use the same file. A log collector reads `/var/log/foehn/errors.jsonl`.
+ENV FOEHN_ERROR_LOG_DIR=/var/log/foehn
+RUN mkdir -p /var/log/foehn \
+    && chown application:application /var/log/foehn
+
 WORKDIR /app
 
 # Hardening the file ownership belongs to the project image, which is the only

@@ -969,12 +969,6 @@ count = 1
 [[issues]]
 file = "packages/foehn/src/Errors/ErrorRecorder.php"
 code = "less-specific-nested-argument-type"
-message = "Argument type mismatch for argument #2 of `implode`: expected `array<array-key, Stringable|null|scalar>|null`, but provided type `list{mixed, mixed, mixed, mixed, mixed}` is less specific."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Errors/ErrorRecorder.php"
-code = "less-specific-nested-argument-type"
 message = 'Argument type mismatch for argument #3 of `Studiometa\Foehn\Errors\EntryBuilder::twigFromTrace`: expected `list<array<string, mixed>>`, but provided type `array<array-key, mixed>|list<mixed>` is less specific.'
 count = 1
 
