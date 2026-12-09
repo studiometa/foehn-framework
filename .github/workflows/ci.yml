@@ -154,11 +154,17 @@ jobs:
       - name: Run the installer test suite with coverage
         run: composer test:coverage:installer
 
+      # The scaffold writes and merges the files of each project at each Composer
+      # run. Its end-to-end tests run the Composer of the monorepo on fixture
+      # packages, with no network, and merge with git.
+      - name: Run the scaffold test suite with coverage
+        run: composer test:coverage:scaffold
+
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./coverage/clover.xml,./coverage/clover-acf.xml,./coverage/clover-places.xml,./coverage/clover-search.xml,./coverage/clover-installer.xml
+          files: ./coverage/clover.xml,./coverage/clover-acf.xml,./coverage/clover-places.xml,./coverage/clover-search.xml,./coverage/clover-installer.xml,./coverage/clover-scaffold.xml
           fail_ci_if_error: false
           flags: unittests
           name: codecov-foehn

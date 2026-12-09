@@ -1,0 +1,38 @@
+{
+    "name": "studiometa/foehn-scaffold",
+    "description": "Composer plugin that keeps the project files that packages ship up to date: managed, seed and merge files, in layers.",
+    "type": "composer-plugin",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Studio Meta",
+            "email": "agence@studiometa.fr",
+            "homepage": "https://www.studiometa.fr"
+        }
+    ],
+    "keywords": [
+        "composer-plugin",
+        "scaffold",
+        "foehn"
+    ],
+    "require": {
+        "php": "^8.5",
+        "composer-plugin-api": "^2.0"
+    },
+    "require-dev": {
+        "composer/composer": "^2.10"
+    },
+    "autoload": {
+        "psr-4": {
+            "Studiometa\\FoehnScaffold\\": "src/"
+        }
+    },
+    "extra": {
+        "class": "Studiometa\\FoehnScaffold\\Plugin"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

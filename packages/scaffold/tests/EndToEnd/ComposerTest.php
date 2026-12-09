@@ -1,0 +1,244 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The plugin in a real Composer run.
+ *
+ * Each test builds a project with packages from path repositories, one per
+ * version, and runs the Composer of the monorepo with its own home and cache. No
+ * network: Packagist is off.
+ */
+
+/**
+ * Write a version of a fixture package.
+ *
+ * @param array<string, mixed>  $composer The composer.json, without the name and the version.
+ * @param array<string, string> $files    The files of the package, by path.
+ */
+function fixturePackage(string $root, string $name, string $version, array $composer, array $files = []): array
+{
+    $directory = $root . '/packages/' . str_replace('/', '-', $name) . '-' . $version;
+
+    writeFile($directory . '/composer.json', json_encode(['name' => $name, ...$composer], JSON_PRETTY_PRINT));
+
+    foreach ($files as $path => $contents) {
+        writeFile($directory . '/' . $path, $contents);
+    }
+
+    return [
+        'type' => 'path',
+        'url' => $directory,
+        'canonical' => false,
+        'options' => ['symlink' => false, 'versions' => [$name => $version]],
+    ];
+}
+
+/**
+ * Run the Composer of the monorepo in the project.
+ *
+ * @return array{int, string}
+ */
+function composerIn(string $project, string $arguments): array
+{
+    $composer = dirname(__DIR__, 4) . '/vendor/bin/composer';
+    $home = dirname($project) . '/composer-home';
+    $environment = [
+        'COMPOSER_HOME' => $home,
+        'COMPOSER_CACHE_DIR' => $home . '/cache',
+        'COMPOSER_NO_INTERACTION' => '1',
+        'COMPOSER_NO_AUDIT' => '1',
+        'COMPOSER_ALLOW_SUPERUSER' => '1',
+        'PATH' => (string) getenv('PATH'),
+        'HOME' => $home,
+    ];
+
+    $pipes = [];
+    $process = proc_open(
+        PHP_BINARY . ' ' . escapeshellarg($composer) . ' ' . $arguments . ' 2>&1',
+        [1 => ['pipe', 'w']],
+        $pipes,
+        $project,
+        $environment,
+    );
+    $output = (string) stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+
+    return [proc_close($process), $output];
+}
+
+beforeEach(function () {
+    $this->root = scaffoldDirectory('composer');
+    $this->project = $this->root . '/project';
+    mkdir($this->project);
+
+    $requireScaffold = ['require' => ['studiometa/foehn-scaffold' => '*']];
+
+    $base = fn(string $version, string $mago, string $nginx): array => fixturePackage(
+        $this->root,
+        'acme/base',
+        $version,
+        [
+            ...$requireScaffold,
+            'extra' => [
+                'foehn-scaffold' => [
+                    'files' => [
+                        'nginx.conf' => 'scaffold/nginx.conf',
+                        'mago.toml' => ['source' => 'scaffold/mago.toml', 'mode' => 'merge'],
+                        '.env.example' => ['source' => 'scaffold/.env.example', 'mode' => 'seed'],
+                        'ci.yml' => 'scaffold/ci.yml',
+                    ],
+                ],
+            ],
+        ],
+        [
+            'scaffold/nginx.conf' => $nginx,
+            'scaffold/mago.toml' => $mago,
+            'scaffold/.env.example' => "APP_ENV=local\n",
+            'scaffold/ci.yml' => "base: ci\n",
+        ],
+    );
+
+    $repositories = [
+        [
+            'type' => 'path',
+            'url' => dirname(__DIR__, 2),
+            'options' => ['symlink' => true, 'versions' => ['studiometa/foehn-scaffold' => '1.0.0']],
+        ],
+        $base('1.0.0', "[linter]\nlevel = 1\n\n[formatter]\nwidth = 80\n", "base nginx 1.0.0\n"),
+        $base('1.1.0', "[linter]\nlevel = 2\n\n[formatter]\nwidth = 80\n", "base nginx 1.1.0\n"),
+        fixturePackage(
+            $this->root,
+            'acme/layer',
+            '1.0.0',
+            [
+                'require' => ['acme/base' => '^1.0'],
+                'extra' => ['foehn-scaffold' => ['files' => ['nginx.conf' => 'layer/nginx.conf']]],
+            ],
+            ['layer/nginx.conf' => "layer nginx\n"],
+        ),
+        fixturePackage(
+            $this->root,
+            'acme/layer-dev',
+            '1.0.0',
+            [
+                'require' => ['acme/layer' => '^1.0'],
+                'extra' => ['foehn-scaffold' => ['files' => ['ci.yml' => 'dev/ci.yml']]],
+            ],
+            ['dev/ci.yml' => "dev: ci\n"],
+        ),
+        ['packagist.org' => false],
+    ];
+
+    /**
+     * Write the composer.json of the project.
+     *
+     * @param array<string, mixed> $extra
+     */
+    $this->writeProject = function (string $baseVersion, array $extra = []) use ($repositories): void {
+        file_put_contents($this->project . '/composer.json', json_encode([
+            'name' => 'acme/project',
+            'version' => '1.0.0',
+            'repositories' => $repositories,
+            'require' => ['acme/layer' => '1.0.0', 'acme/base' => $baseVersion],
+            'require-dev' => ['acme/layer-dev' => '1.0.0'],
+            'config' => ['allow-plugins' => ['studiometa/foehn-scaffold' => true]],
+            'extra' => $extra === [] ? new stdClass() : $extra,
+        ], JSON_PRETTY_PRINT));
+    };
+
+    $this->read = fn(string $path): string => (string) file_get_contents($this->project . '/' . $path);
+});
+
+afterEach(function () {
+    removeDirectory($this->root);
+});
+
+it('writes the files of the layers on install', function () {
+    ($this->writeProject)('1.0.0');
+    writeFile($this->project . '/config/scaffold/nginx.conf.append', "project nginx\n");
+
+    [$code, $output] = composerIn($this->project, 'install');
+
+    expect($code)->toBe(0, $output);
+    expect($output)->toContain('Foehn: Writing the scaffold files...');
+    // The layer replaces the file of the base, and the project adds to it.
+    expect(($this->read)('nginx.conf'))->toBe("layer nginx\nproject nginx\n");
+    expect(($this->read)('mago.toml'))->toBe("[linter]\nlevel = 1\n\n[formatter]\nwidth = 80\n");
+    expect(($this->read)('.env.example'))->toBe("APP_ENV=local\n");
+    expect(($this->read)('ci.yml'))->toBe("dev: ci\n");
+
+    [$code, $output] = composerIn($this->project, 'foehn:scaffold --check');
+
+    expect($code)->toBe(0, $output);
+});
+
+it('merges the change of a package into the change of the project on update', function () {
+    ($this->writeProject)('1.0.0');
+    expect(composerIn($this->project, 'install')[0])->toBe(0);
+    file_put_contents($this->project . '/mago.toml', "[linter]\nlevel = 1\n\n[formatter]\nwidth = 120\n");
+    file_put_contents($this->project . '/.env.example', "APP_ENV=production\n");
+
+    ($this->writeProject)('1.1.0');
+    [$code, $output] = composerIn($this->project, 'update acme/base');
+
+    expect($code)->toBe(0, $output);
+    expect($output)->toContain('Merged: mago.toml (acme/base, merge)');
+    expect(($this->read)('mago.toml'))->toBe("[linter]\nlevel = 2\n\n[formatter]\nwidth = 120\n");
+    expect(($this->read)('.env.example'))->toBe("APP_ENV=production\n");
+});
+
+it('fails the update on a conflict and writes nothing', function () {
+    ($this->writeProject)('1.0.0');
+    expect(composerIn($this->project, 'install')[0])->toBe(0);
+    file_put_contents($this->project . '/mago.toml', "[linter]\nlevel = 5\n\n[formatter]\nwidth = 80\n");
+    file_put_contents($this->project . '/nginx.conf', "changed\n");
+
+    ($this->writeProject)('1.1.0');
+    [$code, $output] = composerIn($this->project, 'update acme/base');
+
+    expect($code)->not->toBe(0);
+    expect($output)->toContain('The scaffold has a conflict in mago.toml. No file was written.');
+    expect(($this->read)('mago.toml'))->toBe("[linter]\nlevel = 5\n\n[formatter]\nwidth = 80\n");
+    expect(($this->read)('nginx.conf'))->toBe("changed\n");
+});
+
+it('fails the check when a managed file changed', function () {
+    ($this->writeProject)('1.0.0');
+    expect(composerIn($this->project, 'install')[0])->toBe(0);
+    file_put_contents($this->project . '/nginx.conf', "changed\n");
+    unlink($this->project . '/.env.example');
+
+    [$code, $output] = composerIn($this->project, 'foehn:scaffold --check');
+
+    expect($code)->toBe(1);
+    expect($output)->toContain('Updated: nginx.conf (acme/layer, managed)');
+    expect($output)->not->toContain('.env.example');
+    expect(($this->read)('nginx.conf'))->toBe("changed\n");
+
+    expect(composerIn($this->project, 'foehn:scaffold')[0])->toBe(0);
+    expect(($this->read)('nginx.conf'))->toBe("layer nginx\n");
+});
+
+it('follows the opt-out and the modes of the project', function () {
+    ($this->writeProject)('1.0.0', [
+        'foehn-scaffold' => ['files' => ['ci.yml' => false, 'nginx.conf' => ['mode' => 'seed']]],
+    ]);
+    writeFile($this->project . '/nginx.conf', "project nginx\n");
+
+    [$code, $output] = composerIn($this->project, 'install');
+
+    expect($code)->toBe(0, $output);
+    expect(file_exists($this->project . '/ci.yml'))->toBeFalse();
+    expect(($this->read)('nginx.conf'))->toBe("project nginx\n");
+});
+
+it('keeps the file of a dev package on an install without dev packages', function () {
+    ($this->writeProject)('1.0.0');
+    expect(composerIn($this->project, 'install')[0])->toBe(0);
+
+    [$code, $output] = composerIn($this->project, 'install --no-dev');
+
+    expect($code)->toBe(0, $output);
+    expect(($this->read)('ci.yml'))->toBe("dev: ci\n");
+});

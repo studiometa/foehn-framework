@@ -136,6 +136,7 @@ export default defineConfig({
             { text: "Search", link: "/guide/search" },
             { text: "Vite Plugin", link: "/guide/vite-plugin" },
             { text: "Installer", link: "/guide/installer" },
+            { text: "Scaffold", link: "/guide/scaffold" },
           ],
         },
         {

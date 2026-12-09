@@ -62,6 +62,9 @@ jobs:
           - { name: "places", local: "packages/places", remote: "foehn-places", changelog: true }
           - { name: "search", local: "packages/search", remote: "foehn-search", changelog: true }
           - { name: "installer", local: "packages/installer", remote: "foehn-installer", changelog: true }
+          # studiometa/foehn-scaffold must exist, accept MONOREPO_SPLIT_TOKEN and be
+          # registered on Packagist before this reaches main.
+          - { name: "scaffold", local: "packages/scaffold", remote: "foehn-scaffold", changelog: true }
           # The starter ships a `renovate.json` for the projects created from it, so its
           # mirror has one on `main`, and Renovate onboards any repository whose default
           # branch has a config. Keep `studiometa/foehn-starter` out of the repositories the
