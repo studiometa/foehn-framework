@@ -674,4 +674,33 @@ describe('ScaffoldCommand --from-lock', function () {
                 'the files above are not in the state that the packages ask for. Run composer foehn:scaffold --from-lock=base/main.',
             );
     });
+
+    it('refuses a project with no composer.lock', function () {
+        unlink($this->root . '/composer.lock');
+
+        expect(($this->command)(($this->updated)(), ['--from-lock' => 'base/main']))->toBe(1);
+        expect($this->io->getOutput())->toContain('Foehn: --from-lock needs a composer.lock.');
+    });
+
+    it('refuses a vendor directory that does not match composer.lock', function () {
+        ($this->lock)('1.1.0');
+
+        expect(($this->command)(($this->updated)(), ['--from-lock' => 'base/main']))->toBe(1);
+        expect($this->io->getOutput())
+            ->toContain('vendor/ has acme/base 1.0.0, and composer.lock has 1.1.0. Run composer install first.');
+    });
+
+    it('refuses a reference with no composer.lock', function () {
+        expect(($this->command)(($this->updated)(), ['--from-lock' => 'no-such-ref']))->toBe(1);
+        expect($this->io->getOutput())->toContain('Cannot read composer.lock at no-such-ref');
+    });
+
+    it('refuses a composer.lock that is not JSON', function () {
+        writeFile($this->root . '/composer.lock', '{');
+        ($this->git)('commit', '-q', '-a', '-m', 'Broken');
+        ($this->lock)('1.0.0');
+
+        expect(($this->command)(($this->updated)(), ['--from-lock' => 'HEAD']))->toBe(1);
+        expect($this->io->getOutput())->toContain('Cannot read composer.lock at HEAD: Syntax error');
+    });
 });
