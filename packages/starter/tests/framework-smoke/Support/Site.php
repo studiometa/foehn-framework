@@ -15,8 +15,9 @@ use RuntimeException;
  *   answered a request.
  * - **The filesystem, directly.** ddev mounts the project, so the cache directory is a
  *   real path on the host and a file assertion is a plain `is_file()`. No `ddev exec`.
- * - **WP-CLI, through `ddev exec`.** Only for the things that genuinely need WordPress:
- *   creating a post, changing an option, running `wp foehn cache:clear`.
+ * - **WP-CLI, in the web container.** Only for the things that genuinely need WordPress:
+ *   creating a post, changing an option, running `wp foehn cache:clear`. See
+ *   {@see Site::inContainer()} for why this is `docker exec` and not `ddev exec`.
  */
 final readonly class Site
 {
@@ -94,11 +95,7 @@ final readonly class Site
         $output = [];
         $status = 0;
 
-        exec(
-            sprintf('cd %s && ddev exec %s 2>/dev/null', escapeshellarg(self::root()), escapeshellarg($script)),
-            $output,
-            $status,
-        );
+        exec(self::inContainer($script) . ' 2>/dev/null', $output, $status);
 
         if ($status !== 0) {
             return null;
@@ -131,13 +128,59 @@ final readonly class Site
         $output = [];
         $status = 0;
 
+        exec(self::inContainer($script) . ' 2>&1', $output, $status);
+
+        return ['status' => $status, 'output' => implode("\n", $output)];
+    }
+
+    /**
+     * The shell command that runs a script in the web container, as the web user.
+     *
+     * `docker exec` on the web container when Docker finds it, `ddev exec` when it does
+     * not. The two run the script the same way: as the user the container was created
+     * with, in bash, with the environment of the container. But `ddev exec` starts the
+     * ddev CLI first, which reads the project and asks Docker about it, and that costs
+     * about 0.7 s on each call. The suite makes some hundreds of calls, so this was most
+     * of its run time in CI.
+     *
+     * The container is found by the labels ddev puts on it, never by a name built here:
+     * a project that renames itself still matches. The name is kept, not the ID, so a
+     * container that ddev creates again keeps working.
+     */
+    private static function inContainer(string $script): string
+    {
+        static $container = null;
+        $container ??= self::webContainer() ?? false;
+
+        if ($container === false) {
+            return sprintf('cd %s && ddev exec %s', escapeshellarg(self::root()), escapeshellarg($script));
+        }
+
+        return sprintf('docker exec %s bash -c %s', escapeshellarg($container), escapeshellarg($script));
+    }
+
+    /**
+     * The name of the running web container of this ddev project, or null.
+     */
+    private static function webContainer(): ?string
+    {
+        $output = [];
+        $status = 0;
+
         exec(
-            sprintf('cd %s && ddev exec %s 2>&1', escapeshellarg(self::root()), escapeshellarg($script)),
+            sprintf(
+                'docker ps --filter %s --filter %s --format %s 2>/dev/null',
+                escapeshellarg('label=com.ddev.approot=' . self::root()),
+                escapeshellarg('label=com.docker.compose.service=web'),
+                escapeshellarg('{{.Names}}'),
+            ),
             $output,
             $status,
         );
 
-        return ['status' => $status, 'output' => implode("\n", $output)];
+        $names = array_values(array_filter(array_map('trim', $output)));
+
+        return $status === 0 && count($names) === 1 ? $names[0] : null;
     }
 
     /**
@@ -420,10 +463,6 @@ final readonly class Site
      */
     private static function reloadNginx(): void
     {
-        exec(sprintf(
-            'cd %s && ddev exec %s >/dev/null 2>&1',
-            escapeshellarg(self::root()),
-            escapeshellarg('nginx -t && nginx -s reload'),
-        ));
+        exec(self::inContainer('nginx -t && nginx -s reload') . ' >/dev/null 2>&1');
     }
 }
