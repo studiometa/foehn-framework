@@ -13,7 +13,7 @@ A layer has two packages, as Føhn has:
 | `acme/wordpress-layer`     | `studiometa/foehn-base`, at an exact version     | The files of the hosting, the CI, nginx and the local environment.   |
 | `acme/wordpress-layer-dev` | `studiometa/foehn-base-dev`, at the same version | The files of the tests: `vitest.config.ts`, end-to-end test helpers. |
 
-A project then requires the two packages of the layer and WordPress core:
+A project then requires the two packages of the layer and WordPress core, and allows the layer packages to write their files:
 
 ```json
 {
@@ -23,9 +23,16 @@ A project then requires the two packages of the layer and WordPress core:
   },
   "require-dev": {
     "acme/wordpress-layer-dev": "2027.1.0"
+  },
+  "extra": {
+    "foehn-scaffold": {
+      "allowed-packages": ["acme/wordpress-layer", "acme/wordpress-layer-dev"]
+    }
   }
 }
 ```
+
+- The scaffold uses only the `studiometa/foehn-*` packages and the packages in `extra.foehn-scaffold.allowed-packages`. Without the list, the plugin skips the layer packages, with a warning, and writes only the files of the base layers. See [Allowed packages](./scaffold.md#allowed-packages).
 
 - The layer packages have the dependencies of the layer, so the `composer.json` of a project stays short, and a release of the layer updates them all.
 - WordPress core stays a direct dependency of the project. Renovate updates only the direct dependencies: a security release of WordPress gets to the project in its own update, and does not wait for a release of the layer.
@@ -82,7 +89,7 @@ The `composer.json` of the layer requires `studiometa/foehn-base` at **one exact
 
 ### Keys of the root `composer.json`
 
-Composer reads some keys only in the `composer.json` of the project: `config.allow-plugins`, `repositories`, `minimum-stability`, `extra.installer-paths`, `scripts`, and root aliases such as `nette/php-generator: 4.2.3 as 4.2.1`. A layer cannot set them. Put them in the project template of the team, and change them in each project when they change.
+Composer reads some keys only in the `composer.json` of the project: `config.allow-plugins`, `repositories`, `minimum-stability`, `extra.installer-paths`, `scripts`, and root aliases such as `nette/php-generator: 4.2.3 as 4.2.1`. The scaffold reads `extra.foehn-scaffold` only there too, so a layer cannot allow itself in `allowed-packages`. A layer cannot set these keys. Put them in the project template of the team, and change them in each project when they change.
 
 A project must allow the plugins of the layers:
 
@@ -203,6 +210,11 @@ The layer is code that each project runs. Test it on a project before each relea
   },
   "require-dev": {
     "acme/wordpress-layer-dev": "2027.1.0"
+  },
+  "extra": {
+    "foehn-scaffold": {
+      "allowed-packages": ["acme/wordpress-layer", "acme/wordpress-layer-dev"]
+    }
   }
 }
 ```
