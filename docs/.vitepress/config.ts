@@ -137,6 +137,7 @@ export default defineConfig({
             { text: "Vite Plugin", link: "/guide/vite-plugin" },
             { text: "Installer", link: "/guide/installer" },
             { text: "Scaffold", link: "/guide/scaffold" },
+            { text: "Agency Layer", link: "/guide/agency-layer" },
           ],
         },
         {
