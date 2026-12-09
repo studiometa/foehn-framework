@@ -107,9 +107,14 @@ final class ComposerScaffold
         $scaffolder->write($changes, $withConflicts, self::conflictHint($command));
 
         if (array_filter($changes, static fn(Change $change): bool => $change->outcome === Outcome::Conflict) !== []) {
-            $this->io->writeError(
-                '<warning>Foehn: the migrations did not run, because the files have conflicts. Resolve them, and run composer foehn:scaffold --from-lock=HEAD.</warning>',
-            );
+            // Only a command writes the conflict markers. It runs again with the
+            // same --from-lock reference, so it compares the same versions.
+            if ($previous !== []) {
+                $this->io->writeError(sprintf(
+                    '<warning>Foehn: the migrations did not run, because the files have conflicts. Resolve them, and run %s.</warning>',
+                    $command ?? 'composer foehn:scaffold --from-lock=<ref>',
+                ));
+            }
 
             return true;
         }

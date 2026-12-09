@@ -727,3 +727,52 @@ describe('ScaffoldCommand --from-lock', function () {
         expect($this->io->getOutput())->toContain('Cannot read composer.lock at HEAD: Syntax error');
     });
 });
+
+describe('Migrations', function () {
+    it('does not run the migrations when the files have conflicts, and gives the command to run again', function () {
+        $previous = new Package('acme/base', '0.9.0.0', '0.9.0');
+        writeFile($this->root . '/a.txt', "<<<<<<< project\nmine\n=======\ntheirs\n>>>>>>> acme/base\n");
+        $composer = ($this->composer)([
+            ($this->package)(
+                'acme/base',
+                [
+                    'files' => ['a.txt' => ['source' => 'a.txt', 'mode' => 'merge']],
+                    'migrations' => ['1.0.0' => 'migrations/1.0.0.php'],
+                ],
+                ['a.txt' => "base\n", 'migrations/1.0.0.php' => "<?php\ntouch('migrated.txt');\n"],
+            ),
+        ]);
+
+        new ComposerScaffold($composer, $this->io, $this->root)->run(
+            ['acme/base' => $previous],
+            withConflicts: true,
+            command: 'composer foehn:scaffold --from-lock=base/main',
+        );
+
+        expect(file_exists($this->root . '/migrated.txt'))->toBeFalse();
+        expect($this->io->getOutput())
+            ->toContain(
+                'Foehn: the migrations did not run, because the files have conflicts. Resolve them, and run composer foehn:scaffold --from-lock=base/main.',
+            );
+    });
+
+    it('does not tell to run the migrations again when nothing was updated', function () {
+        writeFile($this->root . '/a.txt', "<<<<<<< project\nmine\n=======\ntheirs\n>>>>>>> acme/base\n");
+        $composer = ($this->composer)([
+            ($this->package)(
+                'acme/base',
+                ['files' => ['a.txt' => ['source' => 'a.txt', 'mode' => 'merge']]],
+                [
+                    'a.txt' => "base\n",
+                ],
+            ),
+        ]);
+
+        new ComposerScaffold($composer, $this->io, $this->root)->run(
+            withConflicts: true,
+            command: 'composer foehn:scaffold',
+        );
+
+        expect($this->io->getOutput())->not->toContain('the migrations did not run');
+    });
+});

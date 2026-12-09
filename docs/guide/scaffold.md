@@ -179,7 +179,7 @@ A migration runs once, on the update that crosses its version: from version A to
 - Not on `composer install`, not on a first install of the package, not on a downgrade, and not with `--check`.
 - Not when the package version is a branch (`dev-main`): a branch has no place in the order of the versions.
 - Not when the project does not allow the package. See [Allowed packages](#allowed-packages).
-- Not when the files have conflicts (`--conflicts`). Resolve them, and run `composer foehn:scaffold --from-lock=HEAD` again.
+- Not when the files have conflicts (`--conflicts`). Resolve them, and run the same command again without `--conflicts`, with the same `--from-lock` reference.
 
 A new version of the package keeps the migrations of the versions before it: an update from 1.0.0 to 2.0.0 runs the migrations of 1.2.0 and of 2.0.0.
 
