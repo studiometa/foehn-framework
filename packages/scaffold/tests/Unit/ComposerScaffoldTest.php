@@ -2,19 +2,25 @@
 
 declare(strict_types=1);
 
+use Composer\Command\BaseCommand;
 use Composer\Composer;
 use Composer\Config;
+use Composer\DependencyResolver\Operation\InstallOperation;
 use Composer\DependencyResolver\Operation\UpdateOperation;
+use Composer\EventDispatcher\EventDispatcher;
+use Composer\Factory;
 use Composer\Installer\InstallationManager;
 use Composer\Installer\PackageEvent;
 use Composer\Installer\PackageEvents;
 use Composer\IO\BufferIO;
 use Composer\Json\JsonFile;
+use Composer\Package\AliasPackage;
 use Composer\Package\Link;
 use Composer\Package\Locker;
 use Composer\Package\Package;
 use Composer\Package\PackageInterface;
 use Composer\Package\RootPackage;
+use Composer\Plugin\Capability\CommandProvider as CommandProviderCapability;
 use Composer\Repository\InstalledArrayRepository;
 use Composer\Repository\RepositoryManager;
 use Composer\Script\Event;
@@ -22,9 +28,14 @@ use Composer\Script\ScriptEvents;
 use Composer\Semver\Constraint\Constraint;
 use Composer\Util\HttpDownloader;
 use Composer\Util\Loop;
+use Composer\Util\ProcessExecutor;
+use Studiometa\FoehnScaffold\Command\ScaffoldCommand;
+use Studiometa\FoehnScaffold\CommandProvider;
 use Studiometa\FoehnScaffold\ComposerScaffold;
 use Studiometa\FoehnScaffold\Plugin;
 use Studiometa\FoehnScaffold\ScaffoldException;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 
 beforeEach(function () {
@@ -65,7 +76,11 @@ beforeEach(function () {
         $extra['foehn-scaffold']['allowed-packages'] ??= ['acme/*'];
         $composer = new Composer();
         $config = new Config(false, $this->root);
-        $config->merge(['config' => ['vendor-dir' => $this->vendor]]);
+        $config->merge(['config' => [
+            'vendor-dir' => $this->vendor,
+            'home' => $this->root . '/.composer',
+            'cache-dir' => $this->root . '/.composer/cache',
+        ]]);
         $composer->setConfig($config);
 
         $root = new RootPackage('acme/project', '1.0.0.0', '1.0.0');
@@ -73,6 +88,15 @@ beforeEach(function () {
         $composer->setPackage($root);
 
         $httpDownloader = new HttpDownloader($this->io, $config);
+        $process = new ProcessExecutor($this->io);
+        $composer->setLoop(new Loop($httpDownloader, $process));
+        $composer->setEventDispatcher(new EventDispatcher($composer, $this->io, $process));
+        $composer->setDownloadManager(new Factory()->createDownloadManager(
+            $this->io,
+            $config,
+            $httpDownloader,
+            $process,
+        ));
         $repositoryManager = new RepositoryManager($this->io, $config, $httpDownloader);
         $repositoryManager->setLocalRepository(new InstalledArrayRepository($packages));
         $composer->setRepositoryManager($repositoryManager);
@@ -92,6 +116,46 @@ beforeEach(function () {
         );
 
         return $composer;
+    };
+
+    /**
+     * The previous version of a package, in a path repository: the scaffold gets
+     * its files through the download manager of Composer.
+     *
+     * @param array<string, mixed>  $scaffold
+     * @param array<string, string> $files
+     * @param array<string, mixed>  $transport The transport options of the path repository.
+     */
+    $this->previous = function (string $name, array $scaffold, array $files, array $transport = []): Package {
+        $directory = $this->root . '/previous/' . $name;
+        $package = new Package($name, '0.9.0.0', '0.9.0');
+        $package->setExtra(['foehn-scaffold' => $scaffold]);
+        $package->setDistType('path');
+        $package->setDistUrl($directory);
+        $package->setTransportOptions($transport);
+        mkdir($directory, 0o777, true);
+
+        foreach ($files as $path => $contents) {
+            writeFile($directory . '/' . $path, $contents);
+        }
+
+        return $package;
+    };
+
+    /**
+     * Run `composer foehn:scaffold` in this process, and return its exit code.
+     *
+     * @param array<string, mixed> $options
+     */
+    $this->command = function (Composer $composer, array $options = []): int {
+        writeFile($this->root . '/composer.json', '{}');
+        putenv('COMPOSER=' . $this->root . '/composer.json');
+
+        $command = new ScaffoldCommand();
+        $command->setComposer($composer);
+        $command->setIO($this->io);
+
+        return $command->run(new ArrayInput($options), new NullOutput());
     };
 });
 
@@ -195,6 +259,116 @@ describe('ComposerScaffold', function () {
         expect(new ComposerScaffold($composer, $this->io, $this->root)->run(check: true))->toBeTrue();
         expect($this->io->getOutput())->toContain('Excluded: a.txt (acme/base, managed)');
     });
+
+    it('merges the change of an updated package with the previous version as the base', function () {
+        $merge = ['files' => ['m.txt' => ['source' => 'm.txt', 'mode' => 'merge']]];
+        $composer = ($this->composer)([($this->package)('acme/base', $merge, ['m.txt' => "one\ntwo 2\nthree\n"])]);
+        $previous = ($this->previous)('acme/base', $merge, ['m.txt' => "one\ntwo\nthree\n"]);
+        writeFile($this->root . '/m.txt', "one\ntwo\nthree\nproject\n");
+
+        expect(new ComposerScaffold($composer, $this->io, $this->root)->run(['acme/base' => $previous]))->toBeTrue();
+
+        expect(file_get_contents($this->root . '/m.txt'))->toBe("one\ntwo 2\nthree\nproject\n");
+        expect($this->io->getOutput())->toContain('Merged: m.txt (acme/base, merge)');
+        // The previous version is a symlink to the path repository: the cleanup removes the link only.
+        expect(file_get_contents($this->root . '/previous/acme/base/m.txt'))->toBe("one\ntwo\nthree\n");
+    });
+
+    it('removes the copy of a previous version after the run', function () {
+        $merge = ['files' => ['m.txt' => ['source' => 'm.txt', 'mode' => 'merge']]];
+        $composer = ($this->composer)([($this->package)('acme/base', $merge, ['m.txt' => "one\ntwo 2\n"])]);
+        $previous = ($this->previous)('acme/base', $merge, ['m.txt' => "one\ntwo\n"], ['symlink' => false]);
+        writeFile($this->root . '/m.txt', "zero\none\ntwo\n");
+        $before = glob(sys_get_temp_dir() . '/foehn-scaffold-*');
+
+        new ComposerScaffold($composer, $this->io, $this->root)->run(['acme/base' => $previous]);
+
+        expect(file_get_contents($this->root . '/m.txt'))->toBe("zero\none\ntwo 2\n");
+        expect(glob(sys_get_temp_dir() . '/foehn-scaffold-*'))->toBe($before);
+    });
+
+    it('keeps the file of the project when it cannot get the previous version', function () {
+        $merge = ['files' => ['m.txt' => ['source' => 'm.txt', 'mode' => 'merge']]];
+        $composer = ($this->composer)([($this->package)('acme/base', $merge, ['m.txt' => "new\n"])]);
+        $previous = ($this->previous)('acme/base', $merge, []);
+        removeDirectory($this->root . '/previous/acme/base');
+        writeFile($this->root . '/m.txt', "project\n");
+
+        expect(new ComposerScaffold($composer, $this->io, $this->root)->run(['acme/base' => $previous]))->toBeTrue();
+
+        expect(file_get_contents($this->root . '/m.txt'))->toBe("project\n");
+        expect($this->io->getOutput())
+            ->toContain('Cannot get acme/base 0.9.0, the base of the merge')
+            ->toContain('Kept: m.txt (acme/base, merge)');
+    });
+
+    it('gets no previous version when the package has no merge file in both versions', function () {
+        $composer = ($this->composer)([
+            ($this->package)(
+                'acme/base',
+                [
+                    'files' => [
+                        'a.txt' => 'a.txt',
+                        'm.txt' => [
+                            'source' => 'm.txt',
+                            'mode' => 'merge',
+                        ],
+                    ],
+                ],
+                ['a.txt' => "a\n", 'm.txt' => "m\n"],
+            ),
+        ]);
+        // m.txt is new in this version: there is no base, and nothing to download.
+        $previous = ($this->previous)('acme/base', ['files' => ['a.txt' => 'a.txt']], ['a.txt' => "a\n"]);
+        removeDirectory($this->root . '/previous/acme/base');
+        writeFile($this->root . '/m.txt', "project\n");
+
+        expect(new ComposerScaffold($composer, $this->io, $this->root)->run(['acme/base' => $previous]))->toBeTrue();
+        expect($this->io->getOutput())->not->toContain('Cannot get');
+    });
+
+    it('does not take a base that the previous version does not have', function () {
+        $merge = ['files' => ['m.txt' => ['source' => 'm.txt', 'mode' => 'merge']]];
+        $composer = ($this->composer)([($this->package)('acme/base', $merge, ['m.txt' => "new\n"])]);
+        $previous = ($this->previous)('acme/base', $merge, []);
+        writeFile($this->root . '/m.txt', "project\n");
+
+        expect(new ComposerScaffold($composer, $this->io, $this->root)->run(['acme/base' => $previous]))->toBeTrue();
+        expect(file_get_contents($this->root . '/m.txt'))->toBe("project\n");
+        expect($this->io->getOutput())->toContain('Kept: m.txt (acme/base, merge)');
+    });
+
+    it('skips the aliases of the installed and the locked packages', function () {
+        $base = ($this->package)('acme/base', ['files' => ['a.txt' => 'a.txt']], ['a.txt' => "base\n"]);
+        $composer = ($this->composer)([$base, new AliasPackage($base, '9999999-dev', 'dev-main')]);
+        writeFile(
+            $this->root . '/composer.lock',
+            (string) json_encode([
+                'packages' => [[
+                    'name' => 'acme/base',
+                    'version' => '1.0.0',
+                    'extra' => ['foehn-scaffold' => ['files' => ['a.txt' => 'a.txt']]],
+                ]],
+                'packages-dev' => [[
+                    'name' => 'acme/dev',
+                    'version' => '1.0.0',
+                    'require' => ['acme/base' => '*'],
+                    'extra' => ['foehn-scaffold' => ['files' => ['a.txt' => 'a.txt']]],
+                ]],
+                'aliases' => [[
+                    'package' => 'acme/base',
+                    'version' => '1.0.0.0',
+                    'alias' => '1.1.0',
+                    'alias_normalized' => '1.1.0.0',
+                ]],
+            ]),
+        );
+
+        expect(new ComposerScaffold($composer, $this->io, $this->root)->run())->toBeTrue();
+
+        // acme/dev of require-dev wins a.txt, but it is not installed: the file of acme/base is not written.
+        expect(file_exists($this->root . '/a.txt'))->toBeFalse();
+    });
 });
 
 describe('Plugin', function () {
@@ -257,5 +431,92 @@ describe('Plugin', function () {
         $previous = new ReflectionProperty(Plugin::class, 'previous')->getValue($plugin);
 
         expect($previous)->toBe(['acme/base' => $initial]);
+    });
+
+    it('ignores the operations that are not an update', function () {
+        $composer = ($this->composer)([]);
+        $operation = new InstallOperation(new Package('acme/base', '1.0.0.0', '1.0.0'));
+
+        $plugin = new Plugin();
+        $plugin->activate($composer, $this->io);
+        $plugin->onPostPackageUpdate(
+            new PackageEvent(
+                PackageEvents::POST_PACKAGE_UPDATE,
+                $composer,
+                $this->io,
+                true,
+                new InstalledArrayRepository(),
+                [$operation],
+                $operation,
+            ),
+        );
+
+        expect(new ReflectionProperty(Plugin::class, 'previous')->getValue($plugin))->toBe([]);
+    });
+
+    it('adds the foehn:scaffold command', function () {
+        $composer = ($this->composer)([]);
+        $plugin = new Plugin();
+        $plugin->activate($composer, $this->io);
+        $plugin->deactivate($composer, $this->io);
+        $plugin->uninstall($composer, $this->io);
+
+        expect($plugin->getCapabilities())->toBe([
+            CommandProviderCapability::class => CommandProvider::class,
+        ]);
+        expect(array_map(
+            static fn(BaseCommand $command): ?string => $command->getName(),
+            new CommandProvider()->getCommands(),
+        ))->toBe(['foehn:scaffold']);
+    });
+});
+
+describe('ScaffoldCommand', function () {
+    it('writes the files', function () {
+        $composer = ($this->composer)([
+            ($this->package)('acme/base', ['files' => ['a.txt' => 'a.txt']], ['a.txt' => "base\n"]),
+        ]);
+
+        expect(($this->command)($composer))->toBe(0);
+        expect(file_get_contents($this->root . '/a.txt'))->toBe("base\n");
+    });
+
+    it('fails the check when a file is not in the expected state', function () {
+        $composer = ($this->composer)([
+            ($this->package)('acme/base', ['files' => ['a.txt' => 'a.txt']], ['a.txt' => "base\n"]),
+        ]);
+
+        expect(($this->command)($composer, ['--check' => true]))->toBe(1);
+        expect(file_exists($this->root . '/a.txt'))->toBeFalse();
+        expect($this->io->getOutput())
+            ->toContain('Foehn: the files above are not in the state that the packages ask for.');
+    });
+
+    it('fails with the message of the scaffold', function () {
+        $composer = ($this->composer)([
+            ($this->package)('acme/one', ['files' => ['a.txt' => 'a.txt']], ['a.txt' => "one\n"]),
+            ($this->package)('acme/two', ['files' => ['a.txt' => 'a.txt']], ['a.txt' => "two\n"]),
+        ]);
+
+        expect(($this->command)($composer))->toBe(1);
+        expect($this->io->getOutput())->toContain('no package among them requires all the others');
+    });
+
+    it('writes the conflict markers with --conflicts', function () {
+        $composer = ($this->composer)([
+            ($this->package)(
+                'acme/base',
+                ['files' => ['m.txt' => ['source' => 'm.txt', 'mode' => 'merge']]],
+                [
+                    'm.txt' => "new\n",
+                ],
+            ),
+        ]);
+        $markers = "<<<<<<< project\nmine\n=======\ntheirs\n>>>>>>> acme/base\n";
+        writeFile($this->root . '/m.txt', $markers);
+
+        expect(($this->command)($composer))->toBe(1);
+        expect(($this->command)($composer, ['--conflicts' => true]))->toBe(0);
+        expect(file_get_contents($this->root . '/m.txt'))->toBe($markers);
     });
 });
