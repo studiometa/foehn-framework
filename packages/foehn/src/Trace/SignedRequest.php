@@ -54,11 +54,25 @@ final readonly class SignedRequest
      */
     public static function fromSalts(): ?self
     {
+        return self::fromSecrets(
+            defined('AUTH_KEY') ? constant('AUTH_KEY') : null,
+            defined('AUTH_SALT') ? constant('AUTH_SALT') : null,
+        );
+    }
+
+    /**
+     * The signer for the values of `AUTH_KEY` and `AUTH_SALT`, or null when one of them
+     * is not a string, is empty or is the placeholder.
+     */
+    public static function fromSecrets(
+        #[SensitiveParameter]
+        mixed $authKey,
+        #[SensitiveParameter]
+        mixed $authSalt,
+    ): ?self {
         $secret = '';
 
-        foreach (['AUTH_KEY', 'AUTH_SALT'] as $name) {
-            $value = defined($name) ? constant($name) : null;
-
+        foreach ([$authKey, $authSalt] as $value) {
             if (!is_string($value) || $value === '' || $value === self::PLACEHOLDER) {
                 return null;
             }

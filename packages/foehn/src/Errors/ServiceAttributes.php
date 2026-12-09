@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Errors;
 
+use Closure;
 use Composer\InstalledVersions;
 use Studiometa\Foehn\Helpers\Env;
 use Throwable;
@@ -36,14 +37,31 @@ final readonly class ServiceAttributes
      */
     public static function detect(): self
     {
+        return self::fromComposer(
+            static fn(): array => InstalledVersions::getRootPackage(),
+            static fn(): ?string => InstalledVersions::isInstalled('studiometa/foehn')
+                ? InstalledVersions::getPrettyVersion('studiometa/foehn')
+                : null,
+        );
+    }
+
+    /**
+     * The attributes of this site, from the environment and the two Composer readers.
+     * A reader that throws, as when Composer is not loaded, gives null values.
+     *
+     * @param Closure(): array{name: string, pretty_version: string, reference: string|null, ...} $rootPackage
+     * @param Closure(): (string|null) $foehnVersion
+     */
+    public static function fromComposer(Closure $rootPackage, Closure $foehnVersion): self
+    {
         $resource = self::resourceAttributes(Env::value('OTEL_RESOURCE_ATTRIBUTES') ?? '');
-        $root = self::rootPackage();
+        $root = self::rootPackage($rootPackage);
 
         return new self(
             Env::value('OTEL_SERVICE_NAME') ?? $resource['service.name'] ?? $root['name'],
             $resource['service.version'] ?? $root['version'],
             Env::get(),
-            self::foehnVersion(),
+            self::foehnVersion($foehnVersion),
         );
     }
 
@@ -82,16 +100,13 @@ final readonly class ServiceAttributes
     }
 
     /**
+     * @param Closure(): array{name: string, pretty_version: string, reference: string|null, ...} $read
      * @return array{name: string|null, version: string|null}
      */
-    private static function rootPackage(): array
+    private static function rootPackage(Closure $read): array
     {
-        if (!class_exists(InstalledVersions::class)) {
-            return ['name' => null, 'version' => null];
-        }
-
         try {
-            $root = InstalledVersions::getRootPackage();
+            $root = $read();
         } catch (Throwable) {
             return ['name' => null, 'version' => null];
         }
@@ -106,16 +121,13 @@ final readonly class ServiceAttributes
         return ['name' => $name, 'version' => $version];
     }
 
-    private static function foehnVersion(): ?string
+    /**
+     * @param Closure(): (string|null) $read
+     */
+    private static function foehnVersion(Closure $read): ?string
     {
-        if (!class_exists(InstalledVersions::class)) {
-            return null;
-        }
-
         try {
-            return InstalledVersions::isInstalled('studiometa/foehn')
-                ? InstalledVersions::getPrettyVersion('studiometa/foehn')
-                : null;
+            return $read();
         } catch (Throwable) {
             return null;
         }

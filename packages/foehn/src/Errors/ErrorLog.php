@@ -51,11 +51,11 @@ final readonly class ErrorLog
             return new self($directory);
         }
 
-        if (defined('WP_CONTENT_DIR')) {
-            return new self(dirname((string) constant('WP_CONTENT_DIR'), 2) . '/var/log/foehn');
-        }
-
-        return new self(sys_get_temp_dir() . '/foehn/errors');
+        return new self(
+            defined('WP_CONTENT_DIR')
+                ? dirname((string) constant('WP_CONTENT_DIR'), 2) . '/var/log/foehn'
+                : sys_get_temp_dir() . '/foehn/errors',
+        );
     }
 
     /**

@@ -72,15 +72,16 @@ final class RequestTracer
      * errors of the request carry its id from the start.
      *
      * @param array<string, mixed> $server The `$_SERVER` of the request
+     * @param SignedRequest|null $signer The signer that checks the header. Without it, the signer of the salts
      * @return bool Whether the request is signed
      */
-    public static function beginSigned(RequestTrace $trace, array $server): bool
+    public static function beginSigned(RequestTrace $trace, array $server, ?SignedRequest $signer = null): bool
     {
         if (!SignedRequest::hasHeader($server)) {
             return false;
         }
 
-        $signer = SignedRequest::fromSalts();
+        $signer ??= SignedRequest::fromSalts();
 
         if ($signer === null || !$signer->matches($server)) {
             return false;

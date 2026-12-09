@@ -47,4 +47,18 @@ describe('RateLimit', function () {
         expect(is_file($this->directory . '/errors-rate.json'))->toBeTrue();
         expect($log->entries())->toBe([]);
     });
+
+    it('lets the entry through when it cannot open the file of the counts', function () {
+        mkdir($this->directory . '/errors-rate.json', 0o775, true);
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            $allowed = array_map(fn(): bool => $this->limit->allow('aaaaaaaa', $this->now), range(1, 12));
+        } finally {
+            restore_error_handler();
+            rmdir($this->directory . '/errors-rate.json');
+        }
+
+        expect(array_unique($allowed))->toBe([true]);
+    });
 });

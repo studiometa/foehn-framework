@@ -73,6 +73,18 @@ describe('SignedRequest', function () {
         expect(defined('AUTH_KEY') && defined('AUTH_SALT'))->toBeFalse();
         expect(SignedRequest::fromSalts())->toBeNull();
     });
+
+    it('derives the key from the key and the salt, and refuses a missing, empty or placeholder value', function () {
+        $signer = SignedRequest::fromSecrets('acme-key', 'acme-salt');
+        $same = new SignedRequest(hash_hmac('sha256', 'foehn-smoke', 'acme-keyacme-salt'));
+
+        expect($signer)->toBeInstanceOf(SignedRequest::class);
+        expect($signer?->header('GET', '/about/', $this->now))->toBe($same->header('GET', '/about/', $this->now));
+        expect(SignedRequest::fromSecrets('acme-key', null))->toBeNull();
+        expect(SignedRequest::fromSecrets('', 'acme-salt'))->toBeNull();
+        expect(SignedRequest::fromSecrets('acme-key', 'put your unique phrase here'))->toBeNull();
+        expect(SignedRequest::fromSecrets(42, 'acme-salt'))->toBeNull();
+    });
 });
 
 describe('RequestTracer::beginSigned', function () {
@@ -123,6 +135,37 @@ describe('RequestTracer::beginSigned', function () {
         expect($valid[1])->toBeTrue();
         expect($valid[2])->toMatch('/^[0-9a-f]{6}$/');
         expect($wrong)->toBe([false, false, null]);
+    });
+
+    it('checks the header with the signer it is given', function () {
+        $signer = new SignedRequest('a-test-key');
+        $server = [
+            'REQUEST_METHOD' => 'GET',
+            'REQUEST_URI' => '/about/',
+            'HTTP_X_FOEHN_SMOKE' => $signer->header('GET', '/about/'),
+        ];
+        $trace = new RequestTrace();
+
+        expect(RequestTracer::beginSigned($trace, $server, $signer))->toBeTrue();
+        expect($trace->isSigned())->toBeTrue();
+        expect($trace->id())->toMatch('/^[0-9a-f]{6}$/');
+
+        $other = new RequestTrace();
+
+        expect(RequestTracer::beginSigned($other, $server, new SignedRequest('another-key')))->toBeFalse();
+        expect($other->id())->toBeNull();
+    });
+
+    it('does nothing for a signed request when the salts are not defined', function () {
+        $server = [
+            'REQUEST_METHOD' => 'GET',
+            'REQUEST_URI' => '/about/',
+            'HTTP_X_FOEHN_SMOKE' => new SignedRequest('a-test-key')->header('GET', '/about/'),
+        ];
+        $trace = new RequestTrace();
+
+        expect(RequestTracer::beginSigned($trace, $server))->toBeFalse();
+        expect($trace->id())->toBeNull();
     });
 
     it('does nothing for a request without the header', function () {
