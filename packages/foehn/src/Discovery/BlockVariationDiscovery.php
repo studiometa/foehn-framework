@@ -31,6 +31,10 @@ final class BlockVariationDiscovery implements Discovery
      */
     public function discover(DiscoveryLocation $location, ClassReflector $class): void
     {
+        if (!$this->isConcrete($class)) {
+            return;
+        }
+
         foreach ($class->getReflection()->getAttributes(AsBlockVariation::class) as $reflected) {
             $this->addItem($location, [
                 'attribute' => $reflected->newInstance(),

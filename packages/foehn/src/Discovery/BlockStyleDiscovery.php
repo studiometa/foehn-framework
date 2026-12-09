@@ -30,6 +30,10 @@ final class BlockStyleDiscovery implements Discovery
      */
     public function discover(DiscoveryLocation $location, ClassReflector $class): void
     {
+        if (!$this->isConcrete($class)) {
+            return;
+        }
+
         foreach ($class->getReflection()->getAttributes(AsBlockStyle::class) as $reflected) {
             $this->addItem($location, [
                 'attribute' => $reflected->newInstance(),

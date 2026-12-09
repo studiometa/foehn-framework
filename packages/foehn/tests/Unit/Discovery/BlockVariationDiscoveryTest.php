@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Attributes\AsBlockVariation;
 use Studiometa\Foehn\Discovery\BlockVariationDiscovery;
+use Tests\Fixtures\AbstractBlockStyleFixture;
 use Tests\Fixtures\BlockVariationFixture;
 use Tests\Fixtures\BlockVariationLaterFixture;
 use Tests\Fixtures\NoAttributeFixture;
@@ -36,6 +37,14 @@ describe('BlockVariationDiscovery', function () {
         expect($items[0]['className'])->toBe(BlockVariationFixture::class);
         expect($items[0]['attribute']->name)->toBe('card');
         expect($items[1]['attribute']->name)->toBe('testimonial');
+    });
+
+    it('ignores an abstract class', function () {
+        $discovery = new BlockVariationDiscovery();
+
+        discoverFixture($discovery, AbstractBlockStyleFixture::class);
+
+        expect($discovery->getItems())->toHaveCount(0);
     });
 
     it('ignores classes without the attribute', function () {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Attributes\AsBlockStyle;
 use Studiometa\Foehn\Discovery\BlockStyleDiscovery;
+use Tests\Fixtures\AbstractBlockStyleFixture;
 use Tests\Fixtures\BlockStyleFixture;
 use Tests\Fixtures\NoAttributeFixture;
 
@@ -21,6 +22,14 @@ describe('BlockStyleDiscovery', function () {
         expect($items[0]['className'])->toBe(BlockStyleFixture::class);
         expect($items[0]['attribute']->name)->toBe('polaroid');
         expect($items[1]['attribute']->name)->toBe('serif');
+    });
+
+    it('ignores an abstract class', function () {
+        $discovery = new BlockStyleDiscovery();
+
+        discoverFixture($discovery, AbstractBlockStyleFixture::class);
+
+        expect($discovery->getItems())->toHaveCount(0);
     });
 
     it('ignores classes without the attribute', function () {
