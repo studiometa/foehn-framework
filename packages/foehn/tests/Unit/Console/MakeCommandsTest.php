@@ -624,6 +624,8 @@ describe('make:ability', function () {
         expect($attribute->description)->toBe('Find events.');
         expect($attribute->capability)->toBe('edit_posts');
         expect($attribute->public)->toBeFalse();
+        // Most abilities read data: the stub marks the ability read-only.
+        expect($attribute->readonly)->toBeTrue();
     });
 
     it('generates an ability that discovery registers with the schema of its input', function () {

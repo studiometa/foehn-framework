@@ -93,6 +93,19 @@ describe('AbilityDiscovery discover', function () {
             ->toEqual(iterator_to_array($discovery->getItems(), false));
     });
 
+    it('keeps the annotations of the attribute through a cache file', function () {
+        $discovery = new AbilityDiscovery(new DiscoveryProblems());
+        discoverFixture($discovery, SiteNameAbility::class);
+
+        $restored = restoreThroughCacheFile($discovery, new AbilityDiscovery(new DiscoveryProblems()));
+        /** @var AsAbility $attribute */
+        $attribute = iterator_to_array($restored->getItems(), false)[0]['attribute'];
+
+        expect($attribute->readonly)->toBeTrue();
+        expect($attribute->destructive)->toBeNull();
+        expect($attribute->idempotent)->toBeTrue();
+    });
+
     it('reports a class it cannot register, and skips it', function (string $fixture, string $reason, string $fix) {
         $problems = rejectedProblems(
             static fn(DiscoveryProblems $problems): AbilityDiscovery => new AbilityDiscovery($problems),
@@ -181,6 +194,18 @@ describe('AbilityDiscovery apply', function () {
         'WordPress 7.1' => ['7.1', ['public' => true], ['public' => false]],
         'WordPress 7.2' => ['7.2-beta1', ['public' => true], ['public' => false]],
     ]);
+
+    it('writes the annotations that the attribute sets to meta.annotations, and no others', function () {
+        $GLOBALS['wp_stub_wp_version'] = '7.1';
+
+        $abilities = registeredAbilities([CreateTaskAbility::class, SiteNameAbility::class]);
+
+        expect($abilities['test/create-task']['meta'])->not->toHaveKey('annotations');
+        expect($abilities['test/site-name']['meta'])->toBe([
+            'public' => false,
+            'annotations' => ['readonly' => true, 'idempotent' => true],
+        ]);
+    });
 
     it('runs the ability with the input as a DTO, and returns the output as JSON values', function () {
         $execute = registeredAbilities([CreateTaskAbility::class])['test/create-task']['execute_callback'];

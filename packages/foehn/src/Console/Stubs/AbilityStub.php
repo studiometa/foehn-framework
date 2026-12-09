@@ -13,6 +13,8 @@ use WP_Post;
  *
  * The input schema comes from the constructor of the input class, and the output
  * schema from the return type. `capability` decides who can run the ability.
+ * `readonly: true` tells clients that the ability only reads data: the REST API
+ * then runs it with GET. Remove it when the ability changes data.
  */
 #[SkipDiscovery]
 #[AsAbility(
@@ -20,6 +22,7 @@ use WP_Post;
     label: 'Dummy ability',
     description: 'Dummy ability.',
     capability: 'edit_posts',
+    readonly: true,
 )]
 final readonly class AbilityStub
 {

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Two #[AsAbility] classes, from discovery to a run through the REST API.
+ * Three #[AsAbility] classes, from discovery to a run through the REST API.
  *
  * The fixture classes go through `AbilityDiscovery` as theme classes do, so the
  * `wp_abilities_api_init` hook, `wp_register_ability()`, the schema check of the
@@ -68,6 +68,34 @@ final readonly class SmokeGreetAbility
     }
 }
 
+final readonly class SmokeInitialsInput
+{
+    /**
+     * @param string $name The name to shorten
+     */
+    public function __construct(
+        public string $name,
+    ) {}
+}
+
+#[AsAbility(
+    name: 'smoke/initials',
+    label: 'Initials',
+    description: 'Gives the initials of a name.',
+    capability: 'read',
+    public: true,
+    readonly: true,
+)]
+final readonly class SmokeInitialsAbility
+{
+    public function __invoke(SmokeInitialsInput $input): string
+    {
+        $words = preg_split('/\s+/', trim($input->name)) ?: [];
+
+        return implode('', array_map(static fn(string $word): string => strtoupper($word[0] ?? ''), $words));
+    }
+}
+
 #[AsAbility(name: 'smoke/private', label: 'Private', description: 'Not shown to the REST API.')]
 final readonly class SmokePrivateAbility
 {
@@ -86,6 +114,7 @@ $discovery = new AbilityDiscovery($problems);
 $location = new DiscoveryLocation('Smoke\\', __DIR__);
 $discovery->discover($location, new ClassReflector(SmokeGreetAbility::class));
 $discovery->discover($location, new ClassReflector(SmokePrivateAbility::class));
+$discovery->discover($location, new ClassReflector(SmokeInitialsAbility::class));
 $discovery->apply();
 
 wp_set_current_user((int) (get_users(['role' => 'administrator', 'number' => 1, 'fields' => 'ID'])[0] ?? 0));
@@ -109,7 +138,27 @@ $run = static function (array $input): array {
     return ['status' => $response->get_status(), 'data' => $response->get_data()];
 };
 
+// `readonly: true`: the run route takes GET, with the input in the query string.
+$initials = static function (string $method): array {
+    $request = new WP_REST_Request($method, '/wp-abilities/v1/abilities/smoke/initials/run');
+    $input = ['name' => 'Ada Lovelace'];
+
+    if ($method === 'GET') {
+        $request->set_query_params(['input' => $input]);
+    } else {
+        $request->set_header('Content-Type', 'application/json');
+        $request->set_body((string) wp_json_encode(['input' => $input]));
+    }
+
+    $response = rest_do_request($request);
+
+    return ['status' => $response->get_status(), 'data' => $response->get_data()];
+};
+$initialsAbility = wp_get_ability('smoke/initials');
+
 $ran = $run(['name' => 'Ada', 'titles' => ['Countess'], 'tone' => 'loud']);
+$readonlyGet = $initials('GET');
+$readonlyPost = $initials('POST');
 $invalid = $run(['titles' => ['Countess']]);
 
 // A user with no `read` capability: logged out.
@@ -124,6 +173,9 @@ echo wp_json_encode([
     'private' => in_array('smoke/private', $names, true),
     'inputSchema' => is_array($greet) ? $greet['input_schema'] ?? null : null,
     'ran' => $ran,
+    'annotations' => $initialsAbility?->get_meta_item('annotations'),
+    'readonlyGet' => $readonlyGet,
+    'readonlyPost' => $readonlyPost['status'],
     'invalid' => $invalid['status'],
     'anonymous' => $anonymous['status'],
 ]);

@@ -214,6 +214,8 @@ wp foehn make:ability shop/update-stock --capability=edit_others_posts --public
 | `--namespace=<name>`   | `theme`             | The namespace of the ability name, when `<name>` has none: the ability is `theme/find-events` |
 | `--public`             | Off                 | Show the ability to the REST API and the MCP adapter (`meta.public`)                          |
 
+The ability has `readonly: true`, because most abilities only read data: the REST API then runs it with `GET`. Remove it when the ability changes data. See [Annotations](/api/as-ability#annotations).
+
 When one of the two files exists, the command writes neither, unless `--force` is given.
 
 ## Blocks

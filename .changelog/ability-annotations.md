@@ -1,0 +1,3 @@
+### Added
+
+- `#[AsAbility]` takes `readonly`, `destructive` and `idempotent` (default `null`: not set). Føhn writes each one that is set to `meta.annotations` of `wp_register_ability()`. AI agents read these hints, and the REST run route of the Abilities API uses them to choose its HTTP method: `GET` for a read-only ability, `DELETE` for a destructive and idempotent ability, `POST` for all others. `wp foehn make:ability` writes `readonly: true`, and the `demo/find-projects` ability of the demo is read-only. See the [`#[AsAbility]` reference](https://studiometa.github.io/foehn-framework/api/as-ability#annotations).
