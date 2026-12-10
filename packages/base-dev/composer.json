@@ -19,7 +19,7 @@
     ],
     "require": {
         "php": "^8.5",
-        "carthage-software/mago": "~1.64.0",
+        "carthage-software/mago": "~1.65.0",
         "pestphp/pest": "^5.1",
         "php-stubs/wordpress-stubs": "*",
         "studiometa/foehn-scaffold": "0.15.0-beta.0"
