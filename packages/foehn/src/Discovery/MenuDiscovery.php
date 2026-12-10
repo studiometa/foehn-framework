@@ -53,7 +53,7 @@ final class MenuDiscovery implements Discovery
     {
         $menus = [];
 
-        foreach ($this->getItems() as $item) {
+        foreach ($this->itemsByOrder() as $item) {
             /** @var AsMenu $attribute */
             $attribute = $item['attribute'];
             $menus[$attribute->location] = $attribute->description;

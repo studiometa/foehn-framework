@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Studiometa\Foehn\Attributes\AsAcfOptionsPage;
 use Studiometa\Foehn\Discovery\AcfOptionsPageDiscovery;
+use Tempest\Discovery\DiscoveryItems;
 use Tests\Fixtures\AcfOptionsPageFixture;
 use Tests\Fixtures\AcfOptionsPageFullFixture;
 use Tests\Fixtures\AcfOptionsSubPageFixture;
@@ -136,5 +138,28 @@ describe('AcfOptionsPageDiscovery::apply()', function () {
         expect($config['updated_message'])->toBe('All settings have been saved.');
         expect($config['post_id'])->toBe('full_settings');
         expect($config['autoload'])->toBeFalse();
+    });
+
+    it('registers options pages by order, then by class name', function () {
+        $item = static fn(AsAcfOptionsPage $attribute, string $className): array => [
+            'attribute' => $attribute,
+            'className' => $className,
+            'hasFields' => false,
+        ];
+
+        $this->discovery->setItems(new DiscoveryItems()->addForLocation($this->location, [
+            $item(new AsAcfOptionsPage(pageTitle: 'Zebra'), 'App\\Zebra'),
+            $item(new AsAcfOptionsPage(pageTitle: 'Last', order: 10), 'App\\Aardvark'),
+            $item(new AsAcfOptionsPage(pageTitle: 'First', order: -10), 'App\\Yak'),
+            $item(new AsAcfOptionsPage(pageTitle: 'Alpha'), 'App\\Alpha'),
+        ]));
+        $this->discovery->apply();
+
+        wp_stub_get_calls('add_action')[0]['args']['callback']();
+
+        expect(array_map(
+            static fn(array $call): string => $call['args']['config']['page_title'],
+            wp_stub_get_calls('acf_add_options_page'),
+        ))->toBe(['First', 'Alpha', 'Zebra', 'Last']);
     });
 });

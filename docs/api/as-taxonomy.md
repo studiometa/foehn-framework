@@ -20,6 +20,7 @@ final readonly class AsTaxonomy
         public ?string $rewriteSlug = null,
         public array $labels = [],
         public array|false|null $rewrite = null,
+        public int $order = 0,
     ) {}
 }
 ```
@@ -39,6 +40,7 @@ final readonly class AsTaxonomy
 | `rewriteSlug`     | `?string`               | `null`   | Custom URL slug (shorthand for `rewrite`)          |
 | `labels`          | `array<string, string>` | `[]`     | Custom labels (merged with auto-generated ones)    |
 | `rewrite`         | `array\|false\|null`    | `null`   | Full rewrite config, `false` to disable, or `null` |
+| `order`           | `int`                   | `0`      | Registration order. Lower registers first          |
 
 ## Usage
 
@@ -123,6 +125,22 @@ final class Skill extends Term implements ConfiguresTaxonomy
     }
 }
 ```
+
+## Registration order
+
+Taxonomies register by `order`, lower first. Taxonomies with the same `order` register by class name. The order is the same for the taxonomies of the project and of the packages.
+
+WordPress shows the taxonomies of a post type in its admin submenu in the order of registration:
+
+```php
+#[AsTaxonomy(name: 'project_category', postTypes: ['project'], order: 1)]
+final class ProjectCategory extends Term {}
+
+#[AsTaxonomy(name: 'project_tag', postTypes: ['project'], order: 2)]
+final class ProjectTag extends Term {}
+```
+
+See [Registration order](/guide/discovery#registration-order).
 
 ## Related
 

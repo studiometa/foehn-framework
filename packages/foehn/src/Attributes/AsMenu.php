@@ -21,9 +21,11 @@ final readonly class AsMenu
     /**
      * @param string $location    Menu location slug (used as key in register_nav_menus)
      * @param string $description Human-readable description shown in admin
+     * @param int    $order       Registration order: lower registers first, then by class name
      */
     public function __construct(
         public string $location,
         public string $description,
+        public int $order = 0,
     ) {}
 }

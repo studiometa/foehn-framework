@@ -21,6 +21,7 @@ final readonly class AsTaxonomy
      * @param string|null           $rewriteSlug     Custom rewrite slug (shorthand for rewrite)
      * @param array<string, string> $labels          Custom labels (merged with auto-generated ones)
      * @param array<string, mixed>|false|null $rewrite Full rewrite config, false to disable, or null for default
+     * @param int                   $order           Registration order: lower registers first, then by class name
      */
     public function __construct(
         public string $name,
@@ -34,5 +35,6 @@ final readonly class AsTaxonomy
         public ?string $rewriteSlug = null,
         public array $labels = [],
         public array|false|null $rewrite = null,
+        public int $order = 0,
     ) {}
 }

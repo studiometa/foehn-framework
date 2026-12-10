@@ -18,6 +18,7 @@ describe('Menus', function () {
 
         expect($attr->location)->toBe('header');
         expect($attr->description)->toBe('Primary menu');
+        expect($attr->order)->toBe(1);
     });
 
     it('FooterMenu has correct attribute', function () {
@@ -30,6 +31,7 @@ describe('Menus', function () {
 
         expect($attr->location)->toBe('footer');
         expect($attr->description)->toBe('Footer menu');
+        expect($attr->order)->toBe(2);
     });
 
     it('LegalMenu has correct attribute', function () {
@@ -42,5 +44,6 @@ describe('Menus', function () {
 
         expect($attr->location)->toBe('legal');
         expect($attr->description)->toBe('Legal menu');
+        expect($attr->order)->toBe(3);
     });
 });

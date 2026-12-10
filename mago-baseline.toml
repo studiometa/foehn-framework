@@ -159,12 +159,6 @@ count = 1
 [[issues]]
 file = "packages/acf/src/Discovery/AcfOptionsPageDiscovery.php"
 code = "mixed-argument"
-message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\AcfOptionsPageDiscovery::registerOptionsPage`: expected `array<string, mixed>`, but found `mixed`.'
-count = 1
-
-[[issues]]
-file = "packages/acf/src/Discovery/AcfOptionsPageDiscovery.php"
-code = "mixed-argument"
 message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\AcfOptionsPageDiscovery::registerFields`: expected `class-string<Studiometa\Foehn\Contracts\AcfOptionsPageInterface>`, but found `mixed`.'
 count = 1
 
@@ -644,12 +638,6 @@ count = 2
 
 [[issues]]
 file = "packages/foehn/src/Discovery/MenuDiscovery.php"
-code = "mixed-array-access"
-message = "Unsafe array access on type `mixed`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Discovery/MenuDiscovery.php"
 code = "mixed-array-assignment"
 message = "Unsafe array assignment on type `nonnull`."
 count = 1
@@ -671,12 +659,6 @@ file = "packages/foehn/src/Discovery/PostMetaDiscovery.php"
 code = "mixed-array-access"
 message = "Unsafe array access on type `mixed`."
 count = 2
-
-[[issues]]
-file = "packages/foehn/src/Discovery/PostTypeDiscovery.php"
-code = "mixed-argument"
-message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\PostTypeDiscovery::registerPostType`: expected `array<string, mixed>`, but found `mixed`.'
-count = 1
 
 [[issues]]
 file = "packages/foehn/src/Discovery/PostTypeDiscovery.php"
@@ -874,12 +856,6 @@ count = 1
 file = "packages/foehn/src/Discovery/ShortcodeDiscovery.php"
 code = "possibly-invalid-argument"
 message = "Possible argument type mismatch for argument #1 of `add_shortcode`: expected `non-empty-string`, but possibly received `string`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/Discovery/TaxonomyDiscovery.php"
-code = "mixed-argument"
-message = 'Invalid argument type for argument #1 of `Studiometa\Foehn\Discovery\TaxonomyDiscovery::registerTaxonomy`: expected `array<string, mixed>`, but found `mixed`.'
 count = 1
 
 [[issues]]

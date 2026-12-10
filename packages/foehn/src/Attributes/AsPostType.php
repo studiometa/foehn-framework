@@ -24,6 +24,7 @@ final readonly class AsPostType
      * @param int|null              $menuPosition  Position in the admin menu
      * @param array<string, string> $labels        Custom labels (merged with auto-generated ones)
      * @param array<string, mixed>|false|null $rewrite Full rewrite config, false to disable, or null for default
+     * @param int                   $order         Registration order: lower registers first, then by class name
      */
     public function __construct(
         public string $name,
@@ -40,5 +41,6 @@ final readonly class AsPostType
         public ?int $menuPosition = null,
         public array $labels = [],
         public array|false|null $rewrite = null,
+        public int $order = 0,
     ) {}
 }

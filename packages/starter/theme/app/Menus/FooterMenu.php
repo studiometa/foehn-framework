@@ -6,5 +6,5 @@ namespace App\Menus;
 
 use Studiometa\Foehn\Attributes\AsMenu;
 
-#[AsMenu('footer', 'Footer menu')]
+#[AsMenu('footer', 'Footer menu', order: 2)]
 final class FooterMenu {}

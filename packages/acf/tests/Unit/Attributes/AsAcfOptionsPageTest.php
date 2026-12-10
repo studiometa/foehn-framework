@@ -20,6 +20,11 @@ describe('AsAcfOptionsPage', function () {
         expect($attribute->autoload)->toBeTrue();
         expect($attribute->updateButton)->toBeNull();
         expect($attribute->updatedMessage)->toBeNull();
+        expect($attribute->order)->toBe(0);
+    });
+
+    it('accepts a registration order', function () {
+        expect(new AsAcfOptionsPage(pageTitle: 'Site Settings', order: 3)->order)->toBe(3);
     });
 
     it('can be instantiated with all parameters', function () {

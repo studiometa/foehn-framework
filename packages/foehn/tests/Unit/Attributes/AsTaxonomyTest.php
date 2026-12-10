@@ -19,6 +19,11 @@ describe('AsTaxonomy', function () {
         expect($attribute->rewriteSlug)->toBeNull();
         expect($attribute->labels)->toBe([]);
         expect($attribute->rewrite)->toBeNull();
+        expect($attribute->order)->toBe(0);
+    });
+
+    it('accepts a registration order', function () {
+        expect(new AsTaxonomy(name: 'genre', order: 5)->order)->toBe(5);
     });
 
     it('can be instantiated with all parameters', function () {
