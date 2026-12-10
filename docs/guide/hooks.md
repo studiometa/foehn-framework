@@ -292,7 +292,7 @@ return new FoehnConfig(
 
 `CleanHeadTags::DEFAULT` removes the wlwmanifest, RSD, shortlink and REST discovery links. `CleanHeadTags::EXTENDED` also removes the generator tag (`wp_generator`), the feed links (`feed_links`, `feed_links_extra`), the emoji script (`print_emoji_detection_script`), the oEmbed discovery links (`wp_oembed_add_discovery_links`) and the resource hints (`wp_resource_hints`). Older projects remove these tags. `EXTENDED` removes only the tags: `DisableEmoji`, `DisableFeeds` and `DisableOembed` also remove the features.
 
-An option with a wrong type or value throws an `InvalidArgumentException` when the config file is read. Give each class one time only: `hooks` refuses an instance when its class is also in another entry.
+An option of the wrong PHP type, such as `message: 123`, throws a `TypeError`, as for any typed argument. An option with a wrong value, such as an empty message, an unknown tag or a list that holds something other than strings, throws an `InvalidArgumentException`. Both happen when the config file is read. Give each class one time only: `hooks` refuses an instance when its class is also in another entry.
 
 The discovery cache keeps the class names, not the instances. Føhn gives the instance of the config to the container on each request, so the options work with the production cache. When you change the options of a class that is already in `hooks`, you do not have to clear the discovery cache. When you add a class to `hooks`, run `wp foehn discovery:clear` or `wp foehn discovery:generate`, as for a class name.
 
