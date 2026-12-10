@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.15.0-beta.2 - 2026-12-10
+
+### Added
+
+- `TimberConfig(twigCache: …)` keeps the compiled Twig templates in `wp-content/cache/foehn/twig`, through the `timber/twig/environment/options` filter at priority 5. The value is `true`, `false` or `'production'` (default): `'production'` turns the cache on in the `production` environment only. A project that turned the cache on with its own filter can remove that filter. See [TimberConfig](https://studiometa.github.io/foehn-framework/api/timber-config#twig-cache). ([#520])
+- `wp foehn verify --profile=production` has a `twig-cache` check. It fails when the Twig cache is on and Twig cannot write its directory. ([#520])
+- `FoehnConfig::hooks` takes a configured instance of a hook class next to the class names, for example `new GenericLoginErrors(message: '...')`. The class name keeps the default options. An instance works with the production discovery cache, and a change to its options needs no `wp foehn discovery:clear`. ([#523])
+- Options on the built-in hooks: `CleanHeadTags` (`tags`, with the `CleanHeadTags::EXTENDED` preset that also removes the generator tag, the feed links, the emoji script, the oEmbed discovery links and the resource hints), `GenericLoginErrors` (`message`), `CleanImageSizes` (`keep`), `DisableBlockStyles` (`handles`) and `YouTubeNoCookieHooks` (`onlyIframes`). An option of the wrong PHP type throws a `TypeError`, and an option with a wrong value (an empty message, an unknown tag) throws an `InvalidArgumentException`. ([#523])
+- `#[AsPostType]`, `#[AsTaxonomy]`, `#[AsMenu]` and `#[AsAcfOptionsPage]` take an `order` argument (`int`, default `0`). These items register by `order`, lower first, then by class name. See [Registration order](https://studiometa.github.io/foehn-framework/guide/discovery#registration-order). ([#522])
+
+### Changed
+
+- A post of type `post` now gets the template name `single-post`, between `single-post-{slug}` and `single`, as in the WordPress hierarchy. A controller that claims `single-post` now renders posts, and `wp foehn inspect` gives it a test URL. A project with no `single-post` controller still renders `single`. A controller that claims `single-*` still gets posts first, through `single-post-{slug}`. The `SingleController` of the starter already renders a `pages/single-post` view when it exists, so its views do not change. ([#519])
+- The Twig cache is on in production by default, so Timber does not compile each template on each request. A template edited on the server is not seen until `wp foehn cache:clear` runs. A deploy clears the cache: `composer install` removes `wp-content/cache/foehn/`, and `wp foehn deploy` runs `cache:clear`. To keep the previous behavior, return `new TimberConfig(twigCache: false)` from `app/timber.config.php`. ([#520])
+- `wp foehn cache:clear` also deletes the compiled Twig templates, also when the Twig cache is off. `cache:clear --page=<url>` keeps them. ([#520])
+- Each discovery registers its items in a fixed order: by location, then by class name in a location. Before, the items of a location registered in the order of the filesystem, which could be different on two servers or between a request with the discovery cache and a request without it. After the update, the order of the post types, taxonomies, menu locations, options pages and other items in the admin can change. To keep an order, set `order` on these attributes. ([#522])
+
+### Fixed
+
+- A class that a deploy adds is registered on the first request of the new release, also when the discovery cache of the earlier release stays on disk (a cache directory shared between releases, a custom `DiscoveryConfig::$cachePath` or a restored backup). The discovery cache stores a fingerprint of the code: the hash of `composer.lock`, `service.version` in `OTEL_RESOURCE_ATTRIBUTES`, and the version and Git commit of the project from `vendor/composer/installed.php`. When the fingerprint changes, the next request empties the cache and scans again. A deploy script does not need to delete the cache directory. To make each release change the fingerprint, set `OTEL_RESOURCE_ATTRIBUTES=service.version=<release>`, with the same value for PHP-FPM and WP-CLI. `wp foehn discovery:status` shows the fingerprint and the fingerprint the cache was written for. See [Discovery Cache](https://studiometa.github.io/foehn-framework/guide/discovery-cache#fingerprint). ([#521])
+
+### Dependencies
+
+- Update dependency carthage-software/mago to ~1.65.0. ([#518])
+- Update the devDependencies of the monorepo, the starter, the demo and the Vite plugin: oxfmt 0.82.0, oxlint 1.97.0, lint-staged 17.7.0 and @fontsource-variable/inter 5.3.1. ([#518])
+
+[#518]: https://github.com/studiometa/foehn-framework/pull/518
+[#519]: https://github.com/studiometa/foehn-framework/pull/519
+[#520]: https://github.com/studiometa/foehn-framework/pull/520
+[#521]: https://github.com/studiometa/foehn-framework/pull/521
+[#522]: https://github.com/studiometa/foehn-framework/pull/522
+[#523]: https://github.com/studiometa/foehn-framework/pull/523
+
 ## 0.15.0-beta.1 - 2026-12-10
 
 ### Added
