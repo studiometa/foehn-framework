@@ -39,6 +39,8 @@ final readonly class AsBlock
      * @param list<string> $allowedBlocks Block names allowed inside this block
      * @param list<mixed> $innerBlocksTemplate InnerBlocks template array
      * @param string|bool|null $innerBlocksTemplateLock InnerBlocks template lock ('all', 'insert', 'contentOnly' or false)
+     * @param array<string, 'before'|'after'|'firstChild'|'lastChild'> $blockHooks Block hooks: WordPress inserts this
+     *   block next to or inside each anchor block, by anchor block name (e.g. ['core/post-content' => 'after'])
      */
     public function __construct(
         public string $name,
@@ -55,6 +57,7 @@ final readonly class AsBlock
         public array $allowedBlocks = [],
         public array $innerBlocksTemplate = [],
         public string|bool|null $innerBlocksTemplateLock = null,
+        public array $blockHooks = [],
     ) {}
 
     /**

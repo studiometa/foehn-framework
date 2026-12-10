@@ -152,6 +152,12 @@ final class BlockDiscovery implements Discovery
             $args['allowed_blocks'] = $attribute->allowedBlocks;
         }
 
+        // WordPress inserts a hooked block in templates, template parts, patterns,
+        // navigation menus and post content, where it finds an anchor block.
+        if ($attribute->blockHooks !== []) {
+            $args['block_hooks'] = $attribute->blockHooks;
+        }
+
         // Add attributes from class, without the editor-only keys
         if (method_exists($className, 'attributes')) {
             $args['attributes'] = BlockAttributeSchema::toRegistration($className::attributes());
