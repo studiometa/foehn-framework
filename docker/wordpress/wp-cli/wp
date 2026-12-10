@@ -1,0 +1,14 @@
+#!/bin/sh
+# `wp` runs the WP-CLI of the project: `wp-cli/wp-cli-bundle` in its
+# composer.json, at the version of its composer.lock. The image has no WP-CLI
+# of its own, so the version cannot drift from the one the project tests with.
+#
+# @see ../Dockerfile
+wp=/app/vendor/bin/wp
+
+if [ ! -e "$wp" ]; then
+    echo "This container has no WP-CLI: the project installs it with Composer (composer require wp-cli/wp-cli-bundle:^3)." >&2
+    exit 127
+fi
+
+exec "$wp" "$@"

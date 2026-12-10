@@ -40,11 +40,12 @@ use Phar;
 final class DiagnosticsCollector
 {
     /**
-     * Diagnostics raised inside a Phar are recorded and then excluded from the exit
-     * status. WP-CLI ships as a Phar and its own vendored code raises deprecations on
-     * new PHP versions — findings a project cannot act on, and the only default ignore
-     * rule that ships. No project allowlist: there is no evidence yet about which
-     * fingerprints would need one.
+     * Diagnostics raised inside WP-CLI are recorded and then excluded from the exit
+     * status. WP-CLI's own code raises deprecations on new PHP versions — findings a
+     * project cannot act on, and the only default ignore rule that ships. WP-CLI is
+     * either a Phar (any file with this scheme) or a Composer dependency of the project
+     * (any file in the folder of the `wp-cli/*` packages). No project allowlist: there is
+     * no evidence yet about which fingerprints would need one.
      */
     private const PHAR_SCHEME = 'phar://';
 
@@ -58,6 +59,14 @@ final class DiagnosticsCollector
 
     /** @var (callable(int, string, string, int): bool)|null */
     private $previousHandler = null;
+
+    /**
+     * @param string|null $wpCliRoot The folder of the `wp-cli/wp-cli` package. Null reads
+     *   the `WP_CLI_ROOT` constant that WP-CLI defines when it starts.
+     */
+    public function __construct(
+        private readonly ?string $wpCliRoot = null,
+    ) {}
 
     /**
      * Begin recording. Calling it again does nothing.
@@ -297,7 +306,7 @@ final class DiagnosticsCollector
             'file' => $this->normalize($file),
             'line' => $line,
             'count' => 1,
-            'ignored' => str_starts_with($file, self::PHAR_SCHEME),
+            'ignored' => $this->isWpCli($file),
         ];
     }
 
@@ -325,6 +334,25 @@ final class DiagnosticsCollector
         }
 
         return ['', 0];
+    }
+
+    /**
+     * Whether a file belongs to WP-CLI: inside a Phar, or in the folder of the
+     * `wp-cli/*` packages when WP-CLI is a Composer dependency (`vendor/wp-cli/`).
+     */
+    private function isWpCli(string $file): bool
+    {
+        if (str_starts_with($file, self::PHAR_SCHEME)) {
+            return true;
+        }
+
+        $root = $this->wpCliRoot ?? (defined('WP_CLI_ROOT') ? (string) constant('WP_CLI_ROOT') : '');
+
+        if ($root === '' || str_starts_with($root, self::PHAR_SCHEME)) {
+            return false;
+        }
+
+        return str_starts_with($file, dirname($root) . '/');
     }
 
     /**

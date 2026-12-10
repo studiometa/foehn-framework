@@ -14,7 +14,7 @@ use Studiometa\Foehn\Verification\VerificationResult;
  * a scheduled removal, and the point of running this after a WordPress or plugin
  * update is to see it while the update is still the change under review.
  *
- * Ignored findings — today, only those raised inside the WP-CLI Phar — stay in
+ * Ignored findings — today, only those raised inside WP-CLI — stay in
  * `details.ignored` and do not fail anything. See {@see DiagnosticsCollector} for what
  * it can and cannot observe; the check reports exactly that and no more.
  */
@@ -62,7 +62,7 @@ final readonly class RuntimeDiagnosticsCheck
      */
     private function summary(int $actionable, int $ignored): string
     {
-        $suffix = $ignored === 0 ? '' : sprintf(' %d ignored inside the WP-CLI Phar.', $ignored);
+        $suffix = $ignored === 0 ? '' : sprintf(' %d ignored inside WP-CLI.', $ignored);
 
         if ($actionable === 0) {
             return 'No actionable diagnostics in this process.' . $suffix;

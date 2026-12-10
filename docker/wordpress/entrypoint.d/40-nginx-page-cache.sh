@@ -64,7 +64,8 @@ foehn_nginx_page_cache() {
         fi
     done
 
-    if ! command -v wp >/dev/null 2>&1; then
+    # The project brings WP-CLI with Composer. Without it, nothing can generate.
+    if [ ! -e /app/vendor/bin/wp ]; then
         return 0
     fi
 

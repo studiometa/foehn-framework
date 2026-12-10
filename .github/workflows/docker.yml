@@ -148,19 +148,12 @@ jobs:
           echo "PHP is the version the framework requires"
           run 'php -v' | sed -n 1p | grep 'PHP 8\.5\.' >/dev/null
 
-          echo "WP-CLI is installed"
-          run 'wp --allow-root --version --skip-plugins --skip-themes 2>/dev/null' | grep 'WP-CLI' >/dev/null
-
-          echo "WP-CLI raises no deprecation of its own on this PHP"
-          # The published 2.12.0 phar raised two on PHP 8.5: one for each
-          # coloured fragment (`php-cli-tools`), one for each process
-          # (`react/promise`). `colorize()` runs the first code, and each command
-          # runs the second. 3.0.0 raises neither; this check stops a later pin
-          # that brings them back.
-          out="$(run 'wp --allow-root --skip-wordpress eval "echo WP_CLI::colorize(\"%Gok%n\");" 2>&1')"
-          if grep 'Deprecated' <<<"$out"; then
-            echo "::error::WP-CLI raised a deprecation"; exit 1
-          fi
+          echo "The image has no WP-CLI of its own: wp says the project brings it"
+          # The project requires wp-cli/wp-cli-bundle with Composer, and `wp`
+          # runs /app/vendor/bin/wp. With no project, it fails with 127.
+          out="$(run 'wp --version 2>&1; echo "status=$?"')"
+          grep 'wp-cli/wp-cli-bundle' <<<"$out" >/dev/null
+          grep -x 'status=127' <<<"$out" >/dev/null
 
           echo "The extensions a WordPress site needs are present"
           for ext in mysqli gd exif intl; do
@@ -235,17 +228,6 @@ jobs:
           logs="$(docker logs check 2>&1)"
           if grep 'emerg' <<<"$logs"; then
             echo "::error::NGINX logged an emergency"; exit 1
-          fi
-
-          # WP-CLI 3 does not set an unlimited `memory_limit` any more, and
-          # `wp cli info` warns below 512M. The CLI limit is the base image's
-          # 512M; a change of the base image that lowers it fails here. Asked
-          # of the booted container, as the user cron runs WP-CLI as.
-          echo "WP-CLI has the memory it asks for"
-          info="$(docker exec -u application check wp cli info 2>&1)"
-          grep 'WP-CLI version' <<<"$info" >/dev/null
-          if grep 'Warning' <<<"$info"; then
-            echo "::error::WP-CLI warned"; exit 1
           fi
 
           docker rm -f check
@@ -601,6 +583,21 @@ jobs:
           echo "With no site in the container it is a silent no-op, not an error"
           out="$(docker exec cronsite run-parts /etc/periodic/15min)"
           test -z "$out"
+
+          # WP-CLI comes from the project, as it does on a real site.
+          echo "The WP-CLI of the project runs"
+          docker exec cronsite composer require --working-dir=/app --no-interaction --quiet 'wp-cli/wp-cli-bundle:^3'
+
+          # WP-CLI 3 does not set an unlimited `memory_limit` any more, and
+          # `wp cli info` warns below 512M. The CLI limit is the base image's
+          # 512M; a change of the base image that lowers it fails here. Asked
+          # of the booted container, as the user cron runs WP-CLI as.
+          echo "WP-CLI has the memory it asks for"
+          info="$(docker exec -u application cronsite wp cli info 2>&1)"
+          grep 'WP-CLI version' <<<"$info" >/dev/null
+          if grep 'Warning' <<<"$info"; then
+            echo "::error::WP-CLI warned"; exit 1
+          fi
 
           # `DISABLE_WP_CRON`, as the generated `wp-config.php` sets it. Without
           # it, each `wp` command below spawns the pseudo-cron, which holds the

@@ -279,6 +279,30 @@ describe('DiagnosticsCollector: what it ignores', function () {
         expect($this->collector->ignored()[0]['file'])->toBe('phar://wp/php/WP_CLI/Runner.php');
     });
 
+    it('ignores a diagnostic raised in WP-CLI installed with Composer', function () {
+        $collector = new DiagnosticsCollector('/srv/site/vendor/wp-cli/wp-cli');
+
+        $collector->handleError(
+            E_DEPRECATED,
+            'from a command',
+            '/srv/site/vendor/wp-cli/entity-command/src/Post_Command.php',
+            3,
+        );
+        $collector->handleError(E_DEPRECATED, 'from the project', '/srv/site/vendor/acme/plugin/src/x.php', 4);
+
+        expect($collector->ignored())->toHaveCount(1);
+        expect($collector->ignored()[0]['message'])->toBe('from a command');
+        expect(array_column($collector->diagnostics(), 'message'))->toBe(['from the project']);
+    });
+
+    it('does not ignore a file beside the WP-CLI packages whose folder starts the same way', function () {
+        $collector = new DiagnosticsCollector('/srv/site/vendor/wp-cli/wp-cli');
+
+        $collector->handleError(E_DEPRECATED, 'not WP-CLI', '/srv/site/vendor/wp-cli-extra/x.php', 1);
+
+        expect($collector->ignored())->toBe([]);
+    });
+
     it('does not report the Phar’s own location', function () {
         $this->collector->handleError(E_DEPRECATED, 'message', 'phar://' . $this->phar . '/php/x.php', 1);
 
