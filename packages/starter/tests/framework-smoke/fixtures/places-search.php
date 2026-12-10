@@ -11,7 +11,10 @@ declare(strict_types=1);
  * - `search <q> <index|substring>`: the eligible places of a text search, as JSON: their
  *   titles in order, and whether the index ranked them. With `index`, the run registers
  *   a search document for `place` through `SearchDocumentDiscovery`, as a theme class
- *   is, and rebuilds the index first. With `substring`, `place` has no search document.
+ *   is (`places-search-document.php`), and rebuilds the index first. With `substring`,
+ *   `place` has no search document.
+ * - `suggestions-url <index|none>`: the place suggestions URL the locator template
+ *   reads, or `null`. With `index`, `place` has its search document.
  * - `teardown`: removes the places and the indexes.
  *
  * Prints one line, because `Site::wp()` hands back the last line.
@@ -19,14 +22,10 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Places\Search\PlaceSearch;
 use Studiometa\Foehn\Places\Search\PlaceSearchRequest;
-use Studiometa\Foehn\Search\Attributes\AsSearchDocument;
+use Studiometa\Foehn\Places\View\PlacesView;
 use Studiometa\Foehn\Search\Config\SearchConfig;
-use Studiometa\Foehn\Search\Contracts\SearchDocumentInterface;
 use Studiometa\Foehn\Search\Discovery\SearchDocumentDiscovery;
-use Studiometa\Foehn\Search\Document;
 use Studiometa\Foehn\Search\Indexer;
-use Tempest\Discovery\DiscoveryLocation;
-use Tempest\Reflection\ClassReflector;
 
 use function Tempest\Container\get;
 
@@ -63,20 +62,7 @@ switch ($args[0] ?? '') {
 
     case 'search':
         if (($args[2] ?? '') === 'index') {
-            #[AsSearchDocument(postType: 'place')]
-            final class SmokePlaceDocument implements SearchDocumentInterface
-            {
-                public function toDocument(WP_Post $post): ?array
-                {
-                    return str_starts_with($post->post_name, 'smoke-places-')
-                        ? [...Document::fromPost($post), 'city' => (string) get_post_meta($post->ID, 'city', true)]
-                        : null;
-                }
-            }
-
-            $discovery = get(SearchDocumentDiscovery::class);
-            $discovery->discover(new DiscoveryLocation('Smoke\\', __DIR__), new ClassReflector(SmokePlaceDocument::class));
-            $discovery->apply();
+            require __DIR__ . '/places-search-document.php';
             get(Indexer::class)->rebuild();
         }
 
@@ -90,6 +76,14 @@ switch ($args[0] ?? '') {
             'titles' => array_values(array_map(static fn(int $id): string => get_the_title($id), $ids)),
             'orderby' => $query->get('orderby'),
         ]);
+        break;
+
+    case 'suggestions-url':
+        if (($args[1] ?? '') === 'index') {
+            require __DIR__ . '/places-search-document.php';
+        }
+
+        echo get(PlacesView::class)->suggestionsUrl() ?? 'null';
         break;
 
     case 'teardown':

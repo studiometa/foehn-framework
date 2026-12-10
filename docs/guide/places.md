@@ -204,6 +204,36 @@ The search then works as follows:
 
 Without the `foehn-search` classes, or when no search document has `place` as its post type, the substring match stays.
 
+### Suggestions
+
+With the index, the text field of `Filters.twig` can show suggestions while a visitor types. The suggestions are only places, and a suggestion is a link that opens the place page.
+
+`PlacesView::suggestionsUrl()` gives the URL of the place suggestions: the [suggestions endpoint](/guide/search#suggestions) of `foehn-search` with `post_type=place` and the language of the page. It reads the URL through the `foehn/search/suggestions_url` filter, so `foehn-places` does not require `foehn-search`. Without `foehn-search`, or when `place` has no search document, it gives `null`, and the template renders a plain text field.
+
+With a URL, `Filters.twig` writes this markup:
+
+```html
+<div
+  class="places-filters__search"
+  data-component="SearchSuggestions"
+  data-option-endpoint="…?post_type=place&amp;lang=en"
+>
+  <label for="place-search-q">Search</label>
+  <input
+    id="place-search-q"
+    type="search"
+    name="q"
+    …
+    data-ref="input"
+    autocomplete="off"
+    aria-controls="place-search-suggestions"
+  />
+  <ul id="place-search-suggestions" class="places-filters__suggestions" data-ref="list" hidden></ul>
+</div>
+```
+
+The package ships no script for the suggestions. The theme registers a `SearchSuggestions` component: it adds `q` to the `endpoint` option, requests the URL while the visitor types in the `input` ref, and writes each `{ id, title, type, url }` result as a link in the `list` ref. The demo has one in `theme/assets/js/components/SearchSuggestions.js`, which its header search field also uses. Without the component, the list stays hidden and the field searches as before. Enter still submits `q` to the locator.
+
 ## Archive page
 
 The package renders the fragments of the archive. The theme owns the page: a template controller for `archive-place`, a page template, and four section wrappers.
@@ -245,6 +275,7 @@ final readonly class PlaceArchiveController implements TemplateControllerInterfa
 | `archiveUrl()`                                                         | The URL of the `place` archive, or the home URL.                                                                   |
 | `url(PlaceSearchRequest $request, array $changes = [], int $page = 1)` | The archive URL of the request with changes, on a page of the list. A `null` or empty change removes the argument. |
 | `geocoderOptions()`                                                    | The language of the page, then `geocoderOptions` of the config.                                                    |
+| `suggestionsUrl()`                                                     | The URL of the place suggestions of `foehn-search`, or `null`. See [Suggestions](#suggestions).                    |
 | `mapOptions(PlaceSearchResult $result)`                                | The style, and the bounds to frame on the first load.                                                              |
 | `taxonomyLabel(string $taxonomy)`                                      | The plural label of a facet taxonomy.                                                                              |
 | `distance(float $metres)`                                              | A distance as a visitor reads it: `850 m`, `2.4 km`, with the decimal separator of the locale.                     |
@@ -293,7 +324,7 @@ The geocoder and the map shell are never inside a section: a Fetch update morphs
 
 | Template          | Renders                                                                                       |
 | ----------------- | --------------------------------------------------------------------------------------------- |
-| `Filters.twig`    | The GET form: text, facets, the position controls of the features that are on, Clear position |
+| `Filters.twig`    | The GET form: text and suggestions, facets, the position controls that are on, Clear position |
 | `Facet.twig`      | One facet group: a checkbox per term, with its count                                          |
 | `Geocoder.twig`   | The address search. Nothing when `nearSearch` is off or there is no token                     |
 | `Summary.twig`    | The total, the position scope, the view switch and the status region                          |

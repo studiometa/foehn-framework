@@ -498,6 +498,20 @@ grep -q '"title":"Corridors"' <<<"$suggestions" || fail "the suggestions endpoin
 $(head -c 400 <<<"$suggestions")"
 printf '✓ %s\n' "the suggestions endpoint suggests a project from a typo"
 check_page "/" 'data-component="SearchSuggestions"' "the header search field mounts the suggestions"
+# The suggestions of the venue locator: venues only. "Corridors" is a project, so the
+# same query limited to the venues does not suggest it.
+venues="$(curl -sk "$url/wp-json/foehn-search/v1/suggestions?q=galery&post_type=place&lang=en")"
+grep -q '"title":"Galerie du Jour"' <<<"$venues" || fail "the venue suggestions did not suggest Galerie du Jour
+$(head -c 400 <<<"$venues")"
+projects="$(curl -sk "$url/wp-json/foehn-search/v1/suggestions?q=coridors&post_type=place&lang=en")"
+if grep -o '"type":"[^"]*"' <<<"$venues" | grep -v '"type":"place"' >/dev/null || grep -q '"title"' <<<"$projects"; then
+	fail "the venue suggestions hold a post that is not a venue"
+fi
+printf '✓ %s\n' "the suggestions endpoint suggests the venues only with post_type=place"
+status="$(curl -sk -o /dev/null -w '%{http_code}' "$url/wp-json/foehn-search/v1/suggestions?q=a&post_type=attachment")"
+[ "$status" = "400" ] || fail "the suggestions endpoint answered HTTP $status, not 400, to a post type that is not searchable"
+printf '✓ %s\n' "the suggestions endpoint answers 400 to a post type that is not searchable"
+check_page "/venues/" 'data-component="SearchSuggestions" data-option-endpoint="[^"]*post_type=place&#038;lang=en"' "the venue locator field mounts the venue suggestions"
 
 # The journal is where the content blocks are seen. Each needle is the block's own
 # markup, so a block that rendered nothing fails here.

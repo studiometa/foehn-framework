@@ -121,11 +121,12 @@ final class SearchIndex
     }
 
     /**
-     * The best matches of a query, for suggestions while a visitor types.
+     * The best matches of a query, for suggestions while a visitor types. With a post
+     * type, only the posts of that post type.
      *
      * @return list<array{id: int, title: string, post_type: string}>
      */
-    public function suggest(string $language, string $query, int $limit): array
+    public function suggest(string $language, string $query, int $limit, ?string $postType = null): array
     {
         $query = trim($query);
 
@@ -133,12 +134,16 @@ final class SearchIndex
             return [];
         }
 
-        $result = $this->index($language)->search(
-            SearchParameters::create()
-                ->withQuery($query)
-                ->withAttributesToRetrieve(['id', 'title', 'post_type'])
-                ->withLimit(min($limit, self::PAGE_SIZE)),
-        );
+        $parameters = SearchParameters::create()
+            ->withQuery($query)
+            ->withAttributesToRetrieve(['id', 'title', 'post_type'])
+            ->withLimit(min($limit, self::PAGE_SIZE));
+
+        if ($postType !== null) {
+            $parameters = $parameters->withFilter('post_type = ' . SearchParameters::escapeFilterValue($postType));
+        }
+
+        $result = $this->index($language)->search($parameters);
 
         return array_map(static fn(array $hit): array => [
             'id' => (int) $hit['id'],

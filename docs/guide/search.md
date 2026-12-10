@@ -136,7 +136,25 @@ $ids = get(SearchIndex::class)->ids('fr', 'pain', 'product');
 [{ "id": 12, "title": "Bread", "type": "post", "url": "https://example.com/bread/" }]
 ```
 
-The `lang` parameter selects the language. Without it, or with a language the site does not have, the current language is used. The response has `Cache-Control: public, max-age=300`.
+| Parameter   | Value                                                                                                                       |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `q`         | The text the visitor typed. Required.                                                                                       |
+| `lang`      | The language. Without it, or with a language the site does not have, the current language is used.                          |
+| `post_type` | One searchable post type: the suggestions are only posts of this type. A post type without a search document gives a `400`. |
+
+The response has `Cache-Control: public, max-age=300`. It depends on the URL only, so a shared cache keys it on the URL with its parameters. A `400` response has no such header.
+
+### Suggestions of one post type
+
+`SuggestionsEndpoint::url(string $postType)` gives the suggestions URL of one post type, with `post_type` and the current language: `https://example.com/wp-json/foehn-search/v1/suggestions?post_type=product&lang=en`. It gives `null` when the post type has no search document. The language is in the URL, so a shared cache does not give the suggestions of one language to a page of another.
+
+A package or a theme that must not require `foehn-search` reads the same URL through a filter. Without `foehn-search`, or when the post type has no search document, the value stays `null`:
+
+```php
+$url = apply_filters('foehn/search/suggestions_url', null, 'product');
+```
+
+The [place locator](/guide/places#suggestions) uses this filter for its suggestions.
 
 ## Languages
 

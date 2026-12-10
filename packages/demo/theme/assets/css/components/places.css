@@ -133,6 +133,27 @@
   border-radius: 0;
 }
 
+/* The venue suggestions under the text field, drawn as those of the header search.
+   Each one is a venue, so the post type label says nothing. */
+.places-filters__search {
+  position: relative;
+}
+
+.places-filters__suggestions {
+  z-index: 20;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  margin-top: 0.25rem;
+  background: var(--color-paper);
+  border: var(--rule-width) solid var(--color-ink);
+}
+
+.places-filters__suggestions .label {
+  display: none;
+}
+
 .places-filters__radius select {
   justify-self: start;
   padding: 0.25rem 1rem 0.25rem 0;

@@ -28,6 +28,6 @@ Loupe brings `doctrine/dbal` and other dependencies that a site without search d
 - The index updates on save, trash, delete and term changes, through an `#[AsJob]` job.
 - The search page answered by the index, with taxonomy filters, pages and `Facets` unchanged.
 - `SearchGroups`: the results grouped by post type.
-- `GET /wp-json/foehn-search/v1/suggestions?q=`: suggestions while a visitor types.
+- `GET /wp-json/foehn-search/v1/suggestions?q=`: suggestions while a visitor types, of all the searchable post types or of one (`post_type`).
 - `wp foehn-search reindex`: rebuild every index.
 - One index for each language, from the `Multilingual` contract.
