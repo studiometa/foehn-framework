@@ -13,10 +13,16 @@ final readonly class FoehnConfig
 {
     public function __construct(
         public bool $debug = false,
-        /** @var list<class-string> */
+        /** @var list<class-string|object> */
         public array $hooks = [],
         public string $cliNamespace = 'app',
     );
+
+    /** @return list<string> The class names of `hooks` */
+    public function hookClasses(): array;
+
+    /** @return list<object> The instances in `hooks` */
+    public function hookInstances(): array;
 
     public function isDebugEnabled(): bool;
 }
@@ -24,11 +30,11 @@ final readonly class FoehnConfig
 
 ## Constructor parameters
 
-| Parameter      | Type             | Default | Description                                                                           |
-| -------------- | ---------------- | ------- | ------------------------------------------------------------------------------------- |
-| `debug`        | `bool`           | `false` | Raise PHP notices and warnings for problems that Føhn skips. See [Debug mode](#debug) |
-| `hooks`        | `class-string[]` | `[]`    | Opt-in hook classes to activate                                                       |
-| `cliNamespace` | `string`         | `'app'` | The WP-CLI command the project's `#[AsCliCommand]` classes go under: `wp app <name>`  |
+| Parameter      | Type                         | Default | Description                                                                                                   |
+| -------------- | ---------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `debug`        | `bool`                       | `false` | Raise PHP notices and warnings for problems that Føhn skips. See [Debug mode](#debug)                         |
+| `hooks`        | `list<class-string\|object>` | `[]`    | Opt-in hook classes to activate: a class name, or an instance with options. See [Hook options](#hook-options) |
+| `cliNamespace` | `string`                     | `'app'` | The WP-CLI command the project's `#[AsCliCommand]` classes go under: `wp app <name>`                          |
 
 ## Usage
 
@@ -82,6 +88,26 @@ hooks: [
 ```
 
 These classes are not auto-discovered — they must be explicitly listed.
+
+### Hook options {#hook-options}
+
+An entry of `hooks` can be an instance of the class instead of its class name. The instance gives the options of the hook:
+
+```php
+use Studiometa\Foehn\Hooks\Cleanup\CleanHeadTags;
+use Studiometa\Foehn\Hooks\Security\GenericLoginErrors;
+
+hooks: [
+    new CleanHeadTags(tags: CleanHeadTags::EXTENDED),
+    new GenericLoginErrors(message: 'The login failed.'),
+],
+```
+
+The class name gives the default options. When `HookDiscovery` registers a method of the class, the container gives the instance of the config, so the methods use its options. The discovery cache keeps the class names only, so an instance works with the production cache.
+
+`FoehnConfig` throws an `InvalidArgumentException` for an entry that is not a class name or an object (a closure is refused too), for `hooks` that is not a list, and for an instance whose class is also in another entry. The container keeps one instance for each class.
+
+The options of each built-in hook are in [Hook options](/guide/hooks#hook-options).
 
 ### Debug mode {#debug}
 

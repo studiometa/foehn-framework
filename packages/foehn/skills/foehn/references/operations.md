@@ -59,6 +59,8 @@ These classes are in the framework, but discovery skips them until `FoehnConfig:
 
 All are under `Studiometa\Foehn\`. Do not copy their code into the theme. Add the class to `hooks`.
 
+When a hook does almost what the project needs, give an instance with options instead of the class name: `new CleanHeadTags(tags: CleanHeadTags::EXTENDED)` (`EXTENDED` also removes the generator tag, the feed links, the emoji script, the oEmbed discovery links and the resource hints), `new CleanImageSizes(keep: ['medium'])`, `new DisableBlockStyles(handles: [...])`, `new GenericLoginErrors(message: '...')`, `new YouTubeNoCookieHooks(onlyIframes: true)`. Give each class one time only. The discovery cache keeps the class names, so an instance works with the production cache.
+
 Indexing protection is not opt-in: outside `production`, Føhn always adds `noindex, nofollow`, an `X-Robots-Tag` header, a `Disallow: /` robots.txt and turns off core sitemaps.
 
 ## Project model

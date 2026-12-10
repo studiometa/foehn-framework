@@ -82,11 +82,11 @@ return new FoehnConfig(
 );
 ```
 
-| Property       | Type             | Default | Description                                                                                    |
-| -------------- | ---------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `debug`        | `bool`           | `false` | Show the notices of Føhn as PHP warnings. See [`debug`](/api/foehn-config#debug) for the list. |
-| `hooks`        | `class-string[]` | `[]`    | Opt-in hook classes                                                                            |
-| `cliNamespace` | `string`         | `'app'` | The WP-CLI command the project's `#[AsCliCommand]` classes go under: `wp app <name>`           |
+| Property       | Type                         | Default | Description                                                                                                   |
+| -------------- | ---------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `debug`        | `bool`                       | `false` | Show the notices of Føhn as PHP warnings. See [`debug`](/api/foehn-config#debug) for the list.                |
+| `hooks`        | `list<class-string\|object>` | `[]`    | Opt-in hook classes: a class name, or an instance with options. See [Hook options](/guide/hooks#hook-options) |
+| `cliNamespace` | `string`                     | `'app'` | The WP-CLI command the project's `#[AsCliCommand]` classes go under: `wp app <name>`                          |
 
 See [FoehnConfig API](/api/foehn-config) for details.
 

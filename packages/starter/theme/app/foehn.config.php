@@ -14,6 +14,10 @@ use Studiometa\Foehn\Hooks\Security\GenericLoginErrors;
 use Studiometa\Foehn\Hooks\StudiometaUi;
 use Studiometa\Foehn\Hooks\YouTubeNoCookieHooks;
 
+// A class name gives the default options of a hook. An instance sets them, for
+// example `new CleanHeadTags(tags: CleanHeadTags::EXTENDED)` or
+// `new GenericLoginErrors(message: '...')`.
+// See https://studiometa.github.io/foehn-framework/guide/hooks#hook-options
 return new FoehnConfig(hooks: [
     CleanHeadTags::class,
     DisableEmoji::class,

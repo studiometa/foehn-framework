@@ -260,35 +260,71 @@ return new FoehnConfig(
 );
 ```
 
+### Hook options {#hook-options}
+
+Some built-in hooks have options. To set them, put an instance of the class in `hooks` instead of the class name. The class name gives the default options, which are the same as the instance without arguments.
+
+```php
+<?php
+// app/foehn.config.php
+
+use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Hooks\Cleanup\CleanHeadTags;
+use Studiometa\Foehn\Hooks\Cleanup\CleanImageSizes;
+use Studiometa\Foehn\Hooks\Security\GenericLoginErrors;
+
+return new FoehnConfig(
+    hooks: [
+        new CleanHeadTags(tags: CleanHeadTags::EXTENDED),
+        new CleanImageSizes(keep: ['medium', 'large']),
+        new GenericLoginErrors(message: 'The login failed.'),
+    ],
+);
+```
+
+| Hook                   | Option        | Default                                | Description                                                                                                                                   |
+| ---------------------- | ------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CleanHeadTags`        | `tags`        | `CleanHeadTags::DEFAULT`               | The `wp_head` tags to remove, by the name of the core function that prints them. `CleanHeadTags::PRIORITIES` lists the names that you can use |
+| `CleanImageSizes`      | `keep`        | `[]`                                   | The core sizes that WordPress continues to write: `medium`, `medium_large`, `large`, `1536x1536` or `2048x2048`                               |
+| `DisableBlockStyles`   | `handles`     | `DisableBlockStyles::DEFAULT_HANDLES`  | The style handles to dequeue                                                                                                                  |
+| `GenericLoginErrors`   | `message`     | `null`: the translated default message | The message for each failed login                                                                                                             |
+| `YouTubeNoCookieHooks` | `onlyIframes` | `false`: each URL in the text changes  | Change the URLs in `<iframe>` tags only. A link or plain text that contains `youtube.com/embed` does not change                               |
+
+`CleanHeadTags::DEFAULT` removes the wlwmanifest, RSD, shortlink and REST discovery links. `CleanHeadTags::EXTENDED` also removes the generator tag (`wp_generator`), the feed links (`feed_links`, `feed_links_extra`), the emoji script (`print_emoji_detection_script`), the oEmbed discovery links (`wp_oembed_add_discovery_links`) and the resource hints (`wp_resource_hints`). Older projects remove these tags. `EXTENDED` removes only the tags: `DisableEmoji`, `DisableFeeds` and `DisableOembed` also remove the features.
+
+An option with a wrong type or value throws an `InvalidArgumentException` when the config file is read. Give each class one time only: `hooks` refuses an instance when its class is also in another entry.
+
+The discovery cache keeps the class names, not the instances. Føhn gives the instance of the config to the container on each request, so the options work with the production cache. When you change the options of a class that is already in `hooks`, you do not have to clear the discovery cache. When you add a class to `hooks`, run `wp foehn discovery:clear` or `wp foehn discovery:generate`, as for a class name.
+
 ### Cleanup Hooks
 
 Located in `Studiometa\Foehn\Hooks\Cleanup`:
 
-| Class                       | Description                                                                       |
-| --------------------------- | --------------------------------------------------------------------------------- |
-| `CleanContent`              | Remove empty `<p>` tags and archive title prefixes                                |
-| `CleanHeadTags`             | Remove wlwmanifest, RSD, shortlink, REST discovery links                          |
-| `CleanImageSizes`           | Keep `thumbnail` as the only core image size WordPress writes on upload           |
-| `DisableBlockStyles`        | Dequeue Gutenberg block styles (for themes not using blocks)                      |
-| `DisableEmoji`              | Remove emoji scripts, styles, and TinyMCE plugin                                  |
-| `DisableFeeds`              | Disable RSS/Atom feeds                                                            |
-| `DisableGlobalStyles`       | Remove global styles and SVG filters from wp_head                                 |
-| `DisableOembed`             | Disable oEmbed discovery and related scripts                                      |
-| `DisableStyleStatesEditing` | Turn off the WordPress 7.1 responsive and state style editing in the block editor |
+| Class                       | Description                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| `CleanContent`              | Remove empty `<p>` tags and archive title prefixes                                      |
+| `CleanHeadTags`             | Remove wlwmanifest, RSD, shortlink, REST discovery links. Option: `tags`                |
+| `CleanImageSizes`           | Keep `thumbnail` as the only core image size WordPress writes on upload. Option: `keep` |
+| `DisableBlockStyles`        | Dequeue Gutenberg block styles (for themes not using blocks). Option: `handles`         |
+| `DisableEmoji`              | Remove emoji scripts, styles, and TinyMCE plugin                                        |
+| `DisableFeeds`              | Disable RSS/Atom feeds                                                                  |
+| `DisableGlobalStyles`       | Remove global styles and SVG filters from wp_head                                       |
+| `DisableOembed`             | Disable oEmbed discovery and related scripts                                            |
+| `DisableStyleStatesEditing` | Turn off the WordPress 7.1 responsive and state style editing in the block editor       |
 
 ### Security Hooks
 
 Located in `Studiometa\Foehn\Hooks\Security`:
 
-| Class                      | Description                                                                                          |
-| -------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `DisableAuthorSitemap`     | Remove the author sitemaps (core and Rank Math), which list user slugs                               |
-| `DisableFileEditor`        | Disable theme/plugin editor in admin                                                                 |
-| `DisableVersionDisclosure` | Remove WordPress version from head, feeds, and scripts                                               |
-| `DisableXmlRpc`            | Disable XML-RPC completely                                                                           |
-| `GenericLoginErrors`       | Show one generic message for every failed login, so a login form does not tell which usernames exist |
-| `RestApiAuth`              | Remove the `/wp/v2/users` REST endpoints for anonymous requests; other endpoints stay public         |
-| `SecurityHeaders`          | Send security headers (X-Content-Type-Options, X-Frame-Options, etc.)                                |
+| Class                      | Description                                                                                                             |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `DisableAuthorSitemap`     | Remove the author sitemaps (core and Rank Math), which list user slugs                                                  |
+| `DisableFileEditor`        | Disable theme/plugin editor in admin                                                                                    |
+| `DisableVersionDisclosure` | Remove WordPress version from head, feeds, and scripts                                                                  |
+| `DisableXmlRpc`            | Disable XML-RPC completely                                                                                              |
+| `GenericLoginErrors`       | Show one generic message for every failed login, so a login form does not tell which usernames exist. Option: `message` |
+| `RestApiAuth`              | Remove the `/wp/v2/users` REST endpoints for anonymous requests; other endpoints stay public                            |
+| `SecurityHeaders`          | Send security headers (X-Content-Type-Options, X-Frame-Options, etc.)                                                   |
 
 `SecurityHeaders` sends its headers from PHP, so a file that the webserver serves alone does not get them. The runtime image sends `X-Content-Type-Options: nosniff` on every response at the nginx `server` level and hides the PHP copy; see [Security headers at the server level](./uploads#security-headers-at-the-server-level).
 
@@ -306,9 +342,9 @@ See the [Query Filters Guide](/guide/query-filters) for complete documentation.
 
 Located in `Studiometa\Foehn\Hooks`:
 
-| Class                  | Description                                      |
-| ---------------------- | ------------------------------------------------ |
-| `YouTubeNoCookieHooks` | Replace YouTube embeds with youtube-nocookie.com |
+| Class                  | Description                                                             |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `YouTubeNoCookieHooks` | Replace YouTube embeds with youtube-nocookie.com. Option: `onlyIframes` |
 
 ### Integration Hooks
 

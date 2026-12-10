@@ -52,6 +52,29 @@ describe('YouTubeNoCookieHooks', function () {
         expect($hooks->replaceInContent($content))->toBe($expected);
     });
 
+    it('changes every URL by default, also outside an iframe', function () {
+        $content = '<a href="https://www.youtube.com/embed/abc">Watch</a>';
+
+        expect(new YouTubeNoCookieHooks()->replaceInContent($content))
+            ->toBe('<a href="https://www.youtube-nocookie.com/embed/abc">Watch</a>');
+    });
+
+    it('changes only the iframes with onlyIframes', function () {
+        $hooks = new YouTubeNoCookieHooks(onlyIframes: true);
+
+        $content =
+            '<p>See https://www.youtube.com/embed/abc</p>'
+            . '<IFRAME width="560" src="https://www.youtube.com/embed/abc"></IFRAME>';
+
+        expect($hooks->replaceInContent($content))
+            ->toBe(
+                '<p>See https://www.youtube.com/embed/abc</p>'
+                . '<IFRAME width="560" src="https://www.youtube-nocookie.com/embed/abc"></IFRAME>',
+            );
+        expect($hooks->replaceInAcfOembed('<iframe src="https://www.youtube.com/embed/xyz"></iframe>'))
+            ->toBe('<iframe src="https://www.youtube-nocookie.com/embed/xyz"></iframe>');
+    });
+
     it('has correct filter attributes', function () {
         $reflection = new ReflectionClass(YouTubeNoCookieHooks::class);
 
