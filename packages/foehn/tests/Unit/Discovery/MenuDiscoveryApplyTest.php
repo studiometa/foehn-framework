@@ -108,4 +108,17 @@ describe('MenuDiscovery apply', function () {
 
         expect(array_keys($calls[0]['args']['locations']))->toBe(['primary', 'aside', 'footer', 'social']);
     });
+
+    it('skips an item that is not an array when it orders the items', function () {
+        $this->discovery->setItems(new DiscoveryItems()->addForLocation($this->location, [
+            'App\\NotAnItem',
+            ['attribute' => new AsMenu(location: 'footer', description: 'Footer'), 'className' => 'App\\FooterMenu'],
+        ]));
+
+        $this->discovery->apply();
+
+        $calls = wp_stub_get_calls('register_nav_menus');
+
+        expect(array_keys($calls[0]['args']['locations']))->toBe(['footer']);
+    });
 });

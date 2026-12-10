@@ -48,6 +48,12 @@ describe('DiscoveryItemOrder', function () {
         expect(array_column($sorted, 'methodName'))->toBe(['only', 'second', 'first']);
     });
 
+    it('keeps a location entry that is not a list as it is', function () {
+        $items = new DiscoveryItems(['/app' => 'not-a-list']);
+
+        expect(DiscoveryItemOrder::byClassName($items)->__serialize())->toBe(['/app' => 'not-a-list']);
+    });
+
     it('reads the class from the keys that discoveries use', function (mixed $item, string $class) {
         expect(DiscoveryItemOrder::classOf($item))->toBe($class);
     })->with([
