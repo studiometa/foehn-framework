@@ -380,9 +380,19 @@ jobs:
   # The starter has almost nothing in it, which is the point — and exactly why it
   # needs its own run. What breaks a starting point is the boot, not a feature, and
   # a project created from it has no demo theme to fall back on.
+  #
+  # The framework end-to-end suite takes most of the time, so it runs in three shards,
+  # each on its own site: Pest gives each shard a third of the test files. Each shard
+  # runs all the other steps too, so each part of the suite starts from the same site
+  # as before the split. The steps before the suite take less than 3 min.
   integration-starter:
-    name: Integration - Starter in WordPress
+    name: Integration - Starter in WordPress (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
+    strategy:
+      # One failed shard does not stop the others, so a run reports all the failures.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -391,6 +401,19 @@ jobs:
         with:
           php-version: "8.5"
           tools: composer:v2
+
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      # WordPress core and the plugins of the suite are large downloads: without the
+      # cache, each shard downloads them again.
+      - name: Cache Composer dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-integration-starter-${{ hashFiles('**/composer.json') }}
+          restore-keys: ${{ runner.os }}-composer-integration-starter-
 
       # Each path repository says it is the version the starter pins, as for the demo:
       # foehn-search and foehn-places require the exact framework version. The two
@@ -467,4 +490,4 @@ jobs:
         run: composer install --prefer-dist --no-progress --no-interaction
 
       - name: Run the framework end-to-end suite
-        run: composer test:smoke
+        run: composer test:smoke -- --shard=${{ matrix.shard }}/3
