@@ -27,6 +27,7 @@ final readonly class AsAcfOptionsPage
      * @param bool $autoload Whether to autoload options (better performance)
      * @param string|null $updateButton Custom text for the update button
      * @param string|null $updatedMessage Custom message shown after update
+     * @param int $order Registration order: lower registers first, then by class name
      */
     public function __construct(
         public string $pageTitle,
@@ -41,6 +42,7 @@ final readonly class AsAcfOptionsPage
         public bool $autoload = true,
         public ?string $updateButton = null,
         public ?string $updatedMessage = null,
+        public int $order = 0,
     ) {}
 
     /**

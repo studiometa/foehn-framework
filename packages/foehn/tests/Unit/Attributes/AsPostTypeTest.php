@@ -22,6 +22,11 @@ describe('AsPostType', function () {
         expect($attribute->menuPosition)->toBeNull();
         expect($attribute->labels)->toBe([]);
         expect($attribute->rewrite)->toBeNull();
+        expect($attribute->order)->toBe(0);
+    });
+
+    it('accepts a registration order', function () {
+        expect(new AsPostType(name: 'product', order: -10)->order)->toBe(-10);
     });
 
     it('can be instantiated with all parameters', function () {

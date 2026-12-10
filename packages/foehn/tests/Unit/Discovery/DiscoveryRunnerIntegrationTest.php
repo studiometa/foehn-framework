@@ -19,6 +19,7 @@ use Tempest\Discovery\DiscoveryConfig;
 use Tempest\Discovery\DiscoveryDiscovery;
 use Tempest\Discovery\DiscoveryItems;
 use Tests\Fixtures\HookFixture;
+use Tests\Fixtures\MenuFixture;
 
 /**
  * Write a cache entry holding one discovered hook, with the fingerprint of the code.
@@ -115,6 +116,31 @@ describe('DiscoveryRunner integration', function () {
         // scanned one.
         expect($hooks->getItems())->toHaveCount(1);
         expect(wp_stub_get_calls('add_action'))->toHaveCount(1);
+    });
+
+    it('sorts the items that a warm cache restores by class name', function () {
+        // A cache written before the items were sorted, or by another version,
+        // replays its own order. The runner sorts again after the restore.
+        $pool = new ArrayAdapter();
+        $cache = new DiscoveryCache(DiscoveryCacheStrategy::FULL, $pool);
+        $location = testDiscoveryLocation();
+
+        $classes = new DiscoveryDiscovery(new DiscoveryConfig());
+        $classes->setItems(new DiscoveryItems()->addForLocation($location, [HookDiscovery::class]));
+
+        $hooks = new HookDiscovery(createTestContainer());
+        $hooks->setItems(new DiscoveryItems()->addForLocation($location, [
+            ['attribute' => new AsAction('init'), 'className' => MenuFixture::class, 'methodName' => 'onInit'],
+            ['attribute' => new AsAction('init'), 'className' => HookFixture::class, 'methodName' => 'onInit'],
+        ]));
+
+        $cache->store($location, [$classes, $hooks]);
+        new DiscoveryFingerprint(new DiscoveryLocations(testAppPath()))->save($pool);
+
+        $runner = new DiscoveryRunner(createTestContainer(), $cache, $pool, new DiscoveryLocations(testAppPath()));
+        $items = iterator_to_array($runner->getDiscoveries()[HookDiscovery::class]->getItems(), false);
+
+        expect(array_column($items, 'className'))->toBe([HookFixture::class, MenuFixture::class]);
     });
 
     it('scans again when the cache names a class that was deleted', function () {

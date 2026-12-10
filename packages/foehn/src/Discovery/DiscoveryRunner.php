@@ -130,10 +130,12 @@ final class DiscoveryRunner
     /**
      * Ensure all locations have been scanned and discoveries populated.
      *
-     * Discoveries end up sorted by class name. Scan order is filesystem order and a
-     * restored cache replays whatever order it was written in, so nothing about
-     * discovery is stable enough to register against; sorting makes a cold request
-     * and a warm one apply the same discoveries in the same sequence.
+     * Discoveries end up sorted by class name, and build() sorts the items of each
+     * location of each discovery by class name too. Scan order is filesystem order
+     * and a restored cache replays whatever order it was written in, so nothing
+     * about discovery is stable enough to register against; sorting makes a cold
+     * request and a warm one apply the same discoveries and items in the same
+     * sequence.
      */
     private function ensureDiscovered(): void
     {
@@ -241,6 +243,12 @@ final class DiscoveryRunner
         );
 
         $this->discoverOptInHooks($discoveries, $cache);
+
+        // Before the cache is written, so that the cache holds the same order that
+        // a scan gives.
+        foreach ($discoveries as $discovery) {
+            $discovery->setItems(DiscoveryItemOrder::byClassName($discovery->getItems()));
+        }
 
         // Which locations were scanned rather than restored. Answerable only now:
         // the discovery classes an entry has to hold are not known until the first

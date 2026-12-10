@@ -10,6 +10,11 @@ describe('AsMenu', function () {
 
         expect($attribute->location)->toBe('primary');
         expect($attribute->description)->toBe('Primary Navigation');
+        expect($attribute->order)->toBe(0);
+    });
+
+    it('accepts a registration order', function () {
+        expect(new AsMenu(location: 'footer', description: 'Footer', order: 10)->order)->toBe(10);
     });
 
     it('is readonly', function () {

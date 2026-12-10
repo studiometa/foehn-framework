@@ -64,4 +64,39 @@ trait IsWpDiscovery
     {
         $this->getItems()->add($location, $item);
     }
+
+    /**
+     * The items in the order they register: by the `order` of their attribute, then by class name.
+     *
+     * For a discovery whose attribute has an `int $order` argument, such as
+     * #[AsPostType]. The sort is across all locations, as for #[AsSeeder], so a
+     * project can put its items before or after the items of a package.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function itemsByOrder(): array
+    {
+        $items = [];
+
+        foreach ($this->getItems() as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            /** @var array<string, mixed> $item */
+            $items[] = $item;
+        }
+
+        usort(
+            $items,
+            static fn(array $a, array $b): int => (
+                [$a['attribute']->order ?? 0, $a['className'] ?? ''] <=> [
+                    $b['attribute']->order ?? 0,
+                    $b['className'] ?? '',
+                ]
+            ),
+        );
+
+        return $items;
+    }
 }

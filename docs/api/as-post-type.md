@@ -23,6 +23,7 @@ final readonly class AsPostType
         public ?int $menuPosition = null,
         public array $labels = [],
         public array|false|null $rewrite = null,
+        public int $order = 0,
     ) {}
 }
 ```
@@ -45,6 +46,7 @@ final readonly class AsPostType
 | `menuPosition` | `?int`                  | `null`                             | Position in the admin menu                         |
 | `labels`       | `array<string, string>` | `[]`                               | Custom labels (merged with auto-generated ones)    |
 | `rewrite`      | `array\|false\|null`    | `null`                             | Full rewrite config, `false` to disable, or `null` |
+| `order`        | `int`                   | `0`                                | Registration order. Lower registers first          |
 
 ## Usage
 
@@ -117,6 +119,22 @@ final class Event extends Post implements ConfiguresPostType
     }
 }
 ```
+
+## Registration order
+
+Post types register by `order`, lower first. Post types with the same `order` register by class name. The order is the same for the post types of the project and of the packages.
+
+WordPress shows the post types in the admin menu in the order of registration, after `menuPosition`. Two post types with the same `menuPosition`, or with no `menuPosition`, follow `order`:
+
+```php
+#[AsPostType(name: 'project', order: 1)]
+final class Project extends Post {}
+
+#[AsPostType(name: 'testimonial', order: 2)]
+final class Testimonial extends Post {}
+```
+
+See [Registration order](/guide/discovery#registration-order).
 
 ## Supported Features
 

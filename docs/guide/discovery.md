@@ -46,6 +46,12 @@ WordPress accepts each registration only on its own hook: a post type before `in
 
 A discovery with no [`#[AsDiscovery]`](/api/as-discovery) attribute runs in `Main`. In a phase, the discoveries run in the order of their class names. The full list of discoveries is in [DiscoveryRunner](/api/discovery-runner#discovery-phases).
 
+## Registration order
+
+A discovery registers its items in the order of the locations, and in a location, in the order of the class names. The scan reads the files in the order of the filesystem, which can be different on two servers. The sort makes the order the same on each server, with or without the [discovery cache](/guide/discovery-cache). The items of one class, such as the methods of a hook class, keep the order of their declaration.
+
+[`#[AsPostType]`](/api/as-post-type#registration-order), [`#[AsTaxonomy]`](/api/as-taxonomy#registration-order), [`#[AsMenu]`](/api/as-menu#registration-order) and [`#[AsAcfOptionsPage]`](/api/as-acf-options-page#registration-order) have an `order` argument. These items register by `order` (lower first), then by class name, in all locations together.
+
 A hook class registers its `#[AsAction]` and `#[AsFilter]` methods in the `Early` phase, on `after_setup_theme` at priority 1. A WordPress hook that fires before, such as `plugins_loaded` or `setup_theme`, never calls them. See [Hooks](/guide/hooks).
 
 ## Problems

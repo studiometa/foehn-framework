@@ -25,6 +25,7 @@ final readonly class AsAcfOptionsPage
         public bool $autoload = true,
         public ?string $updateButton = null,
         public ?string $updatedMessage = null,
+        public int $order = 0,
     ) {}
 
     public function getMenuSlug(): string {}
@@ -50,6 +51,7 @@ final readonly class AsAcfOptionsPage
 | `autoload`       | `bool`    | `true`          | Autoload options for better performance                                                                                                                |
 | `updateButton`   | `?string` | `null`          | Custom text for save button                                                                                                                            |
 | `updatedMessage` | `?string` | `null`          | Custom message after saving                                                                                                                            |
+| `order`          | `int`     | `0`             | Registration order. Lower registers first. See [Registration order](#registration-order)                                                               |
 
 ## Usage
 
@@ -129,6 +131,20 @@ final class ExternalSettings
     // Fields defined via ACF UI or JSON import
 }
 ```
+
+## Registration order
+
+Options pages register by `order`, lower first. Options pages with the same `order` register by class name. The sub-pages of one parent show in the admin menu in this order. The top-level pages with no `position` go to the end of the admin menu, in this order. `position` sets the place of a top-level page and is independent of `order`:
+
+```php
+#[AsAcfOptionsPage(pageTitle: 'Header', parentSlug: 'theme-settings', order: 1)]
+final class HeaderSettings {}
+
+#[AsAcfOptionsPage(pageTitle: 'Footer', parentSlug: 'theme-settings', order: 2)]
+final class FooterSettings {}
+```
+
+See [Registration order](/guide/discovery#registration-order).
 
 ## Helper Methods
 

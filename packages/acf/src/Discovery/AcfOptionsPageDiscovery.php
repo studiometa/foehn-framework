@@ -53,7 +53,7 @@ final class AcfOptionsPageDiscovery implements Discovery
     {
         // ACF options pages must be registered on acf/init
         add_action('acf/init', function (): void {
-            foreach ($this->getItems() as $item) {
+            foreach ($this->itemsByOrder() as $item) {
                 $this->registerOptionsPage($item);
             }
         });

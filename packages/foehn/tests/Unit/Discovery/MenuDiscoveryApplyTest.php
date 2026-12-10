@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Studiometa\Foehn\Attributes\AsMenu;
 use Studiometa\Foehn\Discovery\MenuDiscovery;
+use Tempest\Discovery\DiscoveryItems;
 use Tests\Fixtures\FooterMenuFixture;
 use Tests\Fixtures\MenuFixture;
 
@@ -64,9 +66,11 @@ describe('MenuDiscovery apply', function () {
         $calls = wp_stub_get_calls('register_nav_menus');
 
         expect($calls)->toHaveCount(1);
+        // By class name: FooterMenuFixture before MenuFixture, whatever the order
+        // of discovery.
         expect($calls[0]['args']['locations'])->toBe([
-            'primary' => 'Primary Navigation',
             'footer' => 'Footer Navigation',
+            'primary' => 'Primary Navigation',
         ]);
     });
 
@@ -88,5 +92,33 @@ describe('MenuDiscovery apply', function () {
         $navMenuCalls = wp_stub_get_calls('has_nav_menu');
         expect($navMenuCalls)->toHaveCount(1);
         expect($navMenuCalls[0]['args']['location'])->toBe('primary');
+    });
+
+    it('registers menu locations by order, then by class name', function () {
+        $this->discovery->setItems(new DiscoveryItems()->addForLocation($this->location, [
+            ['attribute' => new AsMenu(location: 'footer', description: 'Footer'), 'className' => 'App\\FooterMenu'],
+            ['attribute' => new AsMenu('social', 'Social', order: 20), 'className' => 'App\\AaaSocialMenu'],
+            ['attribute' => new AsMenu('primary', 'Primary', order: -1), 'className' => 'App\\PrimaryMenu'],
+            ['attribute' => new AsMenu(location: 'aside', description: 'Aside'), 'className' => 'App\\AsideMenu'],
+        ]));
+
+        $this->discovery->apply();
+
+        $calls = wp_stub_get_calls('register_nav_menus');
+
+        expect(array_keys($calls[0]['args']['locations']))->toBe(['primary', 'aside', 'footer', 'social']);
+    });
+
+    it('skips an item that is not an array when it orders the items', function () {
+        $this->discovery->setItems(new DiscoveryItems()->addForLocation($this->location, [
+            'App\\NotAnItem',
+            ['attribute' => new AsMenu(location: 'footer', description: 'Footer'), 'className' => 'App\\FooterMenu'],
+        ]));
+
+        $this->discovery->apply();
+
+        $calls = wp_stub_get_calls('register_nav_menus');
+
+        expect(array_keys($calls[0]['args']['locations']))->toBe(['footer']);
     });
 });

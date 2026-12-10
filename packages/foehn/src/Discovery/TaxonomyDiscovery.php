@@ -75,7 +75,7 @@ final class TaxonomyDiscovery implements Discovery
      */
     public function apply(): void
     {
-        foreach ($this->getItems() as $item) {
+        foreach ($this->itemsByOrder() as $item) {
             $this->registerTaxonomy($item);
         }
     }

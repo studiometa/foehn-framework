@@ -6,5 +6,5 @@ namespace App\Menus;
 
 use Studiometa\Foehn\Attributes\AsMenu;
 
-#[AsMenu('legal', 'Legal menu')]
+#[AsMenu('legal', 'Legal menu', order: 3)]
 final class LegalMenu {}
