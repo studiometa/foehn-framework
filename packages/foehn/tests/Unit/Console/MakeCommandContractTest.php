@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Console\ClassFileGenerator;
 use Studiometa\Foehn\Console\CliCommandInterface;
+use Studiometa\Foehn\Console\Commands\MakeAbilityCommand;
 use Studiometa\Foehn\Console\Commands\MakeBlockCommand;
 use Studiometa\Foehn\Console\Commands\MakeContextCommand;
 use Studiometa\Foehn\Console\Commands\MakeContextProviderCommand;
@@ -31,11 +32,17 @@ use Studiometa\Foehn\Console\WpCli;
  * than written out fifteen times. Per-command semantics live in
  * MakeCommandsTest.
  *
- * @return array<string, array{class: class-string<CliCommandInterface>, args: list<string>, path: string}>
+ * @return array<string, array{class: class-string<CliCommandInterface>, args: list<string>, path: string, also?: list<string>}>
  */
 function makeCommandContracts(): array
 {
     return [
+        'make:ability' => [
+            'class' => MakeAbilityCommand::class,
+            'args' => ['find-events'],
+            'path' => 'Abilities/FindEvents',
+            'also' => ['Abilities/FindEventsInput'],
+        ],
         'make:post-type' => [
             'class' => MakePostTypeCommand::class,
             'args' => ['gadget'],

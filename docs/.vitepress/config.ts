@@ -90,6 +90,7 @@ export default defineConfig({
           text: "Digging Deeper",
           items: [
             { text: "REST API", link: "/guide/rest-api" },
+            { text: "Abilities", link: "/guide/abilities" },
             { text: "Rewrite Rules", link: "/guide/rewrite-rules" },
             { text: "Settings Pages", link: "/guide/settings-pages" },
             { text: "Shortcodes", link: "/guide/shortcodes" },
@@ -199,6 +200,7 @@ export default defineConfig({
             { text: "#[AsJob]", link: "/api/as-job" },
             { text: "#[AsSeeder]", link: "/api/as-seeder" },
             { text: "#[AsCliCommand]", link: "/api/as-cli-command" },
+            { text: "#[AsAbility]", link: "/api/as-ability" },
             { text: "#[AsDiscovery]", link: "/api/as-discovery" },
           ],
         },

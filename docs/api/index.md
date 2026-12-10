@@ -56,11 +56,12 @@ An attribute on a class tells discovery what the class declares. Discovery regis
 
 ### Routes and commands
 
-| Attribute                               | Description                            |
-| --------------------------------------- | -------------------------------------- |
-| [`#[AsRestRoute]`](./as-rest-route)     | Register a REST API endpoint           |
-| [`#[AsRewriteRule]`](./as-rewrite-rule) | Register a rewrite rule, and answer it |
-| [`#[AsCliCommand]`](./as-cli-command)   | Register a WP-CLI command              |
+| Attribute                               | Description                                                         |
+| --------------------------------------- | ------------------------------------------------------------------- |
+| [`#[AsRestRoute]`](./as-rest-route)     | Register a REST API endpoint                                        |
+| [`#[AsRewriteRule]`](./as-rewrite-rule) | Register a rewrite rule, and answer it                              |
+| [`#[AsCliCommand]`](./as-cli-command)   | Register a WP-CLI command                                           |
+| [`#[AsAbility]`](./as-ability)          | Register an ability that AI agents, the REST API and WP-CLI can run |
 
 ### Jobs and content
 

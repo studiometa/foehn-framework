@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Studiometa\Foehn\Attributes\AsAbility;
 use Studiometa\Foehn\Attributes\AsBlock;
 use Studiometa\Foehn\Attributes\AsContextProvider;
 use Studiometa\Foehn\Attributes\AsImageSize;
@@ -10,6 +11,7 @@ use Studiometa\Foehn\Attributes\AsPostType;
 use Studiometa\Foehn\Attributes\AsTaxonomy;
 use Studiometa\Foehn\Attributes\AsTemplateController;
 use Studiometa\Foehn\Console\ClassFileGenerator;
+use Studiometa\Foehn\Console\Commands\MakeAbilityCommand;
 use Studiometa\Foehn\Console\Commands\MakeBlockCommand;
 use Studiometa\Foehn\Console\Commands\MakeContextProviderCommand;
 use Studiometa\Foehn\Console\Commands\MakeControllerCommand;
@@ -24,6 +26,8 @@ use Studiometa\Foehn\Console\Commands\MakeShortcodeCommand;
 use Studiometa\Foehn\Console\Commands\MakeTaxonomyCommand;
 use Studiometa\Foehn\Console\Scaffolder;
 use Studiometa\Foehn\Console\WpCli;
+use Studiometa\Foehn\Discovery\AbilityDiscovery;
+use Studiometa\Foehn\Discovery\DiscoveryProblems;
 
 beforeEach(function () {
     wp_stub_reset();
@@ -578,6 +582,71 @@ describe('make:seeder', function () {
         $report = json_decode(wp_stub_get_calls('wp_cli_line')[0]['args']['message'], true, flags: JSON_THROW_ON_ERROR);
 
         expect($report['notes'])->toContain('Run it: wp foehn seed --class=EventsSeeder');
+    });
+});
+
+describe('make:ability', function () {
+    it('generates an ability with its name, label, capability and public flag', function () {
+        new MakeAbilityCommand($this->cli, $this->scaffolder)(['shop/update-stock'], [
+            'class' => 'MakeUpdateStock',
+            'description' => 'Sets the stock of a product.',
+            'capability' => 'edit_others_posts',
+            'public' => true,
+        ]);
+
+        $contents = (string) file_get_contents(($this->path)('Abilities', 'MakeUpdateStock'));
+
+        expect($contents)->toContain('public function __invoke(MakeUpdateStockInput $input): array');
+        expect($contents)->not->toContain('use Studiometa\\Foehn\\Console\\Stubs');
+        expect($contents)->not->toContain('SkipDiscovery');
+
+        require ($this->path)('Abilities', 'MakeUpdateStockInput');
+
+        /** @var AsAbility $attribute */
+        $attribute = ($this->generatedAttribute)(($this->path)('Abilities', 'MakeUpdateStock'), AsAbility::class);
+
+        expect($attribute->name)->toBe('shop/update-stock');
+        expect($attribute->label)->toBe('Update stock');
+        expect($attribute->description)->toBe('Sets the stock of a product.');
+        expect($attribute->capability)->toBe('edit_others_posts');
+        expect($attribute->public)->toBeTrue();
+    });
+
+    it('puts a name with no namespace in the theme namespace, and keeps the ability private', function () {
+        new MakeAbilityCommand($this->cli, $this->scaffolder)(['find-events'], ['class' => 'MakeFindEvents']);
+
+        require ($this->path)('Abilities', 'MakeFindEventsInput');
+
+        /** @var AsAbility $attribute */
+        $attribute = ($this->generatedAttribute)(($this->path)('Abilities', 'MakeFindEvents'), AsAbility::class);
+
+        expect($attribute->name)->toBe('theme/find-events');
+        expect($attribute->description)->toBe('Find events.');
+        expect($attribute->capability)->toBe('edit_posts');
+        expect($attribute->public)->toBeFalse();
+    });
+
+    it('generates an ability that discovery registers with the schema of its input', function () {
+        new MakeAbilityCommand($this->cli, $this->scaffolder)(['search-posts'], ['class' => 'MakeSearchPosts']);
+
+        require ($this->path)('Abilities', 'MakeSearchPostsInput');
+        require ($this->path)('Abilities', 'MakeSearchPosts');
+
+        $problems = new DiscoveryProblems();
+        $discovery = new AbilityDiscovery($problems);
+        discoverFixture($discovery, 'Theme\\Abilities\\MakeSearchPosts');
+
+        expect($problems->all())->toBe([]);
+
+        $item = iterator_to_array($discovery->getItems(), false)[0];
+
+        expect($item['inputSchema']['required'])->toBe(['query']);
+        expect($item['inputSchema']['properties']['limit'])->toBe([
+            'description' => 'The maximum number of results',
+            'type' => 'integer',
+            'default' => 10,
+        ]);
+        expect($item['outputSchema'])->toBe(['type' => 'array', 'items' => ['type' => 'string']]);
     });
 });
 

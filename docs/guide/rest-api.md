@@ -518,3 +518,4 @@ The [page cache](/guide/page-cache) of Føhn does not store REST responses: each
 ## See Also
 
 - [API Reference: #[AsRestRoute]](/api/as-rest-route)
+- [Abilities](/guide/abilities): a task that AI agents can find and run, with a schema made from a DTO

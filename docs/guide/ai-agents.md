@@ -8,6 +8,8 @@ Føhn ships [Agent Skills](https://agentskills.io/): reference files that teach 
 | `foehn-acf`         | `studiometa/foehn-acf`          | `packages/acf/skills/foehn-acf/SKILL.md`                 |
 | `foehn-vite-plugin` | `@studiometa/foehn-vite-plugin` | `packages/vite-plugin/skills/foehn-vite-plugin/SKILL.md` |
 
+The skills help an agent that writes the code of a site. To let an agent use a site, give the site [abilities](/guide/abilities): tasks with a JSON Schema that an agent finds and runs through the MCP adapter.
+
 ## Read the installed skills
 
 Every Føhn package ships its skill in the package itself: `vendor/studiometa/foehn/skills/`, `vendor/studiometa/foehn-acf/skills/` and `node_modules/@studiometa/foehn-vite-plugin/skills/`. An agent that runs in the project can read them with WP-CLI, at the versions in `composer.lock` and `package-lock.json`, with nothing to install or pin:

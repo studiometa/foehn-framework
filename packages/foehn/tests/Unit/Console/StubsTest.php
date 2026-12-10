@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Console;
 
 use ReflectionClass;
+use Studiometa\Foehn\Attributes\AsAbility;
 use Studiometa\Foehn\Attributes\AsAction;
 use Studiometa\Foehn\Attributes\AsBlock;
 use Studiometa\Foehn\Attributes\AsBlockPattern;
@@ -17,6 +18,8 @@ use Studiometa\Foehn\Attributes\AsSeeder;
 use Studiometa\Foehn\Attributes\AsShortcode;
 use Studiometa\Foehn\Attributes\AsTaxonomy;
 use Studiometa\Foehn\Attributes\AsTemplateController;
+use Studiometa\Foehn\Console\Stubs\AbilityInputStub;
+use Studiometa\Foehn\Console\Stubs\AbilityStub;
 use Studiometa\Foehn\Console\Stubs\BlockPatternStub;
 use Studiometa\Foehn\Console\Stubs\BlockStub;
 use Studiometa\Foehn\Console\Stubs\ContextProviderStub;
@@ -41,6 +44,7 @@ use Studiometa\Foehn\Contracts\TemplateControllerInterface;
 use Studiometa\Foehn\Contracts\ViewEngineInterface;
 use Tempest\Discovery\SkipDiscovery;
 use WP_Block;
+use WP_Post;
 
 /**
  * A view engine that returns the template name and the context it got, so a test
@@ -217,6 +221,45 @@ describe('Stubs', function (): void {
         expect($attribute->width)->toBe(800);
         expect($attribute->height)->toBe(600);
         expect($attribute->crop)->toBeTrue();
+    });
+
+    it('AbilityStub has correct attributes and takes the input stub', function (): void {
+        $reflection = new ReflectionClass(AbilityStub::class);
+
+        expect($reflection->getAttributes(SkipDiscovery::class))
+            ->toHaveCount(1)
+            ->and($reflection->getAttributes(AsAbility::class))
+            ->toHaveCount(1)
+            ->and(new ReflectionClass(AbilityInputStub::class)->getAttributes(SkipDiscovery::class))
+            ->toHaveCount(1);
+
+        $attribute = $reflection->getAttributes(AsAbility::class)[0]->newInstance();
+        expect($attribute->name)->toBe('theme/dummy-ability');
+        expect((string) $reflection->getMethod('__invoke')->getParameters()[0]->getType())
+            ->toBe(AbilityInputStub::class);
+    });
+
+    it('AbilityStub returns the titles of the published posts that match the input', function (): void {
+        wp_stub_reset();
+
+        $post = new WP_Post();
+        $post->ID = 7;
+        $post->post_title = 'Hello';
+        $stored = new WP_Post();
+        $stored->post_title = 'World';
+        $GLOBALS['wp_stub_posts'][8] = $stored;
+        $GLOBALS['wp_stub_get_posts'] = [$post, 8];
+
+        $titles = new AbilityStub()(new AbilityInputStub('hello', 2));
+
+        expect($titles)->toBe(['Hello', 'World']);
+        expect(wp_stub_get_calls('get_posts')[0]['args']['args'])->toBe([
+            's' => 'hello',
+            'posts_per_page' => 2,
+            'post_status' => 'publish',
+        ]);
+
+        wp_stub_reset();
     });
 
     it('SeederStub has correct attributes and implements SeederInterface', function (): void {

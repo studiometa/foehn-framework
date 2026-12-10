@@ -1007,3 +1007,13 @@ if ! grep -qE '^run +[^ ]+ +2026-12-01_add_french_translation ' <<<"$migrate_sta
 $migrate_status"
 fi
 printf '✓ wp foehn migrate runs the demo migrations once, and none is pending\n'
+
+# #[AsAbility] on Demo\Abilities\FindProjects: the REST API of the Abilities API
+# lists the ability with the input schema that Føhn made from FindProjectsInput, and
+# runs it. The output is a list of ProjectSummary DTOs, turned into arrays.
+abilities="$(ddev exec 'cd /var/www/html && wp eval-file tests/smoke/abilities.php' 2>&1 | tr -d '\r' || true)"
+if ! grep -qx 'listed public year,limit' <<<"$abilities" || ! grep -qE '^ran 1 .+' <<<"$abilities"; then
+	fail "the REST API does not list or run the demo/find-projects ability
+$(grep -v Deprecated <<<"$abilities" | tail -12)"
+fi
+printf '✓ the REST API lists the demo/find-projects ability and runs it\n'

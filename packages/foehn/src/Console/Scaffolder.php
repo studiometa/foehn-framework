@@ -40,6 +40,24 @@ final readonly class Scaffolder
      */
     public function scaffold(GenerationRequest $request, array $assocArgs, string $summary, array $notes = []): void
     {
+        $this->scaffoldAll([$request], $assocArgs, $summary, $notes);
+    }
+
+    /**
+     * Generate the files of several requests that belong together, such as a class and
+     * its input DTO, and write them unless `--dry-run` is given.
+     *
+     * The first request is placed by the project conventions, and the others follow it
+     * into the same directory and namespace. When one of the files exists and
+     * `--force` is not given, no file is written: half of a set is not usable.
+     *
+     * @param non-empty-list<GenerationRequest> $requests
+     * @param array<string, mixed> $assocArgs The command's named arguments
+     * @param string $summary What the command made, e.g. 'Ability created'
+     * @param list<string> $notes What to do next, one line each
+     */
+    public function scaffoldAll(array $requests, array $assocArgs, string $summary, array $notes = []): void
+    {
         $format = $assocArgs['format'] ?? 'text';
 
         if (!is_string($format) || !in_array($format, self::FORMATS, true)) {
@@ -55,58 +73,117 @@ final readonly class Scaffolder
         $force = ($assocArgs['force'] ?? null) !== null;
         $dryRun = ($assocArgs['dry-run'] ?? null) !== null;
 
-        $file = $this->generator->generate($this->conventions?->place($request) ?? $request);
-        $status = $dryRun ? $this->generator->plan($file, $force) : $this->generator->write($file, $force);
+        $files = array_map($this->generator->generate(...), $this->place($requests));
+        $statuses = array_map(fn(GeneratedFile $file): GenerationStatus => $this->generator->plan(
+            $file,
+            $force,
+        ), $files);
+        $blocked = in_array(GenerationStatus::Exists, $statuses, true);
+
+        if (!$dryRun && !$blocked) {
+            $statuses = array_map(fn(GeneratedFile $file): GenerationStatus => $this->generator->write(
+                $file,
+                $force,
+            ), $files);
+        }
 
         if ($format === 'json') {
-            $this->cli->line($this->json($file, $status, $dryRun, $notes));
+            $this->cli->line($this->json($files, $statuses, $dryRun, $notes));
         }
 
-        if ($format === 'text') {
-            $this->text($file, $status, $summary, $notes);
+        if ($format === 'text' && !$blocked) {
+            $this->text($files, $statuses, $dryRun, $summary, $notes);
         }
 
-        if ($status === GenerationStatus::Exists) {
-            $this->cli->error(
-                "File already exists: {$this->cli->getRelativePath($file->path)}\n" . 'Use --force to overwrite.',
-            );
+        if ($blocked) {
+            $this->refuse($files, $statuses);
         }
     }
 
     /**
+     * Put the first request where the project keeps classes of its kind, and the
+     * others beside it.
+     *
+     * @param non-empty-list<GenerationRequest> $requests
+     * @return non-empty-list<GenerationRequest>
+     */
+    private function place(array $requests): array
+    {
+        $first = $this->conventions?->place($requests[0]) ?? $requests[0];
+        $placed = [$first];
+
+        foreach (array_slice($requests, 1) as $request) {
+            $placed[] = $first->namespace === null
+                ? $request
+                : $request->placedIn($first->subdirectory, $first->namespace, $request->parent);
+        }
+
+        return $placed;
+    }
+
+    /**
+     * @param list<GeneratedFile> $files
+     * @param list<GenerationStatus> $statuses
+     */
+    private function refuse(array $files, array $statuses): void
+    {
+        $existing = [];
+
+        foreach ($files as $index => $file) {
+            if ($statuses[$index] !== GenerationStatus::Exists) {
+                continue;
+            }
+
+            $existing[] = "File already exists: {$this->cli->getRelativePath($file->path)}";
+        }
+
+        $this->cli->error(implode("\n", $existing) . "\n" . 'Use --force to overwrite.');
+    }
+
+    /**
+     * @param list<GeneratedFile> $files
+     * @param list<GenerationStatus> $statuses
      * @param list<string> $notes
      */
-    private function json(GeneratedFile $file, GenerationStatus $status, bool $dryRun, array $notes): string
+    private function json(array $files, array $statuses, bool $dryRun, array $notes): string
     {
-        $entry = ['path' => $file->path, 'status' => $status->value];
+        $entries = [];
 
-        // A dry run reports what it would write; a real run wrote it, and the file is there to read.
-        if ($dryRun) {
-            $entry['contents'] = $file->contents;
+        foreach ($files as $index => $file) {
+            $entry = ['path' => $file->path, 'status' => $statuses[$index]->value];
+
+            // A dry run reports what it would write; a real run wrote it, and the file is there to read.
+            if ($dryRun) {
+                $entry['contents'] = $file->contents;
+            }
+
+            $entries[] = $entry;
         }
 
         return (string) json_encode(
-            ['dryRun' => $dryRun, 'files' => [$entry], 'notes' => $notes],
+            ['dryRun' => $dryRun, 'files' => $entries, 'notes' => $notes],
             JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
         );
     }
 
     /**
+     * @param list<GeneratedFile> $files
+     * @param list<GenerationStatus> $statuses
      * @param list<string> $notes
      */
-    private function text(GeneratedFile $file, GenerationStatus $status, string $summary, array $notes): void
+    private function text(array $files, array $statuses, bool $dryRun, string $summary, array $notes): void
     {
-        if ($status === GenerationStatus::Exists) {
-            return;
-        }
-
-        if ($status->isDryRun()) {
-            $this->preview($file, $status);
+        if ($dryRun) {
+            foreach ($files as $index => $file) {
+                $this->preview($file, $statuses[$index]);
+            }
 
             return;
         }
 
-        $this->cli->success("{$summary}: {$this->cli->getRelativePath($file->path)}");
+        $paths = array_map(fn(GeneratedFile $file): string => $this->cli->getRelativePath($file->path), $files);
+
+        $this->cli->success("{$summary}: " . implode(', ', $paths));
 
         if ($notes === []) {
             return;

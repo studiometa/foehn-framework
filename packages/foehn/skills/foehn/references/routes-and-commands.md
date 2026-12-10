@@ -2,7 +2,7 @@
 
 REST routes, rewrite rules, shortcodes, WP-CLI commands, background jobs, cron, Twig extensions and custom discoveries.
 
-Docs: [REST API](https://studiometa.github.io/foehn-framework/guide/rest-api.md), [Rewrite rules](https://studiometa.github.io/foehn-framework/guide/rewrite-rules.md), [Shortcodes](https://studiometa.github.io/foehn-framework/guide/shortcodes.md), [CLI commands](https://studiometa.github.io/foehn-framework/guide/cli-commands.md), [Twig extensions](https://studiometa.github.io/foehn-framework/guide/twig-extensions.md), [Custom discovery](https://studiometa.github.io/foehn-framework/guide/custom-discovery.md).
+Docs: [REST API](https://studiometa.github.io/foehn-framework/guide/rest-api.md), [Rewrite rules](https://studiometa.github.io/foehn-framework/guide/rewrite-rules.md), [Shortcodes](https://studiometa.github.io/foehn-framework/guide/shortcodes.md), [CLI commands](https://studiometa.github.io/foehn-framework/guide/cli-commands.md), [Abilities](https://studiometa.github.io/foehn-framework/guide/abilities.md), [Twig extensions](https://studiometa.github.io/foehn-framework/guide/twig-extensions.md), [Custom discovery](https://studiometa.github.io/foehn-framework/guide/custom-discovery.md).
 
 ## `#[AsRestRoute]`
 
@@ -165,6 +165,51 @@ final readonly class ImportProjectsCommand implements CliCommandInterface
 - `longDescription` uses the WP-CLI docblock format. WP-CLI reads the `## OPTIONS` synopsis from it to validate arguments.
 - Give `writes: true` to a command that changes content or files. When `wp_get_environment_type()` is `production`, Føhn then stops it before it runs, unless `--force` or `--dry-run` is given. Declare `[--force]` (and `[--dry-run]` when the command has it) in `longDescription`, or WP-CLI rejects the option. The command does not check the environment itself.
 - `Studiometa\Foehn\Console\WpCli` wraps `WP_CLI`: `log`, `line`, `success`, `warning`, `error`, `halt`, `confirm`, `prompt`, `table`, `colorize`, `withSpinner`. You can also call `WP_CLI` directly.
+
+## Abilities: `#[AsAbility]`
+
+An ability is one task that AI agents (through the `WordPress/mcp-adapter` plugin), the REST API and WP-CLI can find and run. Føhn registers it with `wp_register_ability()` on `wp_abilities_api_init`. Create one with `wp foehn make:ability <name>`.
+
+```php
+namespace App\Abilities;
+
+use Studiometa\Foehn\Attributes\AsAbility;
+
+final readonly class FindEventsInput
+{
+    /**
+     * @param string $month The month, as YYYY-MM
+     * @param list<string> $places The slugs of the places. Empty gives all places
+     */
+    public function __construct(
+        public string $month,
+        public array $places = [],
+        public int $limit = 10,
+    ) {}
+}
+
+#[AsAbility(
+    name: 'theme/find-events',           // namespace/name: lowercase letters, digits, dashes
+    label: 'Find events',
+    description: 'Finds the published events of a month.', // an agent reads it to choose the ability
+    capability: 'read',                  // default: edit_posts. Drives the permission callback
+    public: true,                        // meta.public. Default: false
+)]
+final readonly class FindEvents
+{
+    /** @return list<string> */
+    public function __invoke(FindEventsInput $input): array
+    {
+        // …
+    }
+}
+```
+
+- `__invoke()` takes no parameter or one input DTO. The constructor of the DTO is the input JSON Schema: scalars, `?T`, backed enums, nested DTOs, `list<T>` and `array<string, T>` (from `@var` or `@param`). A parameter with no default is required. The text of the `@param` tag, or the docblock summary of the promoted property, is the description.
+- The return type is the output schema: a DTO, a scalar, a backed enum or a typed array. The output is turned into arrays: a DTO gives its public properties, an enum its value.
+- `mixed`, a missing type, a union and `array` with no item type have no schema. Føhn does not register the ability and `wp foehn inspect problems` names the property.
+- `category` is `site` by default. A custom category must be registered with `wp_register_ability_category()` on `wp_abilities_api_categories_init`.
+- `public: true` does not let everyone run the ability: `capability` does. Choose it first.
 
 ## Background jobs: `#[AsJob]`
 

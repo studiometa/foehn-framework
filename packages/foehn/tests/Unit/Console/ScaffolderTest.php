@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Studiometa\Foehn\Console\ClassFileGenerator;
 use Studiometa\Foehn\Console\GenerationRequest;
 use Studiometa\Foehn\Console\Scaffolder;
+use Studiometa\Foehn\Console\Stubs\AbilityInputStub;
+use Studiometa\Foehn\Console\Stubs\AbilityStub;
 use Studiometa\Foehn\Console\Stubs\HooksStub;
 use Studiometa\Foehn\Console\WpCli;
 
@@ -184,4 +186,74 @@ describe('Scaffolder errors', function () {
         'a name it does not know' => ['yaml', 'yaml'],
         'the flag without a value' => [true, 'bool'],
     ]);
+});
+
+describe('Scaffolder with several files', function () {
+    beforeEach(function () {
+        $this->scaffoldAll = function (array $assocArgs, ?string $namespace = null): void {
+            $this->scaffolder->scaffoldAll(
+                [
+                    new GenerationRequest(
+                        stub: AbilityStub::class,
+                        subdirectory: 'Abilities',
+                        className: 'FindEvents',
+                        replacements: [
+                            'use ' . AbilityInputStub::class . ";\n" => '',
+                            'AbilityInputStub' => 'FindEventsInput',
+                        ],
+                        namespace: $namespace,
+                    ),
+                    new GenerationRequest(
+                        stub: AbilityInputStub::class,
+                        subdirectory: 'Abilities',
+                        className: 'FindEventsInput',
+                    ),
+                ],
+                $assocArgs,
+                'Ability created',
+            );
+        };
+        $this->ability = $this->appPath . '/Abilities/FindEvents.php';
+        $this->input = $this->appPath . '/Abilities/FindEventsInput.php';
+        $this->relative = static fn(string $path): string => new WpCli()->getRelativePath($path);
+    });
+
+    it('writes every file and reports them on one line', function () {
+        ($this->scaffoldAll)([]);
+
+        expect($this->ability)->toBeFile();
+        expect($this->input)->toBeFile();
+        expect(($this->messages)('wp_cli_success'))
+            ->toBe('Ability created: ' . ($this->relative)($this->ability) . ', ' . ($this->relative)($this->input));
+    });
+
+    it('writes no file when one of them exists', function () {
+        mkdir(dirname($this->input), 0o755, true);
+        file_put_contents($this->input, '<?php // hand-edited');
+
+        ($this->scaffoldAll)(['format' => 'json']);
+
+        expect(file_exists($this->ability))->toBeFalse();
+        expect(file_get_contents($this->input))->toBe('<?php // hand-edited');
+        expect(($this->json)()['files'])->toBe([
+            ['path' => $this->ability, 'status' => 'would-create'],
+            ['path' => $this->input, 'status' => 'exists'],
+        ]);
+        expect(($this->messages)('wp_cli_error'))
+            ->toBe('File already exists: ' . ($this->relative)($this->input) . "\nUse --force to overwrite.");
+    });
+
+    it('previews every file on a dry run', function () {
+        ($this->scaffoldAll)(['dry-run' => true]);
+
+        expect(substr_count(($this->messages)('wp_cli_log'), 'Would create:'))->toBe(2);
+        expect(file_exists($this->ability))->toBeFalse();
+    });
+
+    it('puts every file in the namespace of the first one', function () {
+        ($this->scaffoldAll)([], 'Theme\\Events');
+
+        expect(file_get_contents($this->ability))->toContain('namespace Theme\Events;');
+        expect(file_get_contents($this->input))->toContain('namespace Theme\Events;');
+    });
 });
