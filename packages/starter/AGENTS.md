@@ -70,7 +70,7 @@ Each line gives the command that prints the file. When WordPress cannot boot, re
 
 ```bash
 composer analyse    # static analysis of theme/app: after `composer update`, it lists the code that the update broke
-composer lint       # PHP lint and format
+composer lint       # PHP lint, format and the conventions of Føhn (mago-foehn.toml)
 composer test       # PHP unit tests
 composer test:smoke # the site in ddev: needs a started ddev (`ddev start`)
 npm run lint        # JS, CSS and Twig

@@ -119,10 +119,34 @@ The files of `studiometa/foehn-base-dev`:
 | `tests/php/stubs.php`     | `seed`    | The WordPress stubs of the project.                                                |
 | `phpunit.xml`             | `merge`   | The unit test suite in `tests/php/Unit`, for the code in `theme/app`.              |
 | `mago.toml`               | `merge`   | The configuration of Mago for `theme/app`.                                         |
+| `mago-foehn.toml`         | `managed` | The [conventions of Føhn](#the-conventions-of-foehn), checked by `mago guard`.     |
 
 - The nginx files are not in the configuration of the server until you include them. Include `foehn-http.conf` in the `http` context, and `foehn-server.conf` in the `server` block of the site, before `location /`. With uploads in a bucket, the `/_image/` rule is different: see [Images](./images.md#serve-the-cache-from-the-webserver).
 - To add your own Pest helpers, write them in `config/scaffold/tests/php/Pest.php.append`, without the `<?php` tag. See [Add to a managed file](#add-to-a-managed-file).
 - Composer does not install the `require-dev` of a dependency, so the tools are in the `require` of `studiometa/foehn-base-dev`. `composer install --no-dev` does not install this package, and does not change its files.
+
+### The conventions of Føhn {#the-conventions-of-foehn}
+
+`mago-foehn.toml` has the rules of Føhn for the code of the project. The starter runs them in `composer lint`, so the CI of each project runs them:
+
+```bash
+mago --config mago-foehn.toml guard
+```
+
+The rules check which classes the project uses. They do not check the folders of the project, because discovery finds a class in any folder. A rule applies to each namespace of `theme/app/`, and also to the `*.config.php` files.
+
+| The project does not use                      | Why                                                                                            |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `Studiometa\Foehn\Cache\Ttl`                  | It is `@internal` in Føhn. A release can change or remove it without a note in the changelog.  |
+| `Tempest\Support\**`, `Tempest\Generation\**` | Føhn installs these packages of Tempest for its own use. They are not part of the API of Føhn. |
+
+The project can use the parts of Tempest that the documentation of Føhn shows: `Tempest\Container\` (`get()`, `Container`), `Tempest\Discovery\` (a [custom discovery](./custom-discovery.md), `DiscoveryCacheStrategy`) and `Tempest\Reflection\` (the `ClassReflector` that a discovery receives).
+
+`studiometa/foehn-base-dev` manages the file: a release of Føhn can add a rule. When a new rule finds code that an older release allowed, the changelog says how to change the code.
+
+- Mago does not merge two configuration files, so `mago-foehn.toml` has its own `[source]`: `theme/app`, with `vendor` in `includes`. When the code of the project is in another folder, give the folder to the command: `mago --config mago-foehn.toml guard src`.
+- Put the rules of the project in `[guard]` of `mago.toml`, which the project owns, and add `mago guard` to the `lint` script. See the [guard of Mago](https://mago.carthage.software/latest/en/tools/guard/overview).
+- To add a rule to `mago-foehn.toml` itself, write it in `config/scaffold/mago-foehn.toml.append`. See [Add to a managed file](#add-to-a-managed-file).
 
 ### Exact pins in the project
 
