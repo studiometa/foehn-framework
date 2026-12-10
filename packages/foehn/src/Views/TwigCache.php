@@ -83,11 +83,8 @@ final readonly class TwigCache
                 RecursiveIteratorIterator::CHILD_FIRST,
             );
 
+            /** @var SplFileInfo $entry */
             foreach ($entries as $entry) {
-                if (!$entry instanceof SplFileInfo) {
-                    continue;
-                }
-
                 $path = $entry->getPathname();
 
                 if ($entry->isDir() && !$entry->isLink()) {
