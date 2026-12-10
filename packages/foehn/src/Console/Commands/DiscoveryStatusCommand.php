@@ -94,7 +94,7 @@ final class DiscoveryStatusCommand implements CliCommandInterface
 
         if ($outdated) {
             $this->cli->warning(
-                'Discovery cache was written for other code. The next request clears it and scans again.',
+                'Discovery cache was written for other code. Discovery clears it and scans again: this command did it when it checked the problems.',
             );
 
             return;
