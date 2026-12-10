@@ -21,7 +21,8 @@ final class TemplateNames
     /**
      * A single post: its page template, `single-{type}-{slug}`, `single-{type}`, `single`.
      *
-     * A post of type `post` has no `single-post`: it renders `single`.
+     * A post of type `post` gets `single-post` too, as in the WordPress hierarchy. A
+     * project with no controller for `single-post` still renders `single`.
      *
      * @param string|null $template The page template the post selects, as
      *                              `get_page_template_slug()` gives it.
@@ -32,7 +33,7 @@ final class TemplateNames
         return [
             ...self::pageTemplate($template),
             ...($slug !== null ? ["single-{$postType}-{$slug}"] : []),
-            ...($postType !== 'post' ? ["single-{$postType}"] : []),
+            "single-{$postType}",
             'single',
         ];
     }

@@ -29,6 +29,7 @@ final readonly class AsTemplateController
 Uses WordPress template hierarchy names:
 
 - `'single'` — Single posts
+- `'single-post'` — Single posts of type `post`
 - `'single-product'` — Single product posts
 - `'archive'` — Archive pages
 - `'category'` — Category archives

@@ -10,8 +10,9 @@ describe('TemplateNames', function () {
         expect(TemplateNames::single('product', null, null))->toBe(['single-product', 'single']);
     });
 
-    it('gives a post of type post no single-post', function () {
-        expect(TemplateNames::single('post', 'hello', null))->toBe(['single-post-hello', 'single']);
+    it('gives a post of type post single-post, as the WordPress hierarchy does', function () {
+        expect(TemplateNames::single('post', 'hello', null))->toBe(['single-post-hello', 'single-post', 'single']);
+        expect(TemplateNames::single('post', null, null))->toBe(['single-post', 'single']);
     });
 
     it('names a page by its slug, then its ID', function () {

@@ -90,6 +90,15 @@ describe('TestUrls', function () {
         expect($urls->of('single'))->toBe(['url' => null, 'noUrl' => "Its sample URLs render 'single-*' instead."]);
     });
 
+    it('gives single-post the newest post of type post', function () {
+        newestPosts(['post' => samplePost(1, 'hello')]);
+
+        $urls = testUrls(['App\\Post' => 'single-post', 'App\\Single' => 'single']);
+
+        expect($urls->of('single-post')['url'])->toBe('http://example.com/hello/');
+        expect($urls->of('single'))->toBe(['url' => null, 'noUrl' => "Its sample URLs render 'single-post' instead."]);
+    });
+
     it('says when no published post renders a single template', function () {
         $GLOBALS['wp_stub_public_post_types'] = ['event'];
 
