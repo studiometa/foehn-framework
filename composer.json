@@ -104,7 +104,7 @@
         "test:coverage:places": "pest --configuration=packages/places/phpunit.xml --test-directory=packages/places/tests --coverage --coverage-clover=coverage/clover-places.xml",
         "test:coverage:search": "pest --configuration=packages/search/phpunit.xml --test-directory=packages/search/tests --coverage --coverage-clover=coverage/clover-search.xml",
         "analyse": "mago analyse",
-        "lint": "mago lint && mago fmt --check",
+        "lint": "mago lint && mago fmt --check && mago guard && mago --config mago-guard-foehn.toml guard",
         "fix": "mago lint --fix && mago fmt"
     },
     "config": {

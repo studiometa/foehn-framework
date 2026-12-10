@@ -46,7 +46,7 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress
 
-      - name: Run Mago lint
+      - name: Run Mago lint, format check and guard
         run: composer lint
 
   markdown-format:

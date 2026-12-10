@@ -1,0 +1,46 @@
+# A second `mago guard` run, on studiometa/foehn only. `composer lint` runs it.
+#
+# studiometa/foehn-acf shares the `Studiometa\Foehn\` namespace with
+# studiometa/foehn, and the guard matches a source by its namespace, not by its
+# file. So `mago.toml` cannot forbid studiometa/foehn to use studiometa/foehn-acf.
+# This run reads only `packages/foehn/src`, and forbids the classes of
+# studiometa/foehn-acf. When you add a class to `packages/acf/src`, make sure that
+# a selector below matches it.
+php-version = "8.4"
+
+[source]
+paths = ["packages/foehn/src"]
+includes = ["vendor", "packages/foehn/stubs"]
+
+[guard]
+mode = "perimeter"
+
+[[guard.perimeter.restrictions]]
+dependency = "Studiometa\\Foehn\\**\\*Acf*"
+deny-from = ["Studiometa\\Foehn\\**", "@global"]
+reason = "studiometa/foehn does not depend on studiometa/foehn-acf."
+
+[[guard.perimeter.restrictions]]
+dependency = "Studiometa\\Foehn\\Acf\\**"
+deny-from = ["Studiometa\\Foehn\\**", "@global"]
+reason = "studiometa/foehn does not depend on studiometa/foehn-acf."
+
+[[guard.perimeter.restrictions]]
+dependency = "Studiometa\\Foehn\\Console\\Stubs\\FieldGroupStub"
+deny-from = ["Studiometa\\Foehn\\**", "@global"]
+reason = "studiometa/foehn does not depend on studiometa/foehn-acf."
+
+[[guard.perimeter.restrictions]]
+dependency = "Studiometa\\Foehn\\Console\\Stubs\\OptionsPageStub"
+deny-from = ["Studiometa\\Foehn\\**", "@global"]
+reason = "studiometa/foehn does not depend on studiometa/foehn-acf."
+
+[[guard.perimeter.restrictions]]
+dependency = "Studiometa\\Foehn\\Console\\Commands\\MakeFieldGroupCommand"
+deny-from = ["Studiometa\\Foehn\\**", "@global"]
+reason = "studiometa/foehn does not depend on studiometa/foehn-acf."
+
+[[guard.perimeter.restrictions]]
+dependency = "Studiometa\\Foehn\\Console\\Commands\\MakeOptionsPageCommand"
+deny-from = ["Studiometa\\Foehn\\**", "@global"]
+reason = "studiometa/foehn does not depend on studiometa/foehn-acf."

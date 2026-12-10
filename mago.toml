@@ -61,3 +61,101 @@ ignore = [
     "non-documented-method",      # ACF Builder uses __call() extensively
     "template-constraint-violation",  # WP_REST_Request::get_param() has complex generics
 ]
+
+# Package boundaries, checked by `mago guard` (part of `composer lint`).
+#
+# Restrictions say which namespaces can use a package. Rules list all the
+# dependencies that the code of a namespace can use. A source is matched by its
+# namespace, not by its file. Each `*.config.php` file is in the global
+# namespace, so the restrictions also allow `@global`.
+#
+# studiometa/foehn-acf shares the `Studiometa\Foehn\` namespace with
+# studiometa/foehn, so a namespace cannot tell them apart. `mago-guard-foehn.toml`
+# checks that studiometa/foehn does not use studiometa/foehn-acf.
+[guard]
+mode = "perimeter"
+
+[guard.perimeter.layers]
+php = ["@native", "@global"]
+foehn = ["Studiometa\\Foehn\\**"]
+
+# studiometa/foehn does not depend on the other packages, and the packages do
+# not depend on one another, except on studiometa/foehn.
+
+[[guard.perimeter.restrictions]]
+dependency = "Studiometa\\Foehn\\Places\\**"
+allow-from = ["Studiometa\\Foehn\\Places\\**", "@global"]
+reason = "Only studiometa/foehn-places uses its classes."
+
+[[guard.perimeter.restrictions]]
+dependency = "Studiometa\\Foehn\\Search\\**"
+# The place search of studiometa/foehn-places uses `SearchQuery` when
+# studiometa/foehn-search is installed. foehn-places suggests it, and does not
+# require it.
+allow-from = ["Studiometa\\Foehn\\Search\\**", "Studiometa\\Foehn\\Places\\Search\\", "@global"]
+reason = "Only studiometa/foehn-search and the optional integration of studiometa/foehn-places use its classes."
+
+[[guard.perimeter.restrictions]]
+dependency = "Studiometa\\FoehnInstaller\\**"
+allow-from = ["Studiometa\\FoehnInstaller\\**"]
+reason = "Only studiometa/foehn-installer uses its classes."
+
+[[guard.perimeter.restrictions]]
+dependency = "App\\**"
+allow-from = ["App\\**", "@global"]
+reason = "The packages do not depend on the starter theme."
+
+[[guard.perimeter.restrictions]]
+dependency = "Demo\\**"
+allow-from = ["Demo\\**", "@global"]
+reason = "The packages do not depend on the demo theme."
+
+# The add-on packages use only the public API of studiometa/foehn. Føhn has no
+# internal namespace: a class with `@internal` is internal. Keep this list in
+# sync with the `@internal` classes of `packages/foehn/src`. A method with
+# `@internal` (`Kernel::reset()`, `Settings::clear()`) is for tests, and the
+# guard cannot select a method.
+
+[[guard.perimeter.restrictions]]
+dependency = "Studiometa\\Foehn\\Cache\\Ttl"
+allow-from = ["Studiometa\\Foehn\\Cache\\"]
+reason = "`Ttl` is internal to the cache of studiometa/foehn."
+
+# Each package uses only the packages that its composer.json requires.
+
+[[guard.perimeter.rules]]
+namespace = "Studiometa\\FoehnInstaller\\"
+permit = ["@native", "Studiometa\\FoehnInstaller\\**", "Composer\\**"]
+reason = "studiometa/foehn-installer is a standalone Composer plugin."
+
+[[guard.perimeter.rules]]
+namespace = "Studiometa\\Foehn\\Places\\"
+# studiometa/foehn gives its Tempest container to the add-on packages
+# (`#[Singleton]`, `Tempest\Container\get()`).
+permit = ["@layer:php", "@layer:foehn", "Timber\\**", "Tempest\\Container\\**"]
+reason = "studiometa/foehn-places requires only studiometa/foehn and timber/timber."
+
+[[guard.perimeter.rules]]
+namespace = "Studiometa\\Foehn\\Search\\"
+# `Tempest\Discovery\Discovery::discover()` takes a `ClassReflector`, from
+# tempest/reflection, which tempest/discovery requires.
+permit = ["@layer:php", "@layer:foehn", "Loupe\\**", "Tempest\\Container\\**", "Tempest\\Discovery\\**", "Tempest\\Reflection\\**"]
+reason = "studiometa/foehn-search requires only studiometa/foehn, loupe/loupe, tempest/container and tempest/discovery."
+
+# A namespace with no rule can use nothing, so the other namespaces get `@all`.
+# The restrictions above still apply to them.
+
+[[guard.perimeter.rules]]
+namespace = "Studiometa\\Foehn\\"
+permit = ["@all"]
+reason = "studiometa/foehn and studiometa/foehn-acf: only the restrictions apply."
+
+[[guard.perimeter.rules]]
+namespace = "App\\"
+permit = ["@all"]
+reason = "The starter theme: only the restrictions apply."
+
+[[guard.perimeter.rules]]
+namespace = "@global"
+permit = ["@all"]
+reason = "The `*.config.php` files: only the restrictions apply."

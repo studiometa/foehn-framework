@@ -32,7 +32,7 @@ Run all commands from the monorepo root. Pest needs `--test-directory`, so do no
 ```bash
 composer test          # all PHP suites (composer test:foehn, test:acf, test:places, ...)
 composer test:smoke    # the framework smoke suite, against the starter
-composer lint          # mago lint + mago fmt --check
+composer lint          # mago lint + mago fmt --check + mago guard (package boundaries)
 composer fix           # mago lint --fix + mago fmt
 composer analyse       # mago analyse
 npm run test:editor    # JavaScript tests of packages/foehn
@@ -48,6 +48,7 @@ The pre-commit hook runs `composer fix` on PHP files and oxfmt on Markdown files
 - An attribute is a `final readonly class` in `src/Attributes/`, with `#[Attribute]`. Its constructor gives all its arguments and their defaults.
 - A discovery implements `Tempest\Discovery\Discovery` with the `IsDiscovery` trait. `discover()` records items. `apply()` registers them with WordPress. `#[AsDiscovery(phase: ...)]` sets the phase (`Early`, `Main`, `Late`). With no attribute, the phase is `Main`.
 - Tests go in the `tests/` folder of the package, with the same folders as `src/`.
+- `mago guard` checks the package boundaries: `[guard]` in `mago.toml`, and `mago-guard-foehn.toml` for `foehn` and `acf`, which share a namespace. `foehn` does not use the other packages, an add-on uses only what its `composer.json` requires and no `@internal` class of `foehn`, and `installer` uses only Composer. When a package gets a new dependency, update its rule.
 
 ## Rules for each feature
 
