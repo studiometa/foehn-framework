@@ -199,7 +199,7 @@ wp foehn make:shortcode button
 
 ### make:block
 
-Writes a native block and names its Twig template. See [Native Blocks](/guide/native-blocks).
+Writes a native block and names its Twig template. The class injects `ViewEngineInterface`, and its `render()` renders `blocks/<name>` with the data of `compose()`. Create `templates/blocks/<name>.twig` and the block renders it. See [Native Blocks](/guide/native-blocks).
 
 ```bash
 wp foehn make:block hero
@@ -237,6 +237,8 @@ wp foehn make:pattern hero-with-cta --categories=featured,banner
 With [`studiometa/foehn-acf`](/guide/acf-blocks), the ACF commands go under `wp foehn-acf`.
 
 ### make:acf-block
+
+Writes an ACF block and names its Twig template. The class injects `ViewEngineInterface`, and its `render()` renders `blocks/<name>` with the composed context. Create `templates/blocks/<name>.twig` and the block renders it. See [ACF Blocks](/guide/acf-blocks).
 
 ```bash
 wp foehn-acf make:acf-block hero --fields=text,wysiwyg,image,cta

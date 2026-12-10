@@ -16,4 +16,5 @@ use Rector\Config\RectorConfig;
  */
 return RectorConfig::configure()->withSets([
     __DIR__ . '/0.14.0.php',
+    __DIR__ . '/0.15.0.php',
 ]);

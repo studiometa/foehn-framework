@@ -320,7 +320,6 @@ The categories go first in the inserter. A slug that is already registered, by c
     ancestor: [],
     interactivity: true,
     interactivityNamespace: 'theme/accordion',
-    template: 'blocks/accordion',
     allowedBlocks: ['core/heading', 'core/paragraph'],
     innerBlocksTemplate: [['core/heading', ['level' => 3]]],
     innerBlocksTemplateLock: 'insert',

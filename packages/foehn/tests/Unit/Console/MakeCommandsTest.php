@@ -339,6 +339,22 @@ describe('make:block', function () {
             ->toBeFalse();
     });
 
+    it('renders the template of the block with the data of compose()', function (array $options) {
+        new MakeBlockCommand($this->cli, $this->scaffolder)(['hero'], ['class' => 'MakeHeroBlock', ...$options]);
+
+        $contents = file_get_contents(($this->path)('Blocks', 'MakeHeroBlock'));
+
+        expect($contents)
+            ->toContain('private ViewEngineInterface $view')
+            ->toContain(
+                "return \$this->view->render('blocks/hero', \$this->compose(\$attributes, \$content, \$block));",
+            )
+            ->not->toContain('dummy-block');
+    })->with([
+        'static' => [[]],
+        'interactive' => [['interactive' => true]],
+    ]);
+
     it('generates an interactive block from the interactive stub', function () {
         new MakeBlockCommand($this->cli, $this->scaffolder)(['counter'], [
             'class' => 'MakeCounterBlock',

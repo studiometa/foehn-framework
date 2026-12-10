@@ -165,6 +165,9 @@ final class MakeAcfBlockCommand implements CliCommandInterface
                     'compose' => [
                         $this->getDefaultComposeCode() => $this->generateComposeCode($fields),
                     ],
+                    'render' => [
+                        "'blocks/dummy-acf-block'" => "'blocks/{$name}'",
+                    ],
                 ],
             ),
             $assocArgs,

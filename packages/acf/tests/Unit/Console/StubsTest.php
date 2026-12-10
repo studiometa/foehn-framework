@@ -12,7 +12,39 @@ use Studiometa\Foehn\Console\Stubs\AcfBlockStub;
 use Studiometa\Foehn\Console\Stubs\FieldGroupStub;
 use Studiometa\Foehn\Console\Stubs\OptionsPageStub;
 use Studiometa\Foehn\Contracts\AcfBlockInterface;
+use Studiometa\Foehn\Contracts\ViewEngineInterface;
 use Tempest\Discovery\SkipDiscovery;
+
+/**
+ * A view engine that returns the template name and the context it got, so a test
+ * can check what a stub renders.
+ */
+function stubRecordingView(): ViewEngineInterface
+{
+    return new class implements ViewEngineInterface {
+        public function render(string $template, array|object $context = []): string
+        {
+            return $template . ' ' . json_encode($context);
+        }
+
+        public function renderFirst(array $templates, array|object $context = []): string
+        {
+            return $this->render($templates[0], $context);
+        }
+
+        public function exists(string $template): bool
+        {
+            return true;
+        }
+
+        public function share(string $key, mixed $value): void {}
+
+        public function getShared(): array
+        {
+            return [];
+        }
+    };
+}
 
 /**
  * The stubs the make: commands copy from.
@@ -55,5 +87,11 @@ describe('ACF stubs', function (): void {
 
         $attribute = $reflection->getAttributes(AsAcfOptionsPage::class)[0]->newInstance();
         expect($attribute->menuSlug)->toBe('dummy-options');
+    });
+
+    it('AcfBlockStub renders blocks/<name> with the context it gets', function (): void {
+        $html = new AcfBlockStub(stubRecordingView())->render(['title' => 'Hello']);
+
+        expect($html)->toBe('blocks/dummy-acf-block ' . json_encode(['title' => 'Hello']));
     });
 });

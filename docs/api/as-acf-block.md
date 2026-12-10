@@ -21,7 +21,6 @@ final readonly class AsAcfBlock
         public array $keywords = [],
         public string $mode = 'preview',
         public array $supports = [],
-        public ?string $template = null,
         public array $postTypes = [],
         public ?string $parent = null,
     ) {}
@@ -42,7 +41,6 @@ final readonly class AsAcfBlock
 | `keywords`    | `string[]` | `[]`        | Search keywords                                                                      |
 | `mode`        | `string`   | `'preview'` | Display mode: `preview`, `edit`, `auto`                                              |
 | `supports`    | `array`    | `[]`        | Block supports. Merged over `['align' => false, 'mode' => true, 'multiple' => true]` |
-| `template`    | `?string`  | `null`      | Custom template path                                                                 |
 | `postTypes`   | `string[]` | `[]`        | Allowed post types (empty = all)                                                     |
 | `parent`      | `?string`  | `null`      | Parent block name                                                                    |
 

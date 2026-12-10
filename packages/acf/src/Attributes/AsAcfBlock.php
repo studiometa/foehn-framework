@@ -23,7 +23,6 @@ final readonly class AsAcfBlock
      * @param string[] $keywords Search keywords
      * @param string $mode Display mode: 'preview', 'edit', or 'auto'
      * @param array<string, mixed> $supports Block supports configuration
-     * @param string|null $template Template path (auto-resolved if null)
      * @param string[] $postTypes Allowed post types (empty = all)
      * @param string|null $parent Parent block name (for inner blocks)
      */
@@ -36,7 +35,6 @@ final readonly class AsAcfBlock
         public array $keywords = [],
         public string $mode = 'preview',
         public array $supports = [],
-        public ?string $template = null,
         public array $postTypes = [],
         public ?string $parent = null,
     ) {}
