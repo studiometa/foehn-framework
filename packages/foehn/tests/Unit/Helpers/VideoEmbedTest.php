@@ -163,6 +163,12 @@ describe('VideoEmbed', function () {
                 expect($url)->toContain('start=3750');
             });
 
+            it('ignores a timestamp given as an array', function () {
+                $url = VideoEmbed::embedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t[]=120');
+
+                expect($url)->toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+            });
+
             it('works with youtu.be URLs', function () {
                 $url = VideoEmbed::embedUrl('https://youtu.be/dQw4w9WgXcQ');
 

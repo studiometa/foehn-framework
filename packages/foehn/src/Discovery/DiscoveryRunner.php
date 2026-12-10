@@ -421,6 +421,7 @@ final class DiscoveryRunner
             return;
         }
 
+        /** @var DiscoveryProblems|null $problems */
         $problems = array_find(
             $discoveries,
             static fn(Discovery $discovery): bool => $discovery instanceof DiscoveryProblems,

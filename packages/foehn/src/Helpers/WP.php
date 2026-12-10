@@ -25,6 +25,7 @@ final class WP
     public static function db(): wpdb
     {
         // @mago-expect lint:no-global
+        /** @var wpdb */
         return $GLOBALS['wpdb'];
     }
 
@@ -34,6 +35,7 @@ final class WP
     public static function query(): WP_Query
     {
         // @mago-expect lint:no-global
+        /** @var WP_Query */
         return $GLOBALS['wp_query'];
     }
 
@@ -43,6 +45,7 @@ final class WP
     public static function post(): ?WP_Post
     {
         // @mago-expect lint:no-global
+        /** @var WP_Post|null */
         return $GLOBALS['post'] ?? null;
     }
 

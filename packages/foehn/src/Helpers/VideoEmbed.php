@@ -224,11 +224,12 @@ final class VideoEmbed
 
         parse_str($query, $params);
 
-        if (($params['t'] ?? null) === null) {
+        $time = $params['t'] ?? null;
+
+        // `?t[]=120` gives an array.
+        if (!is_string($time)) {
             return null;
         }
-
-        $time = $params['t'];
 
         // If it's already a number, return it
         if (is_numeric($time)) {

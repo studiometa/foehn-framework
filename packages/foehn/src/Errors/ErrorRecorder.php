@@ -82,7 +82,6 @@ final class ErrorRecorder
         $previousErrorHandler = set_error_handler($this->handleError(...));
         $this->previousErrorHandler = $previousErrorHandler;
 
-        /** @var (callable(Throwable): void)|null $previousExceptionHandler */
         $previousExceptionHandler = set_exception_handler($this->handleException(...));
         $this->previousExceptionHandler = $previousExceptionHandler;
 

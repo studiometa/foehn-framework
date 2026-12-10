@@ -56,7 +56,6 @@ final class JobSerializer
             throw new InvalidArgumentException("Job class '{$className}' does not exist.");
         }
 
-        /** @var ReflectionClass<object> $reflection */
         $reflection = new ReflectionClass($className);
         $constructor = $reflection->getConstructor();
 

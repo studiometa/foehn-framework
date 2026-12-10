@@ -180,10 +180,8 @@ final class BlockDiscovery implements Discovery
             $interactivityNamespace,
             $isContainer,
         ): string {
-            /** @var BlockInterface $instance */
             $instance = get($className);
 
-            /** @var BlockRenderer $renderer */
             $renderer = get(BlockRenderer::class);
 
             return $renderer->render($instance, $attributes, $content, $block, $interactivityNamespace, $isContainer);

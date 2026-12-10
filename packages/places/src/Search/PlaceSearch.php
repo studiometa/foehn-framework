@@ -230,7 +230,8 @@ final class PlaceSearch
         $query = WP::query();
         $places = [];
 
-        foreach ($query->posts as $post) {
+        // WP_Query::$posts is null until a query runs.
+        foreach ($query->posts ?? [] as $post) {
             $place = Timber::get_post($post);
 
             if ($place instanceof Place) {
@@ -331,7 +332,7 @@ final class PlaceSearch
 
         $candidates = [];
 
-        foreach (new WP_Query($args)->posts as $id) {
+        foreach (new WP_Query($args)->posts ?? [] as $id) {
             $id = (int) $id;
 
             if ($multilingual !== null && $language !== null) {

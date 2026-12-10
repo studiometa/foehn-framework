@@ -131,7 +131,6 @@ final class JsonLdDiscovery implements Discovery
         $nodes = [];
 
         foreach ($this->providers[$post->post_type] ?? [] as $className) {
-            /** @var JsonLdProviderInterface $provider */
             $provider = get($className);
 
             foreach ($provider->nodes($post) as $node) {
