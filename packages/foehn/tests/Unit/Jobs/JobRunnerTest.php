@@ -224,7 +224,7 @@ describe('JobRunner', function () {
         $entries = new ErrorLog($this->directory)->entries();
 
         expect($entries)->toHaveCount(1);
-        expect($entries[0]['message'])->toBe('Recorded');
+        expect($entries[0]['exception.message'])->toBe('Recorded');
         expect($entries[0]['handled'])->toBeTrue();
         expect($entries[0]['source'])->toBe('job');
     });

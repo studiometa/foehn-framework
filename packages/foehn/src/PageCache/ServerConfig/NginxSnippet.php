@@ -312,6 +312,10 @@ final readonly class NginxSnippet
             if (\$http_cookie ~* "({$cookies})") {
                 set \$foehn_bypass 0;
             }
+            # A request that asks to be traced (`wp foehn smoke`) must run the code.
+            if (\$http_x_foehn_smoke != "") {
+                set \$foehn_bypass 0;
+            }
             if (-f "\$document_root{$maintenance}") {
                 set \$foehn_bypass 0;
             }

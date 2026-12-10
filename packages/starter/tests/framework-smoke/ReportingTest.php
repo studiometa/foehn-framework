@@ -144,7 +144,7 @@ it('gives an exception from report() to the reporter, and records it as handled'
     $errors = json_decode((string) Site::wp('wp foehn errors --format=json'), true);
     $errors = is_array($errors) ? $errors : [];
 
-    expect($errors[0]['message'] ?? null)->toBe('Reporting smoke report');
+    expect($errors[0]['exception.message'] ?? null)->toBe('Reporting smoke report');
     expect($errors[0]['handled'] ?? null)->toBeTrue();
     expect($errors[0]['source'] ?? null)->toBe('report');
 });
@@ -222,8 +222,8 @@ it('gives the exception of a job to the reporter once, and Action Scheduler mark
     $errors = json_decode((string) Site::wp('wp foehn errors --format=json'), true);
     $errors = is_array($errors) ? $errors : [];
 
-    expect($errors[0]['class'] ?? null)->toBe(RuntimeException::class);
-    expect($errors[0]['message'] ?? null)->toBe('Reporting smoke job');
+    expect($errors[0]['exception.type'] ?? null)->toBe(RuntimeException::class);
+    expect($errors[0]['exception.message'] ?? null)->toBe('Reporting smoke job');
     expect($errors[0]['handled'] ?? null)->toBeTrue();
     expect($errors[0]['source'] ?? null)->toBe('job');
 });

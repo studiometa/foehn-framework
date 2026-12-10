@@ -121,6 +121,7 @@ export default defineConfig({
           items: [
             { text: "Problems", link: "/guide/troubleshooting" },
             { text: "Error Reporting", link: "/guide/error-reporting" },
+            { text: "Collect the Error Log", link: "/guide/error-log-collection" },
             { text: "Browser Errors", link: "/guide/browser-errors" },
             { text: "Request Trace", link: "/guide/request-trace" },
           ],

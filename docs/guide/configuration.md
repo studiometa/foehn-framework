@@ -180,7 +180,7 @@ return new ErrorsConfig(recordErrors: true);
 
 | Property              | Type    | Default | Description                                                                                                                                    |
 | --------------------- | ------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `recordErrors`        | `?bool` | `null`  | Write errors to the log `wp foehn errors` reads. `null` records them in the `local` and `development` environments                             |
+| `recordErrors`        | `?bool` | `null`  | Write errors to the log `wp foehn errors` reads. `null` reads `FOEHN_RECORD_ERRORS`, then records them in `local` and `development`            |
 | `recordBrowserErrors` | `?bool` | `null`  | Print the browser error collector and accept its reports for `wp foehn errors --browser`. `null` is on in `local`, `development` and `staging` |
 
 See [ErrorsConfig API](/api/errors-config) for details.

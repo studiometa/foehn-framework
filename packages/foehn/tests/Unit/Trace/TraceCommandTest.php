@@ -202,7 +202,7 @@ describe('wp foehn trace', function () {
         'not traced' => [
             [],
             false,
-            'Requests are not traced in the production environment. Set traceRequests: true in app/trace.config.php to trace them.',
+            'Requests are not traced in the production environment, and the AUTH_KEY and AUTH_SALT constants that sign a request are not set. Set traceRequests: true in app/trace.config.php to trace them.',
         ],
         'page cache' => [
             ['X-Foehn-Cache' => 'HIT'],

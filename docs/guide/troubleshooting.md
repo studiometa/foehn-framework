@@ -92,7 +92,7 @@ The directories are the ones Timber's loader searches, from `TimberConfig::$temp
 
 ## The error log
 
-In the `local` and `development` environments, Føhn writes the errors of the site to a log, and `wp foehn errors` prints the last one. An agent that changed code reads it after it loads a page, instead of a browser or the PHP log. For the JavaScript errors of the page, see [Browser Errors](/guide/browser-errors).
+In the `local` and `development` environments, Føhn writes the errors of the site to a log, and `wp foehn errors` prints the last one. In the other environments, the `FOEHN_RECORD_ERRORS` environment variable turns it on, and a request signed with the `X-Foehn-Smoke` header always records its errors. An agent that changed code reads it after it loads a page, instead of a browser or the PHP log. For the JavaScript errors of the page, see [Browser Errors](/guide/browser-errors).
 
 ```bash
 wp foehn errors
@@ -118,29 +118,40 @@ Studiometa\Foehn\Views\ViewRenderingFailed: Rendering the view 'pages/404' faile
 - each fatal error;
 - each warning and notice raised in the theme's own code: a PHP file of the theme directory, or a Twig template of the theme. The `vendor` and `node_modules` directories of the theme are not its own code. A warning of WordPress, a plugin or a Composer package is not recorded.
 
-A warning that `error_reporting()` leaves out is not recorded: a warning silenced with `@`, and a notice when `WP_DEBUG` is off, because WordPress then leaves notices out. Deprecations are not recorded: `wp foehn verify --profile=updates` reports them. One request writes each error once, and at most 20 entries.
+A warning that `error_reporting()` leaves out is not recorded: a warning silenced with `@`, and a notice when `WP_DEBUG` is off, because WordPress then leaves notices out. Deprecations are not recorded: `wp foehn verify --profile=updates` reports them. One request writes each fingerprint once, and at most 20 entries. All requests together write one fingerprint at most 10 times per minute, so a warning in a partial of each page does not fill the log. A signed request is not limited.
 
 Recording starts when the theme boots Føhn. An error raised before, in WordPress core or in a plugin that loads first, is not recorded. An exception that code catches is not recorded, unless the code gives it to `report()`. One other case is different: WP-CLI 3 catches each `Exception` that a command throws, the callbacks of `wp cron event run` included, and prints it as `Error: <class>: <message>` with exit status 1. Føhn puts its own logger in front of the WP-CLI logger, reads the exception from that call, and records it. An exception that a command catches and gives to `WP_CLI::error()` itself is not recorded. PHP does not see the `Exception` that WP-CLI catches, so the debug log has no entry for it.
 
 ### The fields of an entry
 
-| Field             | Content                                                                                                                    |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `time`            | UTC, ISO 8601                                                                                                              |
-| `level`           | `exception`, `fatal`, `warning` or `notice`                                                                                |
-| `handled`         | `true` for an exception that code caught and reported, `false` for the others                                              |
-| `source`          | What caught and reported a handled exception: `report`, `wp-cli`, `job` or `cron`. `null` for the others                   |
-| `class`           | The exception class, or the PHP error type, such as `E_WARNING`                                                            |
-| `message`         | The message, cut after 2000 characters                                                                                     |
-| `file`, `line`    | Where it was thrown or raised, relative to the Composer project or to WordPress                                            |
-| `twig`            | `template:line` in the Twig template, when the error comes from a view                                                     |
-| `previous`        | The previous exceptions, as `Class: message`, up to 3                                                                      |
-| `stack`           | The frames of the theme's own code in call order, then `+N other frames` for WordPress, plugins and packages               |
-| `method`, `url`   | The HTTP method and the request URI, or `CLI` and the WP-CLI command                                                       |
-| `template`        | The WordPress template Føhn matched, such as `single-product`                                                              |
-| `controller`      | The template controller that handles it, or `null`                                                                         |
-| `view`, `context` | The last Twig view Timber rendered, and the keys of its context (up to 40)                                                 |
-| `requestId`       | The id of the traced request, as its `X-Foehn-Trace` header gives it, or `null`. See [Request Trace](/guide/request-trace) |
+The fields that OpenTelemetry names have its names, so a log collector can send an entry as it is. See [Collect the Error Log](/guide/error-log-collection).
+
+| Field                         | Content                                                                                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `time`                        | UTC, ISO 8601                                                                                                                           |
+| `level`                       | `exception`, `fatal`, `warning` or `notice`                                                                                             |
+| `handled`                     | `true` for an exception that code caught and reported, `false` for the others                                                           |
+| `source`                      | What caught and reported a handled exception: `report`, `wp-cli`, `job` or `cron`. `null` for the others                                |
+| `exception.type`              | The exception class, or the PHP error type, such as `E_WARNING`                                                                         |
+| `exception.message`           | The message, cut after 2000 characters                                                                                                  |
+| `exception.stacktrace`        | The frames of the theme's own code in call order, one per line, then `+N other frames` for WordPress, plugins and packages              |
+| `fingerprint`                 | 8 hexadecimal characters from the type, the file, the line and the message without its numbers. The same error has the same fingerprint |
+| `file`, `line`                | Where it was thrown or raised, relative to the Composer project or to WordPress                                                         |
+| `twig`                        | `template:line` in the Twig template, when the error comes from a view                                                                  |
+| `previous`                    | The previous exceptions, as `Class: message`, up to 3                                                                                   |
+| `method`, `url`               | The HTTP method and the request URI without the values of its query arguments, or `CLI` and the WP-CLI command                          |
+| `template`                    | The WordPress template Føhn matched, such as `single-product`                                                                           |
+| `controller`                  | The template controller that handles it, or `null`                                                                                      |
+| `view`, `context`             | The last Twig view Timber rendered, and the keys of its context (up to 40)                                                              |
+| `http.request.id`             | The id of the traced request, as its `X-Foehn-Trace` header gives it, or `null`. See [Request Trace](/guide/request-trace)              |
+| `service.name`                | `OTEL_SERVICE_NAME`, or `service.name` in `OTEL_RESOURCE_ATTRIBUTES`, or the `name` of the project in its `composer.json`               |
+| `service.version`             | `service.version` in `OTEL_RESOURCE_ATTRIBUTES`, or the version of the project as Composer gives it, such as `dev-main@1a2b3c4`         |
+| `deployment.environment.name` | The environment, such as `production`                                                                                                   |
+| `foehn.version`               | The installed version of `studiometa/foehn`                                                                                             |
+
+An entry holds paths, messages and URLs. It holds no request body, no cookie and no value of a query argument: `/reset/?key=secret` is written `/reset/?key`.
+
+An entry that an earlier version of Føhn wrote has `class`, `message`, `stack` and `requestId`. `wp foehn errors` still reads it.
 
 ### The command
 
@@ -157,11 +168,29 @@ The text cuts a message after 300 characters and gives the first 5 lines of the 
 
 ### The log file
 
-The log is `wp-content/cache/foehn/errors/errors.jsonl`, one JSON object per line. When the next entry would make it larger than 256 KB, it becomes `errors.1.jsonl` and the oldest file is deleted. The log never holds more than 3 files.
+The log is `var/log/foehn/errors.jsonl` in the project, the directory above the web root. The web server cannot serve it. The `FOEHN_ERROR_LOG_DIR` environment variable gives another directory: give the same value to PHP-FPM and to WP-CLI. The PHP user must be able to write there; `wp foehn errors` shows a warning when it cannot. In the [runtime image](/guide/docker-image), the log is `/var/log/foehn/errors.jsonl`.
+
+It has one JSON object per line. When the next entry would make it larger than 256 KB, it becomes `errors.1.jsonl` and the oldest file is deleted. The log never holds more than 3 files. `errors-rate.json` beside it holds the counts of the rate limit.
+
+Add `/var/` to the `.gitignore` of the project. The starter does.
 
 ### When errors are recorded
 
-`ErrorsConfig::$recordErrors` decides. With the default, `null`, errors are recorded when the environment (`WP_ENVIRONMENT_TYPE`) is `local` or `development`. Set it to `true` to record them in another environment, such as a staging site, and to `false` to never record them:
+In this order:
+
+1. `ErrorsConfig::$recordErrors`, when the config sets it: `true` records, `false` does not.
+2. The `FOEHN_RECORD_ERRORS` environment variable: `1`, `true`, `on` or `yes` records, `0`, `false`, `off` or `no` does not.
+3. The environment (`WP_ENVIRONMENT_TYPE`): errors are recorded in `local` and `development`.
+
+A request signed with the `X-Foehn-Smoke` header records its errors in any case. See [Signed requests](/guide/request-trace#signed-requests).
+
+To record the errors of a production site, set the variable for PHP-FPM and WP-CLI, with no deploy:
+
+```sh
+FOEHN_RECORD_ERRORS=1
+```
+
+Or set the value in a config file of the environment:
 
 ```php
 <?php
@@ -174,7 +203,7 @@ return new ErrorsConfig(recordErrors: true);
 
 See [ErrorsConfig](/api/errors-config).
 
-An entry holds paths, messages and URLs. The cache directory can be served by the web server: do not turn recording on where people you do not trust can read the files of `wp-content`.
+Each error costs one file write, and the rate limit one more. Føhn does not send the log anywhere: a log collector of the infrastructure does. See [Collect the Error Log](/guide/error-log-collection).
 
 ### How it hooks into PHP and WordPress
 

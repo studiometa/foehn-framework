@@ -6,6 +6,9 @@ composer.lock
 # Generated web root
 /web/
 
+# The error log of Føhn, outside the web root (`wp foehn errors`)
+/var/
+
 # Build output
 /dist/
 /theme/dist/

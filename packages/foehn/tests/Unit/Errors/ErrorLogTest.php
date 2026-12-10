@@ -88,6 +88,24 @@ describe('ErrorLog', function () {
         expect(ErrorLog::inContentDirectory()->directory())->toBe($expected);
     });
 
+    it('lives outside the web root, in var/log/foehn of the project', function () {
+        $expected = defined('WP_CONTENT_DIR')
+            ? dirname((string) constant('WP_CONTENT_DIR'), 2) . '/var/log/foehn'
+            : sys_get_temp_dir() . '/foehn/errors';
+
+        expect(ErrorLog::outsideWebRoot()->directory())->toBe($expected);
+    });
+
+    it('lives in the directory FOEHN_ERROR_LOG_DIR gives', function () {
+        putenv('FOEHN_ERROR_LOG_DIR=/var/log/acme');
+
+        try {
+            expect(ErrorLog::outsideWebRoot()->file())->toBe('/var/log/acme/errors.jsonl');
+        } finally {
+            putenv('FOEHN_ERROR_LOG_DIR');
+        }
+    });
+
     it('reads the browser log in the dist directory of the theme', function () {
         $GLOBALS['wp_stub_template_directory'] = '/srv/site/wp-content/themes/theme/';
 

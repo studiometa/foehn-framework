@@ -5,7 +5,23 @@ declare(strict_types=1);
 use Studiometa\Foehn\Config\TraceConfig;
 
 describe('TraceConfig', function () {
-    afterEach(fn() => wp_stub_reset());
+    afterEach(function () {
+        wp_stub_reset();
+        putenv(TraceConfig::TRACE_REQUESTS_VARIABLE);
+    });
+
+    it('follows FOEHN_TRACE_REQUESTS when traceRequests is null, after traceRequests', function () {
+        $GLOBALS['wp_stub_environment_type'] = 'production';
+        putenv('FOEHN_TRACE_REQUESTS=on');
+
+        expect(new TraceConfig()->tracesRequests())->toBeTrue();
+        expect(new TraceConfig(traceRequests: false)->tracesRequests())->toBeFalse();
+
+        $GLOBALS['wp_stub_environment_type'] = 'local';
+        putenv('FOEHN_TRACE_REQUESTS=off');
+
+        expect(new TraceConfig()->tracesRequests())->toBeFalse();
+    });
 
     it('leaves tracing to the environment by default', function () {
         expect(new TraceConfig()->traceRequests)->toBeNull();

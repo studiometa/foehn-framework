@@ -82,6 +82,36 @@ final class Env
     }
 
     /**
+     * An on/off environment variable, such as `FOEHN_RECORD_ERRORS`, or null when it is
+     * not set.
+     *
+     * Read with value(). `1`, `true`, `on` and `yes` are on; `0`, `false`, `off` and
+     * `no` are off. An empty value or any other value is read as not set, so the
+     * default applies.
+     */
+    public static function flag(string $name): ?bool
+    {
+        $value = self::value($name);
+
+        // filter_var() reads an empty string as false: here it is not set.
+        return $value === null ? null : filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+    }
+
+    /**
+     * An environment variable, such as `FOEHN_ERROR_LOG_DIR`, or null when it is not
+     * set or empty.
+     *
+     * Read the way the generated `wp-config.php` reads its variables: `$_ENV`, then
+     * `$_SERVER` (where PHP-FPM puts a `fastcgi_param`), then `getenv()`.
+     */
+    public static function value(string $name): ?string
+    {
+        $value = $_ENV[$name] ?? $_SERVER[$name] ?? getenv($name);
+
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
+    /**
      * Whether the current environment is the one named.
      */
     public static function is(string $environment): bool

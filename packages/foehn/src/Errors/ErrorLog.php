@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Errors;
 
+use Studiometa\Foehn\Helpers\Env;
+
 /**
  * The file the error recorder writes to and `wp foehn errors` reads: one JSON object
  * per line.
@@ -26,13 +28,39 @@ final readonly class ErrorLog
 
     public const string BROWSER = 'browser-errors';
 
+    /** The environment variable that gives the directory of the error log. */
+    public const string DIRECTORY_VARIABLE = 'FOEHN_ERROR_LOG_DIR';
+
     public function __construct(
         private string $directory,
         private string $name = 'errors',
     ) {}
 
     /**
-     * The log in `wp-content/cache/foehn/errors`, beside the discovery cache.
+     * The error log of the site, outside the web root, so the web server cannot serve it.
+     *
+     * The `FOEHN_ERROR_LOG_DIR` environment variable gives the directory. Without it,
+     * the log is in `var/log/foehn` of the project: the directory above the web root
+     * that holds `wp-content`. The PHP user must be able to write there.
+     */
+    public static function outsideWebRoot(): self
+    {
+        $directory = Env::value(self::DIRECTORY_VARIABLE);
+
+        if ($directory !== null) {
+            return new self($directory);
+        }
+
+        return new self(
+            defined('WP_CONTENT_DIR')
+                ? dirname((string) constant('WP_CONTENT_DIR'), 2) . '/var/log/foehn'
+                : sys_get_temp_dir() . '/foehn/errors',
+        );
+    }
+
+    /**
+     * The directory `wp-content/cache/foehn/errors`, beside the discovery cache. The
+     * browser error collector keeps its samples there.
      */
     public static function inContentDirectory(): self
     {

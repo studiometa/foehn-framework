@@ -34,8 +34,10 @@ use Throwable;
  *
  * It starts when the theme boots Føhn: an error raised before, in WordPress core or a
  * plugin, is not recorded. An exception that code catches is not recorded, unless the
- * code gives it to `report()`. One request writes each error once, and writes at most
- * `MAX_PER_REQUEST` entries.
+ * code gives it to `report()`. One request writes each fingerprint once, and writes at
+ * most `MAX_PER_REQUEST` entries. All requests together write one fingerprint at most
+ * `RateLimit::PER_MINUTE` times per minute; a request signed with `X-Foehn-Smoke` is
+ * not limited, so `wp foehn smoke` sees each error of each page.
  */
 final class ErrorRecorder
 {
@@ -54,6 +56,8 @@ final class ErrorRecorder
     /** @var array<string, true> */
     private array $written = [];
 
+    private readonly RateLimit $rateLimit;
+
     /** @var (callable(int, string, string, int): bool)|null */
     private $previousErrorHandler = null;
 
@@ -65,7 +69,10 @@ final class ErrorRecorder
         private readonly EntryBuilder $entries,
         private readonly SourcePaths $paths,
         private readonly RequestTrace $request,
-    ) {}
+        ?RateLimit $rateLimit = null,
+    ) {
+        $this->rateLimit = $rateLimit ?? RateLimit::forLog($log);
+    }
 
     /**
      * Begin recording. Calling it again does nothing.
@@ -262,12 +269,19 @@ final class ErrorRecorder
 
         try {
             $entry = $build();
-            $key = implode('|', [$entry['level'], $entry['class'], $entry['file'], $entry['line'], $entry['message']]);
+            $fingerprint = (string) $entry['fingerprint'];
 
-            if (!($this->written[$key] ?? false)) {
-                $this->written[$key] = true;
-                $this->log->append($entry);
+            if ($this->written[$fingerprint] ?? false) {
+                return;
             }
+
+            $this->written[$fingerprint] = true;
+
+            if (!$this->request->isSigned() && !$this->rateLimit->allow($fingerprint)) {
+                return;
+            }
+
+            $this->log->append($entry);
         } catch (Throwable) {
             return;
         } finally {

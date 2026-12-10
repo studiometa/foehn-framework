@@ -58,11 +58,11 @@ it('records an uncaught exception, and PHP still ends the process with its fatal
 
     expect($entries)->toHaveCount(1);
     expect($entries[0]['level'])->toBe('exception');
-    expect($entries[0]['class'])->toBe(Error::class);
-    expect($entries[0]['message'])->toBe('Errors smoke test');
+    expect($entries[0]['exception.type'])->toBe(Error::class);
+    expect($entries[0]['exception.message'])->toBe('Errors smoke test');
     expect($entries[0]['method'])->toBe('CLI');
     expect($entries[0]['url'])->toContain('wp eval');
-    expect($entries[0])->toHaveKey('requestId');
+    expect($entries[0])->toHaveKey('http.request.id');
 });
 
 it('records an exception that WP-CLI catches around a command', function () {
@@ -75,8 +75,8 @@ it('records an exception that WP-CLI catches around a command', function () {
 
     expect($entries)->toHaveCount(1);
     expect($entries[0]['level'])->toBe('exception');
-    expect($entries[0]['class'])->toBe(RuntimeException::class);
-    expect($entries[0]['message'])->toBe('Errors smoke caught');
+    expect($entries[0]['exception.type'])->toBe(RuntimeException::class);
+    expect($entries[0]['exception.message'])->toBe('Errors smoke caught');
     expect($entries[0]['method'])->toBe('CLI');
 });
 

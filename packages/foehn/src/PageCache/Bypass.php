@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\PageCache;
 
 use Studiometa\Foehn\Config\PageCacheConfig;
+use Studiometa\Foehn\Trace\SignedRequest;
 use Studiometa\Foehn\Views\Sections\SectionRequest;
 
 /**
@@ -123,13 +124,18 @@ final readonly class Bypass
             }
         }
 
-        if (($server['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
-            return BypassReason::Method;
-        }
+        $reason = match (true) {
+            // A request that asks to be traced must run the code. Signed or not: nginx
+            // cannot check the signature, and the readers must agree.
+            SignedRequest::hasHeader($server) => BypassReason::Smoke,
+            ($server['REQUEST_METHOD'] ?? 'GET') !== 'GET' => BypassReason::Method,
+            // A GET carrying a body is not a page request anyone should freeze.
+            $post !== [] => BypassReason::PostData,
+            default => null,
+        };
 
-        // A GET carrying a body is not a page request anyone should freeze.
-        if ($post !== []) {
-            return BypassReason::PostData;
+        if ($reason !== null) {
+            return $reason;
         }
 
         if (!$this->hostMatches($server)) {

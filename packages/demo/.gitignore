@@ -9,6 +9,9 @@ composer.lock
 # Generated web root
 /web/
 
+# The error log of Føhn, outside the web root (`wp foehn errors`)
+/var/
+
 # The search indexes of studiometa/foehn-search, rebuilt by `wp foehn-search reindex`
 /storage/
 

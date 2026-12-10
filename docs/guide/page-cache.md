@@ -619,7 +619,7 @@ X-Foehn-Cache-Via: php
 
 `X-Foehn-Cache-Via` is the one to watch. A broken nginx snippet hides behind a working drop-in indefinitely, because both answer `HIT`; the only difference is the reader. If you expected `nginx` and see `php`, the include is not being matched.
 
-Reasons are the machine-readable version of the table above: `disabled`, `environment`, `method`, `post-data`, `host`, `path`, `query-string`, `cookie`, `excluded-path`, `maintenance`, `cli`, `ajax`, `cron`, `rest`, `xmlrpc`, `do-not-cache`, `admin`, `feed`, `trackback`, `robots`, `embed`, `preview`, `customize-preview`, `search`, `logged-in`, `password-required`, `status`, `content-type`, `redirect`, `body-too-short`, `body-incomplete`, `body-excluded`, `expired`, `not-cached`.
+Reasons are the machine-readable version of the table above: `disabled`, `environment`, `method`, `post-data`, `host`, `path`, `query-string`, `cookie`, `excluded-path`, `maintenance`, `cli`, `ajax`, `cron`, `rest`, `xmlrpc`, `do-not-cache`, `smoke`, `admin`, `feed`, `trackback`, `robots`, `embed`, `preview`, `customize-preview`, `search`, `logged-in`, `password-required`, `status`, `content-type`, `redirect`, `body-too-short`, `body-incomplete`, `body-excluded`, `expired`, `not-cached`.
 
 Every stored page also ends with a marker, so "is this the cached one?" is answerable from a browser:
 

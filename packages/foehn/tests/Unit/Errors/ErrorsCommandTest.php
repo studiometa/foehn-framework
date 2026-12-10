@@ -105,7 +105,7 @@ describe('wp foehn errors', function () {
 
         expect(errorsOutput())->toBe([
             'No errors recorded.',
-            'Errors are not recorded in the production environment. Set recordErrors: true in app/errors.config.php to record them.',
+            'Errors are not recorded in the production environment. Set FOEHN_RECORD_ERRORS=1, or recordErrors: true in app/errors.config.php, to record them.',
         ]);
     });
 
@@ -196,6 +196,27 @@ describe('wp foehn errors', function () {
             '--request must be the id of a traced request: 6 characters such as 3fa2c1.',
         ],
     ]);
+
+    it('warns when the site cannot write the error log', function () {
+        new ErrorsCommand(
+            new WpCli(),
+            new ErrorLog(''),
+            new ErrorsConfig(recordErrors: true),
+            new BrowserErrorStore(errorLogDirectory()),
+        )([], []);
+
+        // No directory above an empty path exists, so the site cannot make it.
+        expect(wp_stub_get_calls('wp_cli_warning')[0]['args']['message'])
+            ->toBe(
+                'The site cannot write the error log in . Make the directory writable by the PHP user, or set FOEHN_ERROR_LOG_DIR.',
+            );
+    });
+
+    it('does not warn when the directory of the log can be made', function () {
+        ($this->command)([], []);
+
+        expect(wp_stub_get_calls('wp_cli_warning'))->toBe([]);
+    });
 
     it('clears the log', function () {
         $this->log->append(errorEntry());

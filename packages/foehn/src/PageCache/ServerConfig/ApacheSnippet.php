@@ -77,6 +77,8 @@ final readonly class ApacheSnippet
                 # query string too, so this is one condition rather than a conjunction.
                 RewriteCond %{QUERY_STRING} {$args}
                 RewriteCond %{HTTP:Cookie} !({$cookies}) [NC]
+                # A request that asks to be traced (`wp foehn smoke`) must run the code.
+                RewriteCond %{HTTP:X-Foehn-Smoke} ^\$
                 # WordPress writes .maintenance to ABSPATH, which is not the document root
                 # in this layout — testing the wrong one keeps the cache serving all
                 # through a core update.

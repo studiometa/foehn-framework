@@ -30,6 +30,7 @@ enum BypassReason: string
     case Rest = 'rest';
     case XmlRpc = 'xmlrpc';
     case DoNotCache = 'do-not-cache';
+    case Smoke = 'smoke';
 
     // Context — needs WordPress, so only the writer can see these.
     case Admin = 'admin';

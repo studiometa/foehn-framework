@@ -35,6 +35,8 @@ final class RequestTrace
 
     private ?string $id = null;
 
+    private bool $signed = false;
+
     private bool $listening = false;
 
     private ?string $template = null;
@@ -65,10 +67,21 @@ final class RequestTrace
 
     /**
      * Give the request its id, and start keeping every list.
+     *
+     * @param bool $signed Whether the request has a valid `X-Foehn-Smoke` signature
      */
-    public function begin(string $id): void
+    public function begin(string $id, bool $signed = false): void
     {
         $this->id = $id;
+        $this->signed = $signed;
+    }
+
+    /**
+     * Whether the request has a valid `X-Foehn-Smoke` signature. See `SignedRequest`.
+     */
+    public function isSigned(): bool
+    {
+        return $this->signed;
     }
 
     /**
@@ -246,7 +259,9 @@ final class RequestTrace
     /**
      * The fields an error entry carries about the request.
      *
-     * @return array{template: string|null, controller: string|null, view: string|null, context: list<string>, requestId: string|null}
+     * The id has the OpenTelemetry name `http.request.id`.
+     *
+     * @return array{template: string|null, controller: string|null, view: string|null, context: list<string>, 'http.request.id': string|null}
      */
     public function errorFields(): array
     {
@@ -255,7 +270,7 @@ final class RequestTrace
             'controller' => $this->controller,
             'view' => $this->view,
             'context' => $this->contextKeys,
-            'requestId' => $this->id,
+            'http.request.id' => $this->id,
         ];
     }
 

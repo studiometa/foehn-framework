@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Studiometa\Foehn\Errors\EntryBuilder;
+use Studiometa\Foehn\Errors\ServiceAttributes;
 use Studiometa\Foehn\Errors\SourcePaths;
 use Studiometa\Foehn\Trace\RequestTrace;
 use Studiometa\Foehn\Views\ViewRenderingFailed;
@@ -49,27 +50,32 @@ describe('EntryBuilder', function () {
             'level',
             'handled',
             'source',
-            'class',
-            'message',
+            'exception.type',
+            'exception.message',
+            'exception.stacktrace',
+            'fingerprint',
             'file',
             'line',
             'twig',
             'previous',
-            'stack',
             'method',
             'url',
             'template',
             'controller',
             'view',
             'context',
-            'requestId',
+            'http.request.id',
+            'service.name',
+            'service.version',
+            'deployment.environment.name',
+            'foehn.version',
         ]);
         expect($entry['time'])->toMatch('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/');
         expect($entry['level'])->toBe('exception');
         expect($entry['handled'])->toBeFalse();
         expect($entry['source'])->toBeNull();
-        expect($entry['class'])->toBe(RuntimeException::class);
-        expect($entry['message'])->toBe('The price is missing.');
+        expect($entry['exception.type'])->toBe(RuntimeException::class);
+        expect($entry['exception.message'])->toBe('The price is missing.');
         expect($entry['file'])->toBe('tests/Unit/Errors/EntryBuilderTest.php');
         expect($entry['line'])->toBeInt();
         expect($entry['twig'])->toBeNull();
@@ -79,7 +85,37 @@ describe('EntryBuilder', function () {
         expect($entry['controller'])->toBe('App\\Controllers\\ProductController');
         expect($entry['view'])->toBe('pages/product.twig');
         expect($entry['context'])->toBe(['post', 'site', 'price']);
-        expect($entry['requestId'])->toBeNull();
+        expect($entry['http.request.id'])->toBeNull();
+        expect($entry['fingerprint'])->toMatch('/^[0-9a-f]{8}$/');
+        expect($entry['deployment.environment.name'])->toBe('production');
+    });
+
+    it('gives the service fields it was given', function () {
+        $builder = new EntryBuilder(
+            new SourcePaths($this->root),
+            $this->request,
+            new ServiceAttributes('acme/site', '1.4.0', 'staging', '0.14.0'),
+        );
+
+        $entry = $builder->fromError('notice', E_NOTICE, 'A notice', '', 0);
+
+        expect($entry['service.name'])->toBe('acme/site');
+        expect($entry['service.version'])->toBe('1.4.0');
+        expect($entry['deployment.environment.name'])->toBe('staging');
+        expect($entry['foehn.version'])->toBe('0.14.0');
+    });
+
+    it('gives one error the same fingerprint when only the numbers of its message change', function () {
+        $first = EntryBuilder::fingerprint('E_WARNING', 'theme/app/Page.php', 12, 'Undefined array key 42');
+        $second = EntryBuilder::fingerprint('E_WARNING', 'theme/app/Page.php', 12, 'Undefined array key 7');
+
+        expect($first)->toBe($second)->toMatch('/^[0-9a-f]{8}$/');
+        expect(EntryBuilder::fingerprint('E_WARNING', 'theme/app/Page.php', 13, 'Undefined array key 42'))
+            ->not
+            ->toBe($first);
+        expect(EntryBuilder::fingerprint('E_NOTICE', 'theme/app/Page.php', 12, 'Undefined array key 42'))
+            ->not
+            ->toBe($first);
     });
 
     it('gives the frames of the theme first and collapses the others into a count', function () {
@@ -111,13 +147,14 @@ describe('EntryBuilder', function () {
             $trace,
         );
 
-        expect($entry['class'])->toBe('E_WARNING');
+        expect($entry['exception.type'])->toBe('E_WARNING');
         expect($entry['level'])->toBe('warning');
-        expect($entry['stack'])->toBe([
-            'tests/src/Page.php:12 App\\Page->render()',
-            'tests/src/Controller.php:7 App\\Controller::handle()',
-            '+2 other frames',
-        ]);
+        expect($entry['exception.stacktrace'])
+            ->toBe(implode("\n", [
+                'tests/src/Page.php:12 App\\Page->render()',
+                'tests/src/Controller.php:7 App\\Controller::handle()',
+                '+2 other frames',
+            ]));
     });
 
     it('gives the Twig template and line, and the causes, of a view that failed', function () {
@@ -128,7 +165,7 @@ describe('EntryBuilder', function () {
         );
         $entry = $this->builder->fromThrowable(ViewRenderingFailed::inTwig('pages/product', $twig));
 
-        expect($entry['class'])->toBe(ViewRenderingFailed::class);
+        expect($entry['exception.type'])->toBe(ViewRenderingFailed::class);
         expect($entry['twig'])->toBe('partials/card.twig:3');
         expect($entry['previous'])->toBe([
             RuntimeError::class . ': Variable "price" does not exist in "partials/card.twig" at line 3.',
@@ -156,7 +193,7 @@ describe('EntryBuilder', function () {
     it('cuts a very long message', function () {
         $entry = $this->builder->fromThrowable(new RuntimeException(str_repeat('a', 3000)));
 
-        expect(mb_strlen($entry['message']))->toBe(2001);
+        expect(mb_strlen($entry['exception.message']))->toBe(2001);
     });
 });
 
