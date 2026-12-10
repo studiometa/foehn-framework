@@ -32,27 +32,13 @@ npm install --no-audit --no-fund --prefer-online
 npm run build
 rm -rf node_modules
 
-# WP-CLI, at the version and with the checksum of docker/wordpress/Dockerfile.
-# The demo does not require it with Composer, and the server has none.
-WP_CLI_VERSION=3.0.0
-WP_CLI_SHA512=52bf45fa89a98f67573a182cad2752a70c116611ea23bc8b086cc34897cf2479f487146ddb211431980f09a9b3df79bb4e32715abed53f5a6b77b1957729f9c2
-WP_CLI=.forge/wp-cli.phar
-
-mkdir -p .forge
-if ! echo "$WP_CLI_SHA512  $WP_CLI" | sha512sum -c --quiet - 2>/dev/null; then
-  curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$WP_CLI" \
-    "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar"
-  echo "$WP_CLI_SHA512  $WP_CLI" | sha512sum -c --quiet -
-fi
+# WP-CLI is a dependency of the demo (`wp-cli/wp-cli-bundle`), installed above.
+WP_CLI=vendor/bin/wp
 
 # The Føhn page cache rules for nginx, included by production/nginx.conf. The
 # file must exist before nginx.conf names it, so it is created empty first.
 PAGE_CACHE_CONF=.forge/nginx-page-cache.conf
 [ -e "$PAGE_CACHE_CONF" ] || : > "$PAGE_CACHE_CONF"
-
-# The discovery cache of Føhn survives a deployment: clear it before WordPress
-# starts, or the site starts with the classes of the previous deployment.
-rm -rf web/wp-content/cache/foehn/discovery
 
 # Reload PHP-FPM to clear the OPcache of the new code.
 (
@@ -62,24 +48,26 @@ rm -rf web/wp-content/cache/foehn/discovery
 ) 9>/tmp/fpmlock
 
 # A new site has no database until it is imported by hand: nothing to run
-# before it is there. `wp-cli.yml` sets `path: web/wp`.
-if $FORGE_PHP "$WP_CLI" core is-installed --skip-plugins --quiet 2>/dev/null; then
-  # The migrations of the release, then an empty page cache, then the release
-  # gate. The real cron is the scheduled job of site.json: `wp-config.php`
-  # turns the pseudo-cron off. It runs every 5 minutes and the database stays
-  # between deploys, so the cron-heartbeat check of verify needs no cron pass
-  # here.
+# before it is there. Only status 1 means "not installed": any other failure,
+# such as a database that does not answer, fails the deploy.
+# `wp-cli.yml` sets `path: web/wp`.
+installed=0
+$FORGE_PHP "$WP_CLI" core is-installed --skip-plugins --quiet || installed=$?
+
+case "$installed" in
+0)
+  # The Føhn steps of the release, in order: the security keys that .env does
+  # not set yet, the database upgrade of WordPress, the migrations, the
+  # discovery and page caches, then the release gate
+  # (`verify --profile=production`). It stops at the first step that fails. The real cron is the scheduled job of site.json:
+  # `wp-config.php` turns the pseudo-cron off. It runs every 5 minutes and the
+  # database stays between deploys, so the cron-heartbeat check of verify
+  # needs no cron pass here.
   #
-  # The cache is cleared because the pages of the previous release are wrong
-  # for this one. `cache:warm --sync` renders the sitemap now, so the first
-  # visitors after a deploy get cached pages. Queued, it would wait for the
-  # next cron pass.
-  # Writes only the security keys that .env does not set yet.
-  $FORGE_PHP "$WP_CLI" foehn salts:generate --yes
-  $FORGE_PHP "$WP_CLI" foehn migrate --force
-  $FORGE_PHP "$WP_CLI" foehn cache:clear
-  $FORGE_PHP "$WP_CLI" foehn cache:warm --sync
-  $FORGE_PHP "$WP_CLI" foehn verify --profile=production
+  # The page cache is cleared because the pages of the previous release are
+  # wrong for this one. `--warm` renders the sitemap now (`cache:warm --sync`),
+  # so the first visitors after a deploy get cached pages.
+  $FORGE_PHP "$WP_CLI" foehn deploy --warm
 
   # The page cache rules, from the configuration of this release, as the
   # `forge` user. `--skip-plugins`, so a plugin that fails does not cost the
@@ -114,6 +102,12 @@ if $FORGE_PHP "$WP_CLI" core is-installed --skip-plugins --quiet 2>/dev/null; th
     fi
     rm -f "$PAGE_CACHE_CONF.previous"
   fi
-else
+  ;;
+1)
   echo 'Database not installed yet: migrations and verification wait for the import.'
-fi
+  ;;
+*)
+  echo "wp core is-installed failed (status $installed)." >&2
+  exit "$installed"
+  ;;
+esac

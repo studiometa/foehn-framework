@@ -151,15 +151,27 @@ There is no JavaScript test setup here, because there is no JavaScript to test y
 
 ## Deploy
 
-After the new code is on the server, with `composer install --no-dev` and `npm ci && npm run build` done, run the release step on the site, in this order:
+After the new code is on the server, with `composer install --no-dev` and `npm ci && npm run build` done, run the release step on the site:
+
+```bash
+vendor/bin/wp foehn deploy --warm
+```
+
+WP-CLI is a dependency of the project (`wp-cli/wp-cli-bundle`): deploy scripts run `vendor/bin/wp`, at the version of `composer.lock`.
+
+It runs these steps in this order, and stops at the first one that fails:
 
 ```bash
 wp foehn salts:generate --yes          # the security keys .env does not set yet; keeps the others
+wp core update-db                      # the database upgrade of a new WordPress version
 wp foehn migrate --force               # the migrations this site has not run; exit 1 when one fails
+wp foehn discovery:clear               # the discovery cache of the previous release
 wp foehn cache:clear                   # the pages of the previous release
-wp foehn cache:warm --sync             # render the sitemap again, so the first visitors get cached pages
+wp foehn cache:warm --sync             # render the sitemap again, so the first visitors get cached pages (--warm)
 wp foehn verify --profile=production   # exit 1 on unsafe configuration or on a pending migration
 ```
+
+`vendor/bin/wp foehn deploy --dry-run` lists the steps. WordPress must be installed: check `vendor/bin/wp core is-installed` first on a new server.
 
 See [Deployment](https://studiometa.github.io/foehn-framework/guide/starter-theme#deployment) for the full list, and the [deploy script of the demo](https://github.com/studiometa/foehn-framework/blob/main/packages/demo/config/forge/deploy.sh) for a worked example.
 

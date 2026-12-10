@@ -91,9 +91,11 @@ wp foehn cache:warm --sync
 wp foehn verify --profile=production
 ```
 
+[`wp foehn deploy`](/guide/cli-deploy#the-deploy-command) runs these steps in this order, with the other Føhn steps of a deploy.
+
 `wp foehn verify --profile=production` fails its `migrations-pending` check while a migration has not run. See [Verification](/guide/verification#what-the-production-profile-checks).
 
-The [runtime image](/guide/docker-image) does not run migrations when a container starts. A host can start several containers of one release, and each one would run them. A failed migration would also stop the container from starting, and the deploy would then stop with a site in the state the migration left. The release step runs once, and its failure fails the deploy. The [demo](/guide/demo) runs `wp foehn migrate --force` in its Forge deploy script, `config/forge/deploy.sh`, after the install.
+The [runtime image](/guide/docker-image) does not run migrations when a container starts. A host can start several containers of one release, and each one would run them. A failed migration would also stop the container from starting, and the deploy would then stop with a site in the state the migration left. The release step runs once, and its failure fails the deploy. The [demo](/guide/demo) runs `wp foehn deploy`, and so `migrate --force`, in its Forge deploy script, `config/forge/deploy.sh`, after the install.
 
 ## Design
 

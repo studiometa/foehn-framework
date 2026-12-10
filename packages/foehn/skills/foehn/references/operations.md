@@ -94,7 +94,15 @@ Indexing protection is not opt-in: outside `production`, Føhn always adds `noin
 - `wp foehn make:migration <name> --dry-run --format=json`, then without `--dry-run`, writes `app/Migrations/<Name>.php`. The name is `Y-m-d_snake_name` with the date of today. Migrations run in natural order of the name. Do not change the name of a migration that ran: the history records the name.
 - `up()` must be idempotent: a site built by `wp foehn seed` runs every old migration on data that is already current. Find the old data first, and do nothing when there is none. Throw an exception to stop the run.
 - `wp foehn migrate` runs the pending migrations and records each one in the `foehn_migrations` option after it succeeds. It stops with exit status 1 at the first exception (the migration is not recorded), when two migrations have the same name, and when the `foehn_migrate_lock` option is set and less than one hour old. `--dry-run` lists the pending migrations. `wp foehn migrate:status` lists each one as `run`, `pending` or `missing` (recorded, with no class).
-- The release step runs `wp foehn migrate --force`, then `wp foehn verify --profile=production`, whose `migrations-pending` check fails while a migration has not run. The runtime image does not run migrations at boot.
+- The release step runs `wp foehn deploy`, which runs `wp foehn migrate --force`, then `wp foehn verify --profile=production`, whose `migrations-pending` check fails while a migration has not run. The runtime image does not run migrations at boot. See [Deploy](#deploy).
+
+## Deploy
+
+- `wp foehn deploy` runs the Føhn steps of a deploy, after `composer install`, in this order: `salts:generate --yes`, `wp core update-db`, `migrate --force`, `discovery:clear`, `cache:clear`, `cache:warm --sync` (only with `--warm`), `verify --profile=<profile>`. A deploy script keeps only Composer, the front-end build and the PHP-FPM and nginx reloads.
+- It stops at the first step that fails, with the exit status of that step: `1`, or `2` when verify could not reach a verdict. It runs in production with no `--force`.
+- `--profile` is the verify profile. Without it, verify runs `production` in production and does not run in the other environments. `--output=<path>` is the verify report, required with `--profile=updates`. `--warm` is skipped when the page cache is off in the environment. `--dry-run` lists the steps and runs nothing.
+- WP-CLI is a dependency of the project (`wp-cli/wp-cli-bundle ^3`). A deploy script runs `vendor/bin/wp`; it never downloads a WP-CLI phar.
+- WordPress must be installed: Føhn boots with the theme, and WP-CLI stops before the theme loads on an empty database. The script checks `wp core is-installed` first. Only exit status `1` means "not installed"; another status is a failure.
 
 ## Production environment
 

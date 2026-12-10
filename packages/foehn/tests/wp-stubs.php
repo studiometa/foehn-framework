@@ -280,6 +280,13 @@ if (!class_exists('WP_CLI')) {
             wp_stub_record('wp_cli_halt', compact('status'));
         }
 
+        public static function runcommand(string $command, array $options = []): mixed
+        {
+            wp_stub_record('wp_cli_runcommand', compact('command', 'options'));
+
+            return null;
+        }
+
         public static function confirm(string $question): void
         {
             wp_stub_record('wp_cli_confirm', compact('question'));

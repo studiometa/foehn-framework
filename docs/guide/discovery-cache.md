@@ -213,10 +213,10 @@ git pull origin main
 composer install --no-dev --optimize-autoloader
 
 # Generate the Føhn discovery cache
-php wp-cli.phar foehn discovery:generate
+vendor/bin/wp foehn discovery:generate
 
 # Clear other caches
-php wp-cli.phar cache flush
+vendor/bin/wp cache flush
 ```
 
 ## Environment-Based Configuration

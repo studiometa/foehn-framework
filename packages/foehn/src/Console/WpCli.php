@@ -70,6 +70,16 @@ final class WpCli
     }
 
     /**
+     * Run a WP-CLI command in this process, such as `core update-db`.
+     *
+     * A command that fails ends the process with its error, as `error()` does.
+     */
+    public function runcommand(string $command): void
+    {
+        WP_CLI::runcommand($command, ['launch' => false, 'exit_error' => true]);
+    }
+
+    /**
      * Display a warning message.
      */
     public function warning(string $message): void

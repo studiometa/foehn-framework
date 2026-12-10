@@ -7,11 +7,12 @@ This guide covers installing Føhn manually into an existing theme. For new proj
 - PHP 8.5 or higher
 - WordPress 7.0 or higher
 - Composer
+- WP-CLI 3, as a dependency of the project (`wp-cli/wp-cli-bundle`). A deploy script and the [runtime image](./docker-image.md) run `vendor/bin/wp`, so each site runs the WP-CLI version of its `composer.lock`.
 
 ## Install via Composer
 
 ```bash
-composer require "nette/php-generator:4.2.3 as 4.2.1" studiometa/foehn
+composer require "nette/php-generator:4.2.3 as 4.2.1" studiometa/foehn "wp-cli/wp-cli-bundle:^3"
 ```
 
 ::: warning Why the `nette/php-generator` alias

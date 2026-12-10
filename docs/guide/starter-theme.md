@@ -323,11 +323,8 @@ For each release in production, in this order. The [deploy script of the demo](h
 2. Install the dependencies: `composer install --no-dev`. The installer generates `web/`, copies `public/` into it, and clears the discovery cache and the page cache of the previous release.
 3. Build the front-end: `npm ci && npm run build`.
 4. Reload PHP-FPM, so OPcache forgets the code of the previous release.
-5. Write the security keys that are missing: `wp foehn salts:generate --yes`. It keeps the keys that are set. See [Security Keys](./cli-deploy.md#security-keys).
-6. Run the migrations of the release: `wp foehn migrate --force`. See [Migrations](./migrations.md).
-7. Clear the page cache: `wp foehn cache:clear`. It is necessary with [bucket storage](./page-cache.md#storing-pages-in-the-bucket): the bucket keeps the pages of the previous release. Then fill it again with `wp foehn cache:warm --sync`.
-8. Check the release: `wp foehn verify --profile=production`. A failed check exits with a status that is not `0`. See [Verification](./verification.md).
-9. Write the nginx snippet of the page cache, and include it in the server block: `wp foehn cache:config --server=nginx --write`. See [Installing the fast path](./page-cache.md#installing-the-fast-path).
+5. Run the Føhn steps of the release with the WP-CLI of the project: `vendor/bin/wp foehn deploy --warm`. It writes the security keys that are missing (see [Security Keys](./cli-deploy.md#security-keys)), runs the [migrations](./migrations.md), clears the discovery cache and the page cache, fills the page cache again, and checks the release with `wp foehn verify --profile=production`. It stops at the first step that fails, with a status that is not `0`. Clearing the page cache is necessary with [bucket storage](./page-cache.md#storing-pages-in-the-bucket): the bucket keeps the pages of the previous release. See [The deploy command](./cli-deploy.md#the-deploy-command).
+6. Write the nginx snippet of the page cache, and include it in the server block: `vendor/bin/wp foehn cache:config --server=nginx --write`. See [Installing the fast path](./page-cache.md#installing-the-fast-path).
 
 Run WordPress cron from a real cron, every minute: `wp cron event run --due-now`. See [The real cron](./verification.md#the-real-cron).
 
