@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Demo\Models;
 
+use Studiometa\Foehn\Attributes\AsAdminColumn;
+use Studiometa\Foehn\Attributes\AsAdminFilter;
 use Studiometa\Foehn\Attributes\AsPostMeta;
 use Studiometa\Foehn\Attributes\AsPostType;
 use Studiometa\Foehn\Contracts\ConfiguresPostType;
@@ -11,6 +13,7 @@ use Studiometa\Foehn\Data\LinkData;
 use Studiometa\Foehn\Models\Post;
 use Studiometa\Foehn\PostTypes\PostTypeBuilder;
 use Timber\Timber;
+use WP_Query;
 
 /**
  * A body of work — one series of photographs, shown on its own page.
@@ -81,6 +84,20 @@ use Timber\Timber;
     control: 'tel',
     label: 'Prints phone',
 )]
+// The list of projects in the admin shows the year, the client and the number of
+// photographs, and sorts by the first two. The year sorts as a number. The two
+// dropdowns above the list filter it by format, and by whether a film goes with
+// the series.
+#[AsAdminColumn(key: 'year', label: 'Year', meta: 'year', sortable: true, numeric: true)]
+#[AsAdminColumn(key: 'client', label: 'Client', meta: 'client', sortable: true)]
+#[AsAdminColumn(key: 'photographs', label: 'Photographs', render: 'photographsColumn')]
+#[AsAdminFilter(key: 'capture_format', label: 'All formats', options: self::FORMATS, meta: 'capture_format')]
+#[AsAdminFilter(
+    key: 'has_film',
+    label: 'With or without a film',
+    options: ['yes' => 'With a film', 'no' => 'Without a film'],
+    query: 'filterByFilm',
+)]
 final class Project extends Post implements ConfiguresPostType
 {
     /** The values of the `capture_format` select, as value => label. captureFormat() translates them. */
@@ -93,6 +110,36 @@ final class Project extends Post implements ConfiguresPostType
     public static function configurePostType(PostTypeBuilder $builder): PostTypeBuilder
     {
         return $builder->setRewrite(['slug' => 'projects', 'with_front' => false])->setMenuPosition(5);
+    }
+
+    /**
+     * The cell of the "Photographs" column in the admin list.
+     */
+    public static function photographsColumn(int $postId): string
+    {
+        $project = Timber::get_post($postId);
+
+        return $project instanceof self ? (string) $project->photographCount() : '';
+    }
+
+    /**
+     * Keep the projects with a film, or the projects without one, in the admin list.
+     *
+     * A project without a film has no `film` key, or an empty one.
+     */
+    public static function filterByFilm(WP_Query $query, string $value): void
+    {
+        $metaQuery = $query->get('meta_query');
+        $metaQuery = is_array($metaQuery) ? $metaQuery : [];
+        $metaQuery[] = $value === 'yes'
+            ? ['key' => 'film', 'value' => '', 'compare' => '!=']
+            : [
+                'relation' => 'OR',
+                ['key' => 'film', 'compare' => 'NOT EXISTS'],
+                ['key' => 'film', 'value' => '', 'compare' => '='],
+            ];
+
+        $query->set('meta_query', $metaQuery);
     }
 
     public function client(): ?string

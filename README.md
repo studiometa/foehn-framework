@@ -68,6 +68,8 @@ Kernel::boot(__DIR__ . '/app');
 | `#[AsPostType]`           | Register a custom post type                             |
 | `#[AsTaxonomy]`           | Register a custom taxonomy                              |
 | `#[AsPostMeta]`           | Register a meta key, with its REST schema               |
+| `#[AsAdminColumn]`        | Add a column to the admin list of a post type           |
+| `#[AsAdminFilter]`        | Add a dropdown that filters the admin list              |
 | `#[AsTimberModel]`        | Register a Timber class map                             |
 | `#[AsBlock]`              | Register a native Gutenberg block                       |
 | `#[AsBlockCategory]`      | Register a block category                               |
