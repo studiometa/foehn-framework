@@ -1,6 +1,6 @@
 # Diagnostic Commands
 
-When a page fails or shows the wrong content, you need to know what the project declares and what the site recorded. These commands only read: they show the declarations, the errors, the debug log and what a request ran. They are safe on a production server, and each one has a JSON format for a coding agent.
+When a page fails or shows the wrong content, you need to know what the project declares and what the site recorded. These commands only read: they show the declarations, the errors, the debug log and what a request ran. `smoke` also requests the pages of the site, as an anonymous visitor. They are safe on a production server, and each one has a JSON format for a coding agent.
 
 | Command                          | What it reads                                                                 |
 | -------------------------------- | ----------------------------------------------------------------------------- |
@@ -9,6 +9,7 @@ When a page fails or shows the wrong content, you need to know what the project 
 | [`errors`](#errors)              | The errors that Føhn recorded, and the JavaScript errors of the pages         |
 | [`log`](#debug-log)              | The debug log of WordPress                                                    |
 | [`trace`](#request-trace)        | What a front-end request ran                                                  |
+| [`smoke`](#smoke)                | The pages Føhn finds, and the PHP errors each one records                     |
 
 ## Project Inspection
 
@@ -263,3 +264,66 @@ Prints what a front-end request ran, in the `local` and `development` environmen
 | `--clear`          | Off     | Delete every trace                                                       |
 
 See [Request Trace](/guide/request-trace).
+
+## Smoke
+
+```bash
+# Request the pages of the site, and fail on a server error or a PHP warning
+wp foehn smoke
+
+# In a container, through its own web server, with a JSON report for CI
+wp foehn smoke --url=http://localhost:8080 --output=smoke-report.json
+
+# Fail on exceptions and fatal errors only
+wp foehn smoke --fail-on=exception
+
+# The URLs it would request, and the routes it skips
+wp foehn smoke --dry-run
+```
+
+Requests the pages of the site over HTTP, then reads the PHP errors that each request recorded, shown on the page or not, in any environment. Use it after a deploy, or in the CI of a project after a dependency update (WordPress core, plugins, packages), before an automerge.
+
+It requests, each URL once:
+
+- the home page;
+- the archive and the most recent published post of each public post type;
+- one term of each public taxonomy;
+- a URL of each template that a [template controller](/guide/template-controllers) claims, the one that [`wp foehn inspect`](#test-urls) gives: for example `/foehn-not-found/` for `404` and `/?s=test` for `search`;
+- each `#[AsRewriteRule]` and each GET `#[AsRestRoute]` with no parameter.
+
+A rewrite rule or a REST route with a parameter is skipped, with a message: the command cannot choose a value for it. A template that no sample URL renders is skipped too, with the reason that `wp foehn inspect` gives. Add a test of your own for these URLs.
+
+Each request is [signed](/guide/request-trace#signed-requests) with the `X-Foehn-Smoke` header, so the site traces it, records its errors even where error recording is off, and does not serve it from the page cache. The command reads the errors of each request in the [error log](/guide/troubleshooting#the-error-log), by the id in its `X-Foehn-Request-Id` header. Run it where the error log is: on the server of the site, or in its container. The site and the command must have the same `AUTH_KEY` and `AUTH_SALT`.
+
+| Option              | Default   | Effect                                                                                                                        |
+| ------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `--url=<base>`      | —         | The scheme, host and port of each request: the URL of the site in its container, for example. The path of each URL stays      |
+| `--output=<path>`   | —         | Write a JSON report to this file, for CI                                                                                      |
+| `--fail-on=<level>` | `warning` | The lowest level that fails: `deprecated`, `notice`, `warning`, `exception` or `fatal`. `exception` and `fatal` have one rank |
+| `--dry-run`         | Off       | Print the URLs and the skipped routes, and request nothing                                                                    |
+
+It prints one line per URL, with the status, the time and the errors of the request:
+
+```
+ok   200    84 ms  https://acme.test/
+FAIL 200   112 ms  https://acme.test/products/lamp/  1 error
+     warning E_WARNING: Undefined variable $price · theme/app/Controllers/ProductController.php:24 · fingerprint 3fa2c1b4
+ok   404    61 ms  https://acme.test/foehn-not-found/
+skip REST route /acme/v1/products/(?P<id>\d+): the route has a parameter
+```
+
+It exits with `1` when a URL returns a status of 500 or more, when a response has no `X-Foehn-Request-Id` header (the site did not run the request, or did not accept the signature), or when a request recorded an error at or above `--fail-on`. A deprecation and a notice are reported, and do not fail with the default. A status of 404 does not fail.
+
+### Known errors
+
+To accept an error for a time, such as a warning of a plugin that its next release fixes, add it to `smoke-known-errors.json` at the root of the project, with its fingerprint and the reason:
+
+```json
+[{ "fingerprint": "3fa2c1b4", "reason": "Acme Forms warns on PHP 8.5. Fixed in 2.4." }]
+```
+
+The command reports a known error with its reason, and does not fail on it. It also reports each entry that matched no error, so you can remove it and keep the list short. The fingerprint is the one that `wp foehn smoke` and `wp foehn errors --format=json` print.
+
+### The JSON report
+
+`--output` writes an object with `failOn`, `failed`, `urls`, `skipped` and `unusedKnownErrors`. Each item of `urls` has `url`, `source` (why the command requested it), `status`, `timeMs`, `requestId`, `problem`, `failed` and `errors`. Each error has `level`, `type`, `message`, `file`, `line`, `fingerprint`, `known` (the reason, or `null`) and `fails`.
