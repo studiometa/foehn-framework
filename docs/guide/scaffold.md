@@ -86,6 +86,8 @@ Many packages can ship files. Only the [allowed packages](#allowed-packages) hav
 
 For example, `acme/wordpress-layer` requires `acme/base`. Both ship `nginx/foehn.conf`. The project gets the file of `acme/wordpress-layer`.
 
+To share files across many projects, a team builds its own layer on top of the [base layers](#the-base-layers) of Føhn. See [Agency Layer](./agency-layer.md).
+
 When two packages ship the same file and neither requires the other, the plugin does not know which file to use. It stops with an error, and it writes nothing. Make one package require the other, or opt the file out in the project.
 
 A package of `require-dev` can also replace a file of a lower layer. `composer install --no-dev` does not install that package, so the plugin does not write that file: the file of the lower layer does not replace it.

@@ -155,7 +155,7 @@ Commit these files. A change of a `managed` file is lost at the next Composer ru
 
 `composer.json` keeps a line for `studiometa/foehn`, `studiometa/foehn-installer` and `studiometa/foehn-scaffold`, at the version of the layers. Do not remove them: without them, a prerelease of Føhn does not install. See [Exact pins in the project](./scaffold.md#exact-pins-in-the-project).
 
-To share more files across many projects, such as the CI configuration, the deploy script or the local environment, build your own layer on top of these two packages. See [Scaffold](./scaffold.md#layers).
+To share more files across many projects, such as the CI configuration, the deploy script or the local environment, build your own layer on top of these two packages. See [Agency Layer](./agency-layer.md).
 
 There are no post types, blocks, taxonomies, settings pages or bindings. Add your own with the [`make:` commands](/guide/cli-scaffolding), or copy one from [the demo](/guide/demo).
 
