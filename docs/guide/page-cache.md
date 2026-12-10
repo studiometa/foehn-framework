@@ -593,12 +593,12 @@ The constant changes only the default. A plugin that sets an eagerness with the 
 
 ## Commands
 
-| Command                                        | What it does                                                                                                |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `wp foehn cache:clear [--page=<url>]`          | Empty the cache, or drop one URL along with its `page/**` subtree. Reports pages, not files.                |
-| `wp foehn cache:status`                        | Whether it is on, whether it is on _here_, where it writes, what is in it, and which readers are installed. |
-| `wp foehn cache:config --server=nginx\|apache` | Print the server config, or write it with `--write`.                                                        |
-| `wp foehn cache:warm [--sync] [--limit=<n>]`   | Request every URL in the sitemap. Queued through Action Scheduler unless `--sync`. See [Warming](#warming). |
+| Command                                        | What it does                                                                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `wp foehn cache:clear [--page=<url>]`          | Empty the cache and the [Twig cache](/api/timber-config#twig-cache), or drop one URL along with its `page/**` subtree. Reports pages, not files. |
+| `wp foehn cache:status`                        | Whether it is on, whether it is on _here_, where it writes, what is in it, and which readers are installed.                                      |
+| `wp foehn cache:config --server=nginx\|apache` | Print the server config, or write it with `--write`.                                                                                             |
+| `wp foehn cache:warm [--sync] [--limit=<n>]`   | Request every URL in the sitemap. Queued through Action Scheduler unless `--sync`. See [Warming](#warming).                                      |
 
 The same operations are available from the browser, on the Føhn admin page and in the admin bar — see [Admin Cache Controls](/guide/admin-cache-controls).
 

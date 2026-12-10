@@ -9,6 +9,7 @@ use OpenTelemetry\API\Globals;
 use OpenTelemetry\API\Trace\NoopTracerProvider;
 use Sentry\SentrySdk;
 use Studiometa\Foehn\Config\PageCacheConfig;
+use Studiometa\Foehn\Config\TimberConfig;
 use Studiometa\Foehn\Contracts\MigratesUp;
 use Studiometa\Foehn\Cron\Heartbeat;
 use Studiometa\Foehn\Errors\Reporting;
@@ -23,6 +24,7 @@ use Studiometa\Foehn\PageCache\ServerConfig\SnippetPolicy;
 use Studiometa\Foehn\Security\Salts;
 use Studiometa\Foehn\Verification\VerificationProfile;
 use Studiometa\Foehn\Verification\VerificationReport;
+use Studiometa\Foehn\Views\TwigCache;
 
 /**
  * Runs the `production` profile, and is the only place its checks read the world.
@@ -71,6 +73,8 @@ final readonly class ProductionChecks
         private MigrationCatalog $migrations,
         private MigrationHistory $history,
         private Reporting $reporting,
+        private TimberConfig $timber,
+        private TwigCache $twigCache,
     ) {}
 
     public function run(): VerificationReport
@@ -88,6 +92,7 @@ final readonly class ProductionChecks
             ),
             new PageCacheCheck($this->config, $this->store),
             new PageCacheSnippetCheck($this->installedSnippets()),
+            new TwigCacheCheck($this->timber->cachesTwig(), $this->twigCache->isWritable()),
             self::publicFiles(),
             $this->migrationsCheck(),
             new ReportingCheck($this->reporting->reporterClasses(), self::sentryClient(), self::openTelemetrySdk()),

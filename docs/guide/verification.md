@@ -118,7 +118,7 @@ The hook-based sources carry no file or line of their own, so Føhn derives them
 wp foehn verify --profile=production
 ```
 
-Twelve checks, and the profile exists only because all twelve do — a gate shipped with some of its checks missing would report a pass that means less than the name on it.
+Thirteen checks, and the profile exists only because all thirteen do — a gate shipped with some of its checks missing would report a pass that means less than the name on it.
 
 | Check                | Passes when                                                                                                                                                                                                        |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -134,6 +134,7 @@ Twelve checks, and the profile exists only because all twelve do — a gate ship
 | `page-cache-snippet` | Each nginx page cache snippet in `config/nginx/` or `.ddev/nginx/` carries the policy of the current config and release. See [Installing the fast path](./page-cache#installing-the-fast-path).                    |
 | `public-files`       | Each file of the [public directory](./public-files) is in the web root, with the same content.                                                                                                                     |
 | `migrations-pending` | Every [migration](./migrations) of the project has run on the site: `wp foehn migrate --force` ran in the release step. A project with no migration passes.                                                        |
+| `twig-cache`         | If the [Twig cache](/api/timber-config#twig-cache) is on, Twig can write its directory. Twig stops the render of a page when it cannot write a compiled template.                                                  |
 
 **It does not adapt to the environment it finds.** Run against staging, it fails at the first check, on purpose: a gate that relaxed its rules when the site said `staging` would wave through a production machine whose `WP_ENVIRONMENT_TYPE` was simply wrong — and that is the misconfiguration most worth catching, because the page cache and the indexing guard key off the same value.
 

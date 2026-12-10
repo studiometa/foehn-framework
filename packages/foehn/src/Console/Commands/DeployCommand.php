@@ -22,7 +22,7 @@ use Tempest\Container\Container;
     2. `core update-db`: run the database upgrade of a new WordPress version.
     3. `foehn migrate --force`: run the pending migrations.
     4. `foehn discovery:clear`: clear the discovery cache.
-    5. `foehn cache:clear`: clear the page cache.
+    5. `foehn cache:clear`: clear the page cache and the Twig cache.
     6. `foehn cache:warm --sync`: fill the page cache from the sitemap. Only with --warm.
     7. `foehn verify --profile=<profile>`: the release gate.
 

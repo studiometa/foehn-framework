@@ -16,6 +16,7 @@ use Studiometa\Foehn\PageCache\ServerConfig\NginxSnippet;
 use Studiometa\Foehn\PageCache\ServerConfig\SnippetPolicy;
 use Studiometa\Foehn\PageCache\Store;
 use Studiometa\Foehn\PageCache\WarmSitemap;
+use Studiometa\Foehn\Views\TwigCache;
 
 beforeEach(function () {
     wp_stub_reset();
@@ -25,6 +26,7 @@ beforeEach(function () {
     $this->config = new PageCacheConfig(enabled: true, path: $this->root);
     $this->store = new Store($this->config);
     $this->invalidator = new Invalidator($this->config, $this->store, pageCacheJobs());
+    $this->twigCache = new TwigCache($this->root . '-twig');
 
     $this->logged = static fn(): string => implode("\n", array_column(
         array_column(wp_stub_get_calls('wp_cli_log'), 'args'),
@@ -34,6 +36,7 @@ beforeEach(function () {
 
 afterEach(function () {
     removeTestDirectory($this->root);
+    removeTestDirectory($this->root . '-twig');
 });
 
 describe('cache:clear', function () {
@@ -41,7 +44,7 @@ describe('cache:clear', function () {
         $this->store->put(CacheKey::create('example.com', '/'), '<html>home</html>');
         $this->store->put(CacheKey::create('example.com', '/blog/'), '<html>blog</html>');
 
-        new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator)([], []);
+        new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator, $this->twigCache)([], []);
 
         expect($this->store->stats()['files'])->toBe(0);
         // Pages, not files. An entry is a body and usually a headers sidecar, so the
@@ -53,7 +56,7 @@ describe('cache:clear', function () {
         $config = new PageCacheConfig(enabled: true, path: $this->root, warmAfterPurge: true);
         $jobs = pageCacheJobs();
 
-        new PageCacheClearCommand(new WpCli(), $config, new Invalidator($config, $this->store, $jobs))([], []);
+        new PageCacheClearCommand(new WpCli(), $config, new Invalidator($config, $this->store, $jobs), $this->twigCache)([], []);
 
         expect($jobs->jobs)->toEqual([new WarmSitemap()]);
     });
@@ -63,7 +66,7 @@ describe('cache:clear', function () {
         $this->store->put(CacheKey::create('example.com', '/blog/page/2/'), '<html>blog 2</html>');
         $this->store->put(CacheKey::create('example.com', '/about/'), '<html>about</html>');
 
-        new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator)([], [
+        new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator, $this->twigCache)([], [
             'page' => 'https://example.com/blog/',
         ]);
 
@@ -73,7 +76,7 @@ describe('cache:clear', function () {
     });
 
     it('refuses a URL it cannot turn into a cache key', function () {
-        new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator)([], ['page' => '/blog/']);
+        new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator, $this->twigCache)([], ['page' => '/blog/']);
 
         expect(wp_stub_get_calls('wp_cli_error'))->toHaveCount(1);
         expect(wp_stub_get_calls('wp_cli_success'))->toBe([]);
@@ -83,7 +86,7 @@ describe('cache:clear', function () {
         // The distinction the null return exists for: a URL this cache would refuse to
         // key is an argument mistake, and a valid URL with no stored page is a clear
         // that had nothing to do.
-        new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator)([], [
+        new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator, $this->twigCache)([], [
             'page' => 'https://example.com/never-visited/',
         ]);
 
@@ -98,10 +101,34 @@ describe('cache:clear', function () {
         $store = new Store($disabled);
         $store->put(CacheKey::create('example.com', '/'), '<html>home</html>');
 
-        new PageCacheClearCommand(new WpCli(), $disabled, new Invalidator($disabled, $store, pageCacheJobs()))([], []);
+        new PageCacheClearCommand(new WpCli(), $disabled, new Invalidator($disabled, $store, pageCacheJobs()), $this->twigCache)([], []);
 
         expect($store->stats()['files'])->toBe(0);
         expect(wp_stub_get_calls('wp_cli_warning'))->toHaveCount(1);
+    });
+});
+
+describe('cache:clear and the Twig cache', function () {
+    beforeEach(function () {
+        mkdir($this->twigCache->directory() . '/ab', 0o777, true);
+        file_put_contents($this->twigCache->directory() . '/ab/compiled.php', '<?php');
+    });
+
+    it('also deletes the compiled Twig templates', function () {
+        new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator, $this->twigCache)([], []);
+
+        expect($this->twigCache->directory())->not->toBeDirectory();
+        expect(wp_stub_get_calls('wp_cli_success')[1]['args']['message'])->toBe(
+            'Twig cache cleared (1 compiled template).',
+        );
+    });
+
+    it('keeps the compiled Twig templates when it clears one URL', function () {
+        new PageCacheClearCommand(new WpCli(), $this->config, $this->invalidator, $this->twigCache)([], [
+            'page' => 'https://example.com/blog/',
+        ]);
+
+        expect($this->twigCache->directory() . '/ab/compiled.php')->toBeFile();
     });
 });
 
