@@ -35,6 +35,38 @@ function fixturePackage(string $root, string $name, string $version, array $comp
 }
 
 /**
+ * Run a command in the project, with a home of its own: no global Composer or Git
+ * configuration of the machine applies.
+ *
+ * @return array{int, string}
+ */
+function runIn(string $project, string $command): array
+{
+    $home = dirname($project) . '/home';
+    $environment = [
+        'COMPOSER_HOME' => $home,
+        'COMPOSER_CACHE_DIR' => $home . '/cache',
+        'COMPOSER_NO_INTERACTION' => '1',
+        'COMPOSER_NO_AUDIT' => '1',
+        'COMPOSER_ALLOW_SUPERUSER' => '1',
+        'GIT_CONFIG_NOSYSTEM' => '1',
+        'GIT_AUTHOR_NAME' => 'Acme',
+        'GIT_AUTHOR_EMAIL' => 'dev@acme.test',
+        'GIT_COMMITTER_NAME' => 'Acme',
+        'GIT_COMMITTER_EMAIL' => 'dev@acme.test',
+        'PATH' => (string) getenv('PATH'),
+        'HOME' => $home,
+    ];
+
+    $pipes = [];
+    $process = proc_open($command . ' 2>&1', [1 => ['pipe', 'w']], $pipes, $project, $environment);
+    $output = (string) stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+
+    return [proc_close($process), $output];
+}
+
+/**
  * Run the Composer of the monorepo in the project.
  *
  * @return array{int, string}
@@ -42,29 +74,23 @@ function fixturePackage(string $root, string $name, string $version, array $comp
 function composerIn(string $project, string $arguments): array
 {
     $composer = dirname(__DIR__, 4) . '/vendor/bin/composer';
-    $home = dirname($project) . '/composer-home';
-    $environment = [
-        'COMPOSER_HOME' => $home,
-        'COMPOSER_CACHE_DIR' => $home . '/cache',
-        'COMPOSER_NO_INTERACTION' => '1',
-        'COMPOSER_NO_AUDIT' => '1',
-        'COMPOSER_ALLOW_SUPERUSER' => '1',
-        'PATH' => (string) getenv('PATH'),
-        'HOME' => $home,
-    ];
 
-    $pipes = [];
-    $process = proc_open(
-        PHP_BINARY . ' ' . escapeshellarg($composer) . ' ' . $arguments . ' 2>&1',
-        [1 => ['pipe', 'w']],
-        $pipes,
-        $project,
-        $environment,
-    );
-    $output = (string) stream_get_contents($pipes[1]);
-    fclose($pipes[1]);
+    return runIn($project, PHP_BINARY . ' ' . escapeshellarg($composer) . ' ' . $arguments);
+}
 
-    return [proc_close($process), $output];
+/**
+ * Commit all the files of the project, in a new repository on the first call.
+ */
+function commitProject(string $project): void
+{
+    if (!is_dir($project . '/.git')) {
+        file_put_contents($project . '/.gitignore', "/vendor/\n");
+        runIn($project, 'git init -q');
+    }
+
+    [$code, $output] = runIn($project, 'git add -A && git commit -q -m commit');
+
+    expect($code)->toBe(0, $output);
 }
 
 beforeEach(function () {
@@ -201,6 +227,8 @@ it('fails the update on a conflict and writes nothing', function () {
 
     expect($code)->not->toBe(0);
     expect($output)->toContain('The scaffold has a conflict in mago.toml. No file was written.');
+    // vendor/ has the new versions: only --from-lock with the composer.lock of before the update merges again.
+    expect($output)->toContain('--from-lock=<ref>');
     expect(($this->read)('mago.toml'))->toBe("[linter]\nlevel = 5\n\n[formatter]\nwidth = 80\n");
     expect(($this->read)('nginx.conf'))->toBe("changed\n");
 });
@@ -273,4 +301,70 @@ it('writes nothing for a package that the project does not allow', function () {
     expect($output)->not->toContain('does not allow');
     expect(($this->read)('nginx.conf'))->toBe("layer nginx\n");
     expect(($this->read)('ci.yml'))->toBe("dev: ci\n");
+});
+
+describe('--from-lock', function () {
+    beforeEach(function () {
+        ($this->writeProject)('1.0.0');
+        expect(composerIn($this->project, 'install')[0])->toBe(0);
+        commitProject($this->project);
+        ($this->writeProject)('1.1.0');
+    });
+
+    it('applies the update that Composer made with --no-plugins', function () {
+        file_put_contents($this->project . '/mago.toml', "[linter]\nlevel = 1\n\n[formatter]\nwidth = 120\n");
+        [$code, $output] = composerIn($this->project, 'update acme/base --no-plugins');
+        expect($code)->toBe(0, $output);
+        expect($output)->not->toContain('Foehn');
+        expect(($this->read)('nginx.conf'))->toBe("layer nginx\n");
+
+        [$code, $output] = composerIn($this->project, 'foehn:scaffold --from-lock');
+
+        expect($code)->toBe(0, $output);
+        expect($output)->toContain('Merged: mago.toml (acme/base, merge)');
+        expect(($this->read)('mago.toml'))->toBe("[linter]\nlevel = 2\n\n[formatter]\nwidth = 120\n");
+
+        // Once applied, the same comparison changes nothing.
+        [$code, $output] = composerIn($this->project, 'foehn:scaffold --from-lock=HEAD --check');
+
+        expect($code)->toBe(0, $output);
+    });
+
+    it('fails on a conflict, and writes the markers on demand', function () {
+        file_put_contents($this->project . '/mago.toml', "[linter]\nlevel = 5\n\n[formatter]\nwidth = 80\n");
+        expect(composerIn($this->project, 'update acme/base --no-plugins')[0])->toBe(0);
+
+        [$code, $output] = composerIn($this->project, 'foehn:scaffold --from-lock=HEAD');
+
+        expect($code)->toBe(1);
+        expect($output)->toContain('run composer foehn:scaffold --from-lock=HEAD --conflicts');
+        expect(($this->read)('mago.toml'))->toBe("[linter]\nlevel = 5\n\n[formatter]\nwidth = 80\n");
+
+        [$code, $output] = composerIn($this->project, 'foehn:scaffold --from-lock=HEAD --conflicts');
+
+        expect($code)->toBe(0, $output);
+        expect(($this->read)('mago.toml'))
+            ->toContain("<<<<<<< project\nlevel = 5\n=======\nlevel = 2\n>>>>>>> acme/base\n");
+
+        // An unresolved conflict fails each run, the check included.
+        expect(composerIn($this->project, 'foehn:scaffold --check')[0])->toBe(1);
+    });
+
+    it('refuses a vendor directory that does not match composer.lock', function () {
+        expect(composerIn($this->project, 'update acme/base --no-plugins --no-install')[0])->toBe(0);
+
+        [$code, $output] = composerIn($this->project, 'foehn:scaffold --from-lock');
+
+        expect($code)->toBe(1);
+        expect($output)->toContain(
+            'vendor/ has acme/base 1.0.0, and composer.lock has 1.1.0. Run composer install first.',
+        );
+    });
+
+    it('refuses a reference with no composer.lock', function () {
+        [$code, $output] = composerIn($this->project, 'foehn:scaffold --from-lock=no-such-ref');
+
+        expect($code)->toBe(1);
+        expect($output)->toContain('Cannot read composer.lock at no-such-ref');
+    });
 });

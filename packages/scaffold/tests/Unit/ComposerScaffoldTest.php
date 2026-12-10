@@ -433,6 +433,41 @@ describe('Plugin', function () {
         expect($previous)->toBe(['acme/base' => $initial]);
     });
 
+    it('tells how to write the conflict markers with the composer.lock before the command', function () {
+        $merge = ['files' => ['m.txt' => ['source' => 'm.txt', 'mode' => 'merge']]];
+        $composer = ($this->composer)([($this->package)('acme/base', $merge, ['m.txt' => "level = 2\n"])]);
+        $previous = ($this->previous)('acme/base', $merge, ['m.txt' => "level = 1\n"]);
+        writeFile($this->root . '/m.txt', "level = 5\n");
+        writeFile($this->root . '/composer.json', '{}');
+        putenv('COMPOSER=' . $this->root . '/composer.json');
+
+        $plugin = new Plugin();
+        $plugin->activate($composer, $this->io);
+        $operation = new UpdateOperation(
+            $previous,
+            $composer->getRepositoryManager()->getLocalRepository()->getPackages()[0],
+        );
+        $plugin->onPostPackageUpdate(
+            new PackageEvent(
+                PackageEvents::POST_PACKAGE_UPDATE,
+                $composer,
+                $this->io,
+                true,
+                new InstalledArrayRepository(),
+                [$operation],
+                $operation,
+            ),
+        );
+
+        // vendor/ already has the new version: a new composer update has nothing to merge.
+        expect(fn() => $plugin->onPostCommand(new Event(ScriptEvents::POST_UPDATE_CMD, $composer, $this->io)))
+            ->toThrow(
+                ScaffoldException::class,
+                'The scaffold has a conflict in m.txt. No file was written. To write the conflict markers and resolve them by hand, run composer foehn:scaffold --from-lock=<ref> --conflicts, with the Git reference of the composer.lock before this command as <ref> (HEAD when you did not commit composer.lock yet).',
+            );
+        expect(file_get_contents($this->root . '/m.txt'))->toBe("level = 5\n");
+    });
+
     it('ignores the operations that are not an update', function () {
         $composer = ($this->composer)([]);
         $operation = new InstallOperation(new Package('acme/base', '1.0.0.0', '1.0.0'));
@@ -516,7 +551,179 @@ describe('ScaffoldCommand', function () {
         writeFile($this->root . '/m.txt', $markers);
 
         expect(($this->command)($composer))->toBe(1);
+        expect($this->io->getOutput())
+            ->toContain(
+                'To write the conflict markers and resolve them by hand, run composer foehn:scaffold --conflicts.',
+            )
+            ->not->toContain('--from-lock');
         expect(($this->command)($composer, ['--conflicts' => true]))->toBe(0);
         expect(file_get_contents($this->root . '/m.txt'))->toBe($markers);
+    });
+});
+
+describe('ScaffoldCommand --from-lock', function () {
+    beforeEach(function () {
+        $this->merge = ['files' => ['m.txt' => ['source' => 'm.txt', 'mode' => 'merge']]];
+
+        $this->git = function (string ...$arguments): void {
+            $process = new ProcessExecutor();
+            $output = '';
+            $code = $process->execute(
+                ['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...$arguments],
+                $output,
+                $this->root,
+            );
+
+            expect($code)->toBe(0, $process->getErrorOutput());
+        };
+
+        /**
+         * Write a composer.lock with acme/base at this version, and acme/other
+         * that does not change.
+         */
+        $this->lock = function (string $version): void {
+            writeFile(
+                $this->root . '/composer.lock',
+                (string) json_encode([
+                    'packages' => [
+                        [
+                            'name' => 'acme/base',
+                            'version' => $version,
+                            'dist' => ['type' => 'path', 'url' => $this->root . '/previous/acme/base'],
+                            'extra' => ['foehn-scaffold' => $this->merge],
+                        ],
+                        ['name' => 'acme/other', 'version' => '1.0.0'],
+                        // The update removed acme/removed: only the lock of the reference has it.
+                        ...($version === '0.9.0' ? [['name' => 'acme/removed', 'version' => '1.0.0']] : []),
+                    ],
+                    // A dev package that `composer install --no-dev` leaves out of vendor/.
+                    'packages-dev' => [['name' => 'acme/tools', 'version' => '1.0.0']],
+                    'aliases' => [[
+                        'package' => 'acme/other',
+                        'version' => '1.0.0.0',
+                        'alias' => '1.1.0',
+                        'alias_normalized' => '1.1.0.0',
+                    ]],
+                ]),
+            );
+        };
+
+        // The composer.lock of the base/main branch has acme/base 0.9.0.
+        writeFile($this->root . '/previous/acme/base/m.txt', "level = 1\nkeep\nwidth = 80\n");
+        ($this->lock)('0.9.0');
+        ($this->git)('init', '-q');
+        ($this->git)('add', 'composer.lock');
+        ($this->git)('commit', '-q', '-m', 'Base');
+        ($this->git)('branch', 'base/main');
+
+        // composer update installed acme/base 1.0.0.
+        ($this->lock)('1.0.0');
+        $this->updated = function (): Composer {
+            $other = new Package('acme/other', '1.0.0.0', '1.0.0');
+
+            return ($this->composer)([
+                ($this->package)('acme/base', $this->merge, ['m.txt' => "level = 2\nkeep\nwidth = 80\n"]),
+                $other,
+                new AliasPackage($other, '1.1.0.0', '1.1.0'),
+            ]);
+        };
+    });
+
+    it('merges the update since the composer.lock of the reference', function () {
+        writeFile($this->root . '/m.txt', "level = 1\nkeep\nwidth = 120\n");
+
+        expect(($this->command)(($this->updated)(), ['--from-lock' => 'base/main']))->toBe(0, $this->io->getOutput());
+        expect(file_get_contents($this->root . '/m.txt'))->toBe("level = 2\nkeep\nwidth = 120\n");
+    });
+
+    it('gives the reference of the run in the conflict hint', function () {
+        writeFile($this->root . '/m.txt', "level = 5\nkeep\nwidth = 80\n");
+
+        expect(($this->command)(($this->updated)(), ['--from-lock' => 'base/main']))->toBe(1);
+        expect($this->io->getOutput())
+            ->toContain(
+                'No file was written. To write the conflict markers and resolve them by hand, run composer foehn:scaffold --from-lock=base/main --conflicts.',
+            )
+            ->not->toContain('HEAD');
+        expect(file_get_contents($this->root . '/m.txt'))->toBe("level = 5\nkeep\nwidth = 80\n");
+
+        expect(($this->command)(($this->updated)(), ['--from-lock' => 'base/main', '--conflicts' => true]))->toBe(0);
+        expect(file_get_contents($this->root . '/m.txt'))
+            ->toContain("<<<<<<< project\nlevel = 5\n")
+            ->toContain("=======\nlevel = 2\n>>>>>>> acme/base\n");
+    });
+
+    it('gives HEAD in the hint of --from-lock with no reference', function () {
+        writeFile($this->root . '/m.txt', "level = 5\nkeep\nwidth = 80\n");
+
+        expect(($this->command)(($this->updated)(), ['--from-lock' => null]))->toBe(1);
+        expect($this->io->getOutput())->toContain('run composer foehn:scaffold --from-lock=HEAD --conflicts.');
+    });
+
+    it('quotes a reference that the shell would change', function () {
+        writeFile($this->root . '/m.txt', "level = 5\nkeep\nwidth = 80\n");
+
+        expect(($this->command)(($this->updated)(), ['--from-lock' => 'HEAD~0']))->toBe(1);
+        expect($this->io->getOutput())->toContain("run composer foehn:scaffold --from-lock='HEAD~0' --conflicts.");
+    });
+
+    it('gives the reference of the run when the check fails', function () {
+        writeFile($this->root . '/m.txt', "level = 1\nkeep\nwidth = 120\n");
+
+        expect(($this->command)(($this->updated)(), ['--from-lock' => 'base/main', '--check' => true]))->toBe(1);
+        expect($this->io->getOutput())
+            ->toContain(
+                'the files above are not in the state that the packages ask for. Run composer foehn:scaffold --from-lock=base/main.',
+            );
+    });
+
+    it('refuses a project with no composer.lock', function () {
+        unlink($this->root . '/composer.lock');
+
+        expect(($this->command)(($this->updated)(), ['--from-lock' => 'base/main']))->toBe(1);
+        expect($this->io->getOutput())->toContain('Foehn: --from-lock needs a composer.lock.');
+    });
+
+    it('refuses a vendor directory that misses a package of composer.lock', function () {
+        $composer = ($this->composer)([
+            ($this->package)('acme/base', $this->merge, ['m.txt' => "level = 2\nkeep\nwidth = 80\n"]),
+        ]);
+
+        expect(($this->command)($composer, ['--from-lock' => 'base/main']))->toBe(1);
+        expect($this->io->getOutput())
+            ->toContain('vendor/ has no acme/other, and composer.lock has 1.0.0. Run composer install first.');
+    });
+
+    it('refuses a dev install that misses a dev package of composer.lock', function () {
+        $composer = ($this->updated)();
+        $local = $composer->getRepositoryManager()->getLocalRepository();
+        assert($local instanceof InstalledArrayRepository);
+        $local->write(true, $composer->getInstallationManager());
+
+        expect(($this->command)($composer, ['--from-lock' => 'base/main']))->toBe(1);
+        expect($this->io->getOutput())
+            ->toContain('vendor/ has no acme/tools, and composer.lock has 1.0.0. Run composer install first.');
+    });
+
+    it('refuses a vendor directory that does not match composer.lock', function () {
+        ($this->lock)('1.1.0');
+
+        expect(($this->command)(($this->updated)(), ['--from-lock' => 'base/main']))->toBe(1);
+        expect($this->io->getOutput())
+            ->toContain('vendor/ has acme/base 1.0.0, and composer.lock has 1.1.0. Run composer install first.');
+    });
+
+    it('refuses a reference with no composer.lock', function () {
+        expect(($this->command)(($this->updated)(), ['--from-lock' => 'no-such-ref']))->toBe(1);
+        expect($this->io->getOutput())->toContain('Cannot read composer.lock at no-such-ref');
+    });
+
+    it('refuses a composer.lock that is not JSON', function () {
+        writeFile($this->root . '/composer.lock', '{');
+        ($this->git)('commit', '-q', '-a', '-m', 'Broken');
+        ($this->lock)('1.0.0');
+
+        expect(($this->command)(($this->updated)(), ['--from-lock' => 'HEAD']))->toBe(1);
+        expect($this->io->getOutput())->toContain('Cannot read composer.lock at HEAD: Syntax error');
     });
 });

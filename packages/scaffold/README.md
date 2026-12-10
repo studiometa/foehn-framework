@@ -43,6 +43,7 @@ composer require studiometa/foehn-scaffold
 composer foehn:scaffold             # write the files
 composer foehn:scaffold --check     # exit with 1 when a file is not in the expected state
 composer foehn:scaffold --conflicts # write the conflict markers, to resolve them by hand
+composer foehn:scaffold --from-lock # apply the update since the composer.lock of HEAD, after composer update --no-plugins
 ```
 
 The [Scaffold](https://studiometa.github.io/foehn-framework/guide/scaffold) guide gives the modes, the layers, the project configuration and the merge.
