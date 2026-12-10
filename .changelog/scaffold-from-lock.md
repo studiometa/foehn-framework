@@ -1,3 +1,0 @@
-### Added
-
-- `composer foehn:scaffold --from-lock=<ref>` compares the `composer.lock` of the Git reference `<ref>` (default `HEAD`) with the current one, and applies the scaffold changes of each updated package, with its version in `<ref>` as the base of the `merge` files. Use it after `composer update --no-plugins`, for example in a Renovate `postUpgradeTasks`. Run `composer install` first: the command stops when `vendor/` does not match `composer.lock`. A conflict message now gives the command that writes the conflict markers. See [Scaffold](https://studiometa.github.io/foehn-framework/guide/scaffold#renovate).

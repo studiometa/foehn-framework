@@ -19,9 +19,9 @@
     "require": {
         "php": "^8.5",
         "composer/installers": "^2.0",
-        "studiometa/foehn": "0.15.0-beta.0",
-        "studiometa/foehn-installer": "0.15.0-beta.0",
-        "studiometa/foehn-scaffold": "0.15.0-beta.0",
+        "studiometa/foehn": "0.15.0-beta.1",
+        "studiometa/foehn-installer": "0.15.0-beta.1",
+        "studiometa/foehn-scaffold": "0.15.0-beta.1",
         "wp-cli/wp-cli-bundle": "^3.0"
     },
     "extra": {

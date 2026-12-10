@@ -22,10 +22,10 @@
         "johnpbloch/wordpress": "^7.0",
         "nette/php-generator": "4.2.3 as 4.2.1",
         "spatie/schema-org": "^5.0",
-        "studiometa/foehn": "0.15.0-beta.0",
-        "studiometa/foehn-base": "0.15.0-beta.0",
-        "studiometa/foehn-installer": "0.15.0-beta.0",
-        "studiometa/foehn-scaffold": "0.15.0-beta.0",
+        "studiometa/foehn": "0.15.0-beta.1",
+        "studiometa/foehn-base": "0.15.0-beta.1",
+        "studiometa/foehn-installer": "0.15.0-beta.1",
+        "studiometa/foehn-scaffold": "0.15.0-beta.1",
         "studiometa/ui": "2.0.0-rc.4"
     },
     "repositories": [
@@ -73,7 +73,7 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require-dev": {
-        "studiometa/foehn-base-dev": "0.15.0-beta.0"
+        "studiometa/foehn-base-dev": "0.15.0-beta.1"
     },
     "scripts": {
         "test": "pest --configuration=phpunit.xml --test-directory=tests/php",
