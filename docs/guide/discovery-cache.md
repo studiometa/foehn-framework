@@ -3,7 +3,7 @@
 Føhn uses PHP reflection to discover attributes at runtime. While this provides a great developer experience, it can add overhead in production: the scan covers your theme's app directory _and_ the framework package, which is where its Twig extensions and CLI commands come from. The discovery cache stores discovery results to avoid that reflection.
 
 ::: tip
-You do not have to run anything. `composer install` clears the cache, and the first request that finds it missing writes it — so a deploy warms itself. `wp foehn discovery:generate` is there for when you would rather pay that first request's cost yourself, before traffic arrives.
+You do not have to run anything. `composer install` clears the cache, a new release scans again (see [Fingerprint](#fingerprint)), and the first request that finds the cache missing writes it — so a deploy warms itself. A deploy script does not need to delete the cache directory. `wp foehn discovery:generate` is there for when you would rather pay that first request's cost yourself, before traffic arrives.
 :::
 
 ## Configuration
@@ -88,11 +88,12 @@ Clear the discovery cache:
 wp foehn discovery:clear
 ```
 
-Run this command when:
+Run this command when you change code on a server and the release stays the same:
 
 - Adding or removing attributed classes
 - Changing attribute parameters
-- Deploying new code
+
+A deploy does not need it: see [Fingerprint](#fingerprint).
 
 ### Check Status
 
@@ -114,6 +115,11 @@ Cache path: /var/www/html/wp-content/cache/foehn/discovery
   ✓ Studiometa\Foehn\
   ✓ App\
 Locations cached: 2/2
+Fingerprint: 5f1c0e7a9b2d4c6e8f0a1b3c5d7e9f21
+  composerLock: 0c3d5e7f9a1b2c4d6e8f0a2b4c6d8e0f
+  release: 1.4.0
+  project: dev-main@1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b
+Cache written for: this fingerprint
 
 Problems: 0
 
@@ -243,11 +249,31 @@ The suffix comes from `wp_get_environment_type()`: `.local` for `local`, `.dev` 
 
 3. **Warming**: a request that had to scan a location writes what it found, so the next one does not. Under `partial`, only vendor locations are written, because the app is rescanned every request anyway and the file would never be read. A cache that cannot be written — a read-only `wp-content` — is not an error: the page is served, and the scan happens again next time.
 
-4. **Invalidation**: `composer install` and `composer update` delete the cache, through the same installer plugin that generates the web root. That is the deploy hook, and it needs no database and no WP-CLI. A cache written by a version of Føhn whose attributes have a different shape is ignored rather than half-restored. A cache that names a class that no longer exists, for example a class you deleted, is emptied, and discovery scans again.
+4. **Invalidation**: `composer install` and `composer update` delete the cache, through the same installer plugin that generates the web root. That is the deploy hook, and it needs no database and no WP-CLI. A cache written by a version of Føhn whose attributes have a different shape is ignored rather than half-restored. A cache written for other code, as the [fingerprint](#fingerprint) tells, is emptied, and discovery scans again. A cache that names a class that no longer exists, for example a class you deleted, is emptied too.
 
 ::: warning
-Two cases invalidation does not cover. A project that sets `DiscoveryConfig::$cachePath` puts the cache somewhere the installer cannot find, and owns clearing it. And editing a class on a live server without running Composer leaves the cache describing the previous code — run `wp foehn discovery:clear`.
+One case invalidation does not cover: editing a class on a live server, with no new release and no `composer install`, leaves the cache describing the previous code — run `wp foehn discovery:clear`.
 :::
+
+### Fingerprint
+
+The cache stores the fingerprint of the code it was written for. On each request, Føhn compares it with the fingerprint of the code that runs. When they are not the same, Føhn empties the cache, scans again and writes a new cache. A class that a deploy adds is then registered on the first request, also when the cache of the earlier release stays on disk: a cache directory shared between releases, a custom `DiscoveryConfig::$cachePath`, or a cache restored from a backup.
+
+The fingerprint is a hash of three values. It does not read the discovered files, so it is cheap on each request:
+
+| Value          | Source                                                                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `composerLock` | The content of the `composer.lock` file of the project                                                                                  |
+| `release`      | `service.version` in the `OTEL_RESOURCE_ATTRIBUTES` environment variable, the release that [error entries](/guide/troubleshooting) show |
+| `project`      | The version and the Git commit of the project, as `composer install` wrote them in `vendor/composer/installed.php`                      |
+
+A deploy that does not change `composer.lock`, does not run `composer install` in a Git checkout, and sets no `service.version` keeps the same fingerprint. Set `OTEL_RESOURCE_ATTRIBUTES=service.version=<release>` in the environment of each release, for example the Git commit or the tag that the deploy builds.
+
+::: warning
+Give PHP-FPM and WP-CLI the same `OTEL_RESOURCE_ATTRIBUTES`. When the two processes get different values, each one finds the cache of the other one out of date, and discovery scans again each time the process changes.
+:::
+
+`wp foehn discovery:status` shows the fingerprint, its values, and the fingerprint the cache was written for.
 
 ### What's Cached
 

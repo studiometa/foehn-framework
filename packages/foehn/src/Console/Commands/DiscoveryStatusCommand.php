@@ -9,6 +9,7 @@ use Studiometa\Foehn\Attributes\AsCliCommand;
 use Studiometa\Foehn\Config\DiscoveryConfig;
 use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
+use Studiometa\Foehn\Discovery\DiscoveryFingerprint;
 use Studiometa\Foehn\Discovery\DiscoveryLocations;
 use Studiometa\Foehn\Discovery\DiscoveryProblems;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
@@ -21,6 +22,7 @@ use Studiometa\Foehn\Discovery\DiscoveryRunner;
     - The cache strategy in use
     - Cache file location
     - Whether cache is valid
+    - The fingerprint of the code, and the fingerprint the cache was written for
     - The classes discovery skipped, with the reason and the fix
 
     ## EXAMPLES
@@ -36,6 +38,7 @@ final class DiscoveryStatusCommand implements CliCommandInterface
         private readonly DiscoveryLocations $locations,
         private readonly DiscoveryConfig $config,
         private readonly DiscoveryRunner $runner,
+        private readonly DiscoveryFingerprint $fingerprint,
     ) {}
 
     /**
@@ -74,12 +77,25 @@ final class DiscoveryStatusCommand implements CliCommandInterface
         }
 
         $this->cli->log(sprintf('Locations cached: %d/%d', $cached, count($locations)));
+
+        // Read the cache state before the problems check: it runs discovery, which
+        // clears an outdated cache and stores the current fingerprint.
+        $outdated = $this->fingerprint->isOutdated($this->pool, $locations);
+        $this->reportFingerprint();
         $this->cli->line('');
 
         $this->reportProblems();
 
         if (!$enabled) {
             $this->cli->log('Discovery cache is disabled. Discoveries run at runtime.');
+
+            return;
+        }
+
+        if ($outdated) {
+            $this->cli->warning(
+                'Discovery cache was written for other code. Discovery clears it and scans again: this command did it when it checked the problems.',
+            );
 
             return;
         }
@@ -91,6 +107,29 @@ final class DiscoveryStatusCommand implements CliCommandInterface
         }
 
         $this->cli->success('Discovery cache is active and valid.');
+    }
+
+    /**
+     * The fingerprint of the code that runs now, with the values it is made of, and
+     * the fingerprint the cache was written for. When they are not the same, the next
+     * request scans again.
+     */
+    private function reportFingerprint(): void
+    {
+        $current = $this->fingerprint->value();
+        $stored = $this->fingerprint->stored($this->pool);
+
+        $this->cli->log(sprintf('Fingerprint: %s', $current));
+
+        foreach ($this->fingerprint->parts() as $name => $value) {
+            $this->cli->log(sprintf('  %s: %s', $name, $value ?? '(none)'));
+        }
+
+        $this->cli->log(sprintf('Cache written for: %s', match ($stored) {
+            null => '(none)',
+            $current => 'this fingerprint',
+            default => $stored,
+        }));
     }
 
     /**

@@ -38,6 +38,7 @@ use Studiometa\Foehn\Contracts\ViewEngineInterface;
 use Studiometa\Foehn\Cron\Heartbeat;
 use Studiometa\Foehn\Cron\HeartbeatEvent;
 use Studiometa\Foehn\DebugLog\DebugLog;
+use Studiometa\Foehn\Discovery\DiscoveryFingerprint;
 use Studiometa\Foehn\Discovery\DiscoveryLocations;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
 use Studiometa\Foehn\Errors\BrowserErrorScript;
@@ -338,6 +339,12 @@ final class Kernel
             ),
         );
 
+        // One per process, so `discovery:status` shows the values the runner compared.
+        $this->container->singleton(
+            DiscoveryFingerprint::class,
+            fn() => new DiscoveryFingerprint($this->container->get(DiscoveryLocations::class)),
+        );
+
         $this->container->singleton(ClassFileGenerator::class, fn() => new ClassFileGenerator($this->appPath));
         $this->container->singleton(
             ProjectConventions::class,
@@ -365,6 +372,7 @@ final class Kernel
                 $this->container->get(CacheItemPoolInterface::class),
                 $this->container->get(DiscoveryLocations::class),
                 $this->container->get(FoehnConfig::class),
+                $this->container->get(DiscoveryFingerprint::class),
             ),
         );
 
