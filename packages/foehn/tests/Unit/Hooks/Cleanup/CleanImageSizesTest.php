@@ -31,6 +31,19 @@ describe('CleanImageSizes', function () {
         ]);
     });
 
+    it('keeps the core sizes it is told to keep', function () {
+        $hooks = new CleanImageSizes(keep: ['medium', '2048x2048']);
+
+        $sizes = ['thumbnail', 'medium', 'medium_large', 'large', '1536x1536', '2048x2048'];
+
+        expect($hooks->removeUnnecessarySizes($sizes))->toBe(['thumbnail', 'medium', '2048x2048']);
+    });
+
+    it('refuses a keep list that is not a list', function () {
+        expect(fn() => new CleanImageSizes(keep: ['size' => 'medium']))
+            ->toThrow(InvalidArgumentException::class, '`keep` must be a list of strings');
+    });
+
     it('keeps the sizes a theme adds', function () {
         $hooks = new CleanImageSizes();
 

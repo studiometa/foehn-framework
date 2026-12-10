@@ -19,6 +19,22 @@ describe('DisableBlockStyles', function () {
         expect($handles)->toContain('classic-theme-styles');
     });
 
+    it('dequeues only the handles it is given', function () {
+        new DisableBlockStyles(handles: ['classic-theme-styles'])->disableBlockStyles();
+
+        $handles = array_map(
+            static fn(array $call): string => $call['args']['handle'],
+            wp_stub_get_calls('wp_dequeue_style'),
+        );
+
+        expect($handles)->toBe(['classic-theme-styles']);
+    });
+
+    it('refuses a handle that is not a string', function () {
+        expect(fn() => new DisableBlockStyles(handles: ['wp-block-library', '']))
+            ->toThrow(InvalidArgumentException::class, '`handles[1]` must be a non-empty string, string given');
+    });
+
     it('has AsAction attribute on wp_enqueue_scripts hook', function () {
         $method = new ReflectionMethod(DisableBlockStyles::class, 'disableBlockStyles');
         $attributes = $method->getAttributes(\Studiometa\Foehn\Attributes\AsAction::class);

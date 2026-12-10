@@ -33,6 +33,7 @@ function seedDiscoveryCache(
     DiscoveryCache $cache,
     ArrayAdapter $pool,
     string $hookClass = HookFixture::class,
+    string $methodName = 'onInit',
     ?string $fingerprint = null,
 ): void {
     $location = testDiscoveryLocation();
@@ -45,7 +46,7 @@ function seedDiscoveryCache(
         [
             'attribute' => new AsAction('init'),
             'className' => $hookClass,
-            'methodName' => 'onInit',
+            'methodName' => $methodName,
         ],
     ]));
 
@@ -268,6 +269,46 @@ describe('DiscoveryRunner integration', function () {
         // CleanHeadTags has #[AsAction] methods, and lives in the framework: it is
         // reached only because the config named it.
         expect($runner->getDiscoveries()[HookDiscovery::class]->getItems())->not->toHaveCount(0);
+    });
+
+    it('registers the methods of a configured hook instance', function () {
+        $hook = new CleanHeadTags(tags: ['wp_generator']);
+
+        $runner = testDiscoveryRunner(
+            createTestContainer(),
+            testFixturePath('CustomDiscovery'),
+            new FoehnConfig(hooks: [$hook]),
+        );
+        $runner->runEarlyDiscoveries();
+
+        $callbacks = array_column(array_column(wp_stub_get_calls('add_action'), 'args'), 'callback');
+
+        expect($callbacks)->toHaveCount(1);
+        expect($callbacks[0][0])->toBe($hook);
+    });
+
+    it('registers a configured hook instance from a warm cache', function () {
+        // The cache keeps the class name only. The instance comes from the config of
+        // this request, so a change to its options needs no discovery:clear.
+        $pool = new ArrayAdapter();
+        $cache = new DiscoveryCache(DiscoveryCacheStrategy::FULL, $pool);
+
+        seedDiscoveryCache($cache, $pool, CleanHeadTags::class, 'cleanup');
+
+        $hook = new CleanHeadTags(tags: ['wp_generator']);
+        $runner = new DiscoveryRunner(
+            createTestContainer(),
+            $cache,
+            $pool,
+            new DiscoveryLocations(testAppPath()),
+            new FoehnConfig(hooks: [$hook]),
+        );
+        $runner->runEarlyDiscoveries();
+
+        $callbacks = array_column(array_column(wp_stub_get_calls('add_action'), 'args'), 'callback');
+
+        expect($callbacks)->toHaveCount(1);
+        expect($callbacks[0][0])->toBe($hook);
     });
 
     it('skips non-existent hook classes in config', function () {

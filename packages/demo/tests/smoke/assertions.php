@@ -24,6 +24,7 @@ use Studiometa\Foehn\Contracts\ImageTransformer;
 use Studiometa\Foehn\Discovery;
 use Studiometa\Foehn\Discovery\CliCommandDiscovery;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
+use Studiometa\Foehn\Hooks\Cleanup\CleanHeadTags;
 use Studiometa\Foehn\Images\GlideTransformer;
 use Studiometa\Foehn\Kernel;
 use Studiometa\Foehn\Security\Salts;
@@ -81,7 +82,20 @@ $config = Kernel::get(FoehnConfig::class);
 // was silently inert.
 $declared = require get_template_directory() . '/app/foehn.config.php';
 
-$results->same('foehn.config.php is loaded (opt-in hooks)', $declared->hooks, $config->hooks);
+// Compare the class names: the file gives new instances each time it is read.
+$results->same('foehn.config.php is loaded (opt-in hooks)', $declared->hookClasses(), $config->hookClasses());
+
+// An instance in `hooks` is the object that the container gives for its class, so its
+// options apply.
+$results->same(
+    'a configured hook instance keeps its options',
+    CleanHeadTags::EXTENDED,
+    Kernel::get(CleanHeadTags::class)->tags,
+);
+$results->true(
+    'CleanHeadTags::EXTENDED removes the resource hints',
+    has_action('wp_head', 'wp_resource_hints') === false,
+);
 
 // In ddev and CI the environment is `local`, so foehn.local.config.php replaces the
 // FoehnConfig of the shared file, and the `local` files of the errors and the traces

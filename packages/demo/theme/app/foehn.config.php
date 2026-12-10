@@ -27,7 +27,10 @@ return new FoehnConfig(hooks: [
     // Removes empty paragraphs from content, and the "Category:" and "Series:"
     // prefixes from archive titles: the archive template prints the name alone.
     CleanContent::class,
-    CleanHeadTags::class,
+    // An instance gives the options of a hook. EXTENDED also removes the generator
+    // tag, the feed links, the emoji script, the oEmbed discovery links and the
+    // resource hints from <head>.
+    new CleanHeadTags(tags: CleanHeadTags::EXTENDED),
     // Glide sizes the plates from the original, so of the core sizes WordPress
     // writes only the thumbnail the media library shows. The card size of
     // Demo\ImageSizes stays.
@@ -69,7 +72,9 @@ return new FoehnConfig(hooks: [
     // Points humanmade/s3-uploads at RustFS. Without it the plugin talks to AWS, whose
     // endpoint is the only one its constants can describe.
     S3UploadsEndpoint::class,
-    YouTubeNoCookieHooks::class,
+    // Only the <iframe> tags change: a link to a film in a journal post stays a
+    // link to youtube.com.
+    new YouTubeNoCookieHooks(onlyIframes: true),
     // The venue locator at /venues/: the place meta box, the search of the
     // archive, and the @places Twig namespaces. See app/places.config.php.
     PlacesHooks::class,

@@ -12,9 +12,23 @@ use Studiometa\Foehn\Attributes\AsFilter;
  * Applies to:
  * - Post content (the_content)
  * - ACF oEmbed fields (acf/format_value/type=oembed)
+ *
+ * By default, each `youtube.com/embed` in the text changes, also in a link or
+ * in plain text. With `onlyIframes: true`, only the `<iframe>` tags change:
+ *
+ * ```php
+ * new YouTubeNoCookieHooks(onlyIframes: true)
+ * ```
  */
-final class YouTubeNoCookieHooks
+final readonly class YouTubeNoCookieHooks
 {
+    /**
+     * @param bool $onlyIframes Change the URLs in `<iframe>` tags only.
+     */
+    public function __construct(
+        public bool $onlyIframes = false,
+    ) {}
+
     /**
      * Replace youtube.com/embed with youtube-nocookie.com/embed in content.
      */
@@ -38,6 +52,21 @@ final class YouTubeNoCookieHooks
      */
     private function replaceYouTubeUrls(string $content): string
     {
-        return str_replace('youtube.com/embed', 'youtube-nocookie.com/embed', $content);
+        if (!$this->onlyIframes) {
+            return self::replace($content);
+        }
+
+        return (
+            preg_replace_callback(
+                '/<iframe\b[^>]*>/i',
+                static fn(array $match): string => self::replace($match[0]),
+                $content,
+            ) ?? $content
+        );
+    }
+
+    private static function replace(string $text): string
+    {
+        return str_replace('youtube.com/embed', 'youtube-nocookie.com/embed', $text);
     }
 }

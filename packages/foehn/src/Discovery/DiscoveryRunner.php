@@ -242,6 +242,7 @@ final class DiscoveryRunner
             $locations,
         );
 
+        $this->bindConfiguredHooks();
         $this->discoverOptInHooks($discoveries, $cache);
 
         // Before the cache is written, so that the cache holds the same order that
@@ -434,6 +435,22 @@ final class DiscoveryRunner
     }
 
     /**
+     * Give the container the hook instances that FoehnConfig::hooks configures.
+     *
+     * A discovery item keeps the class name only, because the item goes into the
+     * cache through var_export(). HookDiscovery gets the object for that class from
+     * the container when it registers the hook, so the configured instance is the one
+     * it gets. This runs on each request, also when the cache is warm, so a change to
+     * the options needs no discovery:clear.
+     */
+    private function bindConfiguredHooks(): void
+    {
+        foreach ($this->config?->hookInstances() ?? [] as $hook) {
+            $this->container->singleton($hook::class, $hook);
+        }
+    }
+
+    /**
      * Discover the opt-in hook classes listed in FoehnConfig.
      *
      * Those classes ship with the framework, so HookDiscovery ignores them where it
@@ -467,7 +484,7 @@ final class DiscoveryRunner
             static fn(Discovery $discovery): bool => $discovery instanceof DiscoveryProblems,
         );
 
-        foreach ($this->config->hooks as $hookClass) {
+        foreach ($this->config->hookClasses() as $hookClass) {
             if (!class_exists($hookClass)) {
                 $problems?->report(
                     $location,
