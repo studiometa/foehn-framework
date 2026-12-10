@@ -109,6 +109,19 @@ final class CategoryController implements TemplateControllerInterface {}
 final class NotFoundController implements TemplateControllerInterface {}
 ```
 
+A request has a list of names, most specific first. It renders the first name that a controller claims, or the last name when no controller claims one:
+
+| Request                      | Names, most specific first                       |
+| ---------------------------- | ------------------------------------------------ |
+| Post `hello` of type `post`  | `single-post-hello`, `single-post`, `single`     |
+| Post `red` of type `product` | `single-product-red`, `single-product`, `single` |
+| Page `contact` (ID 5)        | `page-contact`, `page-5`, `page`                 |
+| Category `news`              | `category-news`, `category`                      |
+
+A post of type `post` gets `single-post`, as in the WordPress hierarchy. A project with no controller for `single-post` renders `single`.
+
+A wildcard matches each name of the list. When a controller claims `single-*`, it gets `single-post-hello` before a `single-post` controller gets `single-post`.
+
 ### Page Templates
 
 When a page selects a page template (the `_wp_page_template` meta, set in the **Template** panel of the editor), the template name is the file of that template without `.php`. It comes first, before the names of the slug and the ID, as in the WordPress hierarchy:

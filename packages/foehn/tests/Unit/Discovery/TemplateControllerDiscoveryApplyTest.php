@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Discovery\TemplateControllerDiscovery;
 use Studiometa\Foehn\Trace\RequestTrace;
+use Tests\Fixtures\SinglePostTemplateControllerFixture;
 use Tests\Fixtures\TemplateControllerFixture;
 
 beforeEach(function () {
@@ -129,6 +130,35 @@ describe('TemplateControllerDiscovery apply', function () {
 
         expect($context->toArray()['template'])->toBe('404');
         expect($context->toArray()['controller'])->toBeNull();
+    });
+
+    it('matches single-post for a post of type post when a controller claims it', function () {
+        $context = new RequestTrace();
+        $discovery = testTemplateControllerDiscovery(requestTrace: $context);
+        $discovery->discover($this->location, new \Tempest\Reflection\ClassReflector(TemplateControllerFixture::class));
+        $discovery->discover(
+            $this->location,
+            new \Tempest\Reflection\ClassReflector(SinglePostTemplateControllerFixture::class),
+        );
+        $discovery->apply();
+
+        $post = new WP_Post();
+        $post->ID = 1;
+        $post->post_name = 'hello';
+        $GLOBALS['wp_stub_queried_object'] = $post;
+        $GLOBALS['wp_stub_template'] = 'single';
+
+        $discovery->handleTemplateInclude('/index.php');
+
+        expect($context->toArray()['template'])->toBe('single-post');
+        expect($context->toArray()['controller'])->toBe(SinglePostTemplateControllerFixture::class);
+
+        // Another post type has no `single-post`: it falls back to `single`.
+        $GLOBALS['wp_stub_post_type'] = 'product';
+        $discovery->handleTemplateInclude('/index.php');
+
+        expect($context->toArray()['template'])->toBe('single');
+        expect($context->toArray()['controller'])->toBe(TemplateControllerFixture::class);
     });
 
     // Note: Full handleTemplateInclude tests with controller execution require
