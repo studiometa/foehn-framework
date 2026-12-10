@@ -196,7 +196,7 @@ describe('DiscoveryRunner integration', function () {
         }
 
         expect($warnings)->toContain(
-            '[Foehn] The discovery cache was written for other code: composer.lock or the release changed. Discovery runs again.',
+            '[Foehn] The discovery cache was written for other code: composer.lock, the release or the commit of the project changed. Discovery runs again.',
         );
     });
 

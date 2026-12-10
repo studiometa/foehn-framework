@@ -185,7 +185,7 @@ final class DiscoveryRunner
 
         $reason = match (true) {
             $this->fingerprint->isOutdated($this->pool, $locations)
-                => 'The discovery cache was written for other code: composer.lock or the release changed.',
+                => 'The discovery cache was written for other code: composer.lock, the release or the commit of the project changed.',
             StaleDiscoveryCache::namesMissingClass($this->pool, $locations)
                 => 'The discovery cache names a class that does not exist.',
             default => null,
