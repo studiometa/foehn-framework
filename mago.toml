@@ -126,8 +126,9 @@ reason = "studiometa/foehn-installer is a standalone Composer plugin."
 
 [[guard.perimeter.rules]]
 namespace = "Studiometa\\FoehnScaffold\\"
-# Composer gives its plugins symfony/console, for the commands of a plugin.
-permit = ["@native", "Studiometa\\FoehnScaffold\\**", "Composer\\**", "Symfony\\Component\\Console\\**"]
+# Composer requires symfony/console, for the commands of a plugin, and
+# symfony/process, which runs the migrations.
+permit = ["@native", "Studiometa\\FoehnScaffold\\**", "Composer\\**", "Symfony\\Component\\Console\\**", "Symfony\\Component\\Process\\**"]
 reason = "studiometa/foehn-scaffold is a standalone Composer plugin."
 
 [[guard.perimeter.rules]]
