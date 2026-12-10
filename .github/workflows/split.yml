@@ -65,6 +65,12 @@ jobs:
           # studiometa/foehn-scaffold must exist, accept MONOREPO_SPLIT_TOKEN and be
           # registered on Packagist before this reaches main.
           - { name: "scaffold", local: "packages/scaffold", remote: "foehn-scaffold", changelog: true }
+          # The layers of a project: the Føhn packages, WP-CLI, the test tools and the
+          # project files that the scaffold writes. studiometa/foehn-base and
+          # studiometa/foehn-base-dev must exist, accept MONOREPO_SPLIT_TOKEN and be
+          # registered on Packagist before this reaches main: the starter requires them.
+          - { name: "base", local: "packages/base", remote: "foehn-base", changelog: true }
+          - { name: "base-dev", local: "packages/base-dev", remote: "foehn-base-dev", changelog: true }
           # The starter ships a `renovate.json` for the projects created from it, so its
           # mirror has one on `main`, and Renovate onboards any repository whose default
           # branch has a config. Keep `studiometa/foehn-starter` out of the repositories the

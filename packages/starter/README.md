@@ -17,7 +17,7 @@ ddev start
 npm install && npm run build
 ```
 
-`composer create-project` installs the dependencies, generates `web/` and `wp-config.php`, and writes `.env` from `.env.example` with new security keys. `ddev start` starts PHP 8.5, MariaDB and nginx. When WordPress is not installed, it installs it with `admin` / `admin` and activates the theme. When `vendor/` is missing (a fresh clone), it runs `composer install` first.
+`composer create-project` installs the dependencies, generates `web/` and `wp-config.php`, writes `.env` from `.env.example` with new security keys, and writes the project files of the layers (see [Layers](#layers)). `ddev start` starts PHP 8.5, MariaDB and nginx. When WordPress is not installed, it installs it with `admin` / `admin` and activates the theme. When `vendor/` is missing (a fresh clone), it runs `composer install` first.
 
 ```bash
 ddev launch              # the site
@@ -72,6 +72,7 @@ my-project/
 │   └── smoke/                      # tests against the site in ddev: `composer test:smoke`, run.sh
 ├── .ddev/                          # DDEV configuration
 ├── config/
+│   ├── nginx/                      # nginx rules of Føhn, to include in the server configuration
 │   └── wordpress.production.config.php # WordPress constants of production
 ├── vite.config.js                  # Vite, with @studiometa/foehn-vite-plugin
 ├── public/                         # files copied into web/ (robots.txt, .well-known/)
@@ -79,6 +80,8 @@ my-project/
 ├── .env                            # environment variables, written from .env.example
 ├── AGENTS.md                       # instructions for coding agents
 ├── mago.toml                       # Mago: lint, format, static analysis
+├── phpunit.xml                     # the unit test suite
+├── wp-cli.yml                      # WP-CLI: the path of WordPress core
 ├── composer.json
 ├── package.json
 └── renovate.json                   # dependency updates
@@ -176,6 +179,14 @@ wp foehn verify --profile=production   # exit 1 on unsafe configuration or on a 
 See [Deployment](https://studiometa.github.io/foehn-framework/guide/starter-theme#deployment) for the full list, and the [deploy script of the demo](https://github.com/studiometa/foehn-framework/blob/main/packages/demo/config/forge/deploy.sh) for a worked example.
 
 A change to the data that a release needs, such as a renamed meta key or a moved option, goes in a migration in `theme/app/Migrations/`, not in a command you run by hand on the server. `ddev wp foehn make:migration rename-event-date` writes one. See [Migrations](https://studiometa.github.io/foehn-framework/guide/migrations).
+
+## Layers
+
+The starter requires two layer packages, at the exact version of Føhn. `studiometa/foehn-base` requires Føhn, the installer, the scaffold plugin, WP-CLI and `composer/installers`. `studiometa/foehn-base-dev`, in `require-dev`, requires Pest, Mago and the WordPress stubs.
+
+The two packages also ship files, and [`studiometa/foehn-scaffold`](https://studiometa.github.io/foehn-framework/guide/scaffold) writes them on each `composer install` and `composer update`: `config/nginx/`, `config/wordpress.production.config.php`, `wp-cli.yml`, `phpunit.xml`, `mago.toml` and `tests/php/` (`Pest.php`, `bootstrap.php`, `stubs.php`). Commit them. Do not change `config/nginx/*.conf`, `tests/php/Pest.php` and `tests/php/bootstrap.php`: the next Composer run writes them again. Add lines to them in `config/scaffold/<path>.append`. `composer foehn:scaffold --check` exits with `1` when a file is not in the state that the packages ask for.
+
+Keep the lines of `studiometa/foehn`, `studiometa/foehn-installer` and `studiometa/foehn-scaffold` in `composer.json`: without them, a prerelease of Føhn does not install. See [Layers](https://studiometa.github.io/foehn-framework/guide/starter-theme#layers).
 
 ## Tests
 

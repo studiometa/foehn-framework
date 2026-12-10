@@ -1,0 +1,52 @@
+{
+    "name": "studiometa/foehn-base-dev",
+    "description": "The development layer of a Foehn project: Pest, Mago, the WordPress stubs and their configuration files, kept up to date by studiometa/foehn-scaffold.",
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Studio Meta",
+            "email": "agence@studiometa.fr",
+            "homepage": "https://www.studiometa.fr"
+        }
+    ],
+    "keywords": [
+        "wordpress",
+        "foehn",
+        "scaffold",
+        "layer",
+        "dev"
+    ],
+    "require": {
+        "php": "^8.5",
+        "carthage-software/mago": "~1.64.0",
+        "pestphp/pest": "^5.1",
+        "php-stubs/wordpress-stubs": "*",
+        "studiometa/foehn-scaffold": "0.15.0-beta.0"
+    },
+    "extra": {
+        "foehn-scaffold": {
+            "files": {
+                "tests/php/Pest.php": "scaffold/tests/php/Pest.php",
+                "tests/php/bootstrap.php": "scaffold/tests/php/bootstrap.php",
+                "tests/php/stubs.php": {
+                    "source": "scaffold/tests/php/stubs.php",
+                    "mode": "seed"
+                },
+                "phpunit.xml": {
+                    "source": "scaffold/phpunit.xml",
+                    "mode": "merge"
+                },
+                "mago.toml": {
+                    "source": "scaffold/mago.toml",
+                    "mode": "merge"
+                }
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
