@@ -19,15 +19,15 @@ A site with [search](/guide/search) also runs `wp foehn-search reindex` when the
 
 `wp foehn deploy` runs the steps of a deploy that come after the install, in this order:
 
-| Step | Command                            | What it does                                                                                        |
-| ---- | ---------------------------------- | --------------------------------------------------------------------------------------------------- |
-| 1    | `foehn salts:generate --yes`       | Writes the [security keys](#security-keys) that are missing, and keeps the others.                  |
-| 2    | `core update-db`                   | Runs the database upgrade of a new WordPress version. Does nothing when the database is up to date. |
-| 3    | `foehn migrate --force`            | Runs the pending [migrations](#migrations), after the database upgrade of WordPress.                |
-| 4    | `foehn discovery:clear`            | Clears the [discovery cache](#discovery-commands). `composer install` clears it too.                |
-| 5    | `foehn cache:clear`                | Clears the [page cache](#page-cache): the pages of the previous release.                            |
-| 6    | `foehn cache:warm --sync`          | Fills the page cache from the sitemap. Only with `--warm`.                                          |
-| 7    | `foehn verify --profile=<profile>` | The [release gate](/guide/verification). `production` in production, skipped elsewhere by default.  |
+| Step | Command                            | What it does                                                                                                                                |
+| ---- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | `foehn salts:generate --yes`       | Writes the [security keys](#security-keys) that are missing, and keeps the others.                                                          |
+| 2    | `core update-db`                   | Runs the database upgrade of a new WordPress version. Does nothing when the database is up to date.                                         |
+| 3    | `foehn migrate --force`            | Runs the pending [migrations](#migrations), after the database upgrade of WordPress.                                                        |
+| 4    | `foehn discovery:clear`            | Clears the [discovery cache](#discovery-commands). `composer install` clears it too.                                                        |
+| 5    | `foehn cache:clear`                | Clears the [page cache](#page-cache): the pages of the previous release.                                                                    |
+| 6    | `foehn cache:warm --sync`          | Fills the page cache from the sitemap. Only with `--warm`. A URL that does not warm is a warning, not a failure: a cold page still renders. |
+| 7    | `foehn verify --profile=<profile>` | The [release gate](/guide/verification). `production` in production, skipped elsewhere by default.                                          |
 
 A Composer update can bring a new WordPress version. Without step 2, WordPress asks for the upgrade in the admin, and the site runs the new code on the old database until someone clicks. On a multisite network, `core update-db` upgrades the main site only: run `wp core update-db --network` in the deploy script too.
 
