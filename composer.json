@@ -31,6 +31,10 @@
         },
         {
             "type": "path",
+            "url": "packages/scaffold"
+        },
+        {
+            "type": "path",
             "url": "packages/starter"
         },
         {
@@ -44,6 +48,7 @@
         "studiometa/foehn-acf": "@dev",
         "studiometa/foehn-installer": "@dev",
         "studiometa/foehn-places": "@dev",
+        "studiometa/foehn-scaffold": "@dev",
         "studiometa/foehn-search": "@dev"
     },
     "require-dev": {
@@ -72,6 +77,7 @@
             "Studiometa\\Foehn\\Tests\\": "packages/foehn/tests/",
             "Tests\\": ["packages/foehn/tests/", "packages/acf/tests/"],
             "Studiometa\\FoehnInstaller\\Tests\\": "packages/installer/tests/",
+            "Studiometa\\FoehnScaffold\\Tests\\": "packages/scaffold/tests/",
             "Studiometa\\Foehn\\Places\\Tests\\": "packages/places/tests/",
             "Studiometa\\Foehn\\Search\\Tests\\": "packages/search/tests/",
             "Studiometa\\Foehn\\Smoke\\": "packages/starter/tests/framework-smoke/"
@@ -85,7 +91,8 @@
             "@test:search",
             "@test:starter",
             "@test:demo",
-            "@test:installer"
+            "@test:installer",
+            "@test:scaffold"
         ],
         "test:foehn": "pest --configuration=packages/foehn/phpunit.xml --test-directory=packages/foehn/tests",
         "test:acf": "pest --configuration=packages/acf/phpunit.xml --test-directory=packages/acf/tests",
@@ -94,12 +101,14 @@
         "test:starter": "pest --configuration=packages/starter/phpunit.xml --test-directory=packages/starter/tests/php",
         "test:demo": "pest --configuration=packages/demo/phpunit.xml --test-directory=packages/demo/tests/php",
         "test:installer": "pest --configuration=packages/installer/phpunit.xml --test-directory=packages/installer/tests",
+        "test:scaffold": "pest --configuration=packages/scaffold/phpunit.xml --test-directory=packages/scaffold/tests",
         "test:smoke": [
             "Composer\\Config::disableProcessTimeout",
             "pest --configuration=packages/starter/tests/framework-smoke/phpunit.xml --test-directory=packages/starter/tests/framework-smoke"
         ],
         "test:coverage": "pest --configuration=packages/foehn/phpunit.xml --test-directory=packages/foehn/tests --coverage --coverage-clover=coverage/clover.xml",
         "test:coverage:installer": "pest --configuration=packages/installer/phpunit.xml --test-directory=packages/installer/tests --coverage --coverage-clover=coverage/clover-installer.xml",
+        "test:coverage:scaffold": "pest --configuration=packages/scaffold/phpunit.xml --test-directory=packages/scaffold/tests --coverage --coverage-clover=coverage/clover-scaffold.xml",
         "test:coverage:acf": "pest --configuration=packages/acf/phpunit.xml --test-directory=packages/acf/tests --coverage --coverage-clover=coverage/clover-acf.xml",
         "test:coverage:places": "pest --configuration=packages/places/phpunit.xml --test-directory=packages/places/tests --coverage --coverage-clover=coverage/clover-places.xml",
         "test:coverage:search": "pest --configuration=packages/search/phpunit.xml --test-directory=packages/search/tests --coverage --coverage-clover=coverage/clover-search.xml",
@@ -114,6 +123,7 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "studiometa/foehn-installer": true,
+            "studiometa/foehn-scaffold": true,
             "carthage-software/mago": true,
             "studiometa/ui": true
         }

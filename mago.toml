@@ -1,7 +1,7 @@
 php-version = "8.4"
 
 [source]
-paths = ["packages/foehn/src", "packages/acf/src", "packages/places/src", "packages/installer/src", "packages/search/src", "packages/starter/theme/app"]
+paths = ["packages/foehn/src", "packages/acf/src", "packages/places/src", "packages/installer/src", "packages/scaffold/src", "packages/search/src", "packages/starter/theme/app"]
 includes = ["vendor", "packages/foehn/stubs"]
 
 [formatter]
@@ -92,6 +92,11 @@ allow-from = ["Studiometa\\FoehnInstaller\\**"]
 reason = "Only studiometa/foehn-installer uses its classes."
 
 [[guard.perimeter.restrictions]]
+dependency = "Studiometa\\FoehnScaffold\\**"
+allow-from = ["Studiometa\\FoehnScaffold\\**"]
+reason = "Only studiometa/foehn-scaffold uses its classes."
+
+[[guard.perimeter.restrictions]]
 dependency = "App\\**"
 allow-from = ["App\\**", "@global"]
 reason = "The packages do not depend on the starter theme."
@@ -118,6 +123,12 @@ reason = "`Ttl` is internal to the cache of studiometa/foehn."
 namespace = "Studiometa\\FoehnInstaller\\"
 permit = ["@native", "Studiometa\\FoehnInstaller\\**", "Composer\\**"]
 reason = "studiometa/foehn-installer is a standalone Composer plugin."
+
+[[guard.perimeter.rules]]
+namespace = "Studiometa\\FoehnScaffold\\"
+# Composer gives its plugins symfony/console, for the commands of a plugin.
+permit = ["@native", "Studiometa\\FoehnScaffold\\**", "Composer\\**", "Symfony\\Component\\Console\\**"]
+reason = "studiometa/foehn-scaffold is a standalone Composer plugin."
 
 [[guard.perimeter.rules]]
 namespace = "Studiometa\\Foehn\\Places\\"

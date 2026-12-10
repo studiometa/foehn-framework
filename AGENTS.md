@@ -12,18 +12,19 @@ Føhn is a WordPress framework on Tempest discovery. PHP attributes (`#[AsPostTy
 
 ## Packages
 
-| Path                   | Package                         | What it is                                                   |
-| ---------------------- | ------------------------------- | ------------------------------------------------------------ |
-| `packages/foehn`       | `studiometa/foehn`              | The framework.                                               |
-| `packages/acf`         | `studiometa/foehn-acf`          | ACF blocks, field groups and options pages.                  |
-| `packages/places`      | `studiometa/foehn-places`       | Place locator: post type, geocoder, spatial search, facets.  |
-| `packages/search`      | `studiometa/foehn-search`       | Native search with Loupe, in SQLite.                         |
-| `packages/installer`   | `studiometa/foehn-installer`    | Composer plugin that makes the web root and `wp-config.php`. |
-| `packages/vite-plugin` | `@studiometa/foehn-vite-plugin` | Vite plugin for Føhn themes.                                 |
-| `packages/starter`     | `studiometa/foehn-starter`      | The theme that `composer create-project` installs.           |
-| `packages/demo`        | `studiometa/foehn-demo`         | A theme that uses each feature. It is deployed.              |
-| `docs/`                | —                               | The documentation site.                                      |
-| `docker/`              | —                               | The runtime image.                                           |
+| Path                   | Package                         | What it is                                                           |
+| ---------------------- | ------------------------------- | -------------------------------------------------------------------- |
+| `packages/foehn`       | `studiometa/foehn`              | The framework.                                                       |
+| `packages/acf`         | `studiometa/foehn-acf`          | ACF blocks, field groups and options pages.                          |
+| `packages/places`      | `studiometa/foehn-places`       | Place locator: post type, geocoder, spatial search, facets.          |
+| `packages/search`      | `studiometa/foehn-search`       | Native search with Loupe, in SQLite.                                 |
+| `packages/installer`   | `studiometa/foehn-installer`    | Composer plugin that makes the web root and `wp-config.php`.         |
+| `packages/scaffold`    | `studiometa/foehn-scaffold`     | Composer plugin that keeps the project files of packages up to date. |
+| `packages/vite-plugin` | `@studiometa/foehn-vite-plugin` | Vite plugin for Føhn themes.                                         |
+| `packages/starter`     | `studiometa/foehn-starter`      | The theme that `composer create-project` installs.                   |
+| `packages/demo`        | `studiometa/foehn-demo`         | A theme that uses each feature. It is deployed.                      |
+| `docs/`                | —                               | The documentation site.                                              |
+| `docker/`              | —                               | The runtime image.                                                   |
 
 ## Commands
 
