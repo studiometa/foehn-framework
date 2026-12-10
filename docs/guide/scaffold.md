@@ -57,7 +57,7 @@ A package declares its files in `extra.foehn-scaffold.files` of its `composer.js
 
 ## Allowed packages
 
-A package that ships files can write into the project. For this reason, the plugin uses only the packages that the project allows:
+A package that ships files or [migrations](#migrations) can change the project. For this reason, the plugin uses only the packages that the project allows:
 
 - the packages with a name that starts with `studiometa/foehn-`,
 - the packages in `extra.foehn-scaffold.allowed-packages` of the root `composer.json`.
@@ -74,7 +74,7 @@ A package that ships files can write into the project. For this reason, the plug
 
 A name can have the `*` wildcard: `acme/wordpress-*` allows all the packages of `acme` with a name that starts with `wordpress-`. The plugin compares the names with the PHP function `fnmatch()`. Do not use `*` alone, because it allows all packages.
 
-The plugin does not use a package that the project does not allow. The package writes no file, and it does not replace a file of a lower layer. The plugin shows a warning that names the package and tells how to allow it. `composer foehn:scaffold --check` shows the same warning, but it does not fail.
+The plugin does not use a package that the project does not allow. The package writes no file, it does not replace a file of a lower layer, and its migrations do not run. The plugin shows a warning that names the package and tells how to allow it. `composer foehn:scaffold --check` shows the same warning, but it does not fail.
 
 The packages of a dependency of an allowed package are not allowed automatically. Add each package that ships files to the list.
 
@@ -139,6 +139,51 @@ composer foehn:scaffold --from-lock=HEAD --conflicts
 The command compares `composer.lock` with the `composer.lock` of the last commit, and writes the conflict markers in the files. When `composer foehn:scaffold` fails on a conflict, its error gives the same command with `--conflicts`, with the same `--from-lock` reference. The markers follow `merge.conflictStyle` of your Git configuration. See [Apply an update from `composer.lock`](#apply-an-update-from-composer-lock).
 
 A file that still has conflict markers is a conflict too: each run fails until you resolve it.
+
+## Migrations
+
+Some changes of a release are not a file: a config key that moved, a class that has a new name. A file mode cannot express them. A package declares a migration for the version that needs it, in `extra.foehn-scaffold.migrations`. The key is the version. The value is the path of a PHP script in the package, or an object with a `php` or a `rector` path.
+
+```json
+{
+  "extra": {
+    "foehn-scaffold": {
+      "migrations": {
+        "1.2.0": "migrations/1.2.0.php",
+        "2.0.0": { "rector": "migrations/rector-2.0.0.php" }
+      }
+    }
+  }
+}
+```
+
+- **PHP script**: runs with the PHP of Composer, in its own process, in the project root.
+- **Rector**: runs `vendor/bin/rector process --config=<path>` in the project root. The configuration gives the paths to change, relative to the project root. The project must require `rector/rector`.
+
+Each migration gets these environment variables:
+
+| Variable                     | Value                                            |
+| ---------------------------- | ------------------------------------------------ |
+| `FOEHN_SCAFFOLD_PACKAGE`     | The name of the package.                         |
+| `FOEHN_SCAFFOLD_VERSION`     | The version of the migration, as declared.       |
+| `FOEHN_SCAFFOLD_FROM`        | The previous version of the package.             |
+| `FOEHN_SCAFFOLD_TO`          | The new version of the package.                  |
+| `FOEHN_SCAFFOLD_PACKAGE_DIR` | The directory of the new version of the package. |
+
+### When a migration runs
+
+A migration runs once, on the update that crosses its version: from version A to version B, the plugin runs each migration whose version is after A and not after B. The plugin stores nothing in the project. The versions come from `composer.lock`: after the update, the next update starts from B, so the migration does not run again.
+
+- On `composer update`, and on `composer foehn:scaffold --from-lock=<ref>`, after the plugin writes the files.
+- The lowest layer first, and in each package the oldest version first.
+- Not on `composer install`, not on a first install of the package, not on a downgrade, and not with `--check`.
+- Not when the package version is a branch (`dev-main`): a branch has no place in the order of the versions.
+- Not when the project does not allow the package. See [Allowed packages](#allowed-packages).
+- Not when the files have conflicts (`--conflicts`). Resolve them, and run the same command again without `--conflicts`, with the same `--from-lock` reference.
+
+A new version of the package keeps the migrations of the versions before it: an update from 1.0.0 to 2.0.0 runs the migrations of 1.2.0 and of 2.0.0.
+
+A migration that fails stops the run with an error. The files are already written. Correct the problem, and run `composer foehn:scaffold --from-lock=HEAD` before you commit `composer.lock`. This runs all the migrations of the update again, so write each migration so that a second run changes nothing. For the same reason, do not run `--from-lock=HEAD` after a `composer update` that succeeded with the plugin on: the update already ran the migrations.
 
 ## `composer foehn:scaffold`
 

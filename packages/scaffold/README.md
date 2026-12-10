@@ -14,6 +14,8 @@ A package declares files in `extra.foehn-scaffold` of its `composer.json`. On ea
 - `seed`: the project owns the file. The plugin writes it once, when it does not exist.
 - `merge`: both own the file. On an update, the plugin merges the change of the package into the file of the project with `git merge-file`.
 
+A package can also declare migrations by version, PHP scripts or Rector sets, that run once on the update that crosses their version.
+
 A package that requires another package is a higher layer: its file replaces the file of the lower layer. A conflict stops the run, and the plugin writes no file.
 
 The plugin uses only the packages named `studiometa/foehn-*` and the packages that the root `composer.json` lists in `extra.foehn-scaffold.allowed-packages`. It skips the other packages, with a warning.

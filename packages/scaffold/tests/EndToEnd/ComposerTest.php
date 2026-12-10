@@ -100,6 +100,14 @@ beforeEach(function () {
 
     $requireScaffold = ['require' => ['studiometa/foehn-scaffold' => '*']];
 
+    // Each version keeps the migrations of the versions before it. A migration
+    // appends a line to migrated.txt, so a test sees how many times it ran.
+    $migration = '<?php file_put_contents("migrated.txt", getenv("FOEHN_SCAFFOLD_VERSION") . ": " . getenv("FOEHN_SCAFFOLD_FROM") . " -> " . getenv("FOEHN_SCAFFOLD_TO") . "\n", FILE_APPEND);';
+    $migrations = [
+        '1.0.0' => ['1.0.0' => 'migrations/1.0.0.php'],
+        '1.1.0' => ['1.0.0' => 'migrations/1.0.0.php', '1.1.0' => 'migrations/1.1.0.php'],
+    ];
+
     $base = fn(string $version, string $mago, string $nginx): array => fixturePackage(
         $this->root,
         'acme/base',
@@ -114,6 +122,7 @@ beforeEach(function () {
                         '.env.example' => ['source' => 'scaffold/.env.example', 'mode' => 'seed'],
                         'ci.yml' => 'scaffold/ci.yml',
                     ],
+                    'migrations' => $migrations[$version],
                 ],
             ],
         ],
@@ -122,6 +131,8 @@ beforeEach(function () {
             'scaffold/mago.toml' => $mago,
             'scaffold/.env.example' => "APP_ENV=local\n",
             'scaffold/ci.yml' => "base: ci\n",
+            'migrations/1.0.0.php' => $migration,
+            'migrations/1.1.0.php' => $migration,
         ],
     );
 
@@ -366,5 +377,63 @@ describe('--from-lock', function () {
 
         expect($code)->toBe(1);
         expect($output)->toContain('Cannot read composer.lock at no-such-ref');
+    });
+});
+
+describe('migrations', function () {
+    beforeEach(function () {
+        ($this->writeProject)('1.0.0');
+        expect(composerIn($this->project, 'install')[0])->toBe(0);
+        ($this->writeProject)('1.1.0');
+    });
+
+    it('runs no migration on a first install', function () {
+        expect(file_exists($this->project . '/migrated.txt'))->toBeFalse();
+    });
+
+    it('runs the migrations of the new versions once, on update', function () {
+        [$code, $output] = composerIn($this->project, 'update acme/base');
+
+        expect($code)->toBe(0, $output);
+        expect($output)->toContain('Migration: acme/base 1.1.0 (php)');
+        expect(($this->read)('migrated.txt'))->toBe("1.1.0: 1.0.0 -> 1.1.0\n");
+
+        expect(composerIn($this->project, 'foehn:scaffold')[0])->toBe(0);
+        expect(composerIn($this->project, 'install')[0])->toBe(0);
+        expect(($this->read)('migrated.txt'))->toBe("1.1.0: 1.0.0 -> 1.1.0\n");
+    });
+
+    it('runs the migrations of the update with --from-lock, and not after the commit', function () {
+        ($this->writeProject)('1.0.0');
+        commitProject($this->project);
+        ($this->writeProject)('1.1.0');
+        expect(composerIn($this->project, 'update acme/base --no-plugins')[0])->toBe(0);
+
+        [$code, $output] = composerIn($this->project, 'foehn:scaffold --from-lock=HEAD');
+
+        expect($code)->toBe(0, $output);
+        expect(($this->read)('migrated.txt'))->toBe("1.1.0: 1.0.0 -> 1.1.0\n");
+
+        commitProject($this->project);
+        expect(composerIn($this->project, 'foehn:scaffold --from-lock=HEAD')[0])->toBe(0);
+        expect(($this->read)('migrated.txt'))->toBe("1.1.0: 1.0.0 -> 1.1.0\n");
+    });
+
+    it('runs no migration of a package that the project does not allow', function () {
+        ($this->writeProject)('1.1.0', ['foehn-scaffold' => ['allowed-packages' => ['acme/layer', 'acme/layer-dev']]]);
+
+        [$code, $output] = composerIn($this->project, 'update acme/base');
+
+        expect($code)->toBe(0, $output);
+        expect($output)->toContain('Foehn: acme/base declares extra.foehn-scaffold, but the project does not allow it.');
+        expect(file_exists($this->project . '/migrated.txt'))->toBeFalse();
+    });
+
+    it('runs no migration in a check', function () {
+        expect(composerIn($this->project, 'update acme/base --no-plugins')[0])->toBe(0);
+
+        composerIn($this->project, 'foehn:scaffold --check');
+
+        expect(file_exists($this->project . '/migrated.txt'))->toBeFalse();
     });
 });

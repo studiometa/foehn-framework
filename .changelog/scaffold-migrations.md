@@ -1,0 +1,3 @@
+### Added
+
+- A package can declare migrations by version in `extra.foehn-scaffold.migrations`: a PHP script, or a Rector configuration with `{ "rector": "<path>" }`. On `composer update` and on `composer foehn:scaffold --from-lock=<ref>`, the scaffold runs each migration whose version is after the previous version of the package and not after the new one, lowest layer first and oldest version first. The versions come from `composer.lock`, so a migration runs once, and the project stores nothing. A migration does not run on a first install, on a downgrade, on a development version, with `--check`, or when the files have conflicts. See [Scaffold](https://studiometa.github.io/foehn-framework/guide/scaffold#migrations).

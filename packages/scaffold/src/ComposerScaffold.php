@@ -53,7 +53,8 @@ final class ComposerScaffold
             }
 
             // A package that the project does not allow has no layer: it writes
-            // no file, and it replaces no file of another package.
+            // no file, it replaces no file of another package, and it runs no
+            // migration.
             if (!$config->isAllowed($name)) {
                 $this->io->writeError(sprintf(
                     '<warning>Foehn: %1$s declares extra.%2$s, but the project does not allow it. The scaffold skips it. To allow it, add "%1$s" to extra.%2$s.allowed-packages of the root composer.json.</warning>',
@@ -64,14 +65,14 @@ final class ComposerScaffold
                 continue;
             }
 
-            $scaffolds[] = $scaffold;
+            $scaffolds[$name] = $scaffold;
         }
 
         if ($scaffolds === []) {
             return true;
         }
 
-        $layers = Layers::resolve($scaffolds, $requires);
+        $layers = Layers::resolve(array_values($scaffolds), $requires);
 
         // A file that a package of `require-dev` wins is not written in a
         // `composer install --no-dev`: the file of a lower layer must not replace it.
@@ -105,7 +106,66 @@ final class ComposerScaffold
 
         $scaffolder->write($changes, $withConflicts, self::conflictHint($command));
 
+        if (array_filter($changes, static fn(Change $change): bool => $change->outcome === Outcome::Conflict) !== []) {
+            // Only a command writes the conflict markers. It runs again with the
+            // same --from-lock reference, so it compares the same versions.
+            if ($previous !== []) {
+                $this->io->writeError(sprintf(
+                    '<warning>Foehn: the migrations did not run, because the files have conflicts. Resolve them, and run %s.</warning>',
+                    $command ?? 'composer foehn:scaffold --from-lock=<ref>',
+                ));
+            }
+
+            return true;
+        }
+
+        $this->migrate($layers->order, $scaffolds, $previous, $installed, $paths);
+
         return true;
+    }
+
+    /**
+     * Run the migrations of each updated package, lowest layer first, oldest
+     * version first.
+     *
+     * @param list<string>                    $order
+     * @param array<string, PackageScaffold>  $scaffolds
+     * @param array<string, PackageInterface> $previous
+     * @param array<string, PackageInterface> $installed
+     * @param array<string, string>           $paths
+     */
+    private function migrate(array $order, array $scaffolds, array $previous, array $installed, array $paths): void
+    {
+        $runner = new MigrationRunner(
+            $this->io,
+            $this->projectRoot,
+            (string) $this->composer->getConfig()->get('bin-dir'),
+        );
+
+        foreach ($order as $name) {
+            $from = $previous[$name] ?? null;
+            $to = $installed[$name] ?? null;
+
+            if ($from === null || $to === null || $scaffolds[$name]->migrations === []) {
+                continue;
+            }
+
+            // A branch has no place in the order of the versions.
+            if ($from->isDev() || $to->isDev()) {
+                $this->io->writeError(sprintf(
+                    '<warning>Foehn: the migrations of %s did not run: %s or %s is a development version.</warning>',
+                    $name,
+                    $from->getFullPrettyVersion(),
+                    $to->getFullPrettyVersion(),
+                ));
+
+                continue;
+            }
+
+            foreach ($scaffolds[$name]->migrationsBetween($from->getVersion(), $to->getVersion()) as $migration) {
+                $runner->run($migration, $paths[$name], $from->getPrettyVersion(), $to->getPrettyVersion());
+            }
+        }
     }
 
     /**
