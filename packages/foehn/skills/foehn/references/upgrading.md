@@ -69,6 +69,13 @@ Update the Føhn packages first: `composer require studiometa/foehn:<version> st
 
 Commit `composer.lock`, the changed code and `AGENTS.md` together.
 
+## Project code that a new version replaces
+
+Some entries are not breaking but make project code unnecessary. After step 7, look for this code in the project and remove it. Run steps 3 to 5 again after each change.
+
+- **0.15: a copy of a built-in hook.** Look in `app/Hooks` for a class that does the work of a built-in hook with other values: `remove_action('wp_head', …)` lines, a `login_errors` filter that returns a fixed message, an `intermediate_image_sizes` filter, a dequeue of the block styles, a YouTube `nocookie` replacement. Replace it with a configured instance in `FoehnConfig::hooks`, for example `new CleanHeadTags(tags: CleanHeadTags::EXTENDED)` or `new GenericLoginErrors(message: __('…', 'theme'))`, then delete the class. Keep the project class when it does more than the built-in hook can be configured to do. See [Hook options](https://studiometa.github.io/foehn-framework/guide/hooks.md#hook-options).
+- **0.15: a project filter that turns on the Twig cache.** Look for a `timber/twig/environment/options` filter that sets `cache`. `TimberConfig::twigCache` turns the cache on in production by default. Remove the filter, or remove only its `cache` key when it sets other options. Set `twigCache` in `timber.config.php` when the project needs another value.
+
 ## Rules
 
 - Do not skip a version: read the entries of each version between the old one and the new one. Run `rector/upgrade.php`, not the set of one version: it includes them all.
