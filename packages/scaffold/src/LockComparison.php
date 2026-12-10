@@ -155,6 +155,10 @@ final class LockComparison
             $locked = is_array($lock) ? $lock[$section] ?? [] : [];
 
             foreach (is_array($locked) ? $locked : [] as $data) {
+                if (!is_array($data)) {
+                    continue;
+                }
+
                 $package = $loader->load($data);
                 $packages[$package->getName()] = $package;
             }
