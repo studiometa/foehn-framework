@@ -43,8 +43,8 @@ final class ScaffoldCommand extends BaseCommand
 
         try {
             $valid = $scaffold->run(
-                check: (bool) $input->getOption('check'),
-                withConflicts: (bool) $input->getOption('conflicts'),
+                check: $input->getOption('check') === true,
+                withConflicts: $input->getOption('conflicts') === true,
             );
         } catch (ScaffoldException $exception) {
             $io->writeError('<error>Foehn: ' . $exception->getMessage() . '</error>');
