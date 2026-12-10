@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Studiometa\Foehn\Config\PageCacheConfig;
+use Studiometa\Foehn\Config\TimberConfig;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Errors\EntryBuilder;
 use Studiometa\Foehn\Errors\ErrorLog;
@@ -21,6 +22,7 @@ use Studiometa\Foehn\Verification\Updates\DiagnosticsCollector;
 use Studiometa\Foehn\Verification\Updates\RuntimeDiagnosticsCheck;
 use Studiometa\Foehn\Verification\Updates\UpdatesChecks;
 use Studiometa\Foehn\Verification\VerifyCommand;
+use Studiometa\Foehn\Views\TwigCache;
 
 /**
  * The statuses the command asked WP-CLI to exit with.
@@ -113,6 +115,8 @@ beforeEach(function () {
             verifyMigrations(),
             new MigrationHistory(),
             verifyReporting(),
+            new TimberConfig(twigCache: false),
+            new TwigCache(),
         ),
     );
 });
@@ -153,7 +157,7 @@ describe('verify: the arguments', function () {
     it('runs the production profile now that every check it promises exists', function () {
         // It used to be refused with "not available yet", because a gate that ran a
         // subset of the checks its name promises would report a pass nobody should
-        // trust. All twelve are implemented, so the name resolves.
+        // trust. All thirteen are implemented, so the name resolves.
         ($this->command)([], ['profile' => 'production', 'output' => $this->output]);
 
         $report = json_decode((string) file_get_contents($this->output), true, flags: JSON_THROW_ON_ERROR);
@@ -172,6 +176,7 @@ describe('verify: the arguments', function () {
             'public-files',
             'real-cron',
             'salts',
+            'twig-cache',
         ]);
     });
 
@@ -304,6 +309,8 @@ describe('verify: a run with something to report', function () {
                         verifyMigrations(),
                         new MigrationHistory(),
                         verifyReporting(),
+                        new TimberConfig(twigCache: false),
+                        new TwigCache(),
                     ),
                 )([], ['profile' => 'updates', 'output' => $this->output]);
             } finally {
@@ -354,6 +361,8 @@ describe('verify: when the run itself cannot answer', function () {
                 verifyMigrations(),
                 new MigrationHistory(),
                 verifyReporting(),
+                new TimberConfig(twigCache: false),
+                new TwigCache(),
             ),
         );
 

@@ -9,37 +9,48 @@ use Studiometa\Foehn\Config\PageCacheConfig;
 use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\PageCache\Invalidator;
+use Studiometa\Foehn\Views\TwigCache;
 
-#[AsCliCommand(name: 'cache:clear', description: 'Clear the static page cache', longDescription: <<<'DOC'
-    ## OPTIONS
+#[AsCliCommand(
+    name: 'cache:clear',
+    description: 'Clear the static page cache and the Twig cache',
+    longDescription: <<<'DOC'
+        ## OPTIONS
 
-    [--page=<url>]
-    : Clear one URL instead of the whole cache. Its `page/**` subtree goes with it.
+        [--page=<url>]
+        : Clear one URL instead of the whole cache. Its `page/**` subtree goes with it.
+        The Twig cache stays.
 
-    ## DESCRIPTION
+        ## DESCRIPTION
 
-    Deletes the stored HTML. Nothing else has to happen: the next request for a page
-    renders it and stores it again.
+        Deletes the stored HTML. Nothing else has to happen: the next request for a page
+        renders it and stores it again.
 
-    Part of the documented deploy sequence, after `composer install` has replaced the
-    code the stored pages were rendered by:
+        Also deletes the compiled Twig templates in `wp-content/cache/foehn/twig`. When
+        the Twig cache is on, Twig does not see a template that changes on the server
+        until this command runs. The next request compiles the templates again.
 
-        composer install && wp foehn cache:config --server=nginx --write && wp foehn cache:clear
+        Part of the documented deploy sequence, after `composer install` has replaced the
+        code the stored pages were rendered by:
 
-    ## EXAMPLES
+            composer install && wp foehn cache:config --server=nginx --write && wp foehn cache:clear
 
-        # Empty the page cache
-        wp foehn cache:clear
+        ## EXAMPLES
 
-        # Drop one page
-        wp foehn cache:clear --page=https://example.com/blog/
-    DOC)]
+            # Empty the page cache and the Twig cache
+            wp foehn cache:clear
+
+            # Drop one page
+            wp foehn cache:clear --page=https://example.com/blog/
+        DOC,
+)]
 final class PageCacheClearCommand implements CliCommandInterface
 {
     public function __construct(
         private readonly WpCli $cli,
         private readonly PageCacheConfig $config,
         private readonly Invalidator $invalidator,
+        private readonly TwigCache $twigCache,
     ) {}
 
     /**
@@ -67,6 +78,16 @@ final class PageCacheClearCommand implements CliCommandInterface
         $removed = $this->invalidator->flush();
 
         $this->cli->success(sprintf('Page cache cleared (%d page%s).', $removed, $removed === 1 ? '' : 's'));
+
+        // Also when the Twig cache is off: the compiled templates of a release that had
+        // it on must not come back when a later release turns it on again.
+        $compiled = $this->twigCache->clear();
+
+        $this->cli->success(sprintf(
+            'Twig cache cleared (%d compiled template%s).',
+            $compiled,
+            $compiled === 1 ? '' : 's',
+        ));
     }
 
     private function clearUrl(string $url): void

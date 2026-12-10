@@ -19,6 +19,7 @@ use Studiometa\Foehn\Verification\Production\PageCacheSnippetCheck;
 use Studiometa\Foehn\Verification\Production\PublicFilesCheck;
 use Studiometa\Foehn\Verification\Production\ReportingCheck;
 use Studiometa\Foehn\Verification\Production\SaltsCheck;
+use Studiometa\Foehn\Verification\Production\TwigCacheCheck;
 use Studiometa\Foehn\Verification\VerificationStatus;
 use Tests\Fixtures\Integrations\OpenTelemetry\OpenTelemetry;
 use Tests\Fixtures\Integrations\Sentry\Sentry;
@@ -656,5 +657,30 @@ describe('error-reporting', function () {
 
         expect($result->status)->toBe(VerificationStatus::Warn);
         expect($result->summary)->toContain('no error reporting');
+    });
+});
+
+describe('twig cache', function () {
+    it('passes when the cache is on and Twig can write it', function () {
+        $result = onlyResult(new TwigCacheCheck(enabled: true, writable: true));
+
+        expect($result->status)->toBe(VerificationStatus::Pass);
+        expect($result->details)->toBe(['enabled' => true, 'writable' => true]);
+    });
+
+    it('fails when the cache is on and Twig cannot write it', function () {
+        // Twig stops the render when it cannot write a compiled template, so the site
+        // fails, not only gets slower.
+        $result = onlyResult(new TwigCacheCheck(enabled: true, writable: false));
+
+        expect($result->status)->toBe(VerificationStatus::Fail);
+        expect($result->summary)->toContain('not writable');
+    });
+
+    it('passes when a project turned the cache off', function () {
+        $result = onlyResult(new TwigCacheCheck(enabled: false, writable: false));
+
+        expect($result->status)->toBe(VerificationStatus::Pass);
+        expect($result->details)->toBe(['enabled' => false]);
     });
 });

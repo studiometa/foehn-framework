@@ -1,12 +1,13 @@
 # Caching
 
-A slow query, an API call or a computed list costs time on each request. Keep its result, and the next request reads it instead. A Føhn site has five caches, and each one keeps a different thing:
+A slow query, an API call or a computed list costs time on each request. Keep its result, and the next request reads it instead. A Føhn site has six caches, and each one keeps a different thing:
 
 | Cache             | What it keeps                                         | Where                                                       | Cleared by                                             | Page                                                           |
 | ----------------- | ----------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------- |
 | Transients        | Values that your code computes                        | The object cache, or the `wp_options` table                 | The TTL, a tag, or your code                           | This page                                                      |
 | Page cache        | The HTML of an anonymous page                         | `wp-content/cache/foehn/pages/`, or the bucket              | A save of the content, `wp foehn cache:clear`, the TTL | [Page Cache](/guide/page-cache)                                |
 | Discovery cache   | What discovery found in the code                      | `wp-content/cache/foehn/discovery/`                         | `wp foehn discovery:clear`, a deploy                   | [Discovery Cache](/guide/discovery-cache)                      |
+| Twig cache        | The compiled Twig templates, in production by default | `wp-content/cache/foehn/twig/`                              | `wp foehn cache:clear`, a deploy                       | [TimberConfig](/api/timber-config#twig-cache)                  |
 | nginx proxy cache | The media and the image transforms read from a bucket | `/var/cache/nginx/uploads` in the runtime image             | A deleted media, a forgotten transform, the expiry     | [Images](/guide/images#the-nginx-cache-in-front-of-the-bucket) |
 | Glide transforms  | The resized images                                    | `cache/glide/` beside the uploads, on disk or in the bucket | `ImageCacheHooks`, when an image changes or is deleted | [Images](/guide/images#invalidation)                           |
 

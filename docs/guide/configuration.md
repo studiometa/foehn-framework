@@ -221,7 +221,7 @@ See [PrepublishChecksConfig API](/api/prepublish-checks-config) and [Accessibili
 
 ### TimberConfig — Templates
 
-Controls where Timber looks for `.twig` template files.
+Controls where Timber looks for `.twig` template files, and when Twig keeps the compiled templates.
 
 ```php
 <?php
@@ -234,9 +234,10 @@ return new TimberConfig(
 );
 ```
 
-| Property       | Type       | Default         | Description              |
-| -------------- | ---------- | --------------- | ------------------------ |
-| `templatesDir` | `string[]` | `['templates']` | Template directory names |
+| Property       | Type                 | Default         | Description                                                                                                                                                   |
+| -------------- | -------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `templatesDir` | `string[]`           | `['templates']` | Template directory names                                                                                                                                      |
+| `twigCache`    | `bool\|'production'` | `'production'`  | Keep the compiled Twig templates in `wp-content/cache/foehn/twig`. `'production'` turns the cache on in production only. `wp foehn cache:clear` deletes them. |
 
 See [TimberConfig API](/api/timber-config) for details.
 

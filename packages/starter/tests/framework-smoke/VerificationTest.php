@@ -275,6 +275,7 @@ describe('verify --profile=production: a site that is not production', function 
             'public-files',
             'real-cron',
             'salts',
+            'twig-cache',
         ]);
 
         verifyRemoveReport($path);

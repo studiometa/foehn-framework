@@ -81,6 +81,7 @@ use Studiometa\Foehn\Views\Sections\SectionRenderer;
 use Studiometa\Foehn\Views\Sections\SectionRequest;
 use Studiometa\Foehn\Views\Sections\SectionResponse;
 use Studiometa\Foehn\Views\TimberViewEngine;
+use Studiometa\Foehn\Views\TwigCache;
 use Symfony\Component\Cache\Adapter\PhpFilesAdapter;
 use Tempest\Container\Container;
 use Tempest\Container\GenericContainer;
@@ -614,6 +615,16 @@ final class Kernel
         // Set Timber templates directory from config
         $timberConfig = $this->container->get(TimberConfig::class);
         Timber::$dirname = $timberConfig->templatesDir;
+
+        // Priority 5, so that a project filter at the default priority can change the
+        // cache options again.
+        if ($timberConfig->cachesTwig()) {
+            add_filter(
+                'timber/twig/environment/options',
+                $this->container->get(TwigCache::class)->environmentOptions(...),
+                5,
+            );
+        }
 
         add_filter('timber/context', static function (array $context): array {
             $context['site'] = new \Timber\Site();

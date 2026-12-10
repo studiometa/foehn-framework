@@ -234,7 +234,7 @@ final readonly class Site
      * be faster but would make two writes in one second indistinguishable, which is the
      * other half of the same trap.
      */
-    private static function awaitOpcache(string $path): void
+    public static function awaitOpcache(string $path): void
     {
         $protection = 2;
 

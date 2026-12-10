@@ -25,7 +25,7 @@ A site with [search](/guide/search) also runs `wp foehn-search reindex` when the
 | 2    | `core update-db`                   | Runs the database upgrade of a new WordPress version. Does nothing when the database is up to date.                                         |
 | 3    | `foehn migrate --force`            | Runs the pending [migrations](#migrations), after the database upgrade of WordPress.                                                        |
 | 4    | `foehn discovery:clear`            | Clears the [discovery cache](#discovery-commands). `composer install` clears it too.                                                        |
-| 5    | `foehn cache:clear`                | Clears the [page cache](#page-cache): the pages of the previous release.                                                                    |
+| 5    | `foehn cache:clear`                | Clears the [page cache](#page-cache), the pages of the previous release, and the [Twig cache](/api/timber-config#twig-cache).               |
 | 6    | `foehn cache:warm --sync`          | Fills the page cache from the sitemap. Only with `--warm`. A URL that does not warm is a warning, not a failure: a cold page still renders. |
 | 7    | `foehn verify --profile=<profile>` | The [release gate](/guide/verification). `production` in production, skipped elsewhere by default.                                          |
 
@@ -126,7 +126,7 @@ wp foehn cache:config --server=nginx --write
 # Merge the Apache rules into web/.htaccess
 wp foehn cache:config --server=apache --write
 
-# Clear the whole cache, or one URL and its page/** subtree
+# Clear the whole cache and the Twig cache, or one URL and its page/** subtree
 wp foehn cache:clear
 wp foehn cache:clear --page=https://example.com/blog/
 
@@ -139,6 +139,8 @@ wp foehn cache:warm --sync --limit=50
 ```
 
 `cache:config` needs `--server=nginx` or `--server=apache`. With `--write`, it writes `config/nginx/foehn-page-cache.conf`, or merges a block into `web/.htaccess`. Run it again after you change `app/page-cache*.config.php`. `cache:warm` queues the URLs through Action Scheduler; without Action Scheduler, use `--sync`.
+
+`cache:clear` with no `--page` also deletes the compiled templates of the [Twig cache](/api/timber-config#twig-cache), in `wp-content/cache/foehn/twig`. Run it after you edit a template on the server.
 
 A deploy runs `wp foehn cache:config --server=nginx --write && wp foehn cache:clear` after `composer install`. With `storage: PageCacheStorage::Bucket`, every deploy must run `wp foehn cache:clear`. See [Static Page Cache](/guide/page-cache#commands) and [Storing pages in the bucket](/guide/page-cache#storing-pages-in-the-bucket).
 

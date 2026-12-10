@@ -61,6 +61,9 @@ describe('Kernel Timber initialization', function () {
     afterEach(function () {
         Kernel::reset();
         wp_stub_reset();
+        // The stubs default to production; a test that sets another environment
+        // must not leak it, or the next boots install the error handlers.
+        $GLOBALS['wp_stub_environment_type'] = 'production';
     });
 
     it('calls initializeTimber during bootstrap', function () {
@@ -88,6 +91,27 @@ describe('Kernel Timber initialization', function () {
         );
 
         expect($timberContextFilter)->not->toBeEmpty();
+    });
+
+    it('gives Twig the cache directory in production', function () {
+        $GLOBALS['wp_stub_environment_type'] = 'production';
+        Kernel::boot(dirname(__DIR__, 2) . '/src');
+
+        $options = apply_filters('timber/twig/environment/options', ['cache' => false]);
+
+        expect($options['cache'])->toBe(WP_CONTENT_DIR . '/cache/foehn/twig');
+    });
+
+    it('leaves the Twig cache off outside production by default', function () {
+        $GLOBALS['wp_stub_environment_type'] = 'staging';
+        Kernel::boot(dirname(__DIR__, 2) . '/src');
+
+        $filters = array_filter(
+            wp_stub_get_calls('add_filter'),
+            fn(array $call) => $call['args']['hook'] === 'timber/twig/environment/options',
+        );
+
+        expect($filters)->toBeEmpty();
     });
 
     it('registers RestConfig in container with defaults', function () {
