@@ -186,6 +186,8 @@ export default defineConfig({
             { text: "#[AsBlockPattern]", link: "/api/as-block-pattern" },
             { text: "#[AsBlockCategory]", link: "/api/as-block-category" },
             { text: "#[AsBlockBinding]", link: "/api/as-block-binding" },
+            { text: "#[AsBlockStyle]", link: "/api/as-block-style" },
+            { text: "#[AsBlockVariation]", link: "/api/as-block-variation" },
             { text: "#[AsRestRoute]", link: "/api/as-rest-route" },
             { text: "#[AsRewriteRule]", link: "/api/as-rewrite-rule" },
             { text: "#[AsSettingsPage]", link: "/api/as-settings-page" },

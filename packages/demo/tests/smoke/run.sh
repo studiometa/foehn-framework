@@ -987,6 +987,12 @@ after="$(content_counts)"
 
 printf '✓ wp foehn seed runs again and duplicates nothing\n'
 
+# Demo\Blocks\FieldNote declares a block style and a block variation of the core
+# group block, and JournalSeeder writes a field note. Checked after the seed above,
+# which writes the note on a site restored from an older dump.
+check_page "/notes-on-corridors/" '<aside class="[^"]*is-style-field-note' "a journal post holds a group with the field note block style"
+check_page "/notes-on-corridors/" 'is-style-field-note { border-left' "the inline style of the field note block style is printed"
+
 # The release step of the deploy runs the migrations of theme/app/Migrations. A
 # second run finds nothing to do, and migrate:status then lists none as pending.
 migrate_output="$(ddev exec 'cd /var/www/html && wp foehn migrate && wp foehn migrate' 2>&1)" ||

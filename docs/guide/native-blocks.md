@@ -320,6 +320,37 @@ final readonly class PhotoLicenceBlock implements BlockInterface
 
 The positions are `'before'` and `'after'` the anchor block, and `'firstChild'` and `'lastChild'` inside it. WordPress inserts the block in templates, template parts, patterns, navigation menus and post content, with the default values of its attributes. An author can remove a hooked block from one place in the "Plugins" panel of the anchor block. See [`#[AsBlock]`](/api/as-block#block-hooks).
 
+## Block Styles and Variations
+
+A block style is an alternative look of a block. An author picks it in the "Styles" panel of the block, and WordPress adds the class `is-style-<name>`. A block variation is a block with preset attributes or inner blocks, which shows as its own item in the inserter. Both attributes work for core blocks and for theme blocks, and both are repeatable. Put them on any class:
+
+```php
+<?php
+
+namespace App\Blocks;
+
+use Studiometa\Foehn\Attributes\AsBlockStyle;
+use Studiometa\Foehn\Attributes\AsBlockVariation;
+
+#[AsBlockStyle(
+    block: 'core/group',
+    name: 'field-note',
+    label: 'Field note',
+    inlineStyle: '.wp-block-group.is-style-field-note { border-left: 2px solid; padding-left: 1rem; }',
+)]
+#[AsBlockVariation(
+    block: 'core/group',
+    name: 'field-note',
+    title: 'Field note',
+    attributes: ['tagName' => 'aside', 'className' => 'is-style-field-note'],
+    innerBlocks: [['core/paragraph']],
+    isActive: ['className'],
+)]
+final class FieldNote {}
+```
+
+`BlockStyleDiscovery` calls `register_block_style()` on `init`. `BlockVariationDiscovery` adds the variations through the `get_block_type_variations` filter. Both are registered on the server, so they need no editor JavaScript. See [`#[AsBlockStyle]`](/api/as-block-style) and [`#[AsBlockVariation]`](/api/as-block-variation).
+
 ## Full Configuration Example
 
 ```php

@@ -83,6 +83,9 @@ final class JournalSeeder implements SeederInterface
                         ]),
                         BlockMarkup::block('theme/fact', ['label' => 'Light', 'value' => 'Available light only']),
                     ])),
+                    self::fieldNote(
+                        'The best frame of the series is not here: the negative was scratched in the tank.',
+                    ),
                     self::image($corridors[5] ?? $corridors[0] ?? null),
                     BlockMarkup::block('theme/related-projects', [
                         'projectIds' => self::projectIds(['corridors', 'osaka']),
@@ -115,6 +118,9 @@ final class JournalSeeder implements SeederInterface
                             'value' => 'Lumière naturelle uniquement',
                         ]),
                     ])),
+                    self::fieldNote(
+                        'La meilleure image de la série n’est pas ici : le négatif a été rayé dans la cuve.',
+                    ),
                     self::image($corridors[5] ?? $corridors[0] ?? null),
                     BlockMarkup::block('theme/related-projects', [
                         'projectIds' => self::projectIds(['corridors', 'osaka'], 'fr'),
@@ -293,6 +299,19 @@ final class JournalSeeder implements SeederInterface
      * A core image block, as the editor saves one: the `wp-image-<id>` class is what
      * lets WordPress, and ContentImageHooks, find the attachment behind the tag.
      */
+    /**
+     * A group with the field note style, as the "Field note" variation of
+     * `Demo\Blocks\FieldNote` inserts it.
+     */
+    private static function fieldNote(string $text): string
+    {
+        return BlockMarkup::block(
+            'group',
+            ['tagName' => 'aside', 'className' => 'is-style-field-note'],
+            '<aside class="wp-block-group is-style-field-note">' . BlockMarkup::paragraph($text) . '</aside>',
+        );
+    }
+
     private static function image(?int $id): string
     {
         if ($id === null) {

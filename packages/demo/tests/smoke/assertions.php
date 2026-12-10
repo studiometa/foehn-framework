@@ -161,6 +161,8 @@ $results->containsAll(
         Discovery\BlockCategoryDiscovery::class,
         Discovery\BlockDiscovery::class,
         Discovery\BlockPatternDiscovery::class,
+        Discovery\BlockStyleDiscovery::class,
+        Discovery\BlockVariationDiscovery::class,
         Discovery\CliCommandDiscovery::class,
         Discovery\ContextProviderDiscovery::class,
         Discovery\CronDiscovery::class,
@@ -288,6 +290,18 @@ $results->same(
     ['theme/contact-sheet' => 'after'],
     $blockTypes->get_registered('theme/photo-licence')?->block_hooks,
 );
+
+// Demo\Blocks\FieldNote declares a style and a variation of a core block.
+$results->true('the field note block style is registered on the core group block', WP_Block_Styles_Registry::get_instance()->is_registered(
+    'core/group',
+    'field-note',
+));
+
+$results->true('the field note block variation is a variation of the core group block', in_array(
+    'field-note',
+    array_column($blockTypes->get_registered('core/group')?->get_variations() ?? [], 'name'),
+    true,
+));
 
 $results->same(
     'the contact sheet loads its own view script module',

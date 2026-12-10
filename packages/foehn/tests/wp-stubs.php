@@ -910,6 +910,15 @@ if (!function_exists('register_block_type')) {
     }
 }
 
+if (!function_exists('register_block_style')) {
+    function register_block_style(string|array $blockName, array $styleProperties): bool
+    {
+        wp_stub_record('register_block_style', compact('blockName', 'styleProperties'));
+
+        return true;
+    }
+}
+
 if (!function_exists('register_block_pattern')) {
     function register_block_pattern(string $name, array $config = []): void
     {
