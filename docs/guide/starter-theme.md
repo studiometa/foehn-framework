@@ -21,6 +21,8 @@ npm install && npm run build
 2. Generates `web/`, the symlinks and `wp-config.php`
 3. Writes `.env` from `.env.example`, with new security keys
 
+To start from a prerelease, add `--stability=beta`. See [Prereleases](./upgrading.md#prereleases).
+
 `ddev start`:
 
 1. Starts PHP 8.5, MariaDB and nginx

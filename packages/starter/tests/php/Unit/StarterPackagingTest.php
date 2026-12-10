@@ -97,7 +97,8 @@ describe('starter packaging', function () {
         foreach (['studiometa/foehn', 'studiometa/foehn-installer'] as $paquet) {
             $contrainte = $composer['require'][$paquet] ?? '';
 
-            expect($contrainte)->toMatch('/^\\d+\\.\\d+\\.\\d+$/');
+            // Une préversion (`0.15.0-beta.0`) est aussi une version exacte.
+            expect($contrainte)->toMatch('/^\\d+\\.\\d+\\.\\d+(-(alpha|beta|rc)\\.\\d+)?$/');
         }
     });
 
