@@ -60,6 +60,17 @@ describe('DiscoveryFingerprint', function () {
         ]);
     });
 
+    it('gives no project version when installed.php cannot give one', function (string $installed) {
+        ['root' => $root, 'fingerprint' => $fingerprint] = fingerprintProject();
+        file_put_contents($root . '/vendor/composer/installed.php', $installed);
+
+        expect($fingerprint()->parts()['project'])->toBeNull();
+    })->with([
+        'a file that throws' => ['<?php throw new RuntimeException("broken");'],
+        'no root package' => ["<?php return ['versions' => []];"],
+        'no version and no commit' => ["<?php return ['root' => ['pretty_version' => '', 'reference' => null]];"],
+    ]);
+
     it('changes when composer.lock, the release or the commit changes', function () {
         $first = fingerprintProject()['fingerprint']()->value();
 
