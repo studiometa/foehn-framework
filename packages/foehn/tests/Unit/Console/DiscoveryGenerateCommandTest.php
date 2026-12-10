@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Studiometa\Foehn\Config\DiscoveryConfig;
 use Studiometa\Foehn\Console\Commands\DiscoveryGenerateCommand;
 use Studiometa\Foehn\Console\WpCli;
+use Studiometa\Foehn\Discovery\DiscoveryFingerprint;
 use Studiometa\Foehn\Discovery\DiscoveryLocations;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
 use Studiometa\Foehn\Discovery\HookDiscovery;
@@ -75,6 +76,16 @@ describe('discovery:generate', function () {
         $logged = implode("\n", array_column(array_column(wp_stub_get_calls('wp_cli_log'), 'args'), 'message'));
 
         expect($logged)->toContain('Clearing existing cache...');
+    });
+
+    it('stores the fingerprint with the cache it writes', function () {
+        // --clear empties the pool after the runner stored the fingerprint at boot.
+        $this->runner->getDiscoveries();
+        ($this->command)([], ['clear' => true]);
+
+        $fingerprint = new DiscoveryFingerprint($this->locations);
+
+        expect($fingerprint->stored($this->pool))->toBe($fingerprint->value());
     });
 
     it('refuses to generate when the requested strategy is none', function () {

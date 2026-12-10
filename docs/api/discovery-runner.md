@@ -24,6 +24,7 @@ final class DiscoveryRunner
         CacheItemPoolInterface $pool,
         DiscoveryLocations $locations,
         ?FoehnConfig $config = null,
+        ?DiscoveryFingerprint $fingerprint = null,
     );
 
     public function runEarlyDiscoveries(): void;
@@ -51,7 +52,7 @@ final class DiscoveryRunner
 | `runEarlyDiscoveries()`, `runMainDiscoveries()`, `runLateDiscoveries()` | Call `apply()` on the discoveries of the phase. The kernel calls them                                                                                  |
 | `hasRun()`                                                              | Whether a phase ran                                                                                                                                    |
 | `getDiscoveries()`                                                      | The discoveries, by class, with their items. It discovers first when it has not                                                                        |
-| `warmCache()`                                                           | Scan each location and write the cache. Returns the number of items of each discovery. `wp foehn discovery:generate` calls it                          |
+| `warmCache()`                                                           | Scan each location and write the cache, with its fingerprint. Returns the number of items of each discovery. `wp foehn discovery:generate` calls it    |
 | `problems()`                                                            | The classes discovery skipped, with the reason and the fix. Recorded on each request, also with `debug` off, and restored from the cache with the rest |
 | `wasRestoredFromCache()`                                                | Whether a location was restored from the cache rather than scanned. `wp foehn discovery:list` uses it to explain a list with no item                   |
 
@@ -86,7 +87,7 @@ Some discoveries register nothing with WordPress in `apply()`. `DiscoveryProblem
 3. **Second pass.** Those classes are resolved from the container and every scanned class is handed to each one's `discover()`.
 4. **Phases.** At `after_setup_theme`, `init` and `wp_loaded`, `apply()` is called on the discoveries belonging to that phase.
 
-Both passes read the discovery cache: a location whose entry is warm is restored rather than scanned. A location that had to be scanned is written back, so the next request does not scan it — see [Discovery Cache](/guide/discovery-cache).
+Both passes read the discovery cache: a location whose entry is warm is restored rather than scanned. Before the first pass, a cache written for other code, as `DiscoveryFingerprint` tells, or a cache that names a deleted class is emptied. A location that had to be scanned is written back, so the next request does not scan it — see [Discovery Cache](/guide/discovery-cache).
 
 ## Related
 

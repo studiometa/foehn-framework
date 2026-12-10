@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Attributes\AsAction;
 use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Discovery\DiscoveryFingerprint;
 use Studiometa\Foehn\Discovery\DiscoveryLocations;
 use Studiometa\Foehn\Discovery\DiscoveryPhase;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
@@ -20,15 +21,19 @@ use Tempest\Discovery\DiscoveryItems;
 use Tests\Fixtures\HookFixture;
 
 /**
- * Write a cache entry holding one discovered hook.
+ * Write a cache entry holding one discovered hook, with the fingerprint of the code.
  *
  * Two discoveries have to be in it. Which discovery classes exist is itself
  * discovered, so an entry without DiscoveryDiscovery's own items names no
  * discovery to restore — and Tempest treats a location whose entry is missing any
  * of them as unusable and scans it instead.
  */
-function seedDiscoveryCache(DiscoveryCache $cache, ArrayAdapter $pool, string $hookClass = HookFixture::class): void
-{
+function seedDiscoveryCache(
+    DiscoveryCache $cache,
+    ArrayAdapter $pool,
+    string $hookClass = HookFixture::class,
+    ?string $fingerprint = null,
+): void {
     $location = testDiscoveryLocation();
 
     $classes = new DiscoveryDiscovery(new DiscoveryConfig());
@@ -44,6 +49,10 @@ function seedDiscoveryCache(DiscoveryCache $cache, ArrayAdapter $pool, string $h
     ]));
 
     $cache->store($location, [$classes, $hooks]);
+
+    $pool->save($pool->getItem(DiscoveryFingerprint::KEY)->set(
+        $fingerprint ?? new DiscoveryFingerprint(new DiscoveryLocations(testAppPath()))->value(),
+    ));
 }
 
 function createTestContainer(): GenericContainer
@@ -126,6 +135,83 @@ describe('DiscoveryRunner integration', function () {
         expect($runner->getDiscoveries())->toBe([]);
         expect(wp_stub_get_calls('add_action'))->toBeEmpty();
         expect($pool->getItem(testDiscoveryLocation()->key)->get())->not->toHaveKey(HookDiscovery::class);
+    });
+
+    it('scans again when the cache was written for other code', function () {
+        // A class that a deploy added is in no entry of the old cache, so only the
+        // fingerprint can tell that the cache is stale.
+        $pool = new ArrayAdapter();
+        $cache = new DiscoveryCache(DiscoveryCacheStrategy::FULL, $pool);
+        $fingerprint = new DiscoveryFingerprint(new DiscoveryLocations(testAppPath()));
+
+        seedDiscoveryCache($cache, $pool, fingerprint: 'an-earlier-release');
+
+        $runner = new DiscoveryRunner(createTestContainer(), $cache, $pool, new DiscoveryLocations(testAppPath()));
+        $runner->runEarlyDiscoveries();
+
+        expect($runner->getDiscoveries())->toBe([]);
+        expect(wp_stub_get_calls('add_action'))->toBeEmpty();
+        expect($fingerprint->stored($pool))->toBe($fingerprint->value());
+    });
+
+    it('scans again when the cache has no fingerprint', function () {
+        $pool = new ArrayAdapter();
+        $cache = new DiscoveryCache(DiscoveryCacheStrategy::FULL, $pool);
+
+        seedDiscoveryCache($cache, $pool);
+        $pool->deleteItem(DiscoveryFingerprint::KEY);
+
+        $runner = new DiscoveryRunner(createTestContainer(), $cache, $pool, new DiscoveryLocations(testAppPath()));
+        $runner->runEarlyDiscoveries();
+
+        expect($runner->getDiscoveries())->toBe([]);
+        expect($pool->hasItem(DiscoveryFingerprint::KEY))->toBeTrue();
+    });
+
+    it('warns in debug mode when it scans again for other code', function () {
+        $pool = new ArrayAdapter();
+        $cache = new DiscoveryCache(DiscoveryCacheStrategy::FULL, $pool);
+
+        seedDiscoveryCache($cache, $pool, fingerprint: 'an-earlier-release');
+
+        $runner = new DiscoveryRunner(
+            createTestContainer(),
+            $cache,
+            $pool,
+            new DiscoveryLocations(testAppPath()),
+            new FoehnConfig(debug: true),
+        );
+
+        $warnings = [];
+        set_error_handler(static function (int $errno, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        }, E_USER_WARNING);
+
+        try {
+            $runner->getDiscoveries();
+        } finally {
+            restore_error_handler();
+        }
+
+        expect($warnings)->toContain(
+            '[Foehn] The discovery cache was written for other code: composer.lock or the release changed. Discovery runs again.',
+        );
+    });
+
+    it('stores the fingerprint before the first scan writes the cache', function () {
+        $pool = new ArrayAdapter();
+        $fingerprint = new DiscoveryFingerprint(new DiscoveryLocations(testAppPath()));
+
+        new DiscoveryRunner(
+            createTestContainer(),
+            new DiscoveryCache(DiscoveryCacheStrategy::FULL, $pool),
+            $pool,
+            new DiscoveryLocations(testAppPath()),
+        )->getDiscoveries();
+
+        expect($fingerprint->stored($pool))->toBe($fingerprint->value());
     });
 
     it('ignores what the cache holds when caching is disabled', function () {

@@ -49,13 +49,18 @@ final class DiscoveryRunner
 
     private bool $discovered = false;
 
+    private readonly DiscoveryFingerprint $fingerprint;
+
     public function __construct(
         private readonly Container $container,
         private readonly DiscoveryCache $cache,
         private readonly CacheItemPoolInterface $pool,
         private readonly DiscoveryLocations $locations,
         private readonly ?FoehnConfig $config = null,
-    ) {}
+        ?DiscoveryFingerprint $fingerprint = null,
+    ) {
+        $this->fingerprint = $fingerprint ?? new DiscoveryFingerprint($locations);
+    }
 
     /**
      * Run early discoveries (after_setup_theme).
@@ -160,21 +165,44 @@ final class DiscoveryRunner
     /**
      * The cache to build with, once a stale cache is out of the way.
      *
-     * A cache that names a class the project deleted cannot be applied: every
-     * discovery reflects its classes, and the missing one throws a
-     * ReflectionException before `wp foehn discovery:clear` has a chance to run.
-     * Such a cache is emptied, and discovery scans again and writes a new one. When
+     * Two kinds of cache are stale. A cache written for other code, which the
+     * fingerprint tells: a deploy that adds a class changes `composer.lock` or the
+     * release, and no entry of the old cache names the new class. And a cache that
+     * names a class the project deleted, which cannot be applied: every discovery
+     * reflects its classes, and the missing one throws a ReflectionException before
+     * `wp foehn discovery:clear` has a chance to run.
+     *
+     * A stale cache is emptied, and discovery scans again and writes a new one. When
      * the pool cannot be emptied, this request scans without the cache.
      */
     private function usableCache(): DiscoveryCache
     {
-        if (!$this->cache->enabled || !StaleDiscoveryCache::namesMissingClass($this->pool, $this->locations->all())) {
+        if (!$this->cache->enabled) {
             return $this->cache;
         }
 
-        $this->warn('[Foehn] The discovery cache names a class that does not exist. Discovery runs again.');
+        $locations = $this->locations->all();
 
-        return $this->pool->clear() ? $this->cache : $this->cache->withStrategy(DiscoveryCacheStrategy::NONE);
+        $reason = match (true) {
+            $this->fingerprint->isOutdated($this->pool, $locations)
+                => 'The discovery cache was written for other code: composer.lock or the release changed.',
+            StaleDiscoveryCache::namesMissingClass($this->pool, $locations)
+                => 'The discovery cache names a class that does not exist.',
+            default => null,
+        };
+
+        if ($reason !== null) {
+            $this->warn(sprintf('[Foehn] %s Discovery runs again.', $reason));
+
+            if (!$this->pool->clear()) {
+                return $this->cache->withStrategy(DiscoveryCacheStrategy::NONE);
+            }
+        }
+
+        // The entries this request writes are for the code that runs now.
+        $this->fingerprint->save($this->pool);
+
+        return $this->cache;
     }
 
     /**
@@ -377,6 +405,10 @@ final class DiscoveryRunner
         foreach ($this->locations->all() as $location) {
             $cache->store($location, $discoveries);
         }
+
+        // `discovery:generate --clear` empties the pool after this process booted, so
+        // the fingerprint that the boot stored is gone with the entries.
+        $this->fingerprint->save($this->pool);
 
         $counts = [];
 

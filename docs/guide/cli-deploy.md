@@ -24,7 +24,7 @@ A site with [search](/guide/search) also runs `wp foehn-search reindex` when the
 | 1    | `foehn salts:generate --yes`       | Writes the [security keys](#security-keys) that are missing, and keeps the others.                                                          |
 | 2    | `core update-db`                   | Runs the database upgrade of a new WordPress version. Does nothing when the database is up to date.                                         |
 | 3    | `foehn migrate --force`            | Runs the pending [migrations](#migrations), after the database upgrade of WordPress.                                                        |
-| 4    | `foehn discovery:clear`            | Clears the [discovery cache](#discovery-commands). `composer install` clears it too.                                                        |
+| 4    | `foehn discovery:clear`            | Clears the [discovery cache](#discovery-commands). `composer install` clears it too, and a new release scans again.                         |
 | 5    | `foehn cache:clear`                | Clears the [page cache](#page-cache), the pages of the previous release, and the [Twig cache](/api/timber-config#twig-cache).               |
 | 6    | `foehn cache:warm --sync`          | Fills the page cache from the sitemap. Only with `--warm`. A URL that does not warm is a warning, not a failure: a cold page still renders. |
 | 7    | `foehn verify --profile=<profile>` | The [release gate](/guide/verification). `production` in production, skipped elsewhere by default.                                          |
@@ -105,7 +105,7 @@ wp foehn discovery:clear
 wp foehn discovery:status
 ```
 
-The cache also fills itself on the first request that finds it missing, and `composer install` clears it. See [Discovery Cache](/guide/discovery-cache) for more details on caching, and [Listing what was found](/guide/discovery-cache#listing-what-was-found) for `discovery:list`.
+The cache also fills itself on the first request that finds it missing. `composer install` clears it, and a request scans again when the [fingerprint](/guide/discovery-cache#fingerprint) of the code changes. See [Discovery Cache](/guide/discovery-cache) for more details on caching, and [Listing what was found](/guide/discovery-cache#listing-what-was-found) for `discovery:list`.
 
 ## Rewrite Rules
 

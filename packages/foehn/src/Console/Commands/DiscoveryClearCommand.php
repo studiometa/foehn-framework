@@ -15,10 +15,14 @@ use Studiometa\Foehn\Console\WpCli;
     Clears all cached discovery files. This forces Foehn to re-discover
     all attributes (post types, taxonomies, blocks, etc.) on the next request.
 
-    Use this command after:
+    Use this command after you change code on a server and the release
+    stays the same:
     - Adding or removing attribute-decorated classes
     - Changing attribute parameters
-    - Deploying new code
+
+    A new release does not need it: when composer.lock, the release in
+    OTEL_RESOURCE_ATTRIBUTES or the Git commit of the project changes, the
+    next request clears the cache and scans again.
 
     ## EXAMPLES
 

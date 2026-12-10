@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Studiometa\Foehn\Config\DiscoveryConfig;
 use Studiometa\Foehn\Console\Commands\DiscoveryStatusCommand;
 use Studiometa\Foehn\Console\WpCli;
+use Studiometa\Foehn\Discovery\DiscoveryFingerprint;
 use Studiometa\Foehn\Discovery\DiscoveryLocations;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Tempest\Discovery\DiscoveryCacheStrategy;
@@ -36,6 +37,7 @@ beforeEach(function () {
         $this->locations,
         new DiscoveryConfig(cacheStrategy: $strategy),
         testDiscoveryRunner(bootTestContainer(), testFixturePath($app)),
+        new DiscoveryFingerprint($this->locations),
     );
 });
 
@@ -106,10 +108,46 @@ describe('discovery:status', function () {
             $this->pool->save($this->pool->getItem($location->key)->set([]));
         }
 
+        new DiscoveryFingerprint($this->locations)->save($this->pool);
+
         ($this->status)(DiscoveryCacheStrategy::FULL)([], []);
 
         expect(wp_stub_get_calls('wp_cli_success'))->toHaveCount(1);
         expect(statusOutput())->toContain(sprintf('Locations cached: %1$d/%1$d', count($this->locations->all())));
+    });
+
+    it('reports the fingerprint and the fingerprint the cache was written for', function () {
+        $fingerprint = new DiscoveryFingerprint($this->locations);
+
+        ($this->status)(DiscoveryCacheStrategy::FULL)([], []);
+
+        $output = statusOutput();
+
+        expect($output)->toContain('Fingerprint: ' . $fingerprint->value());
+        expect($output)->toContain('  composerLock: ');
+        expect($output)->toContain('  release: ');
+        expect($output)->toContain('  project: ');
+        expect($output)->toContain('Cache written for: (none)');
+
+        wp_stub_reset();
+        $fingerprint->save($this->pool);
+        ($this->status)(DiscoveryCacheStrategy::FULL)([], []);
+
+        expect(statusOutput())->toContain('Cache written for: this fingerprint');
+    });
+
+    it('warns when the cache was written for other code', function () {
+        foreach ($this->locations->all() as $location) {
+            $this->pool->save($this->pool->getItem($location->key)->set([]));
+        }
+
+        $this->pool->save($this->pool->getItem(DiscoveryFingerprint::KEY)->set('an-earlier-release'));
+
+        ($this->status)(DiscoveryCacheStrategy::FULL)([], []);
+
+        expect(statusOutput())->toContain('Cache written for: an-earlier-release');
+        expect(wp_stub_get_calls('wp_cli_warning'))->toHaveCount(1);
+        expect(wp_stub_get_calls('wp_cli_success'))->toBeEmpty();
     });
 
     it('says caching is off rather than warning about it', function () {
