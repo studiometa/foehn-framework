@@ -77,6 +77,10 @@ final class DiscoveryStatusCommand implements CliCommandInterface
         }
 
         $this->cli->log(sprintf('Locations cached: %d/%d', $cached, count($locations)));
+
+        // Read the cache state before the problems check: it runs discovery, which
+        // clears an outdated cache and stores the current fingerprint.
+        $outdated = $this->fingerprint->isOutdated($this->pool, $locations);
         $this->reportFingerprint();
         $this->cli->line('');
 
@@ -88,7 +92,7 @@ final class DiscoveryStatusCommand implements CliCommandInterface
             return;
         }
 
-        if ($this->fingerprint->isOutdated($this->pool, $locations)) {
+        if ($outdated) {
             $this->cli->warning(
                 'Discovery cache was written for other code. The next request clears it and scans again.',
             );

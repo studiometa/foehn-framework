@@ -7,7 +7,9 @@ use Studiometa\Foehn\Console\Commands\DiscoveryStatusCommand;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Discovery\DiscoveryFingerprint;
 use Studiometa\Foehn\Discovery\DiscoveryLocations;
+use Studiometa\Foehn\Discovery\DiscoveryRunner;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Tempest\Discovery\DiscoveryCache;
 use Tempest\Discovery\DiscoveryCacheStrategy;
 use Tests\Fixtures\ProblemApp\Gallery;
 
@@ -144,6 +146,37 @@ describe('discovery:status', function () {
         $this->pool->save($this->pool->getItem(DiscoveryFingerprint::KEY)->set('an-earlier-release'));
 
         ($this->status)(DiscoveryCacheStrategy::FULL)([], []);
+
+        expect(statusOutput())->toContain('Cache written for: an-earlier-release');
+        expect(wp_stub_get_calls('wp_cli_warning'))->toHaveCount(1);
+        expect(wp_stub_get_calls('wp_cli_success'))->toBeEmpty();
+    });
+
+    it('warns about other code before the problems check scans again', function () {
+        // The problems check runs discovery. With the pool of the runner, that
+        // clears an outdated cache and stores the current fingerprint, so the
+        // command must read the fingerprint first.
+        foreach ($this->locations->all() as $location) {
+            $this->pool->save($this->pool->getItem($location->key)->set([]));
+        }
+
+        $this->pool->save($this->pool->getItem(DiscoveryFingerprint::KEY)->set('an-earlier-release'));
+
+        $runner = new DiscoveryRunner(
+            bootTestContainer(),
+            new DiscoveryCache(DiscoveryCacheStrategy::FULL, $this->pool),
+            $this->pool,
+            $this->locations,
+        );
+
+        new DiscoveryStatusCommand(
+            new WpCli(),
+            $this->pool,
+            $this->locations,
+            new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::FULL),
+            $runner,
+            new DiscoveryFingerprint($this->locations),
+        )([], []);
 
         expect(statusOutput())->toContain('Cache written for: an-earlier-release');
         expect(wp_stub_get_calls('wp_cli_warning'))->toHaveCount(1);
