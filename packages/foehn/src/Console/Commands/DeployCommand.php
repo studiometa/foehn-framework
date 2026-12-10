@@ -125,8 +125,10 @@ final readonly class DeployCommand implements CliCommandInterface
                 continue;
             }
 
-            /** @var CliCommandInterface $handler */
             $handler = $this->container->get($step['class']);
+            // WP-CLI gives a flag as `true`, not as a string, and the commands read a flag
+            // with `!== null`. The options of a step are the ones WP-CLI would give.
+            // @mago-expect analysis:less-specific-nested-argument-type
             $handler([], $step['options']);
         }
 
