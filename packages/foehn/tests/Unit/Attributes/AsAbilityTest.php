@@ -14,6 +14,9 @@ describe('AsAbility', function () {
         expect($ability->capability)->toBe('edit_posts');
         expect($ability->public)->toBeFalse();
         expect($ability->category)->toBe('site');
+        expect($ability->readonly)->toBeNull();
+        expect($ability->destructive)->toBeNull();
+        expect($ability->idempotent)->toBeNull();
     });
 
     it('accepts every argument', function () {
@@ -24,11 +27,17 @@ describe('AsAbility', function () {
             capability: 'manage_options',
             public: true,
             category: 'user',
+            readonly: false,
+            destructive: true,
+            idempotent: true,
         );
 
         expect($ability->capability)->toBe('manage_options');
         expect($ability->public)->toBeTrue();
         expect($ability->category)->toBe('user');
+        expect($ability->readonly)->toBeFalse();
+        expect($ability->destructive)->toBeTrue();
+        expect($ability->idempotent)->toBeTrue();
     });
 
     it('is readonly', function () {

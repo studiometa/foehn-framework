@@ -30,6 +30,7 @@ use Attribute;
  *         label: 'Summarise a post',
  *         description: 'Returns a short plain-text summary of a published post.',
  *         capability: 'edit_posts',
+ *         readonly: true,
  *     )]
  *     final readonly class SummarisePost
  *     {
@@ -46,6 +47,9 @@ final readonly class AsAbility
      * @param string $capability The capability the current user must have to run the ability
      * @param bool $public Show the ability to clients such as the REST API and the MCP adapter (`meta.public`)
      * @param string $category The slug of a registered ability category. `site` and `user` are core categories
+     * @param bool|null $readonly The ability does not change its environment (`meta.annotations.readonly`). The REST run route then takes GET. Null does not set it
+     * @param bool|null $destructive The ability can delete or overwrite data (`meta.annotations.destructive`). False: it only adds data. Null does not set it
+     * @param bool|null $idempotent A second run with the same input has no more effect (`meta.annotations.idempotent`). Null does not set it
      */
     public function __construct(
         public string $name,
@@ -54,5 +58,8 @@ final readonly class AsAbility
         public string $capability = 'edit_posts',
         public bool $public = false,
         public string $category = 'site',
+        public ?bool $readonly = null,
+        public ?bool $destructive = null,
+        public ?bool $idempotent = null,
     ) {}
 }

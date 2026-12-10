@@ -15,6 +15,9 @@ final readonly class AsAbility
         public string $capability = 'edit_posts',
         public bool $public = false,
         public string $category = 'site',
+        public ?bool $readonly = null,
+        public ?bool $destructive = null,
+        public ?bool $idempotent = null,
     ) {}
 }
 ```
@@ -29,6 +32,9 @@ final readonly class AsAbility
 | `capability`  | `string` | `'edit_posts'` | The capability that the current user must have to run the ability. It is the permission callback                                                                                   |
 | `public`      | `bool`   | `false`        | Sets `meta.public`, which shows the ability to clients such as the REST API and the MCP adapter. On WordPress 7.0, it also sets `meta.show_in_rest`                                |
 | `category`    | `string` | `'site'`       | The slug of a registered ability category. `site` and `user` are core categories. Register another one with `wp_register_ability_category()` on `wp_abilities_api_categories_init` |
+| `readonly`    | `?bool`  | `null`         | Sets `meta.annotations.readonly`: the ability does not change its environment. See [Annotations](#annotations)                                                                     |
+| `destructive` | `?bool`  | `null`         | Sets `meta.annotations.destructive`: `true`, the ability can delete or overwrite data; `false`, it only adds data. See [Annotations](#annotations)                                 |
+| `idempotent`  | `?bool`  | `null`         | Sets `meta.annotations.idempotent`: a second run with the same input has no more effect. See [Annotations](#annotations)                                                           |
 
 `public` does not give permission to run the ability. Only `capability` does.
 
@@ -69,6 +75,7 @@ final readonly class FindEventsInput
     description: 'Finds the published events of a month. Give place slugs to keep only the events at those places.',
     capability: 'read',
     public: true,
+    readonly: true,
 )]
 final readonly class FindEvents
 {
@@ -108,6 +115,22 @@ The input schema comes from the constructor of the input DTO. The output schema 
 - No return type, `mixed` and `void` give no output schema. WordPress then does not check the output.
 
 These types have no schema, and Føhn refuses them: `mixed`, no type, a union other than `T|null`, an enum with no values, `array` with no item type, keys that are not `int` or `string`, and a DTO that contains itself.
+
+## Annotations
+
+`readonly`, `destructive` and `idempotent` are hints for clients. Føhn writes each one that is not `null` to `meta.annotations` of `wp_register_ability()`. WordPress gives `null` to each annotation that is not set. WordPress does not check that the class does what the annotations say.
+
+The REST run route, `/wp-abilities/v1/abilities/<name>/run`, uses the annotations to choose the one HTTP method that it accepts:
+
+| Annotations                                                            | Method   | Input                            |
+| ---------------------------------------------------------------------- | -------- | -------------------------------- |
+| `readonly: true`                                                       | `GET`    | The `input` query parameter      |
+| `destructive: true` and `idempotent: true` (and `readonly` not `true`) | `DELETE` | The `input` query parameter      |
+| All other values, and no annotation                                    | `POST`   | The `input` key of the JSON body |
+
+A request with an other method gets a `405` error with the code `rest_ability_invalid_method`. `destructive: true` alone, `idempotent: true` alone and `destructive: false` do not change the method. The MCP adapter gives the annotations to AI agents, which use them to know if an ability is safe to call.
+
+`wp foehn make:ability` writes `readonly: true`, because most abilities only read data. Remove it when the ability changes data.
 
 ## Runtime
 

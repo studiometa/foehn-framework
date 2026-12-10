@@ -225,14 +225,29 @@ final class AbilityDiscovery implements Discovery
     }
 
     /**
-     * `meta.public`, and `meta.show_in_rest` on WordPress 7.0, which does not read
-     * `meta.public` for the REST API.
+     * `meta.public`, `meta.annotations`, and `meta.show_in_rest` on WordPress 7.0,
+     * which does not read `meta.public` for the REST API.
      *
-     * @return array<string, bool>
+     * An annotation that the attribute does not set stays out of `meta.annotations`:
+     * WordPress then gives it its default, null.
+     *
+     * @return array<string, bool|array<string, bool>>
      */
     private static function meta(AsAbility $attribute): array
     {
         $meta = ['public' => $attribute->public];
+        $annotations = array_filter(
+            [
+                'readonly' => $attribute->readonly,
+                'destructive' => $attribute->destructive,
+                'idempotent' => $attribute->idempotent,
+            ],
+            static fn(?bool $value): bool => $value !== null,
+        );
+
+        if ($annotations !== []) {
+            $meta['annotations'] = $annotations;
+        }
 
         if (version_compare(wp_get_wp_version(), self::PUBLIC_META_VERSION, '<')) {
             $meta['show_in_rest'] = $attribute->public;

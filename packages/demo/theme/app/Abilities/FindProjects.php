@@ -13,7 +13,8 @@ use Studiometa\Foehn\Attributes\AsAbility;
  * Føhn registers it with `wp_register_ability()`. The input schema comes from the
  * constructor of FindProjectsInput, the output schema from the `@return` tag. Any
  * logged-in user can run it (`read`), and `public: true` shows it to the REST API
- * (`/wp-json/wp-abilities/v1/abilities`) and to the MCP adapter.
+ * (`/wp-json/wp-abilities/v1/abilities`) and to the MCP adapter. `readonly: true`
+ * tells clients that it only reads data: the REST API runs it with GET.
  */
 #[AsAbility(
     name: 'demo/find-projects',
@@ -21,6 +22,7 @@ use Studiometa\Foehn\Attributes\AsAbility;
     description: 'Finds the published projects of the portfolio, in the curated order of the index. Give a year to get only the projects of that year.',
     capability: 'read',
     public: true,
+    readonly: true,
 )]
 final readonly class FindProjects
 {

@@ -48,6 +48,32 @@ describe('DtoMapper::hydrate', function () {
         expect($input->history)->toBe([Priority::Low, Priority::High]);
     });
 
+    it('reads a boolean from the query string of a GET run', function (mixed $value, bool $expected) {
+        expect(DtoMapper::hydrate(TaskInput::class, taskInputData(['done' => $value]))->done)->toBe($expected);
+    })->with([
+        'string false' => ['false', false],
+        'string 0' => ['0', false],
+        'empty string' => ['', false],
+        'string true' => ['true', true],
+        'string 1' => ['1', true],
+        'integer 0' => [0, false],
+        'integer 1' => [1, true],
+    ]);
+
+    it('refuses a value that is not a boolean', function (mixed $value) {
+        expect(fn() => DtoMapper::hydrate(TaskInput::class, taskInputData(['done' => $value])))
+            ->toThrow(
+                InvalidArgumentException::class,
+                'The input for "Tests\Fixtures\Abilities\TaskInput::$done" is not a boolean.',
+            );
+    })->with([
+        'word' => ['maybe'],
+        'yes' => ['yes'],
+        'off' => ['off'],
+        'integer 2' => [2],
+        'list' => [[true]],
+    ]);
+
     it('takes the default of a value the input does not give', function () {
         $input = DtoMapper::hydrate(TaskInput::class, taskInputData());
 

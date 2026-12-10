@@ -29,9 +29,9 @@ $ability = $listed->get_data();
 $public = ($ability['meta']['public'] ?? false) === true ? 'public' : 'private';
 printf("listed %s %s\n", $public, implode(',', array_keys($ability['input_schema']['properties'] ?? [])));
 
-$request = new WP_REST_Request('POST', '/wp-abilities/v1/abilities/demo/find-projects/run');
-$request->set_header('Content-Type', 'application/json');
-$request->set_body((string) wp_json_encode(['input' => ['limit' => 1]]));
+// `readonly: true`: the run route takes GET, with the input in the query string.
+$request = new WP_REST_Request('GET', '/wp-abilities/v1/abilities/demo/find-projects/run');
+$request->set_query_params(['input' => ['limit' => 1]]);
 $ran = rest_do_request($request);
 
 if ($ran->is_error() || $ran->get_status() !== 200) {

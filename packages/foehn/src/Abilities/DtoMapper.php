@@ -100,7 +100,7 @@ final class DtoMapper
             DtoType::STRING => is_scalar($value) ? (string) $value : self::wrongType($where, 'a string'),
             DtoType::INTEGER => is_numeric($value) ? (int) $value : self::wrongType($where, 'an integer'),
             DtoType::NUMBER => is_numeric($value) ? (float) $value : self::wrongType($where, 'a number'),
-            DtoType::BOOLEAN => is_scalar($value) ? (bool) $value : self::wrongType($where, 'a boolean'),
+            DtoType::BOOLEAN => self::boolean($value, $where),
             DtoType::ENUM => self::enum($type, $value, $where),
             DtoType::OBJECT => self::hydrate($type->className(), $value),
             DtoType::LIST => array_values(self::values($type, $value, $where)),
@@ -155,6 +155,23 @@ final class DtoMapper
         }
 
         return is_array($value) ? $value : self::wrongType($where, 'an object or an array');
+    }
+
+    /**
+     * A boolean from the JSON body, or from the query string of a GET or DELETE run,
+     * where `false` arrives as the string "false" or "0".
+     */
+    private static function boolean(mixed $value, string $where): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        return match ($value) {
+            'true', '1', 1 => true,
+            'false', '0', '', 0 => false,
+            default => self::wrongType($where, 'a boolean'),
+        };
     }
 
     private static function wrongType(string $where, string $expected): never

@@ -40,6 +40,18 @@ it('lists a public ability with its input schema, and runs it', function () {
     ]);
 });
 
+it('runs a read-only ability with GET, and refuses POST for it', function () {
+    $output = (string) Site::wp('wp eval-file tests/framework-smoke/fixtures/abilities.php');
+    $result = json_decode($output, true);
+
+    expect($result)->toBeArray($output);
+    // `readonly: true` is the one annotation set: WordPress gives the others null.
+    expect($result['annotations'])->toBe(['readonly' => true, 'destructive' => null, 'idempotent' => null]);
+    expect($result['readonlyGet'])->toBe(['status' => 200, 'data' => 'AL']);
+    // The run route asks for GET for a read-only ability, and answers 405 to POST.
+    expect($result['readonlyPost'])->toBe(405);
+});
+
 it('refuses an input that does not match the schema, and a user without the capability', function () {
     $output = (string) Site::wp('wp eval-file tests/framework-smoke/fixtures/abilities.php');
     $result = json_decode($output, true);
