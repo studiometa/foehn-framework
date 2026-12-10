@@ -5,6 +5,65 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.15.0-beta.0 - 2026-12-10
+
+### Added
+
+- A `blockHooks` argument on `#[AsBlock]`. WordPress inserts the block before, after or inside each anchor block, in templates, template parts, patterns, navigation menus and post content: `blockHooks: ['core/post-content' => 'after']`. Føhn gives it to `register_block_type()` as `block_hooks`, and `BlockJsonGenerator` writes it as `blockHooks`. ([#492])
+- `#[AsAdminColumn]` adds a column to the admin list of a post type. The column shows a meta value or the HTML of a method, and can sort the list by the meta value or through a method. A post with no value stays in the sorted list. ([#494])
+- `#[AsAdminFilter]` adds a dropdown above the admin list of a post type. The selected value filters the list by a meta key or through a method. A value that is not one of the options filters nothing. ([#494])
+- `#[AsBlockStyle]` registers a block style with `register_block_style()`, for core blocks and theme blocks: `#[AsBlockStyle(block: 'core/image', name: 'polaroid', label: 'Polaroid')]`. The attribute takes one block name or a list, and an optional `inlineStyle`, `styleHandle` or `styleData`. ([#493])
+- `#[AsBlockVariation]` registers a block variation on the server, through the `get_block_type_variations` filter, so it needs no editor JavaScript: `#[AsBlockVariation(block: 'core/group', name: 'card', title: 'Card', attributes: ['className' => 'card'])]`. `isActive` takes attribute names. ([#493])
+- `#[AsAbility(name, label, description, capability, public, category)]` registers a class as a WordPress ability with `wp_register_ability()`, on `wp_abilities_api_init`. AI agents (through the MCP adapter), the REST API and WP-CLI can then find the ability and run it. The class has a public `__invoke()` method with no parameter, or with one input DTO. Føhn makes the input JSON Schema from the typed constructor of the DTO (scalars, `?T`, backed enums, nested DTOs, `list<T>` and `array<string, T>` from the docblock, defaults and `@param` descriptions), and the output schema from the return type. It refuses `mixed`, a missing type, a union and `array` with no item type: the ability is not registered and `wp foehn inspect problems` names the property. `capability` (default `edit_posts`) is the permission check. `public: true` sets `meta.public`, and also `meta.show_in_rest` on WordPress 7.0. See the [Abilities guide](https://studiometa.github.io/foehn-framework/guide/abilities). ([#495])
+- `wp foehn make:ability <name>` writes an ability class and its input DTO. When one of the two files exists, it writes neither unless `--force` is given. ([#495])
+- `GET /wp-json/foehn-search/v1/suggestions` takes a `post_type` parameter: the suggestions are then only posts of this type. A post type without a search document gives a `400`. `SearchIndex::suggest()` takes the same post type as a fourth argument. See [Suggestions](https://studiometa.github.io/foehn-framework/guide/search#suggestions). ([#496])
+- `SuggestionsEndpoint::url(string $postType)` gives the suggestions URL of one post type in the current language, or `null` when the post type has no search document. Code that must not require `studiometa/foehn-search` reads the same URL through the `foehn/search/suggestions_url` filter: `apply_filters('foehn/search/suggestions_url', null, 'product')`. ([#496])
+- The text field of the place locator shows suggestions of places when `studiometa/foehn-search` indexes `place`. `PlacesView::suggestionsUrl()` gives their URL, and `Filters.twig` then names a `SearchSuggestions` component with the `input` and `list` refs and the `endpoint` option. The package ships no script: the theme registers the component, and a suggestion is a link to the place page. Without `foehn-search`, the field stays as before. See [Suggestions](https://studiometa.github.io/foehn-framework/guide/places#suggestions). ([#496])
+- `#[AsAbility]` takes `readonly`, `destructive` and `idempotent` (default `null`: not set). Føhn writes each one that is set to `meta.annotations` of `wp_register_ability()`. AI agents read these hints, and the REST run route of the Abilities API uses them to choose its HTTP method: `GET` for a read-only ability, `DELETE` for a destructive and idempotent ability, `POST` for all others. `wp foehn make:ability` writes `readonly: true`, and the `demo/find-projects` ability of the demo is read-only. See the [`#[AsAbility]` reference](https://studiometa.github.io/foehn-framework/api/as-ability#annotations). ([#508])
+- The `FOEHN_RECORD_ERRORS` and `FOEHN_TRACE_REQUESTS` environment variables turn error recording and request tracing on (`1`) or off (`0`) in any environment, with no deploy. The order is: the value of `ErrorsConfig` or `TraceConfig`, then the variable, then the environment. The defaults do not change: on in `local` and `development`, off in the other environments. See [ErrorsConfig](https://studiometa.github.io/foehn-framework/api/errors-config). ([#497])
+- A request with a valid `X-Foehn-Smoke: <expiry>.<signature>` header is traced and records its errors in any environment, production included. The signature is an HMAC of the method, the path and the expiry, with a key derived from `AUTH_KEY` and `AUTH_SALT`, valid 60 seconds at most. The response sends the id of the request in `X-Foehn-Request-Id`. A wrong or expired signature gives a normal request. `SignedRequest::fromSalts()->header()` makes the header, and `wp foehn trace <path>` now signs its request, so it works on a production site. See [Signed requests](https://studiometa.github.io/foehn-framework/guide/request-trace#signed-requests). ([#497])
+- A page about how to send the error log to a log store with Grafana Alloy, Vector or Fluent Bit. See [Collect the Error Log](https://studiometa.github.io/foehn-framework/guide/error-log-collection). ([#497])
+- The runtime image creates `/var/log/foehn`, writable by PHP, and sets `FOEHN_ERROR_LOG_DIR=/var/log/foehn`. ([#497])
+- `wp foehn smoke [--url=<base>] [--output=<path>] [--fail-on=<level>] [--dry-run]` requests the pages that Føhn finds, with a signed `X-Foehn-Smoke` header, and reads the PHP errors that each request recorded, shown on the page or not, in any environment. It requests the home page, the archive and the newest post of each public post type, one term of each public taxonomy, a URL of each template a controller claims, and each rewrite rule and GET REST route with no parameter. It skips a route with a parameter, with a message. It prints one line per URL and exits with `1` on a status of 500 or more, or on a recorded error at or above `--fail-on` (`warning` by default). `--output` writes a JSON report for CI. Use it after a deploy, or in CI after a dependency update, before an automerge. See [Diagnostic Commands](https://studiometa.github.io/foehn-framework/guide/cli-diagnostics#smoke). ([#498])
+- `smoke-known-errors.json` at the root of a project lists the errors that `wp foehn smoke` reports without a failure, each with its fingerprint and a reason. The command reports each entry that matched no error. ([#498])
+- `wp foehn deploy` runs the Føhn steps of a deploy in order: `salts:generate --yes`, `wp core update-db`, `migrate --force`, `discovery:clear`, `cache:clear`, `cache:warm --sync` (with `--warm`) and `verify --profile=<profile>` (`production` in production by default). It stops at the first step that fails, with its exit status, runs in production without `--force`, and `--dry-run` lists the steps. A deploy script can replace these commands with `wp foehn deploy`, inside its `wp core is-installed` check. ([#475])
+
+### Changed
+
+- **Breaking:** The entries of the error log use the OpenTelemetry field names: `class` is now `exception.type`, `message` is `exception.message`, `stack` is `exception.stacktrace` (one frame per line), and `requestId` is `http.request.id`. Each entry also has `fingerprint`, `service.name`, `service.version`, `deployment.environment.name` and `foehn.version`. `wp foehn errors` reads the entries of both versions. A script that reads `wp foehn errors --format=json` must use the new names. ([#497])
+- **Breaking:** The error log moves outside the web root, from `wp-content/cache/foehn/errors/errors.jsonl` to `var/log/foehn/errors.jsonl` in the project, so the web server cannot serve it. The `FOEHN_ERROR_LOG_DIR` environment variable gives another directory. Add `/var/` to the `.gitignore` of the project, and make the directory writable by the PHP user. The browser error samples stay in `wp-content/cache/foehn/errors`. ([#497])
+- The error recorder writes one error at most 10 times per minute, for all requests together, so a warning in a partial of each page does not fill the log. A signed request is not limited. ([#497])
+- The page cache bypasses each request with the `X-Foehn-Smoke` header, in PHP and in the nginx and Apache rules. The rules change, so `wp foehn cache:status` reports the installed rules as old: run `wp foehn cache:config` again. ([#497])
+- The smoke tests of the starter run `wp foehn smoke` in place of the request of the home page. Add a test to `tests/smoke/` only for a page that the command does not find. ([#498])
+- The starter requires WP-CLI with Composer (`wp-cli/wp-cli-bundle` `^3`). A deploy script runs `vendor/bin/wp`, at the version of `composer.lock`, and does not download a WP-CLI phar. ([#475])
+- The runtime image has no WP-CLI of its own: `wp` runs the WP-CLI of the project, `/app/vendor/bin/wp`, which the project requires with Composer (`wp-cli/wp-cli-bundle`). In a container with no `vendor/bin/wp`, `wp` says so and exits with status `127`, and the page cache rules and the cron job do nothing. ([#486])
+- `wp foehn verify --profile=updates` does not count the diagnostics that WP-CLI raises itself when WP-CLI is a Composer dependency (`vendor/wp-cli/`), as it already did for the WP-CLI Phar. ([#486])
+
+### Removed
+
+- **Breaking:** The `template` argument of `#[AsBlock]` and `#[AsAcfBlock]`. No code read it: `render()` gives the markup of a block. Remove the argument, and render the template in `render()`, for example `$this->view->render('blocks/hero', $context)`. `rector/upgrade.php` applies this change: it removes the argument. ([#491])
+
+### Fixed
+
+- Video embeds ignore a YouTube `t` parameter that is not a string, such as `?t[]=120`, and no longer throw a `TypeError`. ([#489])
+- Search documents skip the terms of a taxonomy that WordPress returns as a `WP_Error`. ([#489])
+- Place search no longer fails when `WP_Query::$posts` is `null`. ([#489])
+- The starter menus seeder and archive controller check the values that they read from WordPress. ([#489])
+- A block that `wp foehn make:block` or `wp foehn-acf make:acf-block` makes renders its template, `templates/blocks/<name>.twig`. Before, its `render()` returned an empty string, so the block showed nothing. The class injects `ViewEngineInterface` and renders the template with the data of `compose()`. ([#491])
+
+[#475]: https://github.com/studiometa/foehn-framework/pull/475
+[#486]: https://github.com/studiometa/foehn-framework/pull/486
+[#489]: https://github.com/studiometa/foehn-framework/pull/489
+[#491]: https://github.com/studiometa/foehn-framework/pull/491
+[#492]: https://github.com/studiometa/foehn-framework/pull/492
+[#493]: https://github.com/studiometa/foehn-framework/pull/493
+[#494]: https://github.com/studiometa/foehn-framework/pull/494
+[#495]: https://github.com/studiometa/foehn-framework/pull/495
+[#496]: https://github.com/studiometa/foehn-framework/pull/496
+[#497]: https://github.com/studiometa/foehn-framework/pull/497
+[#498]: https://github.com/studiometa/foehn-framework/pull/498
+[#508]: https://github.com/studiometa/foehn-framework/pull/508
+
 ## 0.14.0 - 2026-12-08
 
 ### Added
