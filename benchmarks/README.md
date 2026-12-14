@@ -6,7 +6,7 @@ One WordPress site in Docker, with the same install and the same content for thr
 
 ```sh
 benchmarks/setup.sh                       # build and seed, from scratch (5 to 10 minutes the first time)
-benchmarks/scenario.sh wp-default         # or foehn, or foehn-page-cache
+benchmarks/scenario.sh wp-default         # or foehn, foehn-page-cache, foehn-page-cache-php, wpsc-php
 # ... run the load test against http://127.0.0.1:8081 and the paths of urls.txt ...
 benchmarks/teardown.sh                    # remove the container, the volume and the images
 ```
@@ -30,9 +30,44 @@ benchmarks/teardown.sh                    # remove the container, the volume and
 | `wp-default`       | Twenty Twenty-Five | Not booted. The page cache drop-in `advanced-cache.php` is moved away.        |
 | `foehn`            | The starter        | Discovery cache `full`, generated before the warm-up. Page cache off.         |
 | `foehn-page-cache` | The starter        | As `foehn`, and the page cache on. nginx serves the stored files with no PHP. |
+| `foehn-page-cache-php` | The starter    | As `foehn-page-cache`, without the nginx rules. The drop-in serves each hit from PHP. |
+| `wpsc-php`         | The starter        | As `foehn`, the Føhn drop-in moved away. WP Super Cache 3.1.7 serves each hit from PHP. |
 
 - `foehn` turns the page cache off with `theme/app/page-cache.production.config.php` (`wp/page-cache-off.config.php`). The drop-in still runs, as on a production site with the cache off.
 - `foehn-page-cache` uses the starter's own configuration, and installs the nginx rules with the image's boot script `40-nginx-page-cache.sh` (`wp foehn cache:config --server=nginx`).
+- `foehn-page-cache-php` runs the same boot script with `FOEHN_PAGE_CACHE_CONFIG=false`, the switch the image reads. The script installs no rules, so every request goes to PHP-FPM, and `advanced-cache.php` gives it to `PageCache\Server`.
+- `wpsc-php`: the Dockerfile downloads WP Super Cache 3.1.7 from wordpress.org (pinned SHA-256) into `wp-content/plugins/`. It stays inactive in the other scenarios. `scenario.sh` turns the Føhn page cache off as in `foehn`, moves the Føhn drop-in away, and writes the plugin's own `advanced-cache.php` with `WPCACHEHOME` and `WPSC_SUPERCACHE_PORT` on top (the plugin asks for them in `wp-config.php`, which belongs to root). Then it activates the plugin and runs the plugin's form handler of "Caching On (Recommended)" on the Easy tab (`wp/wpsc-easy-setup.php`): Simple mode, `$wp_cache_mod_rewrite = 0`, no compression, no cache for known users, the other defaults.
+
+### Page caches served by PHP
+
+`foehn-page-cache-php` and `wpsc-php` compare two page caches when PHP serves every hit, with no nginx fast path. For these two, `scenario.sh` adds a step after the verification: it turns on `wp/hit-probe.php` as `auto_prepend_file`, requests each URL, prints the last HTML comment, one probe line per request and the PHP-FPM access log lines, then removes the probe, restarts PHP-FPM and warms again.
+
+The proof of a hit served by PHP, for each URL:
+
+- The page ends with the comment of the cache that stored it: `<!-- foehn cache: … -->` or `<!-- super cache -->`.
+- The nginx rules are absent (`test ! -f`), and there is no `X-Foehn-Cache-Via: nginx` header.
+- The probe writes a line, and PHP-FPM logs the request: PHP answered, not nginx.
+- `class-WP=absent` and `foehn-kernel=absent`: WordPress stopped in `wp-settings.php` at the drop-in, and the theme did not boot. PHP-FPM logs about 2 ms and 2 MB per hit (warm OPcache), against 70 ms or more and 6 to 14 MB for a render.
+
+What PHP loads before it sends a hit (probe lines, local run):
+
+| Scenario | Files | `wp-includes` | `vendor/` | Føhn | WP Super Cache | Theme | Peak memory |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `foehn-page-cache-php` | 117 | 17 | 92 | 19 | 0 | 1 (`page-cache.config.php`) | about 710 KB |
+| `wpsc-php` | 111 | 17 | 74 | 1 (`helpers.php`) | 12 | 0 | about 730 KB |
+
+Both are the same depth in WordPress: `wp-settings.php` includes `advanced-cache.php` after about 17 files of `wp-includes/`, and `wp-config.php` has already loaded Composer's autoloader and its `files` (about 74 files) in both. On top of that, Føhn autoloads its page cache classes (config, `Bypass`, `CacheKey`, `Store`…) and reads the theme's config file. WP Super Cache includes `wp-cache-phase1.php`, `wp-cache-phase2.php` (4,500 lines), `wp-cache-config.php`, `wp-cache-base.php` and the six files of its `plugins/` folder. Neither loads the database, the plugins or the theme.
+
+What is the same, and what is not:
+
+- Compression: off for both. nginx has no `gzip`, Føhn stores plain HTML, and WP Super Cache keeps `$cache_compression = 0`. `Accept-Encoding` changes nothing. Both send `Vary: Accept-Encoding, Cookie`.
+- Logged-out requests: both skip the cache on the same cookies (`wordpress_logged_in_`, `comment_author_`, `wp-postpass_`). `urls.txt` has no query string. WP Super Cache never serves a static file for a URL with a query string; Føhn keys or ignores some arguments.
+- `Accept`: WP Super Cache serves a stored page only when the request does not prefer JSON. A load generator that sends `Accept: */*` or no `Accept` gets hits.
+- Host: the requests must use `127.0.0.1:$BENCH_PORT`, the host of `WP_HOME`. WP Super Cache serves its static files only for a Host with no port or with `WPSC_SUPERCACHE_PORT`. Without that constant, it falls back to its `wp-cache-*.php` files and a meta file, a slower path.
+- Headers of a hit: Føhn sends `Last-Modified`, `ETag`, `Cache-Control: public, max-age=0, must-revalidate` and replays the three `Link` headers WordPress sent, and answers `304` to a conditional request. WP Super Cache sends `Cache-Control: max-age=3, must-revalidate` and no validator.
+- Bytes: WP Super Cache adds three comments (about 150 bytes), Føhn one (49 bytes). The speculation rules of the starter say `moderate` with the Føhn page cache on and `conservative` without it.
+- Reading: Føhn opens the file, checks its age and streams it with `fpassthru()`. WP Super Cache reads it with `file_get_contents()` and `echo`.
+- Expiry: WP Super Cache serves a page for 3,600 s (`$cache_max_time`), Føhn for 8 h. A load test that starts more than an hour after `scenario.sh wpsc-php` gets one render per URL. Run `scenario.sh` again just before.
 
 ## What scenario.sh does
 
