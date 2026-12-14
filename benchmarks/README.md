@@ -52,3 +52,36 @@ benchmarks/teardown.sh                    # remove the container, the volume and
 - A page from the page cache ends with a comment of 49 bytes (`<!-- foehn cache: … -->`).
 - PHP-FPM keeps the image default, `pm.max_children = 5`.
 - The image reads `config/nginx/*.conf` of the project into the `server` block. The starter's `foehn-http.conf` is for the `http` context, so nginx does not start. `compose.yml` sets `FOEHN_NGINX_CONF_DIR` to a missing folder. The image already has the same zones and locations.
+
+## Server-side metrics
+
+`metrics.sh <label>` measures what PHP does for each URL, in a pass of its own, never during a load test. Run it after `scenario.sh`.
+
+```sh
+benchmarks/scenario.sh foehn
+benchmarks/metrics.sh foehn              # METRICS_REQUESTS=50, METRICS_WARM=5
+node benchmarks/report.mjs               # the load test table, then the metrics table
+```
+
+1. Without the plugin: 5 warm-up requests, then 50 sequential requests per URL, timed by curl.
+2. With the plugin: `wp/metrics.php` (in the image at `/opt/bench/metrics.php`, off by default) is copied to `mu-plugins/00-bench-metrics.php`, and the same requests run again.
+3. The plugin is removed. The result goes to `results/<label>/metrics-<timestamp>.json`, with each sample.
+
+The plugin sends one `X-Bench-Metrics` header (JSON) and writes nothing to disk. It keeps the page in an output buffer to send the header at `shutdown`, before WordPress flushes the buffers. Times are in ms from `REQUEST_TIME_FLOAT`, the time PHP-FPM accepted the request:
+
+| Field                    | What it measures                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------- |
+| `total`                  | to `shutdown`                                                                                 |
+| `wp`, `mu`, `plugins`    | to the start of `wp-settings.php`, to `muplugins_loaded`, to `plugins_loaded`                 |
+| `theme`                  | `setup_theme` → `after_setup_theme`: the theme's `functions.php`, where `Kernel::boot()` runs |
+| `boot`                   | `after_setup_theme` → `wp_loaded`: Føhn's hooks on `after_setup_theme` and `init` run here    |
+| `render`                 | `template_redirect` → `shutdown`                                                              |
+| `memPeakReal`, `memPeak` | `memory_get_peak_usage(true)` and `(false)`                                                   |
+| `queries`                | `$wpdb->num_queries` (no `SAVEQUERIES`)                                                       |
+| `files`                  | `count(get_included_files())`                                                                 |
+| `opcache`                | `hit`, or `miss:N` when N included files were not in OPcache                                  |
+| `self`                   | the plugin's own work at `shutdown`, after `total` stops                                      |
+
+A page served without WordPress (nginx page cache, or the page cache of `advanced-cache.php`, which answers before the must-use plugins load) has no header. The table says `n/a` for it, with its `X-Foehn-Cache` headers.
+
+The cost of the plugin: `self` is 0.3 to 0.6 ms (the OPcache check of each included file). The hooks and the buffer add microseconds. The curl medians with and without the plugin (`curl on − off`) differ by less than the noise of a shared machine (±5 ms on 60 to 80 ms). Read the times as a breakdown of one request, not as a latency to compare with `run.sh`.
