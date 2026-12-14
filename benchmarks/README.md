@@ -6,7 +6,7 @@ One WordPress site in Docker, with the same install and the same content for thr
 
 ```sh
 benchmarks/setup.sh                       # build and seed, from scratch (5 to 10 minutes the first time)
-benchmarks/scenario.sh wp-default         # or foehn, or foehn-page-cache
+benchmarks/scenario.sh wp-default         # or timber, or foehn, or foehn-page-cache
 # ... run the load test against http://127.0.0.1:8081 and the paths of urls.txt ...
 benchmarks/teardown.sh                    # remove the container, the volume and the images
 ```
@@ -28,10 +28,12 @@ benchmarks/teardown.sh                    # remove the container, the volume and
 | Scenario           | Theme              | Føhn                                                                          |
 | ------------------ | ------------------ | ----------------------------------------------------------------------------- |
 | `wp-default`       | Twenty Twenty-Five | Not booted. The page cache drop-in `advanced-cache.php` is moved away.        |
+| `timber`           | `timber-baseline`  | Not booted, as `wp-default`. The same HTML as `foehn`, with Timber alone.     |
 | `foehn`            | The starter        | Discovery cache `full`, generated before the warm-up. Page cache off.         |
 | `foehn-page-cache` | The starter        | As `foehn`, and the page cache on. nginx serves the stored files with no PHP. |
 
 - `foehn` turns the page cache off with `theme/app/page-cache.production.config.php` (`wp/page-cache-off.config.php`). The drop-in still runs, as on a production site with the cache off.
+- `timber` uses `themes/timber-baseline`: the starter's Twig templates and its theme code (hooks, menus, assets, JSON-LD, context), with plain WordPress hooks and Timber in place of Føhn. Timber, Twig and `spatie/schema-org` come from the site's `vendor/`, so the versions are the starter's. Twig compiles to `wp-content/cache/timber-baseline/twig`, as Føhn does in production. `benchmarks/compare-markup.sh foehn timber` diffs the pages of the two scenarios: only the theme directory name differs (the `wp-theme-*` body class and the speculation rules, 4 bytes per page).
 - `foehn-page-cache` uses the starter's own configuration, and installs the nginx rules with the image's boot script `40-nginx-page-cache.sh` (`wp foehn cache:config --server=nginx`).
 
 ## What scenario.sh does
