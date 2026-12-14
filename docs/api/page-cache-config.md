@@ -36,33 +36,35 @@ final readonly class PageCacheConfig
         public ?string $warmSitemap = null,
         public array $warmExclude = [],
         public array $hosts = [],
+        public ?SpeculationEagerness $speculationEagerness = SpeculationEagerness::Moderate,
     );
 }
 ```
 
 ## Constructor parameters
 
-| Parameter                 | Type                                                | Default                  | Description                                                                      |
-| ------------------------- | --------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------- |
-| `enabled`                 | `bool`                                              | `false`                  | Master switch. Nothing is written or served while this is false.                 |
-| `path`                    | `string\|null`                                      | `null`                   | Cache root. Defaults to `WP_CONTENT_DIR . '/cache/foehn/pages'`.                 |
-| `storage`                 | `PageCacheStorage`                                  | `PageCacheStorage::Disk` | Where pages are stored: local disk, or the s3-uploads bucket.                    |
-| `ttl`                     | `int`                                               | `0`                      | Seconds a stored page stays servable. `0` = until something purges it.           |
-| `browserMaxAge`           | `int`                                               | `0`                      | `max-age` sent to the browser for cached HTML.                                   |
-| `cacheControl`            | `string\|null`                                      | `null`                   | The whole `Cache-Control` value of a hit. `null` builds it from `browserMaxAge`. |
-| `responseHeaders`         | `array<string, string>`                             | `[]`                     | Static headers that nginx sends on every hit.                                    |
-| `environments`            | `list<string>`                                      | `['production']`         | Environments where caching is allowed at all.                                    |
-| `bypassCookies`           | `list<string>`                                      | three WordPress prefixes | A request carrying one of these cookie prefixes is never served or written.      |
-| `ignoredQueryArgs`        | `list<string>`                                      | thirteen tracking args   | Stripped before the filename is computed, so tracking links still hit.           |
-| `cacheQueryArgs`          | `array<string, string\|list<scalar>>\|list<string>` | `[]`                     | Args that go into the filename, each with the pattern its value must match.      |
-| `excludedPaths`           | `list<string>`                                      | `[]`                     | URL path prefixes never cached.                                                  |
-| `excludeWhenBodyContains` | `list<string>`                                      | `[]`                     | Response bodies containing one of these substrings are not stored.               |
-| `cacheNotFound`           | `bool`                                              | `false`                  | Store 404s as well as 200s.                                                      |
-| `debugHeaders`            | `bool\|null`                                        | `null`                   | Emit the `X-Foehn-Cache` headers. `null` follows `WP_DEBUG`.                     |
-| `warmAfterPurge`          | `bool`                                              | `false`                  | Queue the warm-up of the pages a purge removed.                                  |
-| `warmSitemap`             | `string\|null`                                      | `null`                   | Sitemap or sitemap index to warm from: a path on the site, or a full URL.        |
-| `warmExclude`             | `list<string>`                                      | `[]`                     | Regular expressions, matched in the full URL, of URLs never warmed.              |
-| `hosts`                   | `list<string>`                                      | `[]`                     | Other hosts the site answers on, such as language subdomains.                    |
+| Parameter                 | Type                                                | Default                          | Description                                                                                   |
+| ------------------------- | --------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------- |
+| `enabled`                 | `bool`                                              | `false`                          | Master switch. Nothing is written or served while this is false.                              |
+| `path`                    | `string\|null`                                      | `null`                           | Cache root. Defaults to `WP_CONTENT_DIR . '/cache/foehn/pages'`.                              |
+| `storage`                 | `PageCacheStorage`                                  | `PageCacheStorage::Disk`         | Where pages are stored: local disk, or the s3-uploads bucket.                                 |
+| `ttl`                     | `int`                                               | `0`                              | Seconds a stored page stays servable. `0` = until something purges it.                        |
+| `browserMaxAge`           | `int`                                               | `0`                              | `max-age` sent to the browser for cached HTML.                                                |
+| `cacheControl`            | `string\|null`                                      | `null`                           | The whole `Cache-Control` value of a hit. `null` builds it from `browserMaxAge`.              |
+| `responseHeaders`         | `array<string, string>`                             | `[]`                             | Static headers that nginx sends on every hit.                                                 |
+| `environments`            | `list<string>`                                      | `['production']`                 | Environments where caching is allowed at all.                                                 |
+| `bypassCookies`           | `list<string>`                                      | three WordPress prefixes         | A request carrying one of these cookie prefixes is never served or written.                   |
+| `ignoredQueryArgs`        | `list<string>`                                      | thirteen tracking args           | Stripped before the filename is computed, so tracking links still hit.                        |
+| `cacheQueryArgs`          | `array<string, string\|list<scalar>>\|list<string>` | `[]`                             | Args that go into the filename, each with the pattern its value must match.                   |
+| `excludedPaths`           | `list<string>`                                      | `[]`                             | URL path prefixes never cached.                                                               |
+| `excludeWhenBodyContains` | `list<string>`                                      | `[]`                             | Response bodies containing one of these substrings are not stored.                            |
+| `cacheNotFound`           | `bool`                                              | `false`                          | Store 404s as well as 200s.                                                                   |
+| `debugHeaders`            | `bool\|null`                                        | `null`                           | Emit the `X-Foehn-Cache` headers. `null` follows `WP_DEBUG`.                                  |
+| `warmAfterPurge`          | `bool`                                              | `false`                          | Queue the warm-up of the pages a purge removed.                                               |
+| `warmSitemap`             | `string\|null`                                      | `null`                           | Sitemap or sitemap index to warm from: a path on the site, or a full URL.                     |
+| `warmExclude`             | `list<string>`                                      | `[]`                             | Regular expressions, matched in the full URL, of URLs never warmed.                           |
+| `hosts`                   | `list<string>`                                      | `[]`                             | Other hosts the site answers on, such as language subdomains.                                 |
+| `speculationEagerness`    | `SpeculationEagerness\|null`                        | `SpeculationEagerness::Moderate` | How early the browser prefetches a link while the cache is on. `null` leaves WordPress alone. |
 
 ## Usage
 
@@ -197,6 +199,16 @@ The cache stores and serves a request only for the host of `home_url()`, so a fo
 
 ```php
 hosts: ['fr.example.com', 'de.example.com'],
+```
+
+### `speculationEagerness`
+
+While the cache is on, a prefetch is a hit on a stored file. `Moderate` lets the browser prefetch a link when the pointer stays on it. `Conservative` is the WordPress default, and `Eager` prefetches when the pointer moves over the link. `null` leaves the default of WordPress. See [Speculative loading](/guide/page-cache#speculative-loading) in the guide.
+
+```php
+use Studiometa\Foehn\Config\SpeculationEagerness;
+
+speculationEagerness: SpeculationEagerness::Eager,
 ```
 
 ### `debugHeaders`

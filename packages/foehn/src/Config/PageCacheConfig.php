@@ -238,6 +238,18 @@ final readonly class PageCacheConfig
          * @var list<string>
          */
         public array $hosts = [],
+
+        /**
+         * How early the browser prefetches a link, while the cache is on here.
+         *
+         * A prefetch is then a hit on a stored file, so `Moderate` lets the browser
+         * prefetch a link when the pointer stays on it, not only when the visitor presses
+         * on it (`Conservative`, the WordPress default). `null` leaves WordPress alone.
+         * The `WP_SPECULATIVE_LOADING_DEFAULT_EAGERNESS` constant or environment
+         * variable, and a plugin that sets an eagerness with the
+         * `wp_speculation_rules_configuration` filter, still win.
+         */
+        public ?SpeculationEagerness $speculationEagerness = SpeculationEagerness::Moderate,
     ) {}
 
     /**

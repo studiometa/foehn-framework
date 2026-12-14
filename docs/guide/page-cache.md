@@ -576,20 +576,27 @@ The jobs go through Action Scheduler, in the `foehn-page-cache` group. Each URL 
 
 WordPress 6.8 and later add speculation rules to each page. The browser then prefetches a page before the visitor opens it. The WordPress default is `conservative`: the browser prefetches a link only when the visitor presses on it. WordPress does not change this default when a site has a page cache.
 
-With the page cache on, a prefetch is a hit on a stored file, so it costs almost nothing on the server. Use `moderate`: the browser prefetches a link when the pointer stays on it for a short time, so the next page opens sooner.
+With the page cache on, a prefetch is a hit on a stored file, so it costs almost nothing on the server. So while the cache is on, Føhn sets the default to `moderate`: the browser prefetches a link when the pointer stays on it for a short time, and the next page opens sooner. In an environment that `environments` does not list, WordPress keeps its own default.
 
-Set the `WP_SPECULATIVE_LOADING_DEFAULT_EAGERNESS` constant (WordPress 7.1 and later) in the environment where the cache is on. The starter and the demo set it in `config/wordpress.production.config.php`:
+Change it with `speculationEagerness`, or give `null` to leave WordPress alone:
 
 ```php
 <?php
-// config/wordpress.production.config.php
+// theme/app/page-cache.production.config.php
 
-define('WP_SPECULATIVE_LOADING_DEFAULT_EAGERNESS', 'moderate');
+use Studiometa\Foehn\Config\PageCacheConfig;
+use Studiometa\Foehn\Config\SpeculationEagerness;
+
+return new PageCacheConfig(
+    enabled: true,
+    speculationEagerness: SpeculationEagerness::Eager,
+);
 ```
 
-Use a constant, not a line in `.env`. WordPress reads the environment variable with `getenv()`, and the generated `wp-config.php` loads `.env` without `putenv()`, so WordPress does not see a value from `.env`. A real environment variable of the server or the container works too, but the constant wins over it.
+Føhn changes only the default. These still win:
 
-The constant changes only the default. A plugin that sets an eagerness with the `wp_speculation_rules_configuration` filter still wins.
+- the `WP_SPECULATIVE_LOADING_DEFAULT_EAGERNESS` constant or environment variable of WordPress (7.1 and later);
+- a plugin that sets an eagerness with the `wp_speculation_rules_configuration` filter.
 
 ## Commands
 
