@@ -126,6 +126,8 @@ WordPress loads only the PHP files at the top of `wp-content/mu-plugins/`. The g
 
 The Composer mu-plugins load first, so the code of your `mu-plugins/` can use their functions and classes.
 
+The loader loads nothing until WordPress is installed. Before that, a plugin can create its own tables, as Action Scheduler does: WordPress then finds tables but no `wp_options`, and `wp core install` stops with "One or more database tables are unavailable". If an earlier install left such tables, drop them before you install WordPress.
+
 To install a Composer package as a must-use plugin, give its name in the `installer-paths` of `composer.json`. `composer/installers` uses the first path that matches a package, so put the `mu-plugins` path first:
 
 ```json

@@ -244,6 +244,15 @@ describe('WebRootGenerator', function () {
         expect(runMuPluginLoader($this->root))->toBe("action-scheduler\ns3-uploads\nproject");
     });
 
+    it('loads no mu-plugin before WordPress is installed', function () {
+        ($this->generate)();
+        file_put_contents($this->root . '/mu-plugins/project.php', "<?php\necho \"project\\n\";\n");
+        writeMuPlugin($this->root, 'action-scheduler/action-scheduler.php', 'action-scheduler');
+
+        expect(runMuPluginLoader($this->root, installed: false))->toBe('');
+        expect(runMuPluginLoader($this->root, installed: true))->toBe("action-scheduler\nproject");
+    });
+
     it('copies .env.example to .env on a first install', function () {
         file_put_contents($this->root . '/.env.example', "WP_HOME=https://example.test\n");
 

@@ -465,7 +465,7 @@ final class WebRootGenerator
      *
      * WordPress loads only the top-level files of `mu-plugins/`. The loader loads each
      * folder that Composer installs there, then the files of `_custom/`, so project code
-     * can use the APIs of these plugins.
+     * can use the APIs of these plugins. Nothing loads before WordPress is installed.
      */
     private function generateMuPluginLoader(): void
     {
@@ -480,6 +480,13 @@ final class WebRootGenerator
              *
              * Loads the plugin file of each folder, sorted by name, then the PHP files of _custom/.
              */
+
+            // Before WordPress is installed, a plugin can create its own tables, as Action
+            // Scheduler does. WordPress then finds tables but no wp_options, and refuses to
+            // install. So the must-use plugins wait for an installed site.
+            if (function_exists('is_blog_installed') && !is_blog_installed()) {
+                return;
+            }
 
             $foehnMuPlugins = (static function (): array {
                 $files = [];
