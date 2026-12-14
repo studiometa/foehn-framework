@@ -1,0 +1,48 @@
+# The benchmark site. Use setup.sh, scenario.sh and teardown.sh, not this file
+# directly: setup.sh builds the runtime image that RUNTIME_IMAGE names first.
+name: foehn-bench
+
+services:
+  wordpress:
+    image: foehn-bench-site:local
+    build:
+      context: ..
+      dockerfile: benchmarks/Dockerfile
+      args:
+        RUNTIME_IMAGE: ${RUNTIME_IMAGE:-foehn-bench-runtime:local}
+    # CPUs 0-3 for the site. The load generator uses CPUs 4-7.
+    cpuset: "0-3"
+    mem_limit: 2g
+    memswap_limit: 2g
+    ports:
+      - "127.0.0.1:8081:80"
+    environment:
+      WP_ENVIRONMENT_TYPE: production
+      WP_DEBUG: "false"
+      WP_HOME: http://127.0.0.1:8081
+      WP_SITEURL: http://127.0.0.1:8081/wp
+      DISABLE_WP_CRON: "true"
+      # The starter's config/nginx/ holds foehn-http.conf, for the `http` context.
+      # The image includes every file of that folder in the `server` block, and
+      # nginx then refuses to start ("limit_req_zone" is not allowed here). The
+      # image already has the same zones and locations, so the benchmark reads
+      # no project rules: this folder does not exist.
+      FOEHN_NGINX_CONF_DIR: /opt/bench/no-project-nginx-rules
+      DB_NAME: wordpress
+      DB_USER: wordpress
+      DB_PASSWORD: benchmark
+      DB_HOST: localhost
+      # Fixed keys for a local benchmark only. They protect nothing.
+      AUTH_KEY: benchmark-auth-key-0000000000000000000000000000000000000000
+      SECURE_AUTH_KEY: benchmark-secure-auth-key-000000000000000000000000000000000
+      LOGGED_IN_KEY: benchmark-logged-in-key-00000000000000000000000000000000000
+      NONCE_KEY: benchmark-nonce-key-000000000000000000000000000000000000000
+      AUTH_SALT: benchmark-auth-salt-000000000000000000000000000000000000000
+      SECURE_AUTH_SALT: benchmark-secure-auth-salt-00000000000000000000000000000000
+      LOGGED_IN_SALT: benchmark-logged-in-salt-0000000000000000000000000000000000
+      NONCE_SALT: benchmark-nonce-salt-00000000000000000000000000000000000000
+    volumes:
+      - db:/var/lib/mysql
+
+volumes:
+  db:
