@@ -67,6 +67,7 @@ use Studiometa\Foehn\PageCache\Recorder;
 use Studiometa\Foehn\PageCache\ScheduledPurge;
 use Studiometa\Foehn\PageCache\ScheduleRecorder;
 use Studiometa\Foehn\PageCache\ScheduleStore;
+use Studiometa\Foehn\PageCache\SpeculationRules;
 use Studiometa\Foehn\PageCache\Store;
 use Studiometa\Foehn\PageCache\Warmer;
 use Studiometa\Foehn\ProxyCache\DeletedMediaPurge;
@@ -746,6 +747,11 @@ final class Kernel
 
         // A scheduled block changes a page with no edit to purge on. See ScheduledPurge.
         new ScheduledPurge($this->container->get(Invalidator::class), new ScheduleStore())->register();
+
+        // A prefetch is a hit on a stored file. See SpeculationRules.
+        if ($config->speculationEagerness !== null) {
+            new SpeculationRules($config->speculationEagerness)->register();
+        }
 
         // Rank Math redirects in PHP, which a stored page skips. See RedirectionPurger.
         if (RankMath::isModuleActive('redirections')) {
