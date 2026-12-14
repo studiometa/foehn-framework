@@ -195,6 +195,48 @@ The placeholder texts, "Loading…" and "Unable to load this section.", use the 
 
 `Defer` also treats a non-success HTTP response body as content. Applications that need custom 404 or 500 feedback must handle the status at the request layer until `Defer` rejects non-success responses.
 
+### Live data in a cached page
+
+A lazy section lets the [page cache](/guide/page-cache) store a page that contains per-visitor data, such as a form with a nonce. The cached page holds only the placeholder, and the section request returns fresh HTML on each visit.
+
+Declare the part with the nonce as a lazy section:
+
+```twig
+{# templates/pages/contact.twig #}
+{{ foehn_section('contact-form', {}, lazy: true) }}
+```
+
+```twig
+{# templates/sections/contact-form.twig #}
+<form method="post" action="{{ site.link }}/wp-admin/admin-post.php">
+  {{ function('wp_nonce_field', 'contact_form') }}
+  <!-- fields -->
+</form>
+```
+
+Then exclude every response that contains a nonce from the cache:
+
+```php
+return new PageCacheConfig(
+    enabled: true,
+    excludeWhenBodyContains: ['name="_wpnonce"'],
+);
+```
+
+The body rule applies to section responses as it applies to pages:
+
+- The page shell does not contain the nonce, so the cache stores it.
+- The `?foehn_sections=contact-form` response contains the nonce, so the cache never stores it, and it is sent with `Cache-Control: private, no-store`.
+
+Each visitor gets the cached page, then `Defer` fetches a form with a valid nonce.
+
+Keep these limits in mind:
+
+- The section must be `lazy`. A normal declaration renders the nonce into the page, and the body rule then excludes the whole page.
+- Without the body rule, the cache stores the section response, and its nonce expires like a nonce in a cached page.
+- A CDN in front of the site must respect `Cache-Control: private, no-store`, or exclude section responses itself.
+- The form appears only after JavaScript runs. Without JavaScript, the visitor sees the loading text.
+
 ## Query helpers and page cache
 
 `foehn_sections` is a control parameter. During a valid section request, Føhn temporarily removes it from `$_GET` and `$_SERVER['REQUEST_URI']` while the controller, page template, section templates, and context providers run. Native WordPress pagination and URL helpers therefore create normal page URLs. Føhn restores the original request state before it returns the response.

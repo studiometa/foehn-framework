@@ -249,7 +249,7 @@ return new PageCacheConfig(
 );
 ```
 
-Hydrating nonces client-side is a later upgrade, to be taken up if real traffic shows the exclusions cost too much.
+To keep the rest of the page cached, move the form into a lazy section. The cache stores the page with a placeholder, and the body rule keeps the section response with the nonce out of the cache. See [Live data in a cached page](/guide/section-rendering#live-data-in-a-cached-page).
 
 ### Not supported in v1
 
