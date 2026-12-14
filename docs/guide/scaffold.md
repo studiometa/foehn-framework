@@ -112,14 +112,14 @@ The files of `studiometa/foehn-base`:
 
 The files of `studiometa/foehn-base-dev`:
 
-| File                      | Mode      | Contents                                                                           |
-| ------------------------- | --------- | ---------------------------------------------------------------------------------- |
-| `tests/php/Pest.php`      | `managed` | The Pest helpers of a Føhn theme: `createFakeViewEngine()` and `createFakePost()`. |
-| `tests/php/bootstrap.php` | `managed` | Loads the autoloader, `tests/php/stubs.php`, then the WordPress stubs of Føhn.     |
-| `tests/php/stubs.php`     | `seed`    | The WordPress stubs of the project.                                                |
-| `phpunit.xml`             | `merge`   | The unit test suite in `tests/php/Unit`, for the code in `theme/app`.              |
-| `mago.toml`               | `merge`   | The configuration of Mago for `theme/app`.                                         |
-| `mago-foehn.toml`         | `managed` | The [conventions of Føhn](#the-conventions-of-foehn), checked by `mago guard`.     |
+| File                      | Mode      | Contents                                                                                                                    |
+| ------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `tests/php/Pest.php`      | `managed` | The Pest helpers of a Føhn theme: `createFakeViewEngine()`, which records the templates it renders, and `createFakePost()`. |
+| `tests/php/bootstrap.php` | `managed` | Loads the autoloader, `tests/php/stubs.php`, then the WordPress stubs of Føhn.                                              |
+| `tests/php/stubs.php`     | `seed`    | The WordPress stubs of the project.                                                                                         |
+| `phpunit.xml`             | `merge`   | The unit test suite in `tests/php/Unit`, for the code in `theme/app`.                                                       |
+| `mago.toml`               | `merge`   | The configuration of Mago for `theme/app`.                                                                                  |
+| `mago-foehn.toml`         | `managed` | The [conventions of Føhn](#the-conventions-of-foehn), checked by `mago guard`.                                              |
 
 - The nginx files are not in the configuration of the server until you include them. Include `foehn-http.conf` in the `http` context, and `foehn-server.conf` in the `server` block of the site, before `location /`. With uploads in a bucket, the `/_image/` rule is different: see [Images](./images.md#serve-the-cache-from-the-webserver).
 - To add your own Pest helpers, write them in `config/scaffold/tests/php/Pest.php.append`, without the `<?php` tag. See [Add to a managed file](#add-to-a-managed-file).
