@@ -132,10 +132,22 @@ function writeMuPlugin(string $root, string $path, string $label, bool $header =
 /**
  * Run the generated mu-plugin loader and return what it printed.
  */
-function runMuPluginLoader(string $root): string
+function runMuPluginLoader(string $root, ?bool $installed = null): string
 {
+    $prepend = '';
+
+    // A stub of is_blog_installed(), which the loader calls only when WordPress defines it.
+    if ($installed !== null) {
+        $stub = $root . '/is-blog-installed.php';
+        file_put_contents(
+            $stub,
+            '<?php function is_blog_installed(): bool { return ' . var_export($installed, true) . '; }',
+        );
+        $prepend = '-d auto_prepend_file=' . escapeshellarg($stub) . ' ';
+    }
+
     $output = [];
-    exec('php ' . escapeshellarg($root . '/web/wp-content/mu-plugins/00-loader.php') . ' 2>&1', $output);
+    exec('php ' . $prepend . escapeshellarg($root . '/web/wp-content/mu-plugins/00-loader.php') . ' 2>&1', $output);
 
     return implode("\n", $output);
 }
