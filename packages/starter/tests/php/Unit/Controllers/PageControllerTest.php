@@ -43,16 +43,12 @@ describe('PageController', function () {
     it('renders the password template while the page needs a password', function () {
         wp_stub_set_conditional('post_password_required', true);
 
-        $rendered = [];
-        $controller = new PageController(createFakeViewEngine(function (string $template) use (&$rendered): string {
-            $rendered[] = $template;
-
-            return '';
-        }));
+        $view = createFakeViewEngine();
+        $controller = new PageController($view);
 
         $controller->handle(new TemplateContext(post: createFakePost(42), posts: null, site: new Site(), user: null));
 
-        expect($rendered)->toBe(['pages/password']);
+        expect($view->templates)->toBe(['pages/password']);
     });
 
     // Sans `pages/password`, ce contrôleur retombait sur `pages/page`, qui affiche

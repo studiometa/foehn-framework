@@ -13,10 +13,16 @@ use Timber\Post;
 
 /**
  * Create a fake ViewEngineInterface for testing.
+ *
+ * The engine records the templates of the last call in `$templates`: the template
+ * of render(), or the list that renderFirst() received.
  */
 function createFakeViewEngine(?Closure $renderCallback = null): ViewEngineInterface
 {
     return new class($renderCallback) implements ViewEngineInterface {
+        /** @var string[]|null */
+        public ?array $templates = null;
+
         private array $shared = [];
 
         public function __construct(
@@ -25,6 +31,8 @@ function createFakeViewEngine(?Closure $renderCallback = null): ViewEngineInterf
 
         public function render(string $template, array|object $context = []): string
         {
+            $this->templates = [$template];
+
             if ($this->renderCallback) {
                 return ($this->renderCallback)($template, $context);
             }
@@ -34,7 +42,10 @@ function createFakeViewEngine(?Closure $renderCallback = null): ViewEngineInterf
 
         public function renderFirst(array $templates, array|object $context = []): string
         {
-            return $this->render($templates[0] ?? '', $context);
+            $html = $this->render($templates[0] ?? '', $context);
+            $this->templates = $templates;
+
+            return $html;
         }
 
         public function exists(string $template): bool
