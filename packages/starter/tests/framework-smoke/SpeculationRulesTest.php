@@ -20,6 +20,7 @@ beforeEach(function () {
 afterEach(function () {
     if (Site::isRunning()) {
         Site::disableCache();
+        Site::clearCache();
     }
 });
 
