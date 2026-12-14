@@ -1,0 +1,14 @@
+{
+    "runner.bootstrap": "bootstrap.php",
+    "runner.path": "src",
+    "runner.file_pattern": "*Bench.php",
+    "runner.time_unit": "milliseconds",
+    "runner.progress": "plain",
+    "report.generators": {
+        "foehn": {
+            "generator": "expression",
+            "cols": ["benchmark", "subject", "set", "revs", "its", "mem_peak", "mode", "mean", "rstdev"],
+            "break": []
+        }
+    }
+}

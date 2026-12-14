@@ -1,0 +1,25 @@
+# The build context is the repository root. Send only what the Dockerfile copies.
+**
+!packages/foehn/
+!packages/acf/
+!packages/places/
+!packages/search/
+!packages/base/
+!packages/base-dev/
+!packages/installer/
+!packages/scaffold/
+!packages/starter/
+!packages/demo/
+!benchmarks/php/
+!benchmarks/wp/
+!benchmarks/phpbench/composer.json
+!benchmarks/phpbench/composer.lock
+!benchmarks/phpbench/docker/
+!benchmarks/phpbench/locks/
+**/node_modules
+**/vendor
+**/.phpunit.cache
+packages/*/web
+packages/*/theme/dist
+packages/*/.env
+packages/*/composer.lock
