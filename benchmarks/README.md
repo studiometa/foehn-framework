@@ -8,7 +8,7 @@ Micro benchmarks of discovery and Twig rendering, with PHPBench: see [`phpbench/
 
 ```sh
 benchmarks/setup.sh                       # build and seed, from scratch (5 to 10 minutes the first time)
-benchmarks/scenario.sh wp-default         # or timber, foehn, foehn-page-cache, foehn-page-cache-php, wpsc-php
+benchmarks/scenario.sh wp-default         # or php-baseline, timber, sage, foehn, foehn-page-cache, foehn-page-cache-php, wpsc-php
 # ... run the load test against http://127.0.0.1:8081 and the paths of urls.txt ...
 benchmarks/teardown.sh                    # remove the container, the volume and the images
 ```
@@ -27,17 +27,21 @@ benchmarks/teardown.sh                    # remove the container, the volume and
 
 ## The scenarios
 
-| Scenario           | Theme              | Føhn                                                                          |
-| ------------------ | ------------------ | ----------------------------------------------------------------------------- |
-| `wp-default`       | Twenty Twenty-Five | Not booted. The page cache drop-in `advanced-cache.php` is moved away.        |
-| `timber`           | `timber-baseline`  | Not booted, as `wp-default`. The same HTML as `foehn`, with Timber alone.     |
-| `foehn`            | The starter        | Discovery cache `full`, generated before the warm-up. Page cache off.         |
-| `foehn-page-cache` | The starter        | As `foehn`, and the page cache on. nginx serves the stored files with no PHP. |
-| `foehn-page-cache-php` | The starter    | As `foehn-page-cache`, without the nginx rules. The drop-in serves each hit from PHP. |
-| `wpsc-php`         | The starter        | As `foehn`, the Føhn drop-in moved away. WP Super Cache 3.1.7 serves each hit from PHP. |
+| Scenario               | Theme              | Føhn                                                                                    |
+| ---------------------- | ------------------ | --------------------------------------------------------------------------------------- |
+| `wp-default`           | Twenty Twenty-Five | Not booted. The page cache drop-in `advanced-cache.php` is moved away.                  |
+| `php-baseline`         | `php-baseline`     | Not booted, as `wp-default`. The same HTML as `foehn`, in plain PHP templates.          |
+| `timber`               | `timber-baseline`  | Not booted, as `wp-default`. The same HTML as `foehn`, with Timber alone.               |
+| `sage`                 | `sage`             | Not booted, as `wp-default`. The same HTML as `foehn`, with Sage 11 and Acorn.          |
+| `foehn`                | The starter        | Discovery cache `full`, generated before the warm-up. Page cache off.                   |
+| `foehn-page-cache`     | The starter        | As `foehn`, and the page cache on. nginx serves the stored files with no PHP.           |
+| `foehn-page-cache-php` | The starter        | As `foehn-page-cache`, without the nginx rules. The drop-in serves each hit from PHP.   |
+| `wpsc-php`             | The starter        | As `foehn`, the Føhn drop-in moved away. WP Super Cache 3.1.7 serves each hit from PHP. |
 
 - `foehn` turns the page cache off with `theme/app/page-cache.production.config.php` (`wp/page-cache-off.config.php`). The drop-in still runs, as on a production site with the cache off.
 - `timber` uses `themes/timber-baseline`: the starter's Twig templates and its theme code (hooks, menus, assets, JSON-LD, context), with plain WordPress hooks and Timber in place of Føhn. Timber, Twig and `spatie/schema-org` come from the site's `vendor/`, so the versions are the starter's. Twig compiles to `wp-content/cache/timber-baseline/twig`, as Føhn does in production. `benchmarks/compare-markup.sh foehn timber` diffs the pages of the two scenarios: only the theme directory name differs (the `wp-theme-*` body class and the speculation rules, 4 bytes per page).
+- `php-baseline` uses `themes/php-baseline`: the same hooks as `timber-baseline`, with plain PHP templates and core WordPress functions only. No Composer package and no template engine. It is the reference of the reports (`BENCH_BASELINE`). With `BENCH_COMPARE_WHITESPACE=collapse`, `compare-markup.sh timber php-baseline` finds only the theme directory name.
+- `sage` uses `themes/sage`: a Sage 11 theme on Acorn 6, with the theme code of `php-baseline` in `app/setup.php` and `app/filters.php`, the menus and the pagination in view composers, and Blade views. As in a Sage install, the theme has its own `composer.json`, `composer.lock` and `vendor/` (the Dockerfile runs `composer install --no-dev --optimize-autoloader` in the `sage` stage). The starter's Vite build is enqueued as in `php-baseline`, not with `@vite`, so that the HTML stays the same. `scenario.sh` runs `wp acorn optimize` (configuration, events, routes and views), as for production; Acorn writes its cache to `wp-content/cache/acorn`. With `BENCH_COMPARE_WHITESPACE=collapse`, `compare-markup.sh php-baseline sage` finds the theme directory name, and on a single post the post slug that Acorn adds to the `body` classes.
 - `foehn-page-cache` uses the starter's own configuration, and installs the nginx rules with the image's boot script `40-nginx-page-cache.sh` (`wp foehn cache:config --server=nginx`).
 - `foehn-page-cache-php` runs the same boot script with `FOEHN_PAGE_CACHE_CONFIG=false`, the switch the image reads. The script installs no rules, so every request goes to PHP-FPM, and `advanced-cache.php` gives it to `PageCache\Server`.
 - `wpsc-php`: the Dockerfile downloads WP Super Cache 3.1.7 from wordpress.org (pinned SHA-256) into `wp-content/plugins/`. It stays inactive in the other scenarios. `scenario.sh` turns the Føhn page cache off as in `foehn`, moves the Føhn drop-in away, and writes the plugin's own `advanced-cache.php` with `WPCACHEHOME` and `WPSC_SUPERCACHE_PORT` on top (the plugin asks for them in `wp-config.php`, which belongs to root). Then it activates the plugin and runs the plugin's form handler of "Caching On (Recommended)" on the Easy tab (`wp/wpsc-easy-setup.php`): Simple mode, `$wp_cache_mod_rewrite = 0`, no compression, no cache for known users, the other defaults.
@@ -55,10 +59,10 @@ The proof of a hit served by PHP, for each URL:
 
 What PHP loads before it sends a hit (probe lines, local run):
 
-| Scenario | Files | `wp-includes` | `vendor/` | Føhn | WP Super Cache | Theme | Peak memory |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `foehn-page-cache-php` | 117 | 17 | 92 | 19 | 0 | 1 (`page-cache.config.php`) | about 710 KB |
-| `wpsc-php` | 111 | 17 | 74 | 1 (`helpers.php`) | 12 | 0 | about 730 KB |
+| Scenario               | Files | `wp-includes` | `vendor/` | Føhn              | WP Super Cache | Theme                       | Peak memory  |
+| ---------------------- | ----- | ------------- | --------- | ----------------- | -------------- | --------------------------- | ------------ |
+| `foehn-page-cache-php` | 117   | 17            | 92        | 19                | 0              | 1 (`page-cache.config.php`) | about 710 KB |
+| `wpsc-php`             | 111   | 17            | 74        | 1 (`helpers.php`) | 12             | 0                           | about 730 KB |
 
 Both are the same depth in WordPress: `wp-settings.php` includes `advanced-cache.php` after about 17 files of `wp-includes/`, and `wp-config.php` has already loaded Composer's autoloader and its `files` (about 74 files) in both. On top of that, Føhn autoloads its page cache classes (config, `Bypass`, `CacheKey`, `Store`…) and reads the theme's config file. WP Super Cache includes `wp-cache-phase1.php`, `wp-cache-phase2.php` (4,500 lines), `wp-cache-config.php`, `wp-cache-base.php` and the six files of its `plugins/` folder. Neither loads the database, the plugins or the theme.
 

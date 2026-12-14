@@ -79,6 +79,17 @@ RUN set -eu; \
     grep -q "Version: $WP_SUPER_CACHE_VERSION" web/wp-content/plugins/wp-super-cache/wp-cache.php
 
 ###############################################################################
+# The `sage` scenario: the starter's pages with Sage 11 and Acorn. As in a Sage
+# install, the theme keeps its own Composer dependencies in its own vendor/,
+# at the versions of its composer.lock.
+###############################################################################
+FROM ${RUNTIME_IMAGE} AS sage
+
+COPY benchmarks/themes/sage/ /src/sage/
+WORKDIR /src/sage
+RUN composer install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts
+
+###############################################################################
 # The site.
 ###############################################################################
 FROM ${RUNTIME_IMAGE}
@@ -98,6 +109,8 @@ COPY benchmarks/wp/ /opt/bench/
 COPY benchmarks/themes/timber-baseline/ /app/web/wp-content/themes/timber-baseline/
 # The `php-baseline` scenario: the same pages in plain PHP templates, no Timber.
 COPY benchmarks/themes/php-baseline/ /app/web/wp-content/themes/php-baseline/
+# The `sage` scenario: the same pages with Sage and Acorn, in Blade views.
+COPY --from=sage /src/sage/ /app/web/wp-content/themes/sage/
 
 # As the Docker image guide says: the code belongs to root, and only what is
 # written at runtime belongs to `application`.

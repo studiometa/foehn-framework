@@ -4,6 +4,7 @@
 #   benchmarks/scenario.sh wp-default        WordPress + Twenty Twenty-Five, no Føhn
 #   benchmarks/scenario.sh php-baseline      the starter's pages in plain PHP templates, no Timber
 #   benchmarks/scenario.sh timber            the starter's pages with Timber alone, no Føhn
+#   benchmarks/scenario.sh sage              the starter's pages with Sage and Acorn, no Føhn
 #   benchmarks/scenario.sh foehn             the starter, discovery cache on, page cache off
 #   benchmarks/scenario.sh foehn-page-cache  the starter, page cache on and served by nginx
 #   benchmarks/scenario.sh foehn-page-cache-php  as foehn-page-cache, hits served by the PHP drop-in
@@ -22,9 +23,9 @@ cd "$(dirname "$0")"
 
 scenario="${1:-}"
 case "$scenario" in
-    wp-default | php-baseline | timber | foehn | foehn-page-cache | foehn-page-cache-php | wpsc-php) ;;
+    wp-default | php-baseline | timber | sage | foehn | foehn-page-cache | foehn-page-cache-php | wpsc-php) ;;
     *)
-        echo "Usage: $0 <wp-default|php-baseline|timber|foehn|foehn-page-cache|foehn-page-cache-php|wpsc-php>" >&2
+        echo "Usage: $0 <wp-default|php-baseline|timber|sage|foehn|foehn-page-cache|foehn-page-cache-php|wpsc-php>" >&2
         exit 64
         ;;
 esac
@@ -99,6 +100,17 @@ case "$scenario" in
         wp theme activate timber-baseline --quiet
         as_root "mv $content/advanced-cache.php $content/advanced-cache.php.off"
         as_root "rm -rf $content/cache/timber-baseline"
+        ;;
+    sage)
+        # The starter's pages with Sage 11 and Acorn (themes/sage): the same HTML
+        # as `php-baseline`, no Føhn. As Sage's deployment guide says for
+        # production: the caches of Acorn (configuration, views...) are built
+        # before the first request.
+        wp theme activate sage --quiet
+        as_root "mv $content/advanced-cache.php $content/advanced-cache.php.off"
+        as_root "rm -rf $content/cache/acorn"
+        wp acorn optimize:clear --quiet
+        wp acorn optimize --quiet
         ;;
     foehn)
         wp theme activate starter-theme --quiet

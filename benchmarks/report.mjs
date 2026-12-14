@@ -15,7 +15,7 @@ const RESULTS = join(dirname(fileURLToPath(import.meta.url)), 'results');
 // The reference: the same HTML as `timber` and `foehn`, in plain PHP templates.
 // BENCH_BASELINE changes it. `wp-default` (Twenty Twenty-Five) has other HTML.
 const BASELINE = process.env.BENCH_BASELINE || 'php-baseline';
-const LABEL_ORDER = ['php-baseline', 'timber', 'foehn', 'wp-default', 'foehn-page-cache', 'foehn-page-cache-php', 'wpsc-php'];
+const LABEL_ORDER = ['php-baseline', 'timber', 'sage', 'foehn', 'wp-default', 'foehn-page-cache', 'foehn-page-cache-php', 'wpsc-php'];
 const pool = process.argv.includes('--all');
 
 const dirs = (path) =>
