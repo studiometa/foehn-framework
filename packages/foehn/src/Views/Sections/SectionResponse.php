@@ -25,6 +25,7 @@ final readonly class SectionResponse
      */
     private const TITLES = [
         400 => 'Invalid section request',
+        403 => 'Cross-origin request refused',
         404 => 'Section not found',
         405 => 'Method not allowed',
     ];
@@ -89,10 +90,10 @@ final readonly class SectionResponse
      * {@see Bypass} rather than a second rule written here. A section request is stored
      * under exactly the rules a page is, so the only responses that still have to say
      * `no-store` are the ones the cache was never going to keep: a logged-in visitor, a
-     * `HEAD`, an error status, an environment the cache is off in. Asking `Bypass` is what
-     * stops this answer and the recorder's from drifting apart — if they ever did, a
-     * response would say `no-store` and be written to disk anyway, or say nothing and
-     * never be written, and both fail silently.
+     * `HEAD` or a `POST`, an error status, an environment the cache is off in. Asking
+     * `Bypass` is what stops this answer and the recorder's from drifting apart — if they
+     * ever did, a response would say `no-store` and be written to disk anyway, or say
+     * nothing and never be written, and both fail silently.
      *
      * @return list<string>
      */
@@ -101,7 +102,7 @@ final readonly class SectionResponse
         $headers = [
             'Content-Type: text/html; charset=UTF-8',
             'X-Robots-Tag: noindex, nofollow',
-            ...($status === 405 ? ['Allow: GET, HEAD'] : []),
+            ...($status === 405 ? ['Allow: ' . implode(', ', SectionRequest::METHODS)] : []),
         ];
 
         if ($this->bypass->forResponse($body, $status, $headers, $_SERVER, $_COOKIE, $_POST) !== null) {

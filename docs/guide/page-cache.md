@@ -225,6 +225,8 @@ The key space is bounded without anybody bounding it. The grammar comes from the
 
 Two things are not yours to change. A project **cannot ignore** `foehn_sections`: an ignored one would key a section request onto the whole page's file, so one visitor would ask for a fragment and be handed a page. And a project **cannot give it a pattern** — a widened one would key values the parser refuses.
 
+A section `POST` is never stored. The request rule refuses every method other than `GET` (`BypassReason::Method`), and the nginx snippet sends every `POST` to PHP. Its response is sent with `Cache-Control: private, no-store`. See [Forms that post to their section](/guide/section-rendering#forms-that-post-to-their-section).
+
 A section response always carries `X-Robots-Tag: noindex, nofollow`, cached or not: a fragment indexed on its own is a search result that leads to half a page. The drop-in replays it from the stored headers; the nginx snippet cannot read those, so it derives the same header from `$arg_foehn_sections` instead. Apache never serves a section request at all — `foehn_sections` is a keyed arg, and mod_rewrite cannot key one — so it falls through to the drop-in, which does replay it.
 
 **Anything else** is a bypass. Add a name to `cacheQueryArgs` only when it changes the page, and to `ignoredQueryArgs` only when it does not.
@@ -248,6 +250,8 @@ return new PageCacheConfig(
     excludeWhenBodyContains: ['name="_wpnonce"'],
 );
 ```
+
+A form that posts to its own section needs no nonce: Føhn checks that a section `POST` comes from the same origin, so the page and the form stay in the cache. See [Forms that post to their section](/guide/section-rendering#forms-that-post-to-their-section).
 
 To keep the rest of the page cached, move the form into a lazy section. The cache stores the page with a placeholder, and the body rule keeps the section response with the nonce out of the cache. See [Live data in a cached page](/guide/section-rendering#live-data-in-a-cached-page).
 

@@ -105,12 +105,30 @@ describe('SectionRequest', function () {
         ]);
     });
 
-    it('accepts GET and HEAD only', function () {
-        expect(new SectionRequest('HEAD', '/?foehn_sections=results')->isValid())->toBeTrue();
+    it('accepts GET, HEAD and POST', function (string $method) {
+        $request = new SectionRequest($method, '/?foehn_sections=results');
 
-        $request = new SectionRequest('POST', '/?foehn_sections=results');
+        expect($request->isValid())->toBeTrue()->and($request->names())->toBe(['results']);
+        expect($request->isPost())->toBe(strtoupper($method) === 'POST');
+    })->with([['GET'], ['HEAD'], ['POST'], ['post']]);
+
+    it('answers 405 to any other method', function (string $method) {
+        $request = new SectionRequest($method, '/?foehn_sections=results');
 
         expect($request->isValid())->toBeFalse()->and($request->errorStatus())->toBe(405);
+    })->with([['PUT'], ['PATCH'], ['DELETE'], ['OPTIONS']]);
+
+    it('reads the selection from the query string only, never from a POST body', function () {
+        $previousPost = $_POST;
+        $_POST = [SectionRequest::PARAMETER => 'results'];
+
+        try {
+            $request = new SectionRequest('POST', '/contact/');
+        } finally {
+            $_POST = $previousPost;
+        }
+
+        expect($request->isSelected())->toBeFalse();
     });
 
     it('hides its control parameter from page code and restores the exact request state', function () {
@@ -695,6 +713,109 @@ describe('TemplateControllerDiscovery section responses', function () {
     });
 });
 
+describe('TemplateControllerDiscovery section POST', function () {
+    beforeEach(function () {
+        wp_stub_reset();
+        $GLOBALS['wp_stub_template'] = 'index';
+        $this->server = $_SERVER;
+        $this->get = $_GET;
+        $this->post = $_POST;
+        $this->container = bootTestContainer();
+        $this->logger = new RecordingLogger();
+        $this->container->singleton(LoggerInterface::class, fn() => $this->logger);
+
+        /**
+         * Send a section POST with these headers, and give back what the controller saw.
+         *
+         * @param array<string, string> $headers
+         * @return array{template: string, body: string, handled: list<array<string, mixed>>}
+         */
+        $this->send = function (array $headers): array {
+            $request = new SectionRequest('POST', '/contact/?foehn_sections=results');
+            $collector = new SectionCollector();
+            $renderer = new SectionRenderer(new SectionTestViewEngine());
+            $controller = new SectionTestController(sectionExtension($request, $collector, $renderer));
+            $handled = [];
+            $controller->onHandle = static function () use (&$handled): void {
+                $handled[] = $_POST;
+            };
+            $_SERVER = [
+                ...$_SERVER,
+                ...pageCacheServer(['REQUEST_METHOD' => 'POST', 'REQUEST_URI' => '/contact/?foehn_sections=results']),
+                ...$headers,
+            ];
+            $_GET = [SectionRequest::PARAMETER => 'results'];
+            $_POST = ['email' => 'visitor@example.com', SectionRequest::PARAMETER => 'filters'];
+            $this->container->singleton(SectionRenderer::class, static fn() => $renderer);
+            $this->container->singleton(SectionTestController::class, static fn() => $controller);
+            $discovery = testTemplateControllerDiscovery($request, $collector);
+            $discovery->discover(
+                testDiscoveryLocation(),
+                new \Tempest\Reflection\ClassReflector(SectionTestController::class),
+            );
+            $discovery->apply();
+
+            ob_start();
+            $template = $discovery->handleTemplateInclude('/index.php');
+            $body = (string) ob_get_clean();
+
+            return ['template' => $template, 'body' => $body, 'handled' => $handled];
+        };
+    });
+
+    afterEach(function () {
+        tearDownTestContainer();
+        $_SERVER = $this->server;
+        $_GET = $this->get;
+        $_POST = $this->post;
+    });
+
+    it('runs the controller and answers the selected sections for a same-origin POST', function (array $headers) {
+        $result = ($this->send)($headers);
+
+        expect($result['template'])->toBe('');
+        expect(http_response_code())->toBe(200);
+        expect($result['body'])->toContain('id="foehn-section-results"')->not->toContain('Full page');
+        expect($result['handled'])->toHaveCount(1);
+        expect($this->logger->records)->toBe([]);
+    })->with([
+        'Sec-Fetch-Site: same-origin' => [['HTTP_SEC_FETCH_SITE' => 'same-origin']],
+        'an Origin on the Host' => [['HTTP_ORIGIN' => 'https://example.com']],
+        'neither header' => [[]],
+    ]);
+
+    it('gives the controller a body field named foehn_sections, which selects nothing', function () {
+        $result = ($this->send)(['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+
+        // The query string asked for `results`; the body field asked for `filters`.
+        expect($result['handled'])->toBe([['email' => 'visitor@example.com', SectionRequest::PARAMETER => 'filters']]);
+        expect($result['body'])
+            ->toContain('data-foehn-section="results"')
+            ->not->toContain('data-foehn-section="filters"');
+    });
+
+    it('answers 403 to a cross-origin POST, without running the controller', function (array $headers, string $reason) {
+        $result = ($this->send)($headers);
+
+        expect($result['template'])->toBe('');
+        expect(http_response_code())->toBe(403);
+        expect($result['body'])->toContain('<h1>Cross-origin request refused</h1>');
+        expect($result['handled'])->toBe([]);
+        expect($this->logger->records)->toBe([[
+            'level' => 'warning',
+            'message' => 'section request: cross-origin POST refused, ' . $reason,
+            'context' => [],
+        ]]);
+    })->with([
+        'Sec-Fetch-Site: cross-site' => [['HTTP_SEC_FETCH_SITE' => 'cross-site'], 'Sec-Fetch-Site is "cross-site"'],
+        'an Origin on another host' => [
+            ['HTTP_ORIGIN' => 'https://attacker.example'],
+            'Origin "https://attacker.example" does not match Host "example.com"',
+        ],
+        'Origin: null' => [['HTTP_ORIGIN' => 'null'], 'Origin "null" has no host'],
+    ]);
+});
+
 describe('section response headers', function () {
     beforeEach(function () {
         wp_stub_reset();
@@ -770,7 +891,19 @@ describe('section response headers', function () {
 
     it('keeps the Allow header a 405 owes the client', function () {
         expect(($this->headers)(null, 405))
-            ->toContain('Allow: GET, HEAD')
+            ->toContain('Allow: GET, HEAD, POST')
             ->toContain('Cache-Control: private, no-store');
+    });
+
+    it('says no-store for a section POST, whose fragment the cache never stores', function () {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $config = new PageCacheConfig(enabled: true);
+        $headers = testSectionResponse(new SectionRequest('POST', '/blog/?foehn_sections=results'), $config)->headers(
+            $this->body,
+            200,
+        );
+
+        expect($headers)->toContain('Cache-Control: private, no-store');
+        expect(pageCacheBypass($config)->forResponse($this->body, 200, $headers, $_SERVER, $_COOKIE))->not->toBeNull();
     });
 });

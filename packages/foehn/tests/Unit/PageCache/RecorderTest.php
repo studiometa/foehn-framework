@@ -62,6 +62,15 @@ describe('Recorder', function () {
         expect($this->store->stats()['files'])->toBe(0);
     });
 
+    it('stores nothing for a section POST', function () {
+        $_SERVER = pageCacheServer(['REQUEST_METHOD' => 'POST', 'REQUEST_URI' => '/blog/?foehn_sections=results']);
+        $_POST = ['email' => 'visitor@example.com'];
+        $body = '<div id="foehn-section-results" data-foehn-section="results"><p>Thank you.</p></div>';
+
+        expect($this->recorder->onFlush($body))->toBe($body);
+        expect($this->store->stats()['files'])->toBe(0);
+    });
+
     it('stores nothing for a render that died mid-template', function () {
         $truncated = '<html><body>' . str_repeat('x', 300) . '<b>Fatal error</b>';
 

@@ -106,10 +106,11 @@ final readonly class Client
      *
      * @param array<string, string> $fields
      * @param array<string, string> $cookies
+     * @param array<string, string> $headers
      */
-    public static function post(string $url, array $fields = [], array $cookies = []): Response
+    public static function post(string $url, array $fields = [], array $cookies = [], array $headers = []): Response
     {
-        return self::send($url, $cookies, [], http_build_query($fields));
+        return self::send($url, $cookies, $headers, http_build_query($fields));
     }
 
     /**

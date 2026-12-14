@@ -74,6 +74,15 @@ describe('Bypass: the request', function () {
         ])))->toBeNull();
     });
 
+    it('refuses a section POST, which runs the controller with the form data', function () {
+        expect(pageCacheBypass()->forRequest(
+            pageCacheServer(['REQUEST_METHOD' => 'POST', 'REQUEST_URI' => '/contact/?foehn_sections=contact-form']),
+            [],
+            ['email' => 'visitor@example.com'],
+        ))
+            ->toBe(BypassReason::Method);
+    });
+
     it('refuses a section selection the parser would refuse', function () {
         expect(pageCacheBypass()->forRequest(pageCacheServer([
             'REQUEST_URI' => '/blog/?foehn_sections=Results',
@@ -293,6 +302,16 @@ describe('Bypass: the response', function () {
             [],
             pageCacheServer(['REQUEST_URI' => '/blog/?foehn_sections=pagination']),
         ))->toBeNull();
+    });
+
+    it('never stores a section POST, however complete its fragment', function () {
+        expect(pageCacheBypass()->forResponse(
+            '<div id="foehn-section-contact-form" data-foehn-section="contact-form"><p>Thank you.</p></div>',
+            200,
+            [],
+            pageCacheServer(['REQUEST_METHOD' => 'POST', 'REQUEST_URI' => '/contact/?foehn_sections=contact-form']),
+        ))
+            ->toBe(BypassReason::Method);
     });
 
     it('refuses a section render that died before it finished', function () {

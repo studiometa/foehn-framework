@@ -660,6 +660,22 @@ grep -q 'class="filters__chip" href="/projects/?project_category=portrait"' <<<"
 grep -q 'filters__chip' <<<"$bare_form" && fail "the unfiltered archive shows active filter chips"
 printf '✓ %s\n' "query_url_toggle() builds a chip that removes one active series"
 
+# The print request form posts to its own section. A POST from the page itself runs the
+# controller and answers the section; a POST from another origin gets 403 before it runs.
+project_page="$(curl -sk "$url/projects/corridors/")"
+grep -q 'data-option-src="/projects/corridors/?foehn_sections=print-request"' <<<"$project_page" ||
+	fail "the print request form does not post to its own section"
+print_sent="$(curl -sk -H "Origin: $url" -H 'Sec-Fetch-Site: same-origin' --data-urlencode 'name=Ada' --data-urlencode 'email=ada@example.com' "$url/projects/corridors/?foehn_sections=print-request")"
+grep -q 'id="foehn-section-print-request"' <<<"$print_sent" && grep -q 'print-request__sent' <<<"$print_sent" ||
+	fail "a same-origin section POST did not answer the sent print request
+$(head -c 400 <<<"$print_sent")"
+grep -q '<html' <<<"$print_sent" && fail "a section POST answered the whole page"
+print_invalid="$(curl -sk -H 'Sec-Fetch-Site: same-origin' --data-urlencode 'name=' --data-urlencode 'email=nope' "$url/projects/corridors/?foehn_sections=print-request")"
+grep -q 'print-request__error' <<<"$print_invalid" || fail "a section POST with invalid fields did not answer the form with its errors"
+print_cross="$(curl -sk -o /dev/null -w '%{http_code}' -H 'Origin: https://other.example' -H 'Sec-Fetch-Site: cross-site' --data-urlencode 'name=Ada' --data-urlencode 'email=ada@example.com' "$url/projects/corridors/?foehn_sections=print-request")"
+[ "$print_cross" = "403" ] || fail "a cross-origin section POST answered HTTP $print_cross, not 403"
+printf '✓ %s\n' "the print request form posts to its own section, from the same origin only"
+
 search="$(curl -sk "$url/?s=series&post_type=project")"
 grep -q '<input type="hidden" name="post_type" value="project">' <<<"$search" ||
 	fail "a new search from the results page drops the post_type the URL holds"

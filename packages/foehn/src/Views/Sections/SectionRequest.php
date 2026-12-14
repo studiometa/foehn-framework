@@ -9,12 +9,19 @@ namespace Studiometa\Foehn\Views\Sections;
  *
  * Parsing the raw query string keeps repeated parameters visible. PHP would otherwise
  * keep only the last one in `$_GET`, which would make different cache readers disagree.
+ *
+ * The selection comes from the query string only, for every method. A `POST` body field
+ * named `foehn_sections` selects nothing: the controller reads it in `$_POST` like any
+ * other field.
  */
 final readonly class SectionRequest
 {
     public const PARAMETER = 'foehn_sections';
 
     public const MAX_SECTIONS = 5;
+
+    /** The methods a section request accepts. Any other gets `405`. */
+    public const METHODS = ['GET', 'HEAD', 'POST'];
 
     public const MAX_NAME_LENGTH = 64;
 
@@ -54,6 +61,8 @@ final readonly class SectionRequest
 
     private bool $head;
 
+    private bool $post;
+
     /** @var list<string> */
     private array $names;
 
@@ -66,6 +75,7 @@ final readonly class SectionRequest
         [$selected, $valid, $names, $errorStatus] = $this->parseSelection($method, $requestUri);
 
         $this->head = $method === 'HEAD';
+        $this->post = $method === 'POST';
         $this->selected = $selected;
         $this->valid = $valid;
         $this->names = $names;
@@ -85,6 +95,15 @@ final readonly class SectionRequest
     public function isHead(): bool
     {
         return $this->head;
+    }
+
+    /**
+     * Whether the request is a `POST`, which must pass {@see SameOriginCheck} before the
+     * controller runs.
+     */
+    public function isPost(): bool
+    {
+        return $this->post;
     }
 
     /** @return list<string> */
@@ -170,7 +189,7 @@ final readonly class SectionRequest
             return [false, true, [], 0];
         }
 
-        if (!in_array($method, ['GET', 'HEAD'], true)) {
+        if (!in_array($method, self::METHODS, true)) {
             return [true, false, [], 405];
         }
 

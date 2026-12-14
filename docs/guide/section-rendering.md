@@ -99,7 +99,7 @@ Request up to five sections with one comma-separated parameter:
 GET /projects/?type=web&foehn_sections=filters,archive-results
 ```
 
-The response is `text/html; charset=UTF-8`. Sections are concatenated in request order. Føhn supports `GET` and `HEAD`; a `HEAD` response has no body.
+The response is `text/html; charset=UTF-8`. Sections are concatenated in request order. Føhn supports `GET`, `HEAD` and `POST`; a `HEAD` response has no body. See [Forms that post to their section](#forms-that-post-to-their-section) for `POST`.
 
 The base `Fetch` component can keep a link or form destination as the no-JavaScript fallback and override only its AJAX request with `data-option-src`:
 
@@ -161,6 +161,76 @@ registerComponent(Fetch);
 `Fetch` reads the returned HTML and replaces the element whose `id` matches the response wrapper. No JSON parsing and no Datastar integration are required.
 
 Leave `selector` at its default of `[id]` for a section request. The response holds only the wrappers of the sections that were asked for, so nothing else on the page can match — while a fetch of the whole page also matches the layout's own `id`s and replaces the form the visitor is using with the server's copy of it. Keep `history` on: `Fetch` pushes the element's own `action` or `href`, so `?foehn_sections=…` stays out of the address bar.
+
+## Forms that post to their section
+
+A form that changes data can update its own section. `POST /contact/?foehn_sections=contact-form` runs the same controller, validation and page template as `POST /contact/`, and returns only the selected sections. Keep the page URL in `action`: it is the fallback without JavaScript.
+
+```twig
+{# templates/sections/contact-form.twig #}
+<form
+  action="{{ post.link }}"
+  method="post"
+  data-component="Fetch"
+  data-option-src="{{ foehn_section_url('contact-form') }}">
+  {% if sent %}
+    <p>{{ __('Thank you. We will answer soon.', 'theme') }}</p>
+  {% else %}
+    <input type="email" name="email" value="{{ values.email }}" required />
+    {% if errors.email %}<p>{{ errors.email }}</p>{% endif %}
+    <button type="submit">{{ __('Send', 'theme') }}</button>
+  {% endif %}
+</form>
+```
+
+The controller reads `$_POST`, as it does for the full page, and gives the result to the page template:
+
+```php
+public function handle(TemplateContext $context): string
+{
+    $form = ContactForm::fromRequest($_SERVER['REQUEST_METHOD'] ?? 'GET', $_POST);
+
+    if ($form->isValid()) {
+        $this->messages->send($form);
+    }
+
+    return $this->view->render('pages/contact', $context->with('form', $form));
+}
+```
+
+```twig
+{# templates/pages/contact.twig #}
+{{ foehn_section('contact-form', { sent: form.isValid, values: form.values, errors: form.errors }) }}
+```
+
+### Rules
+
+- **Methods.** A section request accepts `GET`, `HEAD` and `POST`. Other methods get `405`, with `Allow: GET, HEAD, POST`.
+- **Selection from the URL only.** Føhn reads `foehn_sections` from the query string only. A body field with this name selects nothing, and the controller gets it in `$_POST` like any other field.
+- **Same-origin check.** Before the controller runs, Føhn checks each section `POST`:
+  - When the `Sec-Fetch-Site` header is present, it must be `same-origin` or `none`.
+  - Else, when the `Origin` header is present, its host and port must be the `Host` of the request. `Origin: null` fails.
+  - When both headers are missing, the request is allowed. The client is not a browser, so it cannot send the cookies of a visitor.
+
+  A request that fails gets `403` with the HTML error page, and the controller does not run. Føhn writes the reason to the PSR-3 logger, at the `warning` level.
+
+  The check compares with the `Host` of the request, not with `home_url()`, so a site with one domain for each language ([Polylang](/guide/polylang)) works. This is the model of Go's `http.CrossOriginProtection`. It replaces a CSRF token, so the page and the form stay in the page cache with no nonce.
+
+- **Status.** A status of `400` or more that the controller sets gives the error page, as for `GET`. Answer a validation error with `200` and the form again, with its errors, so that `Fetch` replaces the form.
+- **Page cache.** The cache never stores a `POST`, and the response is sent with `Cache-Control: private, no-store`. See [the page cache guide](/guide/page-cache#caching-section-responses).
+
+### Limits
+
+- **No redirects.** `fetch()` follows a redirect, and JavaScript cannot read its `Location`. On a section `POST`, render the result in the section and do not redirect. To redirect only on the full-page path, inject `SectionRequest` and call `isSelected()`:
+
+  ```php
+  if ($form->isValid() && !$this->sections->isSelected()) {
+      wp_safe_redirect(add_query_arg('sent', '1', get_permalink()));
+      exit;
+  }
+  ```
+
+- **The full-page `POST` is not checked.** Payment providers and plugins post to page URLs from other sites, so Føhn checks only the section `POST`. A controller that changes data for logged-in users must check a WordPress nonce itself. Pages for logged-in users are never cached, so the nonce is always fresh.
 
 ## Lazy sections
 
@@ -245,7 +315,7 @@ Keep these limits in mind:
 
 Section responses are cached, under exactly the rules a page is. `foehn_sections` is a cache-key query argument on every configuration, with nothing to enable: `/products/?foehn_sections=listing` stores as `index__foehn_sections=listing&.html` beside the page's own `index.html`, and the second request for the same selection is served from that file. nginx serves it directly; Apache cannot key a query argument, so it falls through to the `advanced-cache.php` reader a few milliseconds later.
 
-A request the cache would not store — a logged-in visitor, a `HEAD`, an error status, an environment the cache is off in — still returns `Cache-Control: private, no-store`. That decision is the page cache's own eligibility check rather than a second rule, so the two cannot disagree.
+A request the cache would not store — a logged-in visitor, a `HEAD` or a `POST`, an error status, an environment the cache is off in — still returns `Cache-Control: private, no-store`. That decision is the page cache's own eligibility check rather than a second rule, so the two cannot disagree.
 
 A project cannot add `foehn_sections` to ignored query arguments, and cannot give it a pattern of its own. An ignored one would key a section request onto the whole page's file, so one visitor would ask for a fragment and be handed a page; a project pattern would key values the parser refuses. See [the page cache guide](/guide/page-cache#caching-section-responses).
 
@@ -256,8 +326,9 @@ Every section response carries `X-Robots-Tag: noindex, nofollow`, cached or not.
 | Status | Cause                                                               |
 | ------ | ------------------------------------------------------------------- |
 | `400`  | Empty, unsafe, repeated, duplicate, or more than five section names |
+| `403`  | A `POST` from another origin                                        |
 | `404`  | Missing controller, `null` controller result, or undeclared section |
-| `405`  | A method other than `GET` or `HEAD`                                 |
+| `405`  | A method other than `GET`, `HEAD` or `POST`                         |
 | `500`  | The page or a selected section could not render                     |
 
 All errors are HTML. Error responses do not include exception details.

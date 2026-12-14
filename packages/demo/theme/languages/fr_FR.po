@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Demo Theme 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/studiometa/foehn-framework/issues\n"
-"POT-Creation-Date: 2026-12-01T09:00:36+01:00\n"
+"POT-Creation-Date: 2026-12-14T22:07:30+00:00\n"
 "PO-Revision-Date: 2026-11-30 12:00+0100\n"
 "Last-Translator: Studio Meta\n"
 "Language-Team: French\n"
@@ -15,27 +15,27 @@ msgstr ""
 "X-Domain: demo-theme\n"
 
 #. Theme Name of the theme
-#: style.css
+#: style.css:2
 msgid "Demo Theme"
 msgstr "Thème de démonstration"
 
 #. Theme URI of the theme
-#: style.css
+#: style.css:3
 msgid "https://github.com/studiometa/foehn"
 msgstr "https://github.com/studiometa/foehn"
 
 #. Description of the theme
-#: style.css
+#: style.css:6
 msgid "Every feature Foehn ships, in a working theme"
 msgstr "Toutes les fonctionnalités de Føhn, dans un thème qui fonctionne"
 
 #. Author of the theme
-#: style.css
+#: style.css:4
 msgid "Studio Meta"
 msgstr "Studio Meta"
 
 #. Author URI of the theme
-#: style.css
+#: style.css:5
 msgid "https://www.studiometa.fr"
 msgstr "https://www.studiometa.fr"
 
@@ -59,55 +59,63 @@ msgstr "Photographie précédente"
 msgid "Next photograph"
 msgstr "Photographie suivante"
 
-#: app/Hooks/LabelHooks.php:22
+#: app/Data/PrintRequest.php:47
+msgid "Write your name."
+msgstr "Écrivez votre nom."
+
+#: app/Data/PrintRequest.php:51
+msgid "Write a valid email address."
+msgstr "Écrivez une adresse e-mail valide."
+
+#: app/Hooks/LabelHooks.php:23
 msgid "Posts"
 msgstr "Articles"
 
-#: app/Hooks/LabelHooks.php:22
+#: app/Hooks/LabelHooks.php:23
 msgid "Post"
 msgstr "Article"
 
-#: app/Hooks/LabelHooks.php:28
+#: app/Hooks/LabelHooks.php:29
 msgid "Pages"
 msgstr "Pages"
 
-#: app/Hooks/LabelHooks.php:28
+#: app/Hooks/LabelHooks.php:29
 msgid "Page"
 msgstr "Page"
 
-#: app/Hooks/LabelHooks.php:34
+#: app/Hooks/LabelHooks.php:35
 msgid "Projects"
 msgstr "Projets"
 
-#: app/Hooks/LabelHooks.php:34
+#: app/Hooks/LabelHooks.php:35
 msgid "Project"
 msgstr "Projet"
 
-#: app/Hooks/LabelHooks.php:40
+#: app/Hooks/LabelHooks.php:41
 msgid "Venues"
 msgstr "Lieux"
 
-#: app/Hooks/LabelHooks.php:40
+#: app/Hooks/LabelHooks.php:41
 msgid "Venue"
 msgstr "Lieu"
 
-#: app/Hooks/LabelHooks.php:46
+#: app/Hooks/LabelHooks.php:47
 msgid "Series"
 msgstr "Séries"
 
-#: app/Hooks/LabelHooks.php:52
+#: app/Hooks/LabelHooks.php:53
 msgid "Venue types"
 msgstr "Types de lieu"
 
-#: app/Hooks/LabelHooks.php:52
+#: app/Hooks/LabelHooks.php:53
 msgid "Venue type"
 msgstr "Type de lieu"
 
-#: app/Hooks/LabelHooks.php:58
+#: app/Hooks/LabelHooks.php:59
 msgid "Regions"
 msgstr "Régions"
 
-#: app/Hooks/LabelHooks.php:58
+#: app/Hooks/LabelHooks.php:59
 msgid "Region"
 msgstr "Région"
 
@@ -121,35 +129,35 @@ msgstr "Résultats de recherche pour « %s »"
 msgid "Page not found"
 msgstr "Page introuvable"
 
-#: app/Models/Project.php:147
+#: app/Models/Project.php:194
 msgid "35 mm film"
 msgstr "Film 35 mm"
 
-#: app/Models/Project.php:148
+#: app/Models/Project.php:195
 msgid "Medium format film"
 msgstr "Film moyen format"
 
-#: app/Models/Project.php:149
+#: app/Models/Project.php:196
 msgid "Digital"
 msgstr "Numérique"
 
-#: app/Models/Project.php:246
+#: app/Models/Project.php:294
 msgid "Client"
 msgstr "Client"
 
-#: app/Models/Project.php:247
+#: app/Models/Project.php:295
 msgid "Year"
 msgstr "Année"
 
-#: app/Models/Project.php:248
+#: app/Models/Project.php:296
 msgid "Location"
 msgstr "Lieu"
 
-#: app/Models/Project.php:249
+#: app/Models/Project.php:297
 msgid "Shot on"
 msgstr "Photographié avec"
 
-#: app/Models/Project.php:250
+#: app/Models/Project.php:298
 msgid "Format"
 msgstr "Format"
 
@@ -390,6 +398,26 @@ msgstr "Écrire à l’atelier"
 #, python-format
 msgid "Answers within two working days. %s"
 msgstr "Réponse sous deux jours ouvrés. %s"
+
+#: templates/sections/print-request.twig
+msgid "Ask for a print"
+msgstr "Demander un tirage"
+
+#: templates/sections/print-request.twig
+msgid "Thank you, %1$s. The studio will write to %2$s about prints of %3$s."
+msgstr "Merci, %1$s. L’atelier écrira à %2$s au sujet des tirages de %3$s."
+
+#: templates/sections/print-request.twig
+msgid "Name"
+msgstr "Nom"
+
+#: templates/sections/print-request.twig
+msgid "Email"
+msgstr "E-mail"
+
+#: templates/sections/print-request.twig
+msgid "Send"
+msgstr "Envoyer"
 
 #: templates/sections/project-filters.twig
 msgid "Sort by"
