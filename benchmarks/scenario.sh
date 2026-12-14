@@ -145,6 +145,15 @@ case "$scenario" in
         ;;
 esac
 
+# Menu locations are theme mods: each theme keeps its own. MenusSeeder sets them
+# for starter-theme only, and a switch from a theme without these locations
+# (Twenty Twenty-Five) loses them. Without menus, the HTML is not the same and the
+# page runs 9 fewer queries. So the active theme gets the starter's locations,
+# and the script stops when one is missing.
+if [ "$scenario" != wp-default ]; then
+    wp eval '$l = get_option("theme_mods_starter-theme")["nav_menu_locations"] ?? []; set_theme_mod("nav_menu_locations", $l); foreach (["header", "footer", "legal"] as $x) { if (empty(get_nav_menu_locations()[$x])) { fwrite(STDERR, "No menu at $x\n"); exit(1); } }'
+fi
+
 if [[ "$scenario" == foehn* ]]; then
     wp foehn discovery:status | grep -E '^(Strategy|Success|Warning|Error)' | sed 's/^/  discovery: /'
     wp foehn cache:status | grep -E '^(Enabled|Environment):' | sed 's/^/  page cache: /'
