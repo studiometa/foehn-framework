@@ -39,9 +39,10 @@ final readonly class TimberConfig
      *        `Timber::compile()`, `Timber::render()` and `Timber::compile_string()` call of
      *        the request, through the `timber/twig/environment/shared` filter of Timber 2.6.
      *        With Timber 2.5, the filter does not exist and the option has no effect.
-     *        Timber then reads the `timber/twig*`, `timber/loader/twig` and
-     *        `timber/locations` hooks only once, when it builds the environment: a hook
-     *        added or removed around one render has no effect.
+     *        Timber then reads the `timber/twig*` and `timber/loader/twig` hooks only
+     *        once, when it builds the environment: a hook added or removed around one
+     *        render has no effect. Add template paths with `timber/locations` or
+     *        `timber/loader/loader`, not with `addPath()` in `timber/twig`.
      */
     public function __construct(
         public array $templatesDir = ['templates'],

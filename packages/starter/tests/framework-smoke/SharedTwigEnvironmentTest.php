@@ -11,8 +11,9 @@ use Studiometa\Foehn\Smoke\Support\Site;
  *
  * The unit suite proves that the kernel adds the `timber/twig/environment/shared`
  * filter. Only a real site can show that Timber reads it and builds one environment
- * for two renders, and that the Twig functions of Føhn, which it adds on `timber/twig`
- * at boot, still work in that environment.
+ * for two renders, that the Twig functions of Føhn, which it adds on `timber/twig`
+ * at boot, still work in that environment, and that the `@svg` namespace of
+ * studiometa/ui (`StudiometaUi`) reaches the loader Timber builds for each render.
  */
 
 const SHARED_TWIG_CONFIG = 'theme/app/timber.local.config.php';
@@ -49,7 +50,7 @@ afterEach(function () {
 
 it('builds a Twig environment for each render by default', function () {
     expect(Site::wp('wp eval-file tests/framework-smoke/fixtures/twig-environment-builds.php'))
-        ->toBe('builds=2 icons=1');
+        ->toBe('builds=2 icons=1 ui=1');
 });
 
 it('builds one Twig environment for two renders with shareTwigEnvironment on', function () {
@@ -61,7 +62,7 @@ it('builds one Twig environment for two renders with shareTwigEnvironment on', f
     sharedTwigConfig(true);
 
     expect(Site::wp('wp eval-file tests/framework-smoke/fixtures/twig-environment-builds.php'))
-        ->toBe('builds=1 icons=1');
+        ->toBe('builds=1 icons=1 ui=1');
 
     $response = Client::get((string) Site::url() . '/');
 

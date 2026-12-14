@@ -21,6 +21,16 @@ describe('StudiometaUi', function () {
         expect($filter->hook)->toBe('timber/twig');
     });
 
+    it('adds the namespaces on the filter Timber builds each loader with', function () {
+        // With the shared Twig environment of Timber 2.6, a path added to the loader in
+        // `timber/twig` is not used by Timber::compile(): Timber builds a loader for
+        // each render and applies `timber/loader/loader` to it.
+        $method = new ReflectionMethod(StudiometaUi::class, 'registerNamespaces');
+        $filter = $method->getAttributes(AsFilter::class)[0]->newInstance();
+
+        expect($filter->hook)->toBe('timber/loader/loader');
+    });
+
     it('does nothing when the package is not installed', function () {
         $twig = new Environment(new FilesystemLoader([]));
 
@@ -40,16 +50,31 @@ describe('StudiometaUi', function () {
         $twig = new Environment(new ArrayLoader([]));
 
         expect(new StudiometaUi()->register($twig))->toBe($twig);
+
+        $loader = new ArrayLoader([]);
+
+        expect(new StudiometaUi()->registerNamespaces($loader))->toBe($loader);
     });
 
-    it('registers the ui and svg namespaces when the package is installed', function () {
+    it('adds the ui and svg namespaces to the loader when the package is installed', function () {
+        $loader = new FilesystemLoader([]);
+
+        expect(new StudiometaUi()->registerNamespaces($loader))->toBe($loader);
+        expect($loader->getNamespaces())->toContain('ui');
+        expect($loader->getNamespaces())->toContain('svg');
+    })->skip(
+        !class_exists(Studiometa\Ui\Extension::class),
+        'studiometa/ui is a suggest, so this only runs where it is installed',
+    );
+
+    it('adds the extension without changing the loader of the environment', function () {
         $loader = new FilesystemLoader([]);
         $twig = new Environment($loader);
 
         new StudiometaUi()->register($twig);
 
-        expect($loader->getNamespaces())->toContain('ui');
-        expect($loader->getNamespaces())->toContain('svg');
+        expect($twig->hasExtension(Studiometa\Ui\Extension::class))->toBeTrue();
+        expect($loader->getNamespaces())->toBe([]);
     })->skip(
         !class_exists(Studiometa\Ui\Extension::class),
         'studiometa/ui is a suggest, so this only runs where it is installed',
