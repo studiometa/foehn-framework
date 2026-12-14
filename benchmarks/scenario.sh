@@ -2,6 +2,7 @@
 # Switch the benchmark site to one scenario, on the same install and content.
 #
 #   benchmarks/scenario.sh wp-default        WordPress + Twenty Twenty-Five, no Føhn
+#   benchmarks/scenario.sh timber            the starter's pages with Timber alone, no Føhn
 #   benchmarks/scenario.sh foehn             the starter, discovery cache on, page cache off
 #   benchmarks/scenario.sh foehn-page-cache  the starter, page cache on and served by nginx
 #
@@ -18,9 +19,9 @@ cd "$(dirname "$0")"
 
 scenario="${1:-}"
 case "$scenario" in
-    wp-default | foehn | foehn-page-cache) ;;
+    wp-default | timber | foehn | foehn-page-cache) ;;
     *)
-        echo "Usage: $0 <wp-default|foehn|foehn-page-cache>" >&2
+        echo "Usage: $0 <wp-default|timber|foehn|foehn-page-cache>" >&2
         exit 64
         ;;
 esac
@@ -74,6 +75,13 @@ case "$scenario" in
         # before WordPress. Without the file, WordPress does not load it.
         as_root "mv $content/advanced-cache.php $content/advanced-cache.php.off"
         ;;
+    timber)
+        # The starter's pages with Timber alone (themes/timber-baseline): the same
+        # HTML as `foehn`, no Føhn code. No drop-in, as in `wp-default`.
+        wp theme activate timber-baseline --quiet
+        as_root "mv $content/advanced-cache.php $content/advanced-cache.php.off"
+        as_root "rm -rf $content/cache/timber-baseline"
+        ;;
     foehn)
         wp theme activate starter-theme --quiet
         as_root "cp /opt/bench/page-cache-off.config.php $override"
@@ -89,7 +97,7 @@ case "$scenario" in
         ;;
 esac
 
-if [ "$scenario" != "wp-default" ]; then
+if [[ "$scenario" == foehn* ]]; then
     wp foehn discovery:status | grep -E '^(Strategy|Success|Warning|Error)' | sed 's/^/  discovery: /'
     wp foehn cache:status | grep -E '^(Enabled|Environment):' | sed 's/^/  page cache: /'
 fi

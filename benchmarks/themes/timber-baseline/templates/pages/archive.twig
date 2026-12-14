@@ -1,0 +1,20 @@
+{% extends 'layouts/base.twig' %}
+
+{% block content %}
+  <div class="archive">
+    <header class="archive__header container">
+      <h1 class="archive__title">{{ archive_title }}</h1>
+
+      {% if archive_description %}
+        <div class="archive__description">
+          {{ archive_description }}
+        </div>
+      {% endif %}
+    </header>
+
+    <div class="archive__posts container">
+      {# Føhn's foehn_section(): the section's template in its wrapper. #}
+      <div id="foehn-section-posts" data-foehn-section="posts">{% include 'sections/posts.twig' %}</div>
+    </div>
+  </div>
+{% endblock %}
