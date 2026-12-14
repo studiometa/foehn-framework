@@ -65,6 +65,19 @@ RUN set -eu; \
     test -d web/wp-content/themes/twentytwentyfive; \
     rm -f .env
 
+# WP Super Cache for the `wpsc-php` scenario, from wordpress.org, at one exact
+# version and checksum. It stays inactive in the other scenarios: scenario.sh
+# activates it. Not in composer.json, so that the shared composer.lock does not
+# change.
+ARG WP_SUPER_CACHE_VERSION=3.1.7
+ARG WP_SUPER_CACHE_SHA256=5625949208581a64fae7f7815983e1a94567b871dce62fed334f374fee8a3d45
+RUN set -eu; \
+    curl -fsSLo /tmp/wp-super-cache.zip "https://downloads.wordpress.org/plugin/wp-super-cache.$WP_SUPER_CACHE_VERSION.zip"; \
+    echo "$WP_SUPER_CACHE_SHA256  /tmp/wp-super-cache.zip" | sha256sum -c -; \
+    unzip -q /tmp/wp-super-cache.zip -d web/wp-content/plugins; \
+    rm /tmp/wp-super-cache.zip; \
+    grep -q "Version: $WP_SUPER_CACHE_VERSION" web/wp-content/plugins/wp-super-cache/wp-cache.php
+
 ###############################################################################
 # The site.
 ###############################################################################

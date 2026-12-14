@@ -5,6 +5,8 @@
 #   benchmarks/scenario.sh timber            the starter's pages with Timber alone, no Føhn
 #   benchmarks/scenario.sh foehn             the starter, discovery cache on, page cache off
 #   benchmarks/scenario.sh foehn-page-cache  the starter, page cache on and served by nginx
+#   benchmarks/scenario.sh foehn-page-cache-php  as foehn-page-cache, hits served by the PHP drop-in
+#   benchmarks/scenario.sh wpsc-php          the starter, WP Super Cache in Simple mode (PHP)
 #
 # Each run starts from the same state: no stored page, no nginx page cache rules,
 # no override file. Then it applies the scenario, checks it with a probe, removes
@@ -19,9 +21,9 @@ cd "$(dirname "$0")"
 
 scenario="${1:-}"
 case "$scenario" in
-    wp-default | timber | foehn | foehn-page-cache) ;;
+    wp-default | timber | foehn | foehn-page-cache | foehn-page-cache-php | wpsc-php) ;;
     *)
-        echo "Usage: $0 <wp-default|timber|foehn|foehn-page-cache>" >&2
+        echo "Usage: $0 <wp-default|timber|foehn|foehn-page-cache|foehn-page-cache-php|wpsc-php>" >&2
         exit 64
         ;;
 esac
@@ -40,6 +42,10 @@ content=/app/web/wp-content
 rules=/opt/docker/etc/nginx/vhost.common.d/40-foehn-page-cache.conf
 override=/app/theme/app/page-cache.production.config.php
 probe="$content/mu-plugins/zz-bench-probe.php"
+wpsc_dir="$content/plugins/wp-super-cache"
+wpsc_config="$content/wp-cache-config.php"
+hit_probe_ini=/usr/local/etc/php/conf.d/zz-bench-hit-probe.ini
+hit_probe_log=/tmp/bench-hit-probe.log
 
 restart_services() {
     as_root "nginx -t -q && supervisorctl restart php-fpm:php-fpmd nginx:nginxd > /dev/null"
@@ -55,7 +61,7 @@ restart_services() {
 }
 
 clear_pages() {
-    as_root "rm -rf $content/cache/foehn/pages"
+    as_root "rm -rf $content/cache/foehn/pages $content/cache/supercache/*"
 }
 
 echo "==> Scenario: $scenario"
@@ -64,7 +70,12 @@ echo "==> Scenario: $scenario"
 #
 # The image's cron runs `wp cron event run --due-now` every 15 minutes. It is
 # turned off so that no cron tick runs on the CPUs of the site during a load test.
-as_root "rm -f /etc/periodic/*/foehn-cron $rules $override $probe"
+as_root "rm -f /etc/periodic/*/foehn-cron $rules $override $probe $hit_probe_ini"
+# WP Super Cache (`wpsc-php`) off, without its deactivation hook: the hook
+# edits wp-config.php and deletes advanced-cache.php. Then its configuration
+# and its files.
+wp eval 'deactivate_plugins("wp-super-cache/wp-cache.php", true);'
+as_root "chown root:root $content && rm -rf $wpsc_config $content/cache/supercache $content/cache/meta $content/cache/blogs $content/cache/.htaccess $content/cache/index.html"
 as_root "if [ -f $content/advanced-cache.php.off ]; then mv $content/advanced-cache.php.off $content/advanced-cache.php; fi"
 clear_pages
 
@@ -94,6 +105,36 @@ case "$scenario" in
         # --server=nginx` as `application` and installs the rules.
         as_root ". /opt/docker/provision/entrypoint.d/40-nginx-page-cache.sh"
         as_root "test -f $rules"
+        ;;
+    foehn-page-cache-php)
+        wp theme activate starter-theme --quiet
+        wp foehn discovery:generate --clear | grep '^Success'
+        # The same boot script, with the switch the image reads to install no
+        # rules: every request goes to PHP-FPM, and the drop-in
+        # advanced-cache.php serves the stored pages.
+        as_root "export FOEHN_PAGE_CACHE_CONFIG=false; . /opt/docker/provision/entrypoint.d/40-nginx-page-cache.sh"
+        as_root "test ! -f $rules"
+        ;;
+    wpsc-php)
+        wp theme activate starter-theme --quiet
+        as_root "cp /opt/bench/page-cache-off.config.php $override"
+        wp foehn discovery:generate --clear | grep '^Success'
+        # The drop-in of WP Super Cache in place of Føhn's. The plugin asks for
+        # two constants in wp-config.php, which belongs to root, so they go on
+        # top of its own advanced-cache.php. WPSC_SUPERCACHE_PORT: WP Super Cache
+        # serves its static files only for a Host with no port, or with this one.
+        wpsc_port="$(printf '%s' "$base_url" | sed -n 's|^[a-z]*://[^/:]*:\([0-9]*\).*|\1|p')"
+        as_root "mv $content/advanced-cache.php $content/advanced-cache.php.off"
+        as_root "{ echo '<?php'; echo \"define( 'WPCACHEHOME', '$wpsc_dir/' );\"; echo \"define( 'WPSC_SUPERCACHE_PORT', ${wpsc_port:-0} );\"; tail -n +2 $wpsc_dir/advanced-cache.php; } > $content/advanced-cache.php"
+        # Activate, then "Caching On (Recommended)" on the Easy tab. The plugin
+        # writes its configuration with a rename in wp-content/, so the folder
+        # belongs to `application` for these two commands only.
+        as_root "cp $wpsc_dir/wp-cache-config-sample.php $wpsc_config && chown application:application $content $wpsc_config"
+        wp plugin activate wp-super-cache --quiet
+        wp eval-file /opt/bench/wpsc-easy-setup.php
+        as_root "chown root:root $content $wpsc_config"
+        as_root "grep -E '^\\\$(cache_enabled|super_cache_enabled|wp_cache_mod_rewrite|cache_compression|wp_cache_not_logged_in|cache_max_time|wp_cache_slash_check) ' $wpsc_config" | sed 's/^/  wpsc: /'
+        as_root "grep -q '^\\\$cache_enabled = true;' $wpsc_config && grep -q '^\\\$wp_cache_mod_rewrite = 0;' $wpsc_config"
         ;;
 esac
 
@@ -155,6 +196,32 @@ if [ "$scenario" = "foehn-page-cache" ]; then
             "$(printf '%s\n' "$line" | grep -i '^x-foehn-cache-via:' | sed 's/^[^:]*: //' || echo -)"
     done
     as_root "supervisorctl start php-fpm:php-fpmd > /dev/null"
+fi
+
+# The proof that PHP serves each hit, and what it loads first. A shutdown
+# function in `auto_prepend_file` (wp/hit-probe.php) logs each request that
+# reaches PHP-FPM: a line per URL means nginx did not serve it. The probe is
+# removed and PHP-FPM restarted afterwards, then the URLs are warmed again.
+if [ "$scenario" = "foehn-page-cache-php" ] || [ "$scenario" = "wpsc-php" ]; then
+    echo "==> Hits served by PHP (the probe is removed afterwards)"
+    as_root "test ! -f $rules"
+    as_root "echo 'auto_prepend_file = /opt/bench/hit-probe.php' > $hit_probe_ini && rm -f $hit_probe_log"
+    restart_services
+    since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    for path in "${paths[@]}"; do
+        # The last HTML comment of the page: the cache layer that stored it.
+        comment="$(curl -sS "$base_url$path" | grep -o '<!-- [^>]*-->' | tail -n 1 || true)"
+        printf '  %-26s %s\n' "$path" "${comment:-no comment}"
+    done
+    as_root "cat $hit_probe_log" | sed 's/^/  probe: /'
+    compose logs --no-log-prefix --since "$since" wordpress | grep 'php-fpm:access' | grep -v healthcheck | sed 's/^/  /' || true
+    as_root "rm -f $hit_probe_ini $hit_probe_log"
+    restart_services
+    for path in "${paths[@]}"; do
+        for _ in $(seq 1 "$warm_count"); do
+            curl -fsS -o /dev/null "$base_url$path"
+        done
+    done
 fi
 
 echo "==> Ready: $scenario"
