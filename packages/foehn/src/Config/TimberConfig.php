@@ -19,6 +19,7 @@ use Studiometa\Foehn\Helpers\Env;
  * return new TimberConfig(
  *     templatesDir: ['views', 'templates'],
  *     twigCache: 'production',
+ *     shareTwigEnvironment: true,
  * );
  * ```
  */
@@ -34,10 +35,17 @@ final readonly class TimberConfig
      *        and `'production'` turns it on in the `production` environment only. When the
      *        cache is on, Twig does not see a template that changes on the server until
      *        `wp foehn cache:clear` runs.
+     * @param bool $shareTwigEnvironment Build one Twig environment and reuse it for each
+     *        `Timber::compile()`, `Timber::render()` and `Timber::compile_string()` call of
+     *        the request, through the `timber/twig/environment/shared` filter of Timber 2.6.
+     *        Timber then reads the `timber/twig*`, `timber/loader/twig` and
+     *        `timber/locations` hooks only once, when it builds the environment: a hook
+     *        added or removed around one render has no effect.
      */
     public function __construct(
         public array $templatesDir = ['templates'],
         public bool|string $twigCache = self::TWIG_CACHE_IN_PRODUCTION,
+        public bool $shareTwigEnvironment = false,
     ) {
         // The docblock type allows only 'production', but a config file is not analysed
         // and can give another string, such as 'prod'.

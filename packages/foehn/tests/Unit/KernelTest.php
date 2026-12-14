@@ -114,6 +114,21 @@ describe('Kernel Timber initialization', function () {
         expect($filters)->toBeEmpty();
     });
 
+    it('does not share the Twig environment by default', function () {
+        Kernel::boot(dirname(__DIR__, 2) . '/src');
+
+        expect(apply_filters('timber/twig/environment/shared', false))->toBeFalse();
+    });
+
+    it('shares the Twig environment when TimberConfig asks for it', function () {
+        Kernel::boot(testConfigApp(
+            'timber',
+            'new Studiometa\\Foehn\\Config\\TimberConfig(shareTwigEnvironment: true)',
+        ));
+
+        expect(apply_filters('timber/twig/environment/shared', false))->toBeTrue();
+    });
+
     it('registers RestConfig in container with defaults', function () {
         $kernel = Kernel::boot(dirname(__DIR__, 2) . '/src');
 

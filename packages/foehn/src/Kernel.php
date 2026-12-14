@@ -634,6 +634,10 @@ final class Kernel
             );
         }
 
+        if ($timberConfig->shareTwigEnvironment) {
+            add_filter('timber/twig/environment/shared', static fn(): bool => true);
+        }
+
         add_filter('timber/context', static function (array $context): array {
             $context['site'] = new \Timber\Site();
 

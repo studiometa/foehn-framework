@@ -14,13 +14,19 @@ describe('TimberConfig', function () {
 
         expect($config->templatesDir)->toBe(['templates']);
         expect($config->twigCache)->toBe('production');
+        expect($config->shareTwigEnvironment)->toBeFalse();
     });
 
     it('can be instantiated with custom values', function () {
-        $config = new TimberConfig(templatesDir: ['views', 'twig-templates'], twigCache: false);
+        $config = new TimberConfig(
+            templatesDir: ['views', 'twig-templates'],
+            twigCache: false,
+            shareTwigEnvironment: true,
+        );
 
         expect($config->templatesDir)->toBe(['views', 'twig-templates']);
         expect($config->twigCache)->toBeFalse();
+        expect($config->shareTwigEnvironment)->toBeTrue();
     });
 
     it('is readonly', function () {

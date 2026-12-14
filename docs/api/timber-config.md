@@ -16,10 +16,12 @@ final readonly class TimberConfig
     /**
      * @param string[] $templatesDir Timber templates directory names
      * @param bool|'production' $twigCache Keep the compiled Twig templates
+     * @param bool $shareTwigEnvironment Reuse one Twig environment for each render
      */
     public function __construct(
         public array $templatesDir = ['templates'],
         public bool|string $twigCache = self::TWIG_CACHE_IN_PRODUCTION,
+        public bool $shareTwigEnvironment = false,
     );
 
     public function cachesTwig(): bool;
@@ -28,10 +30,11 @@ final readonly class TimberConfig
 
 ## Properties
 
-| Property       | Type                 | Default         | Description                                                                                                              |
-| -------------- | -------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `templatesDir` | `string[]`           | `['templates']` | Timber templates directory names                                                                                         |
-| `twigCache`    | `bool\|'production'` | `'production'`  | Keep the compiled Twig templates in `wp-content/cache/foehn/twig`. `'production'` turns the cache on in production only. |
+| Property               | Type                 | Default         | Description                                                                                                                      |
+| ---------------------- | -------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `templatesDir`         | `string[]`           | `['templates']` | Timber templates directory names                                                                                                 |
+| `twigCache`            | `bool\|'production'` | `'production'`  | Keep the compiled Twig templates in `wp-content/cache/foehn/twig`. `'production'` turns the cache on in production only.         |
+| `shareTwigEnvironment` | `bool`               | `false`         | Build one Twig environment and reuse it for each render of the request. See [Shared Twig environment](#shared-twig-environment). |
 
 ## Methods
 
@@ -92,6 +95,23 @@ When `WP_DEBUG` is off, Twig does not compare a compiled template with its sourc
 :::
 
 The [`twig-cache` check](/guide/verification#what-the-production-profile-checks) of `wp foehn verify --profile=production` fails when the cache is on and Twig cannot write its directory.
+
+### Shared Twig Environment
+
+Timber builds a new Twig environment for each `Timber::compile()`, `Timber::render()` and `Timber::compile_string()` call. On a page that renders many templates, such as blocks, sections or widgets, this cost adds up. With `shareTwigEnvironment`, Timber builds the environment once and reuses it for the other renders of the request.
+
+```php
+// app/timber.config.php
+return new TimberConfig(shareTwigEnvironment: true);
+```
+
+Føhn turns on the `timber/twig/environment/shared` filter of Timber. The filter exists in Timber 2.6 and later. One render then takes about a third of the time, and one environment (about 160 KB) stays in memory.
+
+::: warning Hooks are read once
+Timber reads the `timber/twig`, `timber/twig/environment/options`, `timber/twig/filters`, `timber/twig/functions`, `timber/loader/twig`, `timber/locations` and similar hooks only when it builds the environment. Register them before the first render, for example in a hook class or a Twig extension that discovery finds. A hook that is added and removed around one render has no effect. Do not use this pattern to change `autoescape`, or to remove a function before you compile an untrusted string. On multisite, Timber builds the environment again after each `switch_to_blog()` and `restore_current_blog()`.
+:::
+
+The hooks of Føhn (`#[AsTwigExtension]`, the `TwigCache` options and the template locations) are registered at boot, so the shared environment has them.
 
 ### Default Behavior
 
