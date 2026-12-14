@@ -1875,7 +1875,7 @@
         },
         {
             "name": "studiometa/foehn",
-            "version": "0.15.0-beta.3",
+            "version": "0.15.0-beta.4",
             "dist": {
                 "type": "path",
                 "url": "../foehn",
@@ -1964,7 +1964,7 @@
         },
         {
             "name": "studiometa/foehn-base",
-            "version": "0.15.0-beta.3",
+            "version": "0.15.0-beta.4",
             "dist": {
                 "type": "path",
                 "url": "../base",
@@ -1973,9 +1973,9 @@
             "require": {
                 "composer/installers": "^2.0",
                 "php": "^8.5",
-                "studiometa/foehn": "0.15.0-beta.3",
-                "studiometa/foehn-installer": "0.15.0-beta.3",
-                "studiometa/foehn-scaffold": "0.15.0-beta.3",
+                "studiometa/foehn": "0.15.0-beta.4",
+                "studiometa/foehn-installer": "0.15.0-beta.4",
+                "studiometa/foehn-scaffold": "0.15.0-beta.4",
                 "wp-cli/wp-cli-bundle": "^3.0"
             },
             "type": "library",
@@ -2019,7 +2019,7 @@
         },
         {
             "name": "studiometa/foehn-installer",
-            "version": "0.15.0-beta.3",
+            "version": "0.15.0-beta.4",
             "dist": {
                 "type": "path",
                 "url": "../installer",
@@ -2065,7 +2065,7 @@
         },
         {
             "name": "studiometa/foehn-scaffold",
-            "version": "0.15.0-beta.3",
+            "version": "0.15.0-beta.4",
             "dist": {
                 "type": "path",
                 "url": "../scaffold",
@@ -9338,7 +9338,7 @@
         },
         {
             "name": "studiometa/foehn-base-dev",
-            "version": "0.15.0-beta.3",
+            "version": "0.15.0-beta.4",
             "dist": {
                 "type": "path",
                 "url": "../base-dev",
@@ -9349,7 +9349,7 @@
                 "pestphp/pest": "^5.1",
                 "php": "^8.5",
                 "php-stubs/wordpress-stubs": "*",
-                "studiometa/foehn-scaffold": "0.15.0-beta.3"
+                "studiometa/foehn-scaffold": "0.15.0-beta.4"
             },
             "type": "library",
             "extra": {
