@@ -2,6 +2,7 @@
 # Switch the benchmark site to one scenario, on the same install and content.
 #
 #   benchmarks/scenario.sh wp-default        WordPress + Twenty Twenty-Five, no Føhn
+#   benchmarks/scenario.sh php-baseline      the starter's pages in plain PHP templates, no Timber
 #   benchmarks/scenario.sh timber            the starter's pages with Timber alone, no Føhn
 #   benchmarks/scenario.sh foehn             the starter, discovery cache on, page cache off
 #   benchmarks/scenario.sh foehn-page-cache  the starter, page cache on and served by nginx
@@ -21,9 +22,9 @@ cd "$(dirname "$0")"
 
 scenario="${1:-}"
 case "$scenario" in
-    wp-default | timber | foehn | foehn-page-cache | foehn-page-cache-php | wpsc-php) ;;
+    wp-default | php-baseline | timber | foehn | foehn-page-cache | foehn-page-cache-php | wpsc-php) ;;
     *)
-        echo "Usage: $0 <wp-default|timber|foehn|foehn-page-cache|foehn-page-cache-php|wpsc-php>" >&2
+        echo "Usage: $0 <wp-default|php-baseline|timber|foehn|foehn-page-cache|foehn-page-cache-php|wpsc-php>" >&2
         exit 64
         ;;
 esac
@@ -84,6 +85,12 @@ case "$scenario" in
         wp theme activate twentytwentyfive --quiet
         # The page cache drop-in boots Føhn's page cache server on each request,
         # before WordPress. Without the file, WordPress does not load it.
+        as_root "mv $content/advanced-cache.php $content/advanced-cache.php.off"
+        ;;
+    php-baseline)
+        # The starter's pages in plain PHP templates (themes/php-baseline): the
+        # same HTML as `timber` and `foehn`, no Timber and no Føhn.
+        wp theme activate php-baseline --quiet
         as_root "mv $content/advanced-cache.php $content/advanced-cache.php.off"
         ;;
     timber)

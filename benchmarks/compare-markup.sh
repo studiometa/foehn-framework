@@ -12,6 +12,10 @@
 # comment and HTML comments with a time in them. The byte sizes are given before
 # and after.
 #
+# BENCH_COMPARE_WHITESPACE=collapse also collapses each run of white space, and the
+# white space between tags and before `>`: for templates in different languages
+# (plain PHP against Twig), where only the indentation differs.
+#
 # BENCH_COMPARE_SKIP_SWITCH=1 fetches without switching: set the scenario by hand
 # before each half (useful against a remote site with BENCH_URL).
 set -euo pipefail
@@ -36,7 +40,12 @@ normalize() {
         -e 's/(_wpnonce=)[0-9a-f]{10}/\1NONCE/g' \
         -e 's/([?&](#038;)?)ver=[^"'"'"'&]*/\1ver=VER/g' \
         -e 's/<!-- foehn cache: [^>]*-->//g' \
-        -e 's/<!--[^>]*[0-9]{2}:[0-9]{2}:[0-9]{2}[^>]*-->//g'
+        -e 's/<!--[^>]*[0-9]{2}:[0-9]{2}:[0-9]{2}[^>]*-->//g' |
+        if [ "${BENCH_COMPARE_WHITESPACE:-}" = collapse ]; then
+            tr -s ' \t\n' ' ' | sed -E -e 's/ >/>/g' -e 's/> </></g' -e 's/></>\n</g'
+        else
+            cat
+        fi
 }
 
 fetch() {

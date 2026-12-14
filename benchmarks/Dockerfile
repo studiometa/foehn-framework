@@ -96,6 +96,8 @@ COPY --from=assets /src/packages/starter/theme/dist/ /app/theme/dist/
 COPY benchmarks/wp/ /opt/bench/
 # The `timber` scenario: the starter's pages with Timber alone, no Føhn.
 COPY benchmarks/themes/timber-baseline/ /app/web/wp-content/themes/timber-baseline/
+# The `php-baseline` scenario: the same pages in plain PHP templates, no Timber.
+COPY benchmarks/themes/php-baseline/ /app/web/wp-content/themes/php-baseline/
 
 # As the Docker image guide says: the code belongs to root, and only what is
 # written at runtime belongs to `application`.

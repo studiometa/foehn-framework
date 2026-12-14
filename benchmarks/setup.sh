@@ -69,4 +69,4 @@ wp eval-file /opt/bench/seed.php
 wp foehn seed --force
 wp rewrite flush
 
-echo "==> Done. Choose a scenario: benchmarks/scenario.sh <wp-default|timber|foehn|foehn-page-cache>"
+echo "==> Done. Choose a scenario: benchmarks/scenario.sh <wp-default|php-baseline|timber|foehn|foehn-page-cache|foehn-page-cache-php|wpsc-php>"

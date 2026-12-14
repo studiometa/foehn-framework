@@ -6,8 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export OHA_CPUS="${OHA_CPUS:-8-15}"
 ROUNDS="${ROUNDS:-2}"
-SCENARIOS="${SCENARIOS:-wp-default timber foehn foehn-page-cache foehn-page-cache-php wpsc-php}"
-RENDERED="wp-default timber foehn"
+SCENARIOS="${SCENARIOS:-wp-default php-baseline timber foehn foehn-page-cache foehn-page-cache-php wpsc-php}"
+RENDERED="wp-default php-baseline timber foehn"
 for round in $(seq 1 "$ROUNDS"); do
     for s in $SCENARIOS; do
         echo "=== round $round: $s ($(date -u +%H:%M:%S))"
