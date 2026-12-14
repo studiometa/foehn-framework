@@ -1,26 +1,26 @@
 # The benchmark site. Use setup.sh, scenario.sh and teardown.sh, not this file
 # directly: setup.sh builds the runtime image that RUNTIME_IMAGE names first.
-name: foehn-bench
+name: ${BENCH_PROJECT:-foehn-bench}
 
 services:
   wordpress:
-    image: foehn-bench-site:local
+    image: ${BENCH_PROJECT:-foehn-bench}-site:local
     build:
       context: ..
       dockerfile: benchmarks/Dockerfile
       args:
         RUNTIME_IMAGE: ${RUNTIME_IMAGE:-foehn-bench-runtime:local}
     # CPUs 0-3 for the site. The load generator uses CPUs 4-7.
-    cpuset: "0-3"
+    cpuset: "${BENCH_SITE_CPUS:-0-3}"
     mem_limit: 2g
     memswap_limit: 2g
     ports:
-      - "127.0.0.1:8081:80"
+      - "127.0.0.1:${BENCH_PORT:-8081}:80"
     environment:
       WP_ENVIRONMENT_TYPE: production
       WP_DEBUG: "false"
-      WP_HOME: http://127.0.0.1:8081
-      WP_SITEURL: http://127.0.0.1:8081/wp
+      WP_HOME: http://127.0.0.1:${BENCH_PORT:-8081}
+      WP_SITEURL: http://127.0.0.1:${BENCH_PORT:-8081}/wp
       DISABLE_WP_CRON: "true"
       # The starter's config/nginx/ holds foehn-http.conf, for the `http` context.
       # The image includes every file of that folder in the `server` block, and

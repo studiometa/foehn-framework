@@ -26,7 +26,7 @@ if [[ $# -lt 1 || $# -gt 2 ]]; then
 fi
 
 LABEL="$1"
-BASE_URL="${2:-http://127.0.0.1:8081}"
+BASE_URL="${2:-http://127.0.0.1:${BENCH_PORT:-8081}}"
 BASE_URL="${BASE_URL%/}"
 
 WARMUP="${WARMUP:-10s}"

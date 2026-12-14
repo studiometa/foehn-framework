@@ -7,9 +7,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-export COMPOSE_PROJECT_NAME=foehn-bench
+export BENCH_PROJECT="${BENCH_PROJECT:-foehn-bench}" BENCH_PORT="${BENCH_PORT:-8081}"
+export COMPOSE_PROJECT_NAME="$BENCH_PROJECT"
 
 docker compose -f compose.yml down --volumes --remove-orphans
-docker image rm -f foehn-bench-site:local "${RUNTIME_IMAGE:-foehn-bench-runtime:local}" > /dev/null 2>&1 || true
+docker image rm -f "$BENCH_PROJECT-site:local" "${RUNTIME_IMAGE:-foehn-bench-runtime:local}" > /dev/null 2>&1 || true
 
 echo "Removed the foehn-bench site."

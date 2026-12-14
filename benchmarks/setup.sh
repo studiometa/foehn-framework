@@ -10,7 +10,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 root="$(cd .. && pwd)"
 
-export COMPOSE_PROJECT_NAME=foehn-bench
+export BENCH_PROJECT="${BENCH_PROJECT:-foehn-bench}" BENCH_PORT="${BENCH_PORT:-8081}"
+export COMPOSE_PROJECT_NAME="$BENCH_PROJECT"
 export RUNTIME_IMAGE="${RUNTIME_IMAGE:-foehn-bench-runtime:local}"
 
 compose() { docker compose -f compose.yml "$@"; }
@@ -29,7 +30,7 @@ compose build
 # this copies the lock out, so that the next builds install the same versions.
 if [ ! -f starter/composer.lock ]; then
     echo "==> Writing benchmarks/starter/composer.lock"
-    docker run --rm --entrypoint cat foehn-bench-site:local /app/composer.lock > starter/composer.lock
+    docker run --rm --entrypoint cat "$BENCH_PROJECT-site:local" /app/composer.lock > starter/composer.lock
 fi
 
 echo "==> Starting the container"

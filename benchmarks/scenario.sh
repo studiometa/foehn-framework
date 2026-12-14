@@ -25,8 +25,9 @@ case "$scenario" in
         ;;
 esac
 
-export COMPOSE_PROJECT_NAME=foehn-bench
-base_url="${BENCH_URL:-http://127.0.0.1:8081}"
+export BENCH_PROJECT="${BENCH_PROJECT:-foehn-bench}" BENCH_PORT="${BENCH_PORT:-8081}"
+export COMPOSE_PROJECT_NAME="$BENCH_PROJECT"
+base_url="${BENCH_URL:-http://127.0.0.1:$BENCH_PORT}"
 warm_count="${BENCH_WARM:-5}"
 mapfile -t paths < <(grep -v '^\s*$' urls.txt)
 

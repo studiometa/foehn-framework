@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Runs a bash script in the benchmark sprite and prints its stdout and stderr.
+# Usage: benchmarks/sprite/sx 'commands'   or   benchmarks/sprite/sx < script.sh
+# The script goes through base64, because `sprite exec` drops the quotes of its arguments.
+set -euo pipefail
+ORG="${SPRITE_ORG:?Set SPRITE_ORG to your Sprites organization}"
+SPRITE="${SPRITE_NAME:-foehn-bench}"
+script="${1:-$(cat)}"
+payload=$(printf '%s' "$script" | base64 -w0)
+ssh -T "$ORG@sprites.dev" sprite exec "$SPRITE" --no-stream \
+  "echo $payload | base64 -d | bash" \
+  | python3 -c '
+import sys, json
+code = 0
+for line in sys.stdin:
+    try: e = json.loads(line)
+    except ValueError: continue
+    if e.get("type") == "exec":
+        sys.stdout.write(e.get("stdout", "")); sys.stderr.write(e.get("stderr", ""))
+        code = e.get("exit_status", 1)
+    elif e.get("type") == "error":
+        sys.stderr.write(json.dumps(e) + "\n"); code = 1
+sys.exit(code)'
