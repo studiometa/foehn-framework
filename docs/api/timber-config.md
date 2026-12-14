@@ -105,7 +105,7 @@ Timber builds a new Twig environment for each `Timber::compile()`, `Timber::rend
 return new TimberConfig(shareTwigEnvironment: true);
 ```
 
-Føhn turns on the `timber/twig/environment/shared` filter of Timber. The filter exists in Timber 2.6 and later. One render then takes about a third of the time, and one environment (about 160 KB) stays in memory.
+Føhn turns on the `timber/twig/environment/shared` filter of Timber. The filter exists in Timber 2.6 and later. With Timber 2.5, the option has no effect: run `composer update timber/timber` to use it. One render then takes about a third of the time, and one environment (about 160 KB) stays in memory.
 
 ::: warning Hooks are read once
 Timber reads the `timber/twig`, `timber/twig/environment/options`, `timber/twig/filters`, `timber/twig/functions`, `timber/loader/twig`, `timber/locations` and similar hooks only when it builds the environment. Register them before the first render, for example in a hook class or a Twig extension that discovery finds. A hook that is added and removed around one render has no effect. Do not use this pattern to change `autoescape`, or to remove a function before you compile an untrusted string. On multisite, Timber builds the environment again after each `switch_to_blog()` and `restore_current_blog()`.

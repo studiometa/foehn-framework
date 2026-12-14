@@ -7,7 +7,7 @@ use Studiometa\Foehn\Smoke\Support\Site;
 
 /**
  * The shared Twig environment of `TimberConfig::$shareTwigEnvironment`, against a real
- * WordPress with Timber 2.6 or later.
+ * WordPress. The second test needs Timber 2.6 or later.
  *
  * The unit suite proves that the kernel adds the `timber/twig/environment/shared`
  * filter. Only a real site can show that Timber reads it and builds one environment
@@ -53,6 +53,11 @@ it('builds a Twig environment for each render by default', function () {
 });
 
 it('builds one Twig environment for two renders with shareTwigEnvironment on', function () {
+    // Føhn accepts Timber 2.5, where the filter does not exist and the option has no effect.
+    $version = (string) Site::wp("wp eval 'echo \\Timber\\Timber::VERSION;'");
+    version_compare($version, '2.6.0', '<')
+        && $this->markTestSkipped("Timber {$version} has no shared Twig environment.");
+
     sharedTwigConfig(true);
 
     expect(Site::wp('wp eval-file tests/framework-smoke/fixtures/twig-environment-builds.php'))
