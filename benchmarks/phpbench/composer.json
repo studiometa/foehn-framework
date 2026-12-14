@@ -1,0 +1,14 @@
+{
+    "name": "studiometa/foehn-phpbench",
+    "description": "PHPBench micro benchmarks of Føhn: discovery and Twig rendering. Only the tool: the starter and the demo are installed as their own projects (see Dockerfile).",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.5",
+        "php-stubs/wordpress-stubs": "7.2.0",
+        "phpbench/phpbench": "1.7.1"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

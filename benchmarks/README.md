@@ -2,6 +2,8 @@
 
 One WordPress site in Docker, with the same install and the same content for three scenarios. This folder gives the server only. A load generator runs on other CPUs and reads `urls.txt`.
 
+Micro benchmarks of discovery and Twig rendering, with PHPBench: see [`phpbench/README.md`](phpbench/README.md).
+
 ## Run it
 
 ```sh
