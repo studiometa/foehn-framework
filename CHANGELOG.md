@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.15.0-beta.5 - 2026-12-14
+
+### Added
+
+- `createFakeViewEngine()` records the templates of the last render in `$templates`, so a controller test can check the templates it asks for ([#530])
+- `PageCacheConfig::$speculationEagerness` sets how early the browser prefetches a link while the page cache is on, `moderate` by default ([#531])
+
+### Changed
+
+- The base layer no longer defines `WP_SPECULATIVE_LOADING_DEFAULT_EAGERNESS` in `config/wordpress.production.config.php`: the page cache sets the eagerness itself, and a project can now change it in its page cache configuration ([#531])
+
+### Fixed
+
+- The must-use plugin loader loads nothing before WordPress is installed, so a plugin that creates its own tables, such as Action Scheduler, no longer stops `wp core install` ([#532])
+
+[#530]: https://github.com/studiometa/foehn-framework/pull/530
+[#531]: https://github.com/studiometa/foehn-framework/pull/531
+[#532]: https://github.com/studiometa/foehn-framework/pull/532
+
 ## 0.15.0-beta.4 - 2026-12-14
 
 ### Added
