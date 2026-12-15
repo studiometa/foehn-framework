@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-14T22:07:57+00:00\n"
+"POT-Creation-Date: 2026-12-15T09:59:42+00:00\n"
 "Project-Id-Version: Demo Theme 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/studiometa/foehn-framework/issues\n"
 "X-Domain: demo-theme\n"
@@ -235,6 +235,10 @@ msgstr ""
 msgid "Languages"
 msgstr ""
 
+#: templates/components/load-more.twig
+msgid "Load more"
+msgstr ""
+
 #: templates/components/pagination.twig
 msgid "Pagination"
 msgstr ""
@@ -281,10 +285,6 @@ msgstr ""
 
 #: templates/pages/archive-project.twig templates/pages/archive.twig
 msgid "Index"
-msgstr ""
-
-#: templates/pages/archive.twig
-msgid "Nothing to show here."
 msgstr ""
 
 #: templates/pages/front-page.twig
@@ -397,6 +397,10 @@ msgstr ""
 #: templates/patterns/commission.twig
 #, python-format
 msgid "Answers within two working days. %s"
+msgstr ""
+
+#: templates/sections/archive-posts.twig
+msgid "Nothing to show here."
 msgstr ""
 
 #: templates/sections/print-request.twig

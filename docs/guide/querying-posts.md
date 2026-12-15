@@ -93,7 +93,12 @@ Product::query()->limit(10)->offset(20)->get();
 
 // Pagination (uses WordPress paged parameter)
 Product::query()->limit(10)->page(2)->get();
+
+// One page, read from the request, as a Timber PostQuery that keeps its page count
+$products = Product::query()->paginate(12);
 ```
+
+Give the result of `paginate()` to `foehn_pagination()` in Twig for its page links. See [Pagination](/guide/pagination).
 
 ### Ordering
 

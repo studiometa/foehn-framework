@@ -287,6 +287,7 @@ namespace App\Controllers;
 use Studiometa\Foehn\Attributes\AsTemplateController;
 use Studiometa\Foehn\Contracts\TemplateControllerInterface;
 use Studiometa\Foehn\Contracts\ViewEngineInterface;
+use Studiometa\Foehn\Query\Paginator;
 use Studiometa\Foehn\Views\TemplateContext;
 
 #[AsTemplateController(['archive', 'archive-*', 'category', 'tag'])]
@@ -294,18 +295,13 @@ final class ArchiveController implements TemplateControllerInterface
 {
     public function __construct(
         private readonly ViewEngineInterface $view,
+        private readonly Paginator $paginator,
     ) {}
 
     public function handle(TemplateContext $context): ?string
     {
-        if ($context->posts) {
-            $context = $context->with('pagination', $context->posts->pagination([
-                'mid_size' => 2,
-                'end_size' => 1,
-            ]));
-        }
-
         $context = $context
+            ->with('pagination', $this->paginator->paginate(midSize: 2, endSize: 1))
             ->with('archive_title', get_the_archive_title())
             ->with('archive_description', get_the_archive_description());
 
@@ -340,10 +336,7 @@ final class SearchController implements TemplateControllerInterface
             ->with('search_query', get_search_query())
             ->with('found_posts', WP::query()->found_posts);
 
-        if ($context->posts) {
-            $context = $context->with('pagination', $context->posts->pagination());
-        }
-
+        // The template gets the pagination itself: `foehn_pagination()`.
         return $this->view->render('pages/search', $context);
     }
 }

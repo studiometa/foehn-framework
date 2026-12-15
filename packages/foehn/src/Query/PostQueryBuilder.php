@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Query;
 
+use Timber\PostQuery;
 use Timber\Timber;
+use WP_Query;
 
 /**
  * Fluent query builder for WordPress posts.
@@ -389,6 +391,34 @@ final class PostQueryBuilder
         $posts = Timber::get_posts($this->params);
 
         return $posts === null ? [] : array_values($posts->to_array());
+    }
+
+    /**
+     * Execute the query for one page of posts, and keep the query for its pagination.
+     *
+     * `get()` returns a plain list, which has no page count. This returns Timber's
+     * `PostQuery`: iterate it as a list, and give it to `foehn_pagination()` or to
+     * {@see Paginator::paginate()}.
+     *
+     * ```php
+     * $projects = Project::query()->paginate(12);
+     * ```
+     *
+     * @param int $perPage Posts on each page.
+     * @param int|null $page The page to get. Null reads it from the request: the `paged`
+     *                       query var, else `page`, which WordPress uses on a static
+     *                       front page.
+     */
+    public function paginate(int $perPage, ?int $page = null): PostQuery
+    {
+        $page ??= (int) get_query_var('paged') ?: (int) get_query_var('page');
+
+        return new PostQuery(new WP_Query([
+            ...$this->params,
+            'posts_per_page' => max(1, $perPage),
+            'paged' => max(1, $page),
+            'no_found_rows' => false,
+        ]));
     }
 
     /**

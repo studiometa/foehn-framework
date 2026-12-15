@@ -42,7 +42,42 @@ final class SectionExtension extends AbstractExtension
                 'is_safe' => ['html'],
             ]),
             new TwigFunction('foehn_section_url', $this->url(...)),
+            new TwigFunction('foehn_section_params', $this->params(...), ['is_safe' => ['html']]),
         ];
+    }
+
+    /**
+     * The `params` option of a `Fetch` link or form that asks for sections of its destination.
+     *
+     * ```twig
+     * <a href="{{ page.link }}" data-component="Fetch" data-option-history
+     *   data-option-params="{{ foehn_section_params('posts') }}">
+     * ```
+     *
+     * Use it rather than `data-option-src="{{ foehn_section_url(…) }}"` on an element that
+     * writes history. `Fetch` replays an entry with its `src`, so a `src` built from the
+     * destination makes back and forward load that page again instead of the restored
+     * one, and `@studiometa/ui` 2 warns with `fetch.src-copy-of-page`. `params` adds the
+     * selection to each request only: the address bar and the history keep the page URL.
+     *
+     * Ask for one section when the page cache is on. `Fetch` writes `params` with
+     * `URLSearchParams`, which encodes the comma of `list,count` as `%2C`, and the cache
+     * does not key a `%`, so a selection of several sections is never served from a file.
+     *
+     * The JSON comes back escaped for an HTML attribute and marked safe. Timber turns
+     * autoescape off, and a bare `"` would end the attribute at `{`.
+     */
+    public function params(string $selection): string
+    {
+        $names = explode(',', $selection);
+
+        if (!SectionRequest::isSafeSelection($names)) {
+            throw new InvalidArgumentException('Invalid section selection.');
+        }
+
+        $json = json_encode([SectionRequest::PARAMETER => implode(',', $names)], JSON_THROW_ON_ERROR);
+
+        return htmlspecialchars($json, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     /**

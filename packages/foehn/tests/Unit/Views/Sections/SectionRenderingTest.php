@@ -277,9 +277,11 @@ describe('SectionExtension', function () {
         expect(array_map(static fn($function): string => $function->getName(), $functions))->toBe([
             'foehn_section',
             'foehn_section_url',
+            'foehn_section_params',
         ]);
         expect($functions[0]->needsContext())->toBeTrue();
         expect($functions[0]->getSafe(new \Twig\Node\Nodes()))->toBe(['html']);
+        expect($functions[2]->getSafe(new \Twig\Node\Nodes()))->toBe(['html']);
     });
 
     it('lets explicit context override active Twig context on eager requests', function () {

@@ -19,13 +19,7 @@ final readonly class ArchiveController implements TemplateControllerInterface
 
     public function handle(TemplateContext $context): string
     {
-        if ($context->posts && method_exists($context->posts, 'pagination')) {
-            $context = $context->with('pagination', $context->posts->pagination([
-                'mid_size' => 2,
-                'end_size' => 1,
-            ]));
-        }
-
+        // La pagination vient de `foehn_pagination()`, dans le gabarit.
         $context = $context->with('archive_title', get_the_archive_title())->with(
             'archive_description',
             get_the_archive_description(),

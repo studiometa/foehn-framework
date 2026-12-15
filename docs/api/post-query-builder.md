@@ -28,7 +28,10 @@ $query = Product::query(); // Returns PostQueryBuilder for 'product' type
 $query->limit(int $limit): self          // posts_per_page (-1 for all)
 $query->offset(int $offset): self        // Skip N posts
 $query->page(int $page): self            // Set page number (no-op if ≤ 0)
+$query->paginate(int $perPage, ?int $page = null): \Timber\PostQuery
 ```
+
+`paginate()` runs the query for one page and returns a Timber `PostQuery`, which keeps the `WP_Query` and so its page count. With no `$page`, it reads the `paged` query var, else `page` (a static front page). Give the result to `foehn_pagination()` or `Paginator::paginate()`. See [Pagination](/guide/pagination).
 
 ## Ordering
 

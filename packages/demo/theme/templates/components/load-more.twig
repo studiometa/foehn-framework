@@ -1,0 +1,38 @@
+{#
+  A "Load more" link that puts the next page of a section after the current one.
+
+  Parameters:
+  - `pagination`: the object of `foehn_pagination()`.
+  - `section`: the name of the section that renders the list, such as 'archive-posts'.
+
+  Each page of the section is wrapped in `#{section}-after-{previous page}`, and ends
+  with the slot `#{section}-after-{this page}`, which holds this link. A click asks for
+  the section of the next page; its wrapper has the id of this slot, so `Fetch` replaces
+  the slot — this link — with the next items and the next slot. On the last page the
+  slot is empty, so the link goes away.
+
+  This is `replace`, not `append`, on purpose. One `Fetch` instance has one `mode` for
+  every region it swaps: in `append` mode the new link is added beside the old one and
+  the old one stays. Replacing the slot updates the list and the link in one swap.
+
+  No `history`. A history entry stores `append` as `replace` and is restored with the
+  section of one page, so back and forward would show one page of items, not the list
+  the visitor built. Without history, the URL stays the URL of the first page, back
+  leaves the list, and the `href` is still the real next page for a visitor without
+  JavaScript and for a crawler.
+#}
+{% set slot = section ~ '-after-' ~ pagination.current %}
+
+<div id="{{ slot }}" class="load-more">
+  {%- if pagination.next %}
+    <a
+      href="{{ pagination.next.link }}"
+      rel="next"
+      class="load-more__link"
+      data-component="Fetch"
+      data-option-params="{{ foehn_section_params(section) }}"
+      data-option-selector="#{{ slot }}">
+      {{ __('Load more', 'demo-theme') }}
+    </a>
+  {%- endif -%}
+</div>

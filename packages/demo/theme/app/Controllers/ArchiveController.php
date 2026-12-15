@@ -7,6 +7,7 @@ namespace Demo\Controllers;
 use Studiometa\Foehn\Attributes\AsTemplateController;
 use Studiometa\Foehn\Contracts\TemplateControllerInterface;
 use Studiometa\Foehn\Contracts\ViewEngineInterface;
+use Studiometa\Foehn\Query\Paginator;
 use Studiometa\Foehn\Views\TemplateContext;
 use WP_Term;
 
@@ -24,16 +25,14 @@ final readonly class ArchiveController implements TemplateControllerInterface
 {
     public function __construct(
         private ViewEngineInterface $view,
+        private Paginator $paginator,
     ) {}
 
     public function handle(TemplateContext $context): string
     {
-        if ($context->posts && method_exists($context->posts, 'pagination')) {
-            $context = $context->with('pagination', $context->posts->pagination([
-                'mid_size' => 2,
-                'end_size' => 1,
-            ]));
-        }
+        // The pagination of the main query. Its links keep the filters of the URL as
+        // they were written, so a filtered page two is a page the cache keys.
+        $context = $context->with('pagination', $this->paginator->paginate(midSize: 2, endSize: 1));
 
         // The posts page has no archive title of its own: WordPress gives it "Archives".
         $title = is_home() ? single_post_title('', false) : get_the_archive_title();

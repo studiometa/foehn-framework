@@ -13,8 +13,17 @@
     </header>
 
     <div class="archive__posts container">
-      {# Declared as a section, so `?foehn_sections=posts` returns this list alone. #}
-      {{ foehn_section('posts', { posts, pagination }) }}
+      {#
+        Declared as a section, so `?foehn_sections=posts` returns this list alone, and
+        the pagination links ask for it to change pages in place.
+      #}
+      {{
+        foehn_section('posts', {
+          posts,
+          pagination: foehn_pagination(),
+          pagination_sections: 'posts'
+        })
+      }}
     </div>
   </div>
 {% endblock %}
