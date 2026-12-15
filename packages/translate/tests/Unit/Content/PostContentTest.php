@@ -40,6 +40,16 @@ afterEach(function () {
 });
 
 describe('PostContent', function () {
+    it('parses and serializes the blocks with the functions of WordPress by default', function () {
+        $content = new PostContent(new BlockSegmenter(static fn(): array => []));
+
+        $result = $content->translate('Title', '<p>Body</p>', '', $this->segments);
+
+        expect($result['title'])->toBe('[fr] Title');
+        expect($result['content'])->toContain('<p>Body</p>');
+        expect($result['excerpt'])->toBe('');
+    });
+
     it('translates the title, the excerpt and the blocks', function () {
         $result = $this->content->translate('Title', '["<p>One<\/p>","<p>Two<\/p>"]', 'Short', $this->segments);
 

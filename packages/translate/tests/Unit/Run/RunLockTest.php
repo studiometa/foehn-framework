@@ -38,6 +38,35 @@ describe('RunLock', function () {
         expect(new RunLock()->acquire(1000 + RunLock::STALE_AFTER))->not->toBeNull();
     });
 
+    it('does not take a lock that the other run released in between', function () {
+        $GLOBALS['wpdb'] = new class extends wpdb {
+            public function prepare(string $query, mixed ...$args): string
+            {
+                return $query;
+            }
+
+            public function query(string $query): int|bool
+            {
+                return 0;
+            }
+
+            public function get_var(string $query): ?string
+            {
+                return null;
+            }
+        };
+
+        expect(new RunLock()->acquire(1000))->toBeNull();
+    });
+
+    it('forgets the option in the cache of the options that are not there', function () {
+        wp_cache_set('notoptions', [RunLock::OPTION => true, 'other' => true], 'options');
+
+        new RunLock()->acquire(1000);
+
+        expect(wp_cache_get('notoptions', 'options'))->toBe(['other' => true]);
+    });
+
     it('is not released by the run that lost it', function () {
         $stale = new RunLock()->acquire(1000) ?? '';
         $current = new RunLock()->acquire(1000 + RunLock::STALE_AFTER);
