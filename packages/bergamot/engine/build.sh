@@ -25,7 +25,7 @@ case "$(uname -m)" in
   aarch64)
     platform=linux-arm64
     set -- -DUSE_WASM_COMPATIBLE_SOURCE=OFF -DUSE_ONNX_SGEMM=OFF -DBUILD_ARCH=armv8-a \
-      "-DCMAKE_CXX_FLAGS=-DARM -DFMA -DSSE -include fenv.h -include cstdint -flax-vector-conversions -fno-strict-aliasing"
+      "-DCMAKE_CXX_FLAGS=-DARM -DFMA -DSSE -include fenv.h -flax-vector-conversions -fno-strict-aliasing"
     ;;
   *)
     echo "No build for $(uname -m)." >&2
@@ -49,6 +49,10 @@ touch .git/logs/HEAD
 paths=$(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{ print $2 }' | grep '^inference/' | grep -v emsdk)
 # shellcheck disable=SC2086
 git submodule update -q --init --recursive -- $paths
+
+# GCC 14 headers no longer include <cstdint> through <algorithm>, and this faiss header
+# needs int64_t. Only the arm64 build compiles faiss.
+sed -i 's|^#pragma once$|#pragma once\n#include <cstdint>|' inference/marian-fork/src/3rd_party/faiss/utils/misc.h
 
 # Our command-line program, next to the other applications of the engine.
 cp "$here/foehn_cli.cpp" inference/src/app/foehn_cli.cpp
