@@ -21,6 +21,9 @@ declare(strict_types=1);
  *   `lang` value of the adapter for every language, as JSON.
  * - `teardown`: removes the French post and resets the settings of WPML, so that the
  *   next activation starts with the wizard.
+ * - `categories`, once WPML is uninstalled: gives `hello-world` back the
+ *   `uncategorized` category of the starter, and removes the default categories of
+ *   the languages that the wizard added.
  *
  * Prints one line, because `Site::wp()` hands back the last line.
  */
@@ -115,6 +118,27 @@ switch ($args[0] ?? '') {
         }
 
         delete_option('icl_sitepress_settings');
+        echo 'done';
+        break;
+
+    case 'categories':
+        // The wizard gives each language its own default category (`uncategorized-en`,
+        // `uncategorized-fr`), moves the posts to it and changes `default_category`.
+        // Back to the category of the starter, which the other files of the suite link
+        // to. Run without WPML, which filters the categories and this option.
+        $uncategorized = get_term_by('slug', 'uncategorized', 'category');
+
+        if ($uncategorized instanceof WP_Term) {
+            update_option('default_category', $uncategorized->term_id);
+            wp_set_post_categories(get_page_by_path('hello-world', OBJECT, 'post')->ID, [$uncategorized->term_id]);
+
+            foreach (get_terms(['taxonomy' => 'category', 'hide_empty' => false]) as $category) {
+                if (str_starts_with($category->slug, 'uncategorized-')) {
+                    wp_delete_term($category->term_id, 'category');
+                }
+            }
+        }
+
         echo 'done';
         break;
 }

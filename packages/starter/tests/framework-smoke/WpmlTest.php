@@ -67,6 +67,7 @@ afterAll(function () {
 
     Site::wp(WPML . ' teardown');
     smokeUninstallPlugin(WPML_SLUG);
+    Site::wp(WPML . ' categories');
     Site::wp('wp rewrite flush');
     Site::disableCache();
     Site::clearCache();
