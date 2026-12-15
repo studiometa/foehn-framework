@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Demo\Controllers\SingleController;
+use Demo\Data\PrintRequest;
 use Studiometa\Foehn\Attributes\AsTemplateController;
 use Studiometa\Foehn\Contracts\TemplateControllerInterface;
 use Studiometa\Foehn\Contracts\ViewEngineInterface;
@@ -52,6 +53,39 @@ describe('SingleController', function () {
         $controller->handle(new TemplateContext(post: createFakePost(42), posts: null, site: new Site(), user: null));
 
         expect($rendered)->toBe(['pages/password']);
+    });
+
+    it('gives a project page the print request the visitor posted', function () {
+        $server = $_SERVER;
+        $post = $_POST;
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_POST = ['name' => 'Ada', 'email' => 'ada@example.com'];
+        $project = createFakePost(42);
+        $project->post_type = 'project';
+        $contexts = [];
+        $controller = new SingleController(createFakeViewEngine(function (string $_template, $context) use (
+            &$contexts,
+        ): string {
+            $contexts[] = $context;
+
+            return '';
+        }));
+
+        try {
+            $controller->handle(new TemplateContext(post: $project, posts: null, site: new Site(), user: null));
+        } finally {
+            $_SERVER = $server;
+            $_POST = $post;
+        }
+
+        $request = $contexts[0]->get('print_request');
+
+        expect($request)->toBeInstanceOf(PrintRequest::class);
+        expect($request->sent)->toBeTrue()->and($request->name)->toBe('Ada');
+    });
+
+    it('ships the section the print request form posts to', function () {
+        expect(dirname(__DIR__, 4) . '/theme/templates/sections/print-request.twig')->toBeFile();
     });
 
     // The demo had no `pages/password`: a password-protected post threw

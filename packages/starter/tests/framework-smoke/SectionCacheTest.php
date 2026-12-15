@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Studiometa\Foehn\Smoke\Support\Client;
 use Studiometa\Foehn\Smoke\Support\Site;
 
 /**
@@ -181,4 +182,37 @@ describe('cached section responses', function () {
         expect($response->status)->toBe(400);
         expect(Site::cachedPages())->toBeEmpty();
     });
+});
+
+describe('a section POST', function () {
+    it('answers the sections to a POST from the same origin, and stores nothing', function () {
+        $response = Client::post(
+            Site::url() . '/?foehn_sections=posts',
+            ['field' => 'value'],
+            [],
+            [
+                'Origin' => (string) Site::url(),
+                'Sec-Fetch-Site' => 'same-origin',
+            ],
+        );
+
+        expect($response->status)->toBe(200, $response->describe());
+        expect($response->body)->toContain('data-foehn-section="posts"')->not->toContain('<html');
+        expect($response->header('cache-control') ?? '')->toContain('no-store');
+        expectRendered($response, 'a section POST was stored');
+        expect(Site::cachedPages())->toBeEmpty();
+    });
+
+    it('answers 403 to a POST from another origin, before the page runs', function (array $headers) {
+        $response = Client::post(Site::url() . '/?foehn_sections=posts', ['field' => 'value'], [], $headers);
+
+        expect($response->status)->toBe(403, $response->describe());
+        expect($response->body)
+            ->toContain('<h1>Cross-origin request refused</h1>')
+            ->not->toContain('data-foehn-section="posts"');
+        expect(Site::cachedPages())->toBeEmpty();
+    })->with([
+        'Sec-Fetch-Site: cross-site' => [['Origin' => 'https://other.example', 'Sec-Fetch-Site' => 'cross-site']],
+        'an Origin on another host' => [['Origin' => 'https://other.example']],
+    ]);
 });

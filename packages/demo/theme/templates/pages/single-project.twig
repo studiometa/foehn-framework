@@ -103,6 +103,11 @@
       </p>
     {% endif %}
 
+    {# A form that posts to its own section. See sections/print-request.twig. #}
+    {% if post.prints %}
+      {{ foehn_section('print-request', { post, print_request }) }}
+    {% endif %}
+
     <nav class="shell" style="margin-top: clamp(3rem, 8vw, 6rem)" aria-label="{{ __('Projects', 'demo-theme') }}">
       <hr class="rule rule--ink" />
       <div style="display: flex; justify-content: space-between; gap: 1rem; padding-top: 1rem">

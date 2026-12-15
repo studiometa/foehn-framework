@@ -10,6 +10,7 @@ use Studiometa\Foehn\Attributes\AsTemplateController;
 use Studiometa\Foehn\Contracts\TemplateControllerInterface;
 use Studiometa\Foehn\Discovery\Concerns\IsWpDiscovery;
 use Studiometa\Foehn\Trace\RequestTrace;
+use Studiometa\Foehn\Views\Sections\SameOriginCheck;
 use Studiometa\Foehn\Views\Sections\SectionCollector;
 use Studiometa\Foehn\Views\Sections\SectionNotFoundException;
 use Studiometa\Foehn\Views\Sections\SectionRenderer;
@@ -55,6 +56,7 @@ final class TemplateControllerDiscovery implements Discovery
         private readonly SectionResponse $sectionResponse,
         private readonly DiscoveryProblems $problems,
         private readonly RequestTrace $requestTrace,
+        private readonly SameOriginCheck $sameOriginCheck = new SameOriginCheck(),
     ) {
         $this->controllers = TemplateControllerMap::fromItems([]);
     }
@@ -120,6 +122,20 @@ final class TemplateControllerDiscovery implements Discovery
     {
         if ($this->sectionRequest->isSelected() && !$this->sectionRequest->isValid()) {
             return $this->sectionResponse->error($this->sectionRequest->errorStatus());
+        }
+
+        // A section `POST` can change data, and no nonce protects it: the page and its
+        // form stay in the page cache. So the request must come from a page of this site,
+        // and the check runs before the controller does.
+        if ($this->sectionRequest->isSelected() && $this->sectionRequest->isPost()) {
+            $refusal = $this->sameOriginCheck->refusal($_SERVER);
+
+            if ($refusal !== null) {
+                $logger = get(LoggerInterface::class);
+                $logger->warning('section request: cross-origin POST refused, ' . $refusal);
+
+                return $this->sectionResponse->error(403);
+            }
         }
 
         // An oEmbed request (`/my-post/embed/`) is also a single post or a page. WordPress

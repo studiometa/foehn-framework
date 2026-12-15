@@ -1,0 +1,58 @@
+{#
+  A form that posts to its own section.
+
+  Without JavaScript, the form posts to the project page, and the page shows the form
+  again with the result. `Fetch` posts the same fields to the same page with
+  `?foehn_sections=print-request`: SingleController and the page template run as for
+  the full page, and the response holds only this section, which `Fetch` swaps.
+
+  No nonce: Føhn refuses a section POST from another origin before the controller
+  runs. So the project page, with this form in it, stays in the page cache. A POST is
+  never stored.
+
+  A field that is not valid gives `200` and the form again, with its messages, so that
+  `Fetch` swaps it. The controller does not redirect after a valid request: `fetch()`
+  follows a redirect, and the script could not read where it went.
+
+  `mode` is `morph`, as for the project filters, so the form element and its `Fetch`
+  instance stay in place while the server's answer is written into them.
+#}
+<section class="shell print-request" style="margin-top: clamp(3rem, 8vw, 6rem)" aria-labelledby="print-request-title">
+  <h2 class="label label--ink" id="print-request-title">{{ __('Ask for a print', 'demo-theme') }}</h2>
+  <hr class="rule rule--ink" style="margin-top: 0.75rem" />
+
+  {% if print_request.sent %}
+    <p class="lead print-request__sent" role="status">
+      {{ __('Thank you, %1$s. The studio will write to %2$s about prints of %3$s.', 'demo-theme')|format(print_request.name, print_request.email, post.title) }}
+    </p>
+  {% else %}
+    <form
+      method="post"
+      action="{{ post.link }}"
+      class="filters print-request__form"
+      novalidate
+      data-component="Fetch"
+      data-option-mode="morph"
+      data-option-src="{{ foehn_section_url('print-request') }}">
+      <label class="filters__group">
+        <span class="label label--ink">{{ __('Name', 'demo-theme') }}</span>
+        <input type="text" name="name" value="{{ print_request.name }}" autocomplete="name" />
+        {% if print_request.errors.name is defined %}
+          <span class="print-request__error">{{ print_request.errors.name }}</span>
+        {% endif %}
+      </label>
+
+      <label class="filters__group">
+        <span class="label label--ink">{{ __('Email', 'demo-theme') }}</span>
+        <input type="email" name="email" value="{{ print_request.email }}" autocomplete="email" />
+        {% if print_request.errors.email is defined %}
+          <span class="print-request__error">{{ print_request.errors.email }}</span>
+        {% endif %}
+      </label>
+
+      <div class="filters__actions">
+        <button type="submit">{{ __('Send', 'demo-theme') }}</button>
+      </div>
+    </form>
+  {% endif %}
+</section>
