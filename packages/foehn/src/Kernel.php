@@ -38,6 +38,7 @@ use Studiometa\Foehn\Contracts\ViewEngineInterface;
 use Studiometa\Foehn\Cron\Heartbeat;
 use Studiometa\Foehn\Cron\HeartbeatEvent;
 use Studiometa\Foehn\DebugLog\DebugLog;
+use Studiometa\Foehn\Discovery\BootCache;
 use Studiometa\Foehn\Discovery\DiscoveryFingerprint;
 use Studiometa\Foehn\Discovery\DiscoveryLocations;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
@@ -257,6 +258,18 @@ final class Kernel
         // how discovery caches needs the config.
         $this->container->singleton(DiscoveryLocations::class, fn() => new DiscoveryLocations($this->appPath));
 
+        // One per process, so `discovery:status` shows the values the runner compared.
+        // Registered here because the boot cache, read before the configs, needs it.
+        $this->container->singleton(
+            DiscoveryFingerprint::class,
+            fn() => new DiscoveryFingerprint($this->container->get(DiscoveryLocations::class)),
+        );
+
+        $this->container->singleton(BootCache::class, fn() => BootCache::inContentDirectory(
+            $this->appPath,
+            $this->container->get(DiscoveryFingerprint::class),
+        ));
+
         // Resolve and register configurations
         $this->registerConfigs();
 
@@ -296,7 +309,32 @@ final class Kernel
         $this->container->config(new DatabaseExportConfig());
         $this->container->config(new ProxyCacheConfig());
 
-        new ConfigLoader($this->container)->load($this->container->get(DiscoveryLocations::class)->all());
+        // The boot cache keeps the locations and the config files, so that a request
+        // does not read Composer's `installed.json` and walk each location for them.
+        // The config files decide whether the discovery cache is on, so the boot cache
+        // is checked after they are read: written when the cache is on, deleted when
+        // it is off.
+        $locations = $this->container->get(DiscoveryLocations::class);
+        $bootCache = $this->container->get(BootCache::class);
+        $loader = new ConfigLoader($this->container);
+        $cached = $bootCache->read();
+
+        if ($cached !== null) {
+            $locations->restore($cached['locations']);
+        }
+
+        $configFiles = $cached['configFiles'] ?? $loader->find($locations->all());
+        $loader->loadFiles($configFiles);
+
+        if (!$this->container->get(DiscoveryConfig::class)->isCacheEnabled()) {
+            $bootCache->clear();
+
+            return;
+        }
+
+        if ($cached === null) {
+            $bootCache->write($locations->all(), $configFiles);
+        }
     }
 
     /**
@@ -338,12 +376,6 @@ final class Kernel
                 $this->container->get(DiscoveryConfig::class)->cacheStrategy,
                 $this->container->get(CacheItemPoolInterface::class),
             ),
-        );
-
-        // One per process, so `discovery:status` shows the values the runner compared.
-        $this->container->singleton(
-            DiscoveryFingerprint::class,
-            fn() => new DiscoveryFingerprint($this->container->get(DiscoveryLocations::class)),
         );
 
         $this->container->singleton(ClassFileGenerator::class, fn() => new ClassFileGenerator($this->appPath));

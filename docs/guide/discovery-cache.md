@@ -92,6 +92,7 @@ Run this command when you change code on a server and the release stays the same
 
 - Adding or removing attributed classes
 - Changing attribute parameters
+- Adding or removing a `*.config.php` file
 
 A deploy does not need it: see [Fingerprint](#fingerprint).
 
@@ -274,6 +275,15 @@ Give PHP-FPM and WP-CLI the same `OTEL_RESOURCE_ATTRIBUTES`. When the two proces
 :::
 
 `wp foehn discovery:status` shows the fingerprint, its values, and the fingerprint the cache was written for.
+
+### Boot Cache
+
+Before discovery restores its cache, Føhn needs two lists: the discovery locations, which it reads from Composer's `vendor/composer/installed.json`, and the `*.config.php` files, which it finds by walking each location. While the discovery cache is on, Føhn keeps both lists in `wp-content/cache/foehn/bootstrap.php`, so a request reads neither `installed.json` nor the directories.
+
+- The path is fixed, also with a custom `cachePath`: Føhn reads the file before the config files.
+- The file is written again when the [fingerprint](#fingerprint), the WordPress environment or the app directory changes.
+- `discovery:clear` and `discovery:generate` delete it, and the next request writes it again.
+- When the discovery cache is off, Føhn deletes the file and finds both lists on each request.
 
 ### What's Cached
 

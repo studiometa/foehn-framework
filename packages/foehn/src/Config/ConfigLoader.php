@@ -51,7 +51,20 @@ final readonly class ConfigLoader
      */
     public function load(array $locations): void
     {
-        foreach ($this->find($locations) as $path) {
+        $this->loadFiles($this->find($locations));
+    }
+
+    /**
+     * Read the given config files and register what they return.
+     *
+     * The kernel gives the files that {@see find()} returned, or the ones the boot
+     * cache kept.
+     *
+     * @param list<string> $paths
+     */
+    public function loadFiles(array $paths): void
+    {
+        foreach ($paths as $path) {
             $config = require $path;
 
             if (!is_object($config)) {

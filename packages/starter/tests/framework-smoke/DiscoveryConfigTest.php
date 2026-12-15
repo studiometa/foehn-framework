@@ -75,6 +75,28 @@ it('caches discovery with the discovery.config.php of the starter, cold and rest
     expect(Client::get((string) Site::url() . '/')->status)->toBe(200);
 });
 
+it('keeps the locations and the config files in a boot cache while the discovery cache is on', function () {
+    $bootCache = Site::path('web/wp-content/cache/foehn/bootstrap.php');
+
+    removeDiscoveryLocalConfig();
+    Site::wp('wp foehn discovery:clear');
+
+    expect(is_file($bootCache))->toBeFalse();
+
+    // The first request finds the locations and the config files, and stores them.
+    expect(Client::get((string) Site::url() . '/')->status)->toBe(200);
+    expect(is_file($bootCache))->toBeTrue();
+    expect(file_get_contents($bootCache))->toContain('discovery.config.php');
+
+    // The next request boots from it.
+    expect(Client::get((string) Site::url() . '/')->status)->toBe(200);
+    expect(discoveryStatus()['strategy'])->toBe('full');
+
+    Site::wp('wp foehn discovery:clear');
+
+    expect(is_file($bootCache))->toBeFalse();
+});
+
 it('turns the discovery cache off with an environment file of DiscoveryConfig only', function () {
     file_put_contents(Site::path(DISCOVERY_LOCAL_CONFIG), <<<'PHP'
         <?php
@@ -96,6 +118,7 @@ it('turns the discovery cache off with an environment file of DiscoveryConfig on
 
     expect($status['strategy'])->toBe('none');
     expect($status['cached'])->toBe(0);
+    expect(is_file(Site::path('web/wp-content/cache/foehn/bootstrap.php')))->toBeFalse();
 
     // The hooks of foehn.config.php still apply: the file changed the discovery cache only.
     expect(Site::wp('wp eval "echo has_filter(\'xmlrpc_enabled\') === false ? \'no\' : \'yes\';"'))->toBe('yes');

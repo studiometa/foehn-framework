@@ -9,6 +9,7 @@ use Studiometa\Foehn\Attributes\AsCliCommand;
 use Studiometa\Foehn\Config\DiscoveryConfig;
 use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
+use Studiometa\Foehn\Discovery\BootCache;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
 use Tempest\Discovery\DiscoveryCache;
 use Tempest\Discovery\DiscoveryCacheStrategy;
@@ -52,6 +53,7 @@ final class DiscoveryGenerateCommand implements CliCommandInterface
         private readonly CacheItemPoolInterface $pool,
         private readonly DiscoveryRunner $runner,
         private readonly DiscoveryConfig $config,
+        private readonly BootCache $bootCache,
     ) {}
 
     /**
@@ -74,6 +76,10 @@ final class DiscoveryGenerateCommand implements CliCommandInterface
             $this->cli->log('Clearing existing cache...');
             $this->pool->clear();
         }
+
+        // The boot cache keeps the locations and the config files this process read.
+        // Deleted, it is written again from the files on disk by the next request.
+        $this->bootCache->clear();
 
         $this->cli->log("Generating discovery cache using '{$strategy->value}' strategy...");
 

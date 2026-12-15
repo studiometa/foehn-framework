@@ -270,6 +270,56 @@ describe('Kernel respects user config files', function () {
         expect(Kernel::get(\Studiometa\Foehn\Config\DiscoveryConfig::class)->getCachePath())->toBe($path);
     });
 
+    it('keeps the config files in the boot cache when the discovery cache is on', function () {
+        $bootCache = WP_CONTENT_DIR . '/cache/foehn/bootstrap.php';
+        $app = testConfigApp(
+            'discovery',
+            'new Studiometa\\Foehn\\Config\\DiscoveryConfig(cacheStrategy: Tempest\\Discovery\\DiscoveryCacheStrategy::FULL)',
+        );
+
+        try {
+            Kernel::boot($app);
+
+            expect($bootCache)->toBeFile();
+            expect(Kernel::get(\Studiometa\Foehn\Discovery\BootCache::class)->read()['configFiles'])->toBe([
+                $app . '/discovery.config.php',
+            ]);
+
+            // A config file added with no new release is not read: the boot cache
+            // answers which files there are, and the directory is not walked again.
+            file_put_contents(
+                $app . '/image.config.php',
+                '<?php return new Studiometa\\Foehn\\Config\\ImageConfig(transformer: Studiometa\\Foehn\\Images\\NullTransformer::class);',
+            );
+            Kernel::reset();
+            Kernel::boot($app);
+
+            expect(Kernel::get(\Studiometa\Foehn\Config\ImageConfig::class)->transformer)->toBeNull();
+
+            // With the boot cache deleted, as `discovery:clear` does, the file is found.
+            Kernel::get(\Studiometa\Foehn\Discovery\BootCache::class)->clear();
+            Kernel::reset();
+            Kernel::boot($app);
+
+            expect(Kernel::get(\Studiometa\Foehn\Config\ImageConfig::class)->transformer)
+                ->toBe(\Studiometa\Foehn\Images\NullTransformer::class);
+        } finally {
+            @unlink($bootCache);
+        }
+    });
+
+    it('deletes the boot cache when the discovery cache is off', function () {
+        $bootCache = WP_CONTENT_DIR . '/cache/foehn/bootstrap.php';
+        if (!is_dir(dirname($bootCache))) {
+            mkdir(dirname($bootCache), 0o777, true);
+        }
+        file_put_contents($bootCache, '<?php return [];');
+
+        Kernel::boot(dirname(__DIR__, 2) . '/src');
+
+        expect(file_exists($bootCache))->toBeFalse();
+    });
+
     it('reads the image transformer from image.config.php', function () {
         Kernel::boot(testConfigApp(
             'image',

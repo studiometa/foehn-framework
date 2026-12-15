@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Studiometa\Foehn\Config\DiscoveryConfig;
 use Studiometa\Foehn\Console\Commands\DiscoveryGenerateCommand;
 use Studiometa\Foehn\Console\WpCli;
+use Studiometa\Foehn\Discovery\BootCache;
 use Studiometa\Foehn\Discovery\DiscoveryFingerprint;
 use Studiometa\Foehn\Discovery\DiscoveryLocations;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
@@ -34,7 +35,20 @@ beforeEach(function () {
 
     $this->runner = new DiscoveryRunner($this->container, $this->cache, $this->pool, $this->locations);
 
-    $this->command = new DiscoveryGenerateCommand(new WpCli(), $this->cache, $this->pool, $this->runner, $this->config);
+    $this->bootCache = new BootCache(
+        sys_get_temp_dir() . '/foehn-tests/generate-boot-' . bin2hex(random_bytes(4)) . '/bootstrap.php',
+        $this->appPath,
+        new DiscoveryFingerprint($this->locations),
+    );
+
+    $this->command = new DiscoveryGenerateCommand(
+        new WpCli(),
+        $this->cache,
+        $this->pool,
+        $this->runner,
+        $this->config,
+        $this->bootCache,
+    );
 });
 
 afterEach(fn() => tearDownTestContainer());
@@ -103,6 +117,14 @@ describe('discovery:generate', function () {
         expect($logged)->toContain("'partial' strategy");
     });
 
+    it('deletes the boot cache, so the next request reads the files on disk', function () {
+        $this->bootCache->write([$this->location], []);
+
+        ($this->command)([], []);
+
+        expect($this->bootCache->exists())->toBeFalse();
+    });
+
     it('defaults to a full cache when none is configured', function () {
         $config = new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::NONE);
 
@@ -112,6 +134,7 @@ describe('discovery:generate', function () {
             $this->pool,
             $this->runner,
             $config,
+            $this->bootCache,
         )([], []);
 
         $logged = implode("\n", array_column(array_column(wp_stub_get_calls('wp_cli_log'), 'args'), 'message'));
