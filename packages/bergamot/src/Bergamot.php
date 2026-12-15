@@ -59,7 +59,45 @@ final class Bergamot
             );
         }
 
+        foreach ($this->files($pair) as $path) {
+            if (!is_file($path)) {
+                return sprintf('The model file "%s" of "%s" is missing. Run "composer install" again.', $path, $pair);
+            }
+        }
+
         return null;
+    }
+
+    /**
+     * The files that the config of the pair lists under `models`, `vocabs` and `shortlist`.
+     *
+     * @return list<string>
+     */
+    private function files(string $pair): array
+    {
+        $lines = file($this->config($pair), FILE_IGNORE_NEW_LINES) ?: [];
+        $files = [];
+        $section = null;
+
+        foreach ($lines as $line) {
+            if (preg_match('/^([a-z-]+):/', $line, $matches) === 1) {
+                $section = $matches[1];
+
+                continue;
+            }
+
+            if (!in_array($section, ['models', 'vocabs', 'shortlist'], true)) {
+                continue;
+            }
+
+            $value = trim((string) preg_replace('/^\s*-\s*/', '', $line, 1, $count));
+
+            if ($count === 1 && $value !== '' && !in_array($value, ['true', 'false'], true) && !is_numeric($value)) {
+                $files[] = $value;
+            }
+        }
+
+        return $files;
     }
 
     public function binary(): string

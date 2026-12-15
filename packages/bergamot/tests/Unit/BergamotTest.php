@@ -50,6 +50,29 @@ it('is unavailable without the models of the pair', function () {
         ->and($bergamot->unavailableReason('fr-en'))->toContain('models');
 });
 
+it('is unavailable when a file of the config is missing', function () {
+    fakeEngine($this->directory);
+    $models = $this->directory . '/models/en-fr';
+    file_put_contents($models . '/model.bin', 'x');
+    file_put_contents($models . '/vocab.spm', 'x');
+    file_put_contents(
+        $models . '/config.yml',
+        "models:\n  - $models/model.bin\nvocabs:\n  - $models/vocab.spm\n  - $models/vocab.spm\nshortlist:\n  - $models/lex.bin\n  - false\nbeam-size: 1\n",
+    );
+    $bergamot = new Bergamot($this->directory);
+
+    expect($bergamot->available('en-fr'))->toBeFalse()
+        ->and($bergamot->unavailableReason('en-fr'))->toContain($models . '/lex.bin')->toContain('missing');
+
+    file_put_contents($models . '/lex.bin', 'x');
+
+    expect($bergamot->available('en-fr'))->toBeTrue();
+
+    unlink($models . '/model.bin');
+
+    expect($bergamot->unavailableReason('en-fr'))->toContain('model.bin');
+});
+
 it('is unavailable for a string that is not a pair', function () {
     expect((new Bergamot($this->directory))->available('../en-fr'))->toBeFalse();
 });
