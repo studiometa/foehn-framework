@@ -460,28 +460,6 @@ Use a consistent namespace structure:
 | `app/Shortcodes/`       | `App\Shortcodes`       |
 | `app/Taxonomies/`       | `App\Taxonomies`       |
 
-## Migration from wp-toolkit
-
-If migrating from `studiometa/wp-toolkit`, the directory structure changes significantly. See the [Migration Guide](./migration-wp-toolkit.md) for details.
-
-### Key Changes
-
-| wp-toolkit                            | Føhn                            |
-| ------------------------------------- | ------------------------------- |
-| `app/PostTypes/ProductPostType.php`   | `app/Models/Product.php`        |
-| `app/Taxonomies/CategoryTaxonomy.php` | `app/Taxonomies/Category.php`   |
-| `app/Blocks/HeroBlock.php`            | `app/Blocks/Hero/HeroBlock.php` |
-| Manual Manager registration           | Automatic discovery             |
-
-### File Relocation Checklist
-
-1. **Post types**: Move from `app/PostTypes/` to `app/Models/`, rename from `{Name}PostType.php` to `{Name}.php`
-2. **Taxonomies**: Keep in `app/Taxonomies/`, rename from `{Name}Taxonomy.php` to `{Name}.php`
-3. **Blocks**: Move from `app/Blocks/{Name}Block.php` to `app/Blocks/{Name}/{Name}Block.php`
-4. **Hooks**: Create `app/Hooks/` directory and extract hooks from `functions.php`
-5. **Context Providers**: Create `app/ContextProviders/` directory
-6. **Controllers**: Create `app/Controllers/` directory
-
 ## Best Practices
 
 ### Class Design
@@ -784,7 +762,6 @@ Add Mago guard to your CI pipeline:
 ## See Also
 
 - [Getting Started](./getting-started.md)
-- [Migration from wp-toolkit](./migration-wp-toolkit.md)
 - [Post Types](./post-types.md)
 - [ACF Blocks](./acf-blocks.md)
 - [Context Providers](./context-providers.md)
