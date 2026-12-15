@@ -14,12 +14,16 @@ namespace Studiometa\Foehn\PageCache;
  *
  * That is worse than a wasted round trip, because the comma is load-bearing here. It is
  * in {@see QueryKey::VALUE_CHARACTER_CLASS}, so a multi-value filter and a multi-section
- * request are keyed and stored under a filename with a literal comma in it. nginx keys
- * the same request from `$arg_…`, which is the *raw* query string — so after core's
- * redirect the fast path looks for `index__foehn_sections=count%2Cindex&.html` while the
- * recorder wrote `index__foehn_sections=count,index&.html`. Two readers, two filenames,
- * one response: every request misses and falls through to PHP, and nothing anywhere
- * reports an error. It just stops being fast.
+ * request are keyed and stored under a filename with a literal comma in it. PHP keys
+ * `count%2Cindex` there too, because it decodes a value; nginx cannot decode `$arg_…`, so
+ * it declines every value with a `%` in it and the drop-in serves the file instead. After
+ * core's redirect, then, every request still hits — but in PHP, never on the fast path,
+ * and nothing anywhere reports it. It just stops being fast.
+ *
+ * Only the core redirect is cancelled. An encoded request that arrives as such
+ * (`URLSearchParams` writes every comma as `%2C`) is not redirected to the comma form:
+ * the drop-in serves it from the same file, and a redirect would cost a round trip more
+ * than it saves.
  *
  * So a redirect that changes nothing but that encoding is cancelled, and a redirect that
  * also does something real keeps the literal comma. Only the query string is touched:

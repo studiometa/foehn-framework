@@ -47,6 +47,21 @@ use Studiometa\Foehn\Config\PageCacheConfig;
  * the request goes to PHP, this class computes the key, and the drop-in serves the same
  * file a couple of milliseconds slower. What never happens is nginx computing a key PHP
  * disagrees with, which is the only outcome that would serve one visitor another's page.
+ *
+ * **A value is keyed decoded, and only PHP decodes it.** `?genre=rock%2Cjazz` and
+ * `?genre=rock,jazz` are one request to WordPress — `$_GET['genre']` is `rock,jazz` for
+ * both — so they are one file, named after the decoded value. That matters because
+ * `URLSearchParams` writes every comma as `%2C`: the `Fetch` component of
+ * `@studiometa/ui` sends `?foehn_sections=a%2Cb`, and a key that refused a `%` made every
+ * multi-section request a bypass. This is the model WP Rocket uses: PHP keys the decoded
+ * request in one canonical spelling, and the web server serves a file only when the raw
+ * URL already *is* that spelling. nginx cannot decode `$arg_genre`, but it does not have
+ * to — `%` is outside {@see QueryKey::VALUE_CHARACTER_CLASS}, so every encoded value
+ * fails the floor it checks and the snippet declines. The drop-in computes the decoded
+ * key here and serves the file the comma form stored. See {@see QueryKey::decoded()} for
+ * the decoding rule itself, which is the part that must not let two requests meet.
+ *
+ * Names are never decoded. See the comment in {@see QueryKey::canonical()}.
  */
 final readonly class QueryKey
 {
@@ -59,6 +74,10 @@ final readonly class QueryKey
      *
      * Exposed as its parts because the nginx generator has to state the same floor, and
      * two spellings of it would be two rules.
+     *
+     * Checked against the **decoded** value, so `%2C` is a comma here and `%` itself
+     * never is. nginx checks the same class against the raw value, which is why it
+     * declines every encoded one.
      *
      * The comma is in here so a filter with more than one value can be cached at all:
      * `?genre=rock,jazz` is the format the query filters emit, and without the comma it
@@ -78,7 +97,7 @@ final readonly class QueryKey
      */
     public const MEMBER_CHARACTER_CLASS = 'A-Za-z0-9_.\-';
 
-    /** Longest keyed value, so one long arg cannot push a filename past the 255 a filesystem takes. */
+    /** Longest keyed value, decoded, so one long arg cannot push a filename past the 255 a filesystem takes. */
     public const VALUE_MAX_LENGTH = 64;
 
     private const VALUE_CHARSET = '#^[' . self::VALUE_CHARACTER_CLASS . ']{1,' . self::VALUE_MAX_LENGTH . '}$#';
@@ -111,9 +130,11 @@ final readonly class QueryKey
         $members = [];
 
         foreach ($pairs as $pair) {
-            // Never decoded. nginx does not decode `$args` or `$arg_name` either, and two
-            // readers disagreeing about what `%75tm_source` means is worse than both
-            // treating it as an argument they were not told about.
+            // The name is never decoded. nginx does not decode `$args` or `$arg_name`
+            // either, and two readers disagreeing about what `%75tm_source` means is worse
+            // than both treating it as an argument they were not told about. The value is
+            // decoded below, because there the readers cannot disagree: nginx declines
+            // every value with a `%` in it, so only this class ever keys one.
             [$rawName, $value] = array_pad(explode('=', $pair, 2), 2, '');
             $name = self::bracketedName($rawName);
             $bracketed = $name !== null;
@@ -124,7 +145,7 @@ final readonly class QueryKey
                 // and not a value. `?page=&page=2` is the case: nginx reads the first
                 // `page=`, finds it empty and serves the unpaginated file, while PHP
                 // would key the second. Counting both is what refuses it.
-                $plain[$name][] = $value;
+                $plain[$name][] = self::decoded($value);
 
                 continue;
             }
@@ -133,8 +154,12 @@ final readonly class QueryKey
                 // An empty member is simply absent. nginx cannot skip one — its join is a
                 // fixed sequence of captures — so it declines the request rather than
                 // disagree, and this is the only reader that ever keys it.
+                //
+                // Decoded before the member charset is checked, so `genre[]=rock%2Cjazz`
+                // is refused exactly as `genre[]=rock,jazz` is: a member that decodes to
+                // the separator would otherwise key where `genre=rock,jazz` lives.
                 if ($value !== '') {
-                    $members[$name][] = $value;
+                    $members[$name][] = self::decoded($value);
                 }
 
                 continue;
@@ -175,6 +200,29 @@ final readonly class QueryKey
     }
 
     /**
+     * A value with its percent escapes decoded, and nothing else.
+     *
+     * `rawurldecode()` and not `urldecode()`: a `+` stays a `+`. PHP's own `$_GET` reads
+     * `+` as a space, so decoding it here would be correct, but it would give no key
+     * anyway — neither `+` nor a space is in {@see QueryKey::VALUE_CHARACTER_CLASS} — and
+     * leaving it alone means a `+` and a `%2B` both reach the charset as a `+` and are
+     * both refused. No value this class accepts held a `+` in the request, so for every
+     * value that gets a key, this decoding and the one `$_GET` performs give the same
+     * string, and two requests share a file only when WordPress sees them as one.
+     *
+     * Decoded once. `%252C` becomes `%2C`, which still holds a `%` and is refused, so a
+     * double encoding cannot reach a comma. An escape that is not one — `%zz`, a lone
+     * `%` — is left as written and refused for the same reason. An escape for a character
+     * outside the charset (`%00`, `%2F`, `%26`, `%3D`) decodes to that character and is
+     * refused by the charset like the character itself. The charset is the only gate, and
+     * it is checked after this.
+     */
+    private static function decoded(string $value): string
+    {
+        return rawurldecode($value);
+    }
+
+    /**
      * The value of a bare argument written once, or null when it was written twice.
      *
      * An empty string is not a refusal here: it is the answer for `?page=`, which counts
@@ -207,8 +255,8 @@ final readonly class QueryKey
      * The base name of a `name[]` argument, or null when the name is not bracketed.
      *
      * Both spellings a browser produces: a form serialises `genre[]` literally, and an
-     * encoder that percent-escapes the brackets produces `genre%5B%5D`. The query string
-     * is never decoded here, so both have to be recognised as written.
+     * encoder that percent-escapes the brackets produces `genre%5B%5D`. A name is never
+     * decoded, so both have to be recognised as written.
      */
     private static function bracketedName(string $rawName): ?string
     {

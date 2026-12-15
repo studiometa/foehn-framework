@@ -160,7 +160,7 @@ A filter has two spellings, and nginx serves both out of one file:
 ?genre[]=rock&genre[]=jazz  ─┘
 ```
 
-The comma form is what [the query filters](/guide/query-filters) emit, and `$arg_genre` reads it like any other value. The bracketed form is what a checkbox group posts, and nginx has no variable for it — a variable name may not hold brackets. So the generated snippet reads the members out of `$args` one regex capture at a time and joins them with commas in request order, which is exactly the join PHP performs. `genre%5B%5D=` is read the same way: a form encoder may write either spelling, and neither reader decodes the query string.
+The comma form is what [the query filters](/guide/query-filters) emit, and `$arg_genre` reads it like any other value. The bracketed form is what a checkbox group posts, and nginx has no variable for it — a variable name may not hold brackets. So the generated snippet reads the members out of `$args` one regex capture at a time and joins them with commas in request order, which is exactly the join PHP performs. `genre%5B%5D=` is read the same way: a form encoder may write either spelling, and neither reader decodes a name.
 
 nginx has no loop, so its join is unrolled to a fixed number of members and it cannot skip one. Whatever it cannot join **exactly** as PHP would, it declines: the request goes to PHP, and the drop-in serves the same file a couple of milliseconds later. A decline is a slower page; a wrong key is one visitor being handed another's page — so the safe direction is never in doubt.
 
@@ -180,7 +180,39 @@ Three consequences worth knowing:
 
 - **The members are joined in request order and never sorted**, so `?genre[]=jazz&genre[]=rock` is a second file holding the same HTML. Sorting is the obvious fix and the wrong one: nginx cannot sort, so a sorted key is one only PHP could compute, and the two readers would part company on the first URL that arrived unsorted. A form emits its checkboxes in document order, so in practice one spelling occurs.
 - **A member may not contain a comma.** `?genre[]=rock,jazz` asks for one term whose slug has a comma in it; `?genre=rock,jazz` asks for two terms. Joining the first would key it where the second lives, so both readers bypass instead — nginx with a guard derived from the same character class PHP checks, so the two cannot drift apart.
-- **The comma stays a comma, and Føhn has to insist on that.** WordPress rebuilds the query string of a paginated URL with its values encoded, so `/archive/page/2/?genre=rock,jazz` is answered with a 301 to `?genre=rock%2Cjazz` — and nginx keys the raw query string, so it would then look for `index__genre=rock%2Cjazz&.html` while the recorder wrote `index__genre=rock,jazz&.html`. Two readers, two filenames, and a cache that quietly stops being read. So `PageCache\CanonicalRedirect` cancels a canonical redirect whose only change is that encoding, and keeps the literal comma in one that does something else. It is registered in every environment, because the URLs are the same in every environment.
+- **The comma stays a comma, and Føhn has to insist on that.** WordPress rebuilds the query string of a paginated URL with its values encoded, so `/archive/page/2/?genre=rock,jazz` is answered with a 301 to `?genre=rock%2Cjazz` — and nginx cannot read an encoded value (see [encoded values](#encoded-values)), so every page after the first would come from PHP, never from nginx. So `PageCache\CanonicalRedirect` cancels a canonical redirect whose only change is that encoding, and keeps the literal comma in one that does something else. It is registered in every environment, because the URLs are the same in every environment.
+
+### Encoded values
+
+A browser can encode a value: `URLSearchParams`, which the `Fetch` component of `@studiometa/ui` uses for its `params`, writes each comma as `%2C`. WordPress reads `?genre=rock%2Cjazz` and `?genre=rock,jazz` as the same request, so the page cache keys them to the same file:
+
+```
+?genre=rock,jazz      ─┐
+                       ├─→  …/index__genre=rock,jazz&.html
+?genre=rock%2Cjazz    ─┘
+```
+
+nginx cannot decode a value, so the two spellings take different readers:
+
+| Query string                         | Served by   |
+| ------------------------------------ | ----------- |
+| `?genre=rock,jazz`                   | nginx       |
+| `?genre=rock%2Cjazz`                 | the drop-in |
+| `?foehn_sections=list%2Ccount`       | the drop-in |
+| `?genre[]=rock%2Cjazz`               | a bypass    |
+| `?genre=rock+jazz`, `?genre=rock%2B` | a bypass    |
+| `?%67enre=rock`                      | a bypass    |
+
+This is the model of WP Rocket. PHP decodes each value once with `rawurldecode()`, then applies the same checks as for a plain value: the charset, the 64-character limit (on the decoded value) and the pattern of the argument. nginx serves a file only when the raw URL is already the canonical spelling. `%` is not in the charset, so nginx declines every value that holds an escape, and the drop-in serves the same file a couple of milliseconds later.
+
+The rules that prevent two different requests from sharing a file:
+
+- **A `+` is not decoded.** `$_GET` reads a `+` as a space, and neither is in the charset, so a `+` or a `%2B` is a bypass.
+- **A value is decoded once.** `%252C` decodes to `%2C`, which still holds a `%`, so it is a bypass. An invalid escape (`%zz`) is kept as written and is a bypass for the same reason. An escape for a character outside the charset (`%00`, `%2F`, `%26`) is a bypass, as the character itself is.
+- **A member of a bracketed argument is checked after it is decoded.** `?genre[]=rock%2Cjazz` holds the separator, so it is a bypass, as `?genre[]=rock,jazz` is.
+- **A name is never decoded.** `%75tm_source` is not `utm_source` for nginx, so it is not for PHP either: it is an argument that the cache does not know, and a bypass.
+
+Links that Føhn builds keep the comma form, so they take the fast path. Only requests that a script encodes go to the drop-in.
 
 ### Listing values instead of writing a pattern
 
@@ -219,7 +251,7 @@ cacheQueryArgs: ['s' => '^[A-Za-z0-9-]{2,32}$'],
 /products/?foehn_sections=listing,pagination  →  …/products/index__foehn_sections=listing,pagination&.html
 ```
 
-That is what makes filtering and paginating in place cheap: the second visitor to ask for the same selection is served off a file, by nginx, with no PHP at all.
+That is what makes filtering and paginating in place cheap: the second visitor to ask for the same selection is served off a file, by nginx, with no PHP at all. The `Fetch` component sends `foehn_sections=listing%2Cpagination`: that request reads the same file, through the drop-in (see [encoded values](#encoded-values)).
 
 The key space is bounded without anybody bounding it. The grammar comes from the parser — lowercase `[a-z0-9-]` names, comma-separated, at most five — and a name no template declared is a 404 while a name outside the grammar is a 400. Only 200s are stored, so the files that can exist are the section combinations your templates actually declare.
 

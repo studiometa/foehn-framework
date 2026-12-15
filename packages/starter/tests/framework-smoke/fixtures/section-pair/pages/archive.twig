@@ -1,0 +1,12 @@
+{% extends 'layouts/base.twig' %}
+
+{% block content %}
+  {{ foehn_section('post-count', { posts }) }}
+  {{
+    foehn_section('posts', {
+      posts,
+      pagination: foehn_pagination(),
+      pagination_sections: 'posts'
+    })
+  }}
+{% endblock %}

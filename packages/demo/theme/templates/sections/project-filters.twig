@@ -33,9 +33,9 @@
   is replayed as it is on a restore, so a `src` built from this page would load the
   current filters again instead of the restored ones (`fetch.src-copy-of-page`).
 
-  The fragment is not cached. `foehn_sections` is a cache-key query argument, but `Fetch`
-  writes `params` with `URLSearchParams`, which encodes each comma as `%2C`, and the page
-  cache does not key a `%`. The no-JS page stays cached.
+  The fragment is cached too. `Fetch` writes `params` with `URLSearchParams`, which
+  encodes each comma as `%2C`, and the page cache keys the decoded value, so the PHP
+  drop-in serves the same file as for a literal comma. nginx declines the encoded form.
 
   `fetch()` is called with no URL, because the component builds one itself from the
   form's fields: every value of a repeated field, which is what a checkbox group is made

@@ -164,7 +164,25 @@ describe('keyed query args', function () {
         'a member outside the charset' => ['?genre=rock,jazz', '?genre[]=rock&genre[]=%C3%A9t%C3%A9', 'BYPASS', null],
         'a bracketed name nobody configured' => ['?genre=rock', '?foo[]=bar', 'BYPASS', null],
         'a bracketed tracking arg' => ['?genre=rock', '?genre[]=rock&utm_source[]=x', 'BYPASS', null],
+        // PHP keys a value decoded and nginx cannot decode, so nginx declines a `%` and the
+        // drop-in serves the file of the comma form.
+        'an encoded comma in the bare value' => ['?genre=rock,jazz', '?genre=rock%2Cjazz', 'HIT', 'php'],
+        'an encoded member' => ['?genre=rock,jazz', '?genre[]=r%6Fck&genre[]=jazz', 'HIT', 'php'],
+        // Decoded, it is a member holding the separator, and both readers refuse it.
+        'a member that decodes to the separator' => ['?genre=rock,jazz', '?genre[]=rock%2Cjazz', 'BYPASS', null],
     ]);
+
+    it('stores an encoded filter value under the comma key', function () {
+        // `URLSearchParams` writes `?genre=rock%2Cjazz`. The file is named after the decoded
+        // value, so the comma form then takes the fast path to it.
+        [$first, $second] = smokeGetTwice('/?genre=rock%2Cjazz');
+
+        expectCache($first, 'MISS', 'php');
+        expectCache($second, 'HIT', 'php');
+        expect(Site::cacheFile('/', 'index__genre=rock,jazz&.html'))->toBeFile();
+        expectCache(smokeGet('/?genre=rock,jazz'), 'HIT', 'nginx');
+        expect(Site::cachedPages())->toHaveCount(1);
+    });
 
     it('keeps a keyed arg apart from the page without it', function () {
         smokeWarm('/');

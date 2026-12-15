@@ -130,9 +130,7 @@ For a `GET` form, `Fetch` adds the current form fields to the `action` URL, then
 
 Do not put a URL of the destination page in `src` on a link or a form with `history`. `src` is a fixed endpoint: `Fetch` replays it as it is on back and forward, so it loads that page again instead of the page that the browser restores. `@studiometa/ui` 2 warns about it with `fetch.src-copy-of-page`.
 
-::: warning Several sections and the page cache
-`Fetch` writes `params` with `URLSearchParams`, which encodes a comma as `%2C`: `foehn_sections=filters,archive-results` is sent as `foehn_sections=filters%2Carchive-results`, and a comma in the query string of the link is encoded too. Føhn reads the request correctly, but the page cache does not key a `%`, so that response is not cached. Ask for one section, on links with no comma, for a fragment that comes from the cache.
-:::
+`Fetch` writes `params` with `URLSearchParams`, which encodes a comma as `%2C`: `foehn_sections=filters,archive-results` is sent as `foehn_sections=filters%2Carchive-results`, and a comma in the query string of the link is encoded too. The page cache keys the decoded value, so the response is cached in the same file as the comma form. PHP serves it, not nginx (see [encoded values](/guide/page-cache#encoded-values)).
 
 Use `foehn_section_url()` for an element that has no destination of its own, such as a button, or for a request that does not write history. It gives the URL of the section request on the current page and keeps its query state. Ask for several sections by separating their names with commas, exactly as the parameter carries them — up to the five a request accepts:
 
