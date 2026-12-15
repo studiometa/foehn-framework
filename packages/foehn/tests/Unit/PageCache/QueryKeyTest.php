@@ -302,3 +302,105 @@ describe('multi-value filters', function () {
             ->toBeNull();
     });
 });
+
+describe('encoded values', function () {
+    beforeEach(function () {
+        $this->filters = new PageCacheConfig(cacheQueryArgs: [
+            'genre' => '^[a-z0-9-]+(?:,[a-z0-9-]+)*$',
+            'page' => '^[0-9]{1,6}$',
+        ]);
+    });
+
+    it('keys an encoded value where its plain spelling lives', function (string $encoded, string $plain) {
+        // `URLSearchParams` writes every comma as `%2C`, so a `Fetch` section request
+        // arrives as `?foehn_sections=a%2Cb`. WordPress reads both spellings as one
+        // request, and one file serves both: nginx the plain one, the drop-in the other.
+        expect(QueryKey::canonical($encoded, $this->filters))
+            ->not
+            ->toBeNull()
+            ->toBe(QueryKey::canonical($plain, $this->filters));
+    })->with([
+        'a section request from Fetch' => ['foehn_sections=listing%2Cpagination', 'foehn_sections=listing,pagination'],
+        'lower-case hex' => ['foehn_sections=listing%2cpagination', 'foehn_sections=listing,pagination'],
+        'a filter value' => ['genre=rock%2Cjazz', 'genre=rock,jazz'],
+        'a filter and a section request' => [
+            'genre=rock%2Cjazz&foehn_sections=listing%2Ccount',
+            'foehn_sections=listing,count&genre=rock,jazz',
+        ],
+        'an escaped letter' => ['page=%32', 'page=2'],
+        'an encoded member' => ['genre[]=r%6Fck&genre[]=jazz', 'genre=rock,jazz'],
+    ]);
+
+    it('names the file after the decoded value', function () {
+        expect(QueryKey::canonical('foehn_sections=listing%2Cpagination', $this->filters))
+            ->toBe('foehn_sections=listing,pagination&');
+    });
+
+    it('refuses a member that decodes to the separator', function () {
+        // `genre[]=rock%2Cjazz` is one term with a comma in its slug, exactly as
+        // `genre[]=rock,jazz` is. Decoding it and joining would key it where the two
+        // terms of `genre=rock,jazz` live.
+        expect(QueryKey::canonical('genre[]=rock%2Cjazz', $this->filters))
+            ->toBeNull()
+            ->and(QueryKey::canonical('genre[]=pop&genre[]=rock%2cjazz', $this->filters))
+            ->toBeNull();
+    });
+
+    it('never decodes a name', function (string $query) {
+        // nginx does not decode a name either, so `%67enre` is an argument neither
+        // reader was told about, and an argument this cache cannot name is a bypass.
+        expect(QueryKey::canonical($query, $this->filters))->toBeNull();
+    })->with([
+        ['%67enre=rock'],
+        ['%70age=2'],
+        ['genre%2C=rock'],
+    ]);
+
+    it('still drops an ignored name only as written', function () {
+        // `%75tm_source` is not `utm_source` to nginx, so it is not to PHP either.
+        $config = new PageCacheConfig(ignoredQueryArgs: ['utm_source']);
+
+        expect(QueryKey::canonical('utm_source=x', $config))
+            ->toBe('')
+            ->and(QueryKey::canonical('%75tm_source=x', $config))
+            ->toBeNull();
+    });
+
+    it('refuses an escape that does not decode to a character a filename may hold', function (string $query) {
+        expect(QueryKey::canonical($query, $this->filters))->toBeNull();
+    })->with([
+        'an invalid escape' => ['genre=%zz'],
+        'a truncated escape' => ['genre=rock%2'],
+        'a lone percent sign' => ['genre=%'],
+        'a null byte' => ['genre=rock%00'],
+        'an encoded slash' => ['genre=..%2F..%2Fetc'],
+        'an encoded ampersand' => ['genre=rock%26page%3D2'],
+        'an encoded equals sign' => ['genre=rock%3Djazz'],
+        'a double encoding' => ['genre=rock%252Cjazz'],
+        'a multibyte character' => ['genre=caf%C3%A9'],
+        'an encoded space' => ['genre=rock%20jazz'],
+        'an encoded slash in a member' => ['genre[]=rock%2Fjazz'],
+    ]);
+
+    it('refuses a plus sign in every spelling', function (string $query) {
+        // `rawurldecode()` keeps a `+`, and the charset refuses it, so `+` and `%2B` are
+        // both bypasses — and so is the space `$_GET` would read for a `+`. No two
+        // requests can share a key through it.
+        expect(QueryKey::canonical($query, $this->filters))->toBeNull();
+    })->with([
+        ['genre=rock+jazz'],
+        ['genre=rock%2Bjazz'],
+        ['genre[]=rock+jazz'],
+        ['foehn_sections=listing+count'],
+    ]);
+
+    it('caps the decoded value, not the raw one', function () {
+        // The filename holds the decoded value, so that is the one the 64 characters bound.
+        $value = implode(',', array_fill(0, 12, 'rock'));
+        $encoded = str_replace(',', '%2C', $value);
+
+        expect(strlen($value))->toBeLessThanOrEqual(QueryKey::VALUE_MAX_LENGTH);
+        expect(strlen($encoded))->toBeGreaterThan(QueryKey::VALUE_MAX_LENGTH);
+        expect(QueryKey::canonical('genre=' . $encoded, $this->filters))->toBe('genre=' . $value . '&');
+    });
+});

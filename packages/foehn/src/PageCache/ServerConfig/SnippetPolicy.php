@@ -24,7 +24,7 @@ final readonly class SnippetPolicy
      * The `[]` suffix of a bracketed arg, as a regex, in both spellings a browser sends.
      *
      * A form serialises `genre[]` literally or percent-escapes it to `genre%5B%5D`, and
-     * neither reader decodes the query string, so both have to be recognised as written.
+     * neither reader decodes a name, so both have to be recognised as written.
      * Mirrors {@see QueryKey}'s own reading of a bracketed name, hex case included.
      */
     private const BRACKETS = '(?:\\[\\]|%5[Bb]%5[Dd])';
@@ -160,6 +160,12 @@ final readonly class SnippetPolicy
             //
             // Run on the joined value, so the 64-character floor caps the members as a
             // whole — which is the cap PHP applies to them too.
+            //
+            // The floor is also what declines an encoded value. PHP keys a value decoded
+            // (`a%2Cb` as `a,b`, see QueryKey), and nginx cannot decode `$arg_…`; but `%` is
+            // outside the class, so any value holding an escape is "invalid" here and goes
+            // to the drop-in, which serves the file the decoded key names. nginx serves only
+            // a value already spelled the canonical way.
             $lines[] = sprintf('set $foehn_arg_%s "empty";', $var);
             $lines[] = sprintf('if ($foehn_val_%s != "") { set $foehn_arg_%s "invalid"; }', $var, $var);
             $lines[] = sprintf('if ($foehn_val_%s ~ "%s") { set $foehn_arg_%s "valid"; }', $var, $pattern, $var);
@@ -230,6 +236,9 @@ final readonly class SnippetPolicy
      *
      * - **more members than there are slots** — nginx would silently drop the rest;
      * - **an empty member** — PHP skips it, and a fixed sequence of captures cannot;
+     * - **a member with a percent escape** — PHP decodes it before it checks the member
+     *   charset, and nginx cannot; `%` is outside the class, so the guard below declines
+     *   it and the drop-in keys it;
      * - **a member outside {@see QueryKey::MEMBER_CHARACTER_CLASS}** — PHP refuses it,
      *   and the class is derived rather than restated: `?genre[]=rock,jazz` asks for one
      *   term with a comma in its slug, and a join would key it where `?genre=rock,jazz`
@@ -242,8 +251,8 @@ final readonly class SnippetPolicy
      *   `$_GET['genre']` would be `''` there, so the joined key would name a filtered page
      *   for a request that asked for the unfiltered one.
      *
-     * `%5B%5D` is admitted alongside `[]` in any case of the hex, because the query
-     * string is never decoded by either reader and a form encoder may write either.
+     * `%5B%5D` is admitted alongside `[]` in any case of the hex, because a name is never
+     * decoded by either reader and a form encoder may write either.
      *
      * @return list<string>
      */

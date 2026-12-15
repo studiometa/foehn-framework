@@ -184,6 +184,55 @@ describe('cached section responses', function () {
     });
 });
 
+describe('a section request with an encoded comma', function () {
+    // `Fetch` builds its `params` with `URLSearchParams`, which writes every comma as
+    // `%2C`. PHP keys the value decoded, so `?foehn_sections=post-count%2Cposts` and
+    // `?foehn_sections=post-count,posts` are one file. nginx cannot decode, so it declines
+    // the encoded spelling and the drop-in serves that same file.
+    beforeEach(function () {
+        $this->plugin = Site::path('web/wp-content/mu-plugins/smoke-section-pair.php');
+        copy(__DIR__ . '/fixtures/section-pair.php', $this->plugin);
+    });
+
+    afterEach(function () {
+        if (is_file($this->plugin)) {
+            unlink($this->plugin);
+        }
+    });
+
+    it('stores the encoded request under the comma key, and serves it from PHP', function () {
+        [$first, $second] = smokeGetTwice('/?foehn_sections=post-count%2Cposts');
+
+        expect($first->status)->toBe(200, $first->describe());
+        expect($first->body)
+            ->toContain('data-foehn-section="posts"')
+            ->toContain('data-foehn-section="post-count"')
+            ->not->toContain('<html');
+        expectCache($first, 'MISS', 'php');
+        expectCache($second, 'HIT', 'php');
+        expectSameBody($first, $second, 'the drop-in served bytes that are not the ones PHP stored');
+        expect(Site::cachedPages())->toBe([Site::host() . '/index__foehn_sections=post-count,posts&.html']);
+    });
+
+    it('serves both spellings from one file', function () {
+        // Encoded first: the comma form then finds the file on the fast path.
+        smokeWarm('/?foehn_sections=post-count%2Cposts');
+
+        $plain = smokeGet('/?foehn_sections=post-count,posts');
+
+        expectCache($plain, 'HIT', 'nginx');
+
+        // And the other way round, from a clear cache.
+        Site::clearCache();
+        smokeWarm('/?foehn_sections=post-count,posts');
+
+        $encoded = smokeGet('/?foehn_sections=post-count%2Cposts');
+
+        expectCache($encoded, 'HIT', 'php');
+        expect(Site::cachedPages())->toHaveCount(1);
+    });
+});
+
 describe('a section POST', function () {
     it('answers the sections to a POST from the same origin, and stores nothing', function () {
         $response = Client::post(

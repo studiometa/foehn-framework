@@ -126,7 +126,7 @@ The links are absolute URLs on the site's `home_url()` host. Føhn builds them f
 - With pretty permalinks, the page number is in the path: `/blog/`, `/blog/page/2/`. The pagination base of the rewrite rules is used (`page`, or a translated one). A permalink structure with no trailing slash gives `/blog/page/2`.
 - Without pretty permalinks, or with a `page_parameter`, the page number is in the query string: `?paged=2`, `?news-page=2`.
 - Page 1 has no page number.
-- The query string keeps the arguments of the request **as they were written**. A filter link `?genre=rock,jazz` stays `?genre=rock,jazz` on page 2. Timber and `get_pagenum_link()` encode it as `?genre=rock%2Cjazz`, which the page cache does not key, so each page after the first was a cache bypass.
+- The query string keeps the arguments of the request **as they were written**. A filter link `?genre=rock,jazz` stays `?genre=rock,jazz` on page 2. Timber and `get_pagenum_link()` encode it as `?genre=rock%2Cjazz`. The page cache keys that spelling too, but only PHP can read it: nginx serves the comma form only (see [encoded values](/guide/page-cache#encoded-values)).
 - When the page cache is on, the links do not keep its [ignored query arguments](/guide/page-cache) (`utm_source`, `fbclid`…), so a cached page does not give one visitor's campaign parameters to the next visitor.
 - The links never keep `foehn_sections`. During a section request, Føhn already removes it from the request URI, so the links in a section response are page URLs.
 
@@ -150,9 +150,7 @@ Give the section in the `params` option of `Fetch`, not in `src`. `foehn_section
 
 `params` adds `?foehn_sections=posts` to the request only. The address bar and the history get the page URL, and `Fetch` adds `params` again when back or forward restores an entry. A `src` is a fixed endpoint: `Fetch` replays it as it is on back and forward, so a `src` built from the link (`foehn_section_url('posts', page.link)`) loads that page again instead of the page the browser goes back to. `@studiometa/ui` 2 warns about it with `fetch.src-copy-of-page`.
 
-::: warning Several sections and the page cache
-`Fetch` writes `params` with `URLSearchParams`, which encodes a comma as `%2C`: `foehn_sections=list,count` is sent as `foehn_sections=list%2Ccount`, and a filter `?genre=rock,jazz` in the link as `?genre=rock%2Cjazz`. Føhn reads the request correctly, but the page cache does not key a `%`, so the response is not cached. Ask for one section, on links with no comma, for a fragment that comes from the cache.
-:::
+`Fetch` writes `params` with `URLSearchParams`, which encodes a comma as `%2C`: `foehn_sections=list,count` is sent as `foehn_sections=list%2Ccount`. The page cache keys it as `foehn_sections=list,count`, so the response is cached. PHP serves it, not nginx (see [encoded values](/guide/page-cache#encoded-values)).
 
 ### Numbered pagination
 

@@ -204,6 +204,24 @@ describe('Server: serving', function () {
             expect($result['output'])->toBe('<html>stored</html>');
         }
     });
+
+    it('serves an encoded request from the file its comma form stored', function () {
+        // `Fetch` sends `?foehn_sections=listing%2Ccount`. nginx declines a `%`, so this
+        // is the reader that answers it, and it must find the file the comma form wrote.
+        mkdir($this->root . '/example.com/blog', 0o777, true);
+        file_put_contents(
+            $this->root . '/example.com/blog/index__foehn_sections=listing,count&.html',
+            '<div>sections</div>',
+        );
+
+        $result = pageCacheServeInProcess($this->root, [
+            'REQUEST_METHOD' => 'GET',
+            'HTTP_HOST' => 'example.com',
+            'REQUEST_URI' => '/blog/?foehn_sections=listing%2Ccount',
+        ]);
+
+        expect($result['output'])->toBe('<div>sections</div>');
+    });
 });
 
 describe('Server: the headers of a hit', function () {

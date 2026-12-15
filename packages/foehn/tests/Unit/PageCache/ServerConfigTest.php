@@ -346,6 +346,45 @@ describe('SnippetPolicy', function () {
         expect($declined('genrex=1&genre=rock'))->toBeFalse();
     });
 
+    it('declines every encoded value, which PHP keys decoded', function () {
+        // nginx cannot decode `$arg_genre`, and PHP keys `rock%2Cjazz` as `rock,jazz`. The
+        // only safe answer nginx can give is none: `%` is outside the floor's class, so the
+        // value is "invalid" and the request goes to the drop-in, which serves the file the
+        // comma form stored. The floor and the member guard are PCRE on both sides, so they
+        // are run here as nginx would run them.
+        $config = new PageCacheConfig(cacheQueryArgs: ['genre' => '^[a-z]+(?:,[a-z]+)*$']);
+        $statements = new SnippetPolicy($config)->canonicalQueryStatements();
+
+        preg_match(
+            '/if \(\$foehn_val_genre ~ "([^"]+)"\) \{ set \$foehn_arg_genre "invalid"; \}/',
+            $statements,
+            $floor,
+        );
+        preg_match_all('/if \(\$args ~ "([^"]+)"\) \{ set \$foehn_bypass 0; \}/', $statements, $guards);
+        expect($floor)->toHaveCount(2);
+
+        $floorRefuses = static fn(string $value): bool => preg_match('#' . $floor[1] . '#', $value) === 1;
+        $guardDeclines = static fn(string $query): bool => array_any(
+            $guards[1],
+            static fn(string $guard): bool => preg_match('#' . $guard . '#', $query) === 1,
+        );
+
+        // The bare spelling: `$arg_genre` is the raw value, and the floor refuses it.
+        foreach (['rock%2Cjazz', 'rock%2cjazz', 'r%6Fck', '%zz'] as $value) {
+            expect($floorRefuses($value))->toBeTrue($value);
+        }
+
+        expect($floorRefuses('rock,jazz'))->toBeFalse();
+
+        // The bracketed spelling: a member with an escape trips the member guard, whether
+        // PHP keys it (`r%6Fck`) or refuses it (`rock%2Cjazz`, a member holding the separator).
+        expect(QueryKey::canonical('genre[]=r%6Fck&genre[]=jazz', $config))->toBe('genre=rock,jazz&');
+        expect(QueryKey::canonical('genre[]=rock%2Cjazz', $config))->toBeNull();
+        expect($guardDeclines('genre[]=r%6Fck&genre[]=jazz'))->toBeTrue();
+        expect($guardDeclines('genre[]=rock%2Cjazz'))->toBeTrue();
+        expect($guardDeclines('genre[]=rock&genre[]=jazz'))->toBeFalse();
+    });
+
     it('bounds the members it joins at the framework\'s own bound on a comma list', function () {
         // PHP joins any number and lets the 64-character floor refuse the result; nginx has
         // no loop, so each member is one more statement and one more regex pass per request.
