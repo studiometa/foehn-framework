@@ -25,7 +25,7 @@ case "$(uname -m)" in
   aarch64)
     platform=linux-arm64
     set -- -DUSE_WASM_COMPATIBLE_SOURCE=OFF -DUSE_ONNX_SGEMM=OFF -DBUILD_ARCH=armv8-a \
-      "-DCMAKE_CXX_FLAGS=-DARM -DFMA -DSSE -include fenv.h -flax-vector-conversions -fno-strict-aliasing"
+      "-DCMAKE_CXX_FLAGS=-DARM -DFMA -DSSE -include fenv.h -include cstdint -flax-vector-conversions -fno-strict-aliasing"
     ;;
   *)
     echo "No build for $(uname -m)." >&2
