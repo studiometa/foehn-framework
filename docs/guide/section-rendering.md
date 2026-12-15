@@ -101,32 +101,40 @@ GET /projects/?type=web&foehn_sections=filters,archive-results
 
 The response is `text/html; charset=UTF-8`. Sections are concatenated in request order. Føhn supports `GET`, `HEAD` and `POST`; a `HEAD` response has no body. See [Forms that post to their section](#forms-that-post-to-their-section) for `POST`.
 
-The base `Fetch` component can keep a link or form destination as the no-JavaScript fallback and override only its AJAX request with `data-option-src`:
+The base `Fetch` component of `@studiometa/ui` 2 keeps a link or form destination as the no-JavaScript fallback. Its `params` option adds the section selection to the request only. `foehn_section_params()` writes this option:
 
-```html
+```twig
 <a
-  href="/projects/?page=2"
+  href="/projects/page/2/"
   data-component="Fetch"
-  data-option-src="/projects/?page=2&foehn_sections=archive-results"
->
+  data-option-history
+  data-option-params="{{ foehn_section_params('archive-results') }}">
   Next page
 </a>
 ```
 
-For a `GET` form, Fetch keeps the fixed section selection from `data-option-src` and adds the current form fields:
+The request is `/projects/page/2/?foehn_sections=archive-results`. The address bar and the history get `/projects/page/2/`. On back and forward, `Fetch` adds `params` again to the URL that the browser restores.
 
-```html
+For a `GET` form, `Fetch` adds the current form fields to the `action` URL, then adds `params`:
+
+```twig
 <form
   action="/projects/"
   method="get"
   data-component="Fetch"
-  data-option-src="/projects/?foehn_sections=filters,archive-results"
->
+  data-option-history
+  data-option-params="{{ foehn_section_params('filters,archive-results') }}">
   <!-- filters -->
 </form>
 ```
 
-Use `foehn_section_url()` when the section request targets the current page and must preserve its query state. Ask for several sections by separating their names with commas, exactly as the parameter carries them — up to the five a request accepts:
+Do not put a URL of the destination page in `src` on a link or a form with `history`. `src` is a fixed endpoint: `Fetch` replays it as it is on back and forward, so it loads that page again instead of the page that the browser restores. `@studiometa/ui` 2 warns about it with `fetch.src-copy-of-page`.
+
+::: warning Several sections and the page cache
+`Fetch` writes `params` with `URLSearchParams`, which encodes a comma as `%2C`: `foehn_sections=filters,archive-results` is sent as `foehn_sections=filters%2Carchive-results`, and a comma in the query string of the link is encoded too. Føhn reads the request correctly, but the page cache does not key a `%`, so that response is not cached. Ask for one section, on links with no comma, for a fragment that comes from the cache.
+:::
+
+Use `foehn_section_url()` for an element that has no destination of its own, such as a button, or for a request that does not write history. It gives the URL of the section request on the current page and keeps its query state. Ask for several sections by separating their names with commas, exactly as the parameter carries them — up to the five a request accepts:
 
 ```twig
 <button
@@ -137,16 +145,13 @@ Use `foehn_section_url()` when the section request targets the current page and 
 </button>
 ```
 
-Pass a normal target URL as the second argument for pagination or other links to another page. Føhn keeps the target path and query state, forces the URL onto the current origin, and adds the section selection:
+Pass a normal target URL as the second argument to request the sections of another page. Føhn keeps the target path and query state, forces the URL onto the current origin, and adds the section selection:
 
 ```twig
-<a
-  href="{{ page.link }}"
-  data-component="Fetch"
-  data-option-src="{{ foehn_section_url('archive-results', page.link) }}">
-  {{ page.title }}
-</a>
+{{ foehn_section_url('archive-results', page.link) }}
 ```
+
+For pagination links, numbered or "Load more", see [Pagination](/guide/pagination#with-section-rendering).
 
 Register the base `Fetch` component from `@studiometa/ui` with the action component used above:
 
@@ -160,7 +165,7 @@ registerComponent(Fetch);
 
 `Fetch` reads the returned HTML and replaces the element whose `id` matches the response wrapper. No JSON parsing and no Datastar integration are required.
 
-Leave `selector` at its default of `[id]` for a section request. The response holds only the wrappers of the sections that were asked for, so nothing else on the page can match — while a fetch of the whole page also matches the layout's own `id`s and replaces the form the visitor is using with the server's copy of it. Keep `history` on: `Fetch` pushes the element's own `action` or `href`, so `?foehn_sections=…` stays out of the address bar.
+Leave `selector` at its default of `[id]` for a section request. The response holds only the wrappers of the sections that were asked for, so nothing else on the page can match — while a fetch of the whole page also matches the layout's own `id`s and replaces the form the visitor is using with the server's copy of it. With `history`, `Fetch` pushes the element's own `action` or `href`, so `?foehn_sections=…` stays out of the address bar.
 
 ## Forms that post to their section
 

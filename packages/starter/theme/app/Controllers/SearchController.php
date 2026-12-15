@@ -21,10 +21,6 @@ final readonly class SearchController implements TemplateControllerInterface
     {
         $context = $context->with('search_query', get_search_query())->with('found_posts', WP::query()->found_posts);
 
-        if ($context->posts) {
-            $context = $context->with('pagination', $context->posts->pagination());
-        }
-
         return $this->view->render('pages/search', $context);
     }
 }

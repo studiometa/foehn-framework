@@ -22,7 +22,9 @@
         {% endfor %}
       </div>
 
-      {% include 'components/pagination.twig' %}
+      {% include 'components/pagination.twig' with {
+        pagination: foehn_pagination()
+      } %}
     {% else %}
       <p>
         {{ __('No results for your search.', 'starter-theme') }}

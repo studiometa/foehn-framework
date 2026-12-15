@@ -207,10 +207,15 @@ When using `#[AsMenu]` attributes, menus are automatically added to the context 
 
 ```php
 use Studiometa\Foehn\Helpers\WP;
+use Studiometa\Foehn\Query\Paginator;
 
 #[AsContextProvider('pages/archive*')]
 final class ArchiveContextProvider implements ContextProviderInterface
 {
+    public function __construct(
+        private readonly Paginator $paginator,
+    ) {}
+
     public function provide(TemplateContext $context): TemplateContext
     {
         if (!$context->posts) {
@@ -218,10 +223,8 @@ final class ArchiveContextProvider implements ContextProviderInterface
         }
 
         return $context
-            ->with('pagination', $context->posts->pagination())
-            ->with('found_posts', WP::query()->found_posts)
-            ->with('current_page', max(1, get_query_var('paged')))
-            ->with('total_pages', WP::query()->max_num_pages);
+            ->with('pagination', $this->paginator->paginate())
+            ->with('found_posts', WP::query()->found_posts);
     }
 }
 ```
@@ -249,6 +252,8 @@ final class SearchContextProvider implements ContextProviderInterface
 use Studiometa\Foehn\Contracts\Arrayable;
 use Studiometa\Foehn\Concerns\HasToArray;
 use Studiometa\Foehn\Helpers\WP;
+use Studiometa\Foehn\Query\Pagination;
+use Studiometa\Foehn\Query\Paginator;
 
 final readonly class ArchiveData implements Arrayable
 {
@@ -256,15 +261,17 @@ final readonly class ArchiveData implements Arrayable
 
     public function __construct(
         public int $foundPosts,
-        public int $currentPage,
-        public int $totalPages,
-        public ?object $pagination,
+        public Pagination $pagination,
     ) {}
 }
 
 #[AsContextProvider('pages/archive*')]
 final class ArchiveContextProvider implements ContextProviderInterface
 {
+    public function __construct(
+        private readonly Paginator $paginator,
+    ) {}
+
     public function provide(TemplateContext $context): TemplateContext
     {
         if (!$context->posts) {
@@ -273,9 +280,7 @@ final class ArchiveContextProvider implements ContextProviderInterface
 
         return $context->withDto(new ArchiveData(
             foundPosts: WP::query()->found_posts,
-            currentPage: max(1, get_query_var('paged')),
-            totalPages: WP::query()->max_num_pages,
-            pagination: $context->posts->pagination(),
+            pagination: $this->paginator->paginate(),
         ));
     }
 }

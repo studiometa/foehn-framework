@@ -59,6 +59,7 @@ export default defineConfig({
             { text: "Taxonomies", link: "/guide/taxonomies" },
             { text: "Querying Posts", link: "/guide/querying-posts" },
             { text: "Query Filters", link: "/guide/query-filters" },
+            { text: "Pagination", link: "/guide/pagination" },
             { text: "Menus", link: "/guide/menus" },
             { text: "Assets", link: "/guide/assets" },
             { text: "Images", link: "/guide/images" },

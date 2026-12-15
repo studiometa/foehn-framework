@@ -15,18 +15,10 @@
   </section>
 
   <section class="shell">
-    {% for post in posts %}
-      <a class="index-row" href="{{ post.link }}">
-        <span class="label index-number">{{ '%02d'|format(loop.index) }}</span>
-        <span><span class="index-row__title">{{ post.title }}</span></span>
-        <span class="index-row__aside label index-number">{{ post.date('Y') }}</span>
-      </a>
-    {% else %}
-      <p>{{ __('Nothing to show here.', 'demo-theme') }}</p>
-    {% endfor %}
-
-    {% if pagination %}
-      {% include 'components/pagination.twig' %}
-    {% endif %}
+    {#
+      A section, so "Load more" can ask for the next page of the list alone. See
+      `components/load-more.twig` for how the link and the list change in one swap.
+    #}
+    {{ foehn_section('archive-posts', { posts, pagination }) }}
   </section>
 {% endblock %}

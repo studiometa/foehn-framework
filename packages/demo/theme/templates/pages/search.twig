@@ -49,9 +49,8 @@
         <p>{{ __('No results.', 'demo-theme') }}</p>
       {% endfor %}
 
-      {% if pagination %}
-        {% include 'components/pagination.twig' %}
-      {% endif %}
+      {# `foehn_pagination()` in the template: the controller does not have to build it. #}
+      {% include 'components/pagination.twig' with { pagination: foehn_pagination() } %}
     </section>
   {% else %}
     {# Each post type with its best results, the most relevant type first. #}

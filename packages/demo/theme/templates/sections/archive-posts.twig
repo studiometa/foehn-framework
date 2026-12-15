@@ -1,0 +1,21 @@
+{#
+  One page of the fallback index, with a "Load more" link to the next one.
+
+  The wrapper id is the slot the previous page ended with, so the section response of
+  page N replaces the link of page N - 1. See `components/load-more.twig`.
+#}
+{% set offset = (pagination.current - 1) * fn('get_option', 'posts_per_page') %}
+
+<div id="archive-posts-after-{{ pagination.current - 1 }}">
+  {% for post in posts %}
+    <a class="index-row" href="{{ post.link }}">
+      <span class="label index-number">{{ '%02d'|format(offset + loop.index) }}</span>
+      <span><span class="index-row__title">{{ post.title }}</span></span>
+      <span class="index-row__aside label index-number">{{ post.date('Y') }}</span>
+    </a>
+  {% else %}
+    <p>{{ __('Nothing to show here.', 'demo-theme') }}</p>
+  {% endfor %}
+
+  {% include 'components/load-more.twig' with { pagination, section: 'archive-posts' } %}
+</div>

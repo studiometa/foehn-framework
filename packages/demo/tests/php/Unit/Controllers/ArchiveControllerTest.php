@@ -6,6 +6,7 @@ use Demo\Controllers\ArchiveController;
 use Studiometa\Foehn\Attributes\AsTemplateController;
 use Studiometa\Foehn\Contracts\TemplateControllerInterface;
 use Studiometa\Foehn\Contracts\ViewEngineInterface;
+use Studiometa\Foehn\Query\Paginator;
 
 describe('ArchiveController', function () {
     it('implements TemplateControllerInterface', function () {
@@ -29,12 +30,12 @@ describe('ArchiveController', function () {
         expect($templates)->toContain('taxonomy-*');
     });
 
-    it('requires ViewEngineInterface via constructor', function () {
+    it('requires the view engine and the paginator via constructor', function () {
         $ref = new ReflectionClass(ArchiveController::class);
-        $constructor = $ref->getConstructor();
-        $params = $constructor->getParameters();
+        $params = $ref->getConstructor()->getParameters();
 
-        expect($params)->toHaveCount(1);
-        expect($params[0]->getType()->getName())->toBe(ViewEngineInterface::class);
+        expect(array_map(static fn(ReflectionParameter $param): string => $param
+            ->getType()
+            ->getName(), $params))->toBe([ViewEngineInterface::class, Paginator::class]);
     });
 });

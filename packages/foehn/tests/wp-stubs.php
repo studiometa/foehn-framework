@@ -508,6 +508,13 @@ if (!class_exists('WP_Query')) {
     }
 }
 
+if (!class_exists('WP_Rewrite')) {
+    class WP_Rewrite
+    {
+        public string $pagination_base = 'page';
+    }
+}
+
 if (!class_exists('WP_User')) {
     class WP_User
     {

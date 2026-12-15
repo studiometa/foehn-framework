@@ -609,22 +609,21 @@ projects_index="$(curl -sk "$url/projects/")"
 grep -q 'data-component="Fetch"' <<<"$projects_index" || fail "project pagination does not use the base Fetch component"
 grep -q 'data-option-history' <<<"$projects_index" || fail "project pagination does not put the page it fetched in the URL"
 
-# This pair used to assert the opposite: that nothing here fetched a section URL, because
-# a section response carried `Cache-Control: private, no-store` and fetching one traded a
-# page served off a file for a fragment rendered every time. Section responses are stored
-# under the same rules as pages now — `foehn_sections` is a cache-key query argument — so
-# the archive fetches fragments, and both URLs below are cached.
-#
 # Spelled out in full rather than matched loosely, because the selection *is* the cache
 # key: a name added or dropped here is a different file, and a reader that disagrees about
 # which one silently misses.
-grep -q 'data-option-src="/projects/page/2/?foehn_sections=project-count,project-index"' <<<"$projects_index" ||
-	fail "project pagination does not fetch the count and the index as one section request"
+#
+# In `params`, not in `src`: `Fetch` replays a `src` as it is on back and forward, so a
+# `src` built from the link would load this page again instead of the restored one.
+grep -q 'data-option-params="{&quot;foehn_sections&quot;:&quot;project-count,project-index&quot;}"' <<<"$projects_index" ||
+	fail "project pagination does not ask for the count and the index through params"
+grep -q 'href="[^"]*/projects/page/2/"' <<<"$projects_index" ||
+	fail "project pagination does not link to the clean URL of page two"
 
 # The filter form is a section too, and it asks for itself: its facet counts, its dead-end
 # options, its ticked boxes and its Reset link are all answers to the current URL that only
 # the server can give.
-grep -q 'data-option-src="/projects/?foehn_sections=project-count,project-filters,project-index"' <<<"$projects_index" ||
+grep -q 'data-option-params="{&quot;foehn_sections&quot;:&quot;project-count,project-filters,project-index&quot;}"' <<<"$projects_index" ||
 	fail "the filter form does not request its own section alongside the count and the index"
 grep -q 'id="foehn-section-project-filters"' <<<"$projects_index" || fail "the filter form is not a section"
 # `morph` is load-bearing, not cosmetic. The default `replace` calls replaceWith, which
@@ -636,11 +635,22 @@ project_section="$(curl -sk "$url/projects/page/2/?foehn_sections=project-count,
 grep -q 'id="foehn-section-project-index"' <<<"$project_section" || fail "the page-two section request returned no project index wrapper"
 grep -q 'id="foehn-section-project-count"' <<<"$project_section" || fail "the page-two section request returned no count wrapper, so the count would go stale on paging"
 grep -q '<html' <<<"$project_section" && fail "the page-two section request returned a full page"
-# `href` only. Pagination inside a section response now carries a section URL in
-# `data-option-src` on purpose; what must stay clean is the link a visitor without
-# JavaScript follows, and the one `history` pushes.
+# The links of a section response are page URLs: the link a visitor without JavaScript
+# follows, and the one `history` pushes.
 grep -qE 'href="[^"]*foehn_sections=' <<<"$project_section" && fail "pagination inside a section response retained the section control parameter in its fallback URL"
 printf '✓ %s\n' "project pagination fetches a section URL and gets a fragment back"
+
+# Load more on the journal: the section of page two replaces the slot that the link of
+# page one is in, so the list grows and the link moves on in one `replace` swap.
+journal="$(curl -sk "$url/journal/")"
+if grep -q 'class="load-more__link"' <<<"$journal"; then
+	grep -q 'id="archive-posts-after-1"' <<<"$journal" || fail "the journal has a load more link and no slot for page two"
+	grep -q 'data-option-selector="#archive-posts-after-1"' <<<"$journal" || fail "the load more link does not replace its own slot"
+	journal_section="$(curl -sk "$url/journal/page/2/?foehn_sections=archive-posts")"
+	grep -q 'id="archive-posts-after-1"' <<<"$journal_section" || fail "the section of page two is not wrapped in the slot of page one"
+	grep -qE 'href="[^"]*foehn_sections=' <<<"$journal_section" && fail "the section of page two links to a section URL"
+	printf '✓ %s\n' "the journal loads its next page into the slot of the load more link"
+fi
 
 # The form rendered for two different URLs, which is the whole reason it is a section.
 filtered_form="$(curl -sk "$url/projects/?project_category%5B%5D=still-life&foehn_sections=project-filters" | tr '\n' ' ')"

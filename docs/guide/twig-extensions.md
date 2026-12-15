@@ -395,7 +395,20 @@ See [Query Filters](/guide/query-filters).
 {{ foehn_section('archive-results', { posts }) }}
 ```
 
+`foehn_section_params(selection)` gives the `params` option of a `Fetch` link or form, `{"foehn_sections":"…"}`. Use it on an element with `history`: a `src` built from the destination makes back and forward load the wrong page.
+
 See [Section Rendering](/guide/section-rendering).
+
+### PaginationExtension
+
+`foehn_pagination(query = null, mid_size = 2, end_size = 1, page_parameter = null, base_url = null)` gives the `Pagination` of the main query, or of a `WP_Query` or Timber `PostQuery`:
+
+```twig
+{% set pagination = foehn_pagination() %}
+{% set pagination = foehn_pagination(projects, mid_size: 1) %}
+```
+
+See [Pagination](/guide/pagination).
 
 ### QueryExtension
 

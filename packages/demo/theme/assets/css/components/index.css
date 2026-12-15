@@ -921,3 +921,19 @@
   padding: 0.125rem 0.5rem;
   border: var(--rule-width) solid var(--color-ink);
 }
+
+/* ── Load more ──────────────────────────────────────────── */
+
+.load-more:not(:empty) {
+  display: flex;
+  justify-content: center;
+  margin-top: 3rem;
+}
+
+.load-more__link {
+  font-size: var(--text-small);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  border-bottom: var(--rule-width) solid var(--color-ink);
+}

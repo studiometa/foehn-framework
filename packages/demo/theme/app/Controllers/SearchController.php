@@ -37,10 +37,6 @@ final readonly class SearchController implements TemplateControllerInterface
             ->with('found_posts', WP::query()->found_posts)
             ->with('groups', array_map(self::group(...), $this->groups->for(perGroup: 3)));
 
-        if ($context->posts) {
-            $context = $context->with('pagination', $context->posts->pagination());
-        }
-
         return $this->view->render('pages/search', $context);
     }
 

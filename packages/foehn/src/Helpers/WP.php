@@ -6,6 +6,7 @@ namespace Studiometa\Foehn\Helpers;
 
 use WP_Post;
 use WP_Query;
+use WP_Rewrite;
 use WP_User;
 use wpdb;
 
@@ -37,6 +38,17 @@ final class WP
         // @mago-expect lint:no-global
         /** @var WP_Query */
         return $GLOBALS['wp_query'];
+    }
+
+    /**
+     * Get the rewrite rules object, or null before WordPress sets it up.
+     */
+    public static function rewrite(): ?WP_Rewrite
+    {
+        // @mago-expect lint:no-global
+        $rewrite = $GLOBALS['wp_rewrite'] ?? null;
+
+        return $rewrite instanceof WP_Rewrite ? $rewrite : null;
     }
 
     /**

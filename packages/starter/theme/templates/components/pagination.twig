@@ -1,7 +1,22 @@
-{% if pagination %}
+{#
+  Numbered pagination, from `foehn_pagination()`.
+
+  Each link is a real page URL, so the pagination works without JavaScript.
+
+  With `pagination_sections` (one section name, such as 'posts'), `Fetch` asks for that
+  section of the destination and replaces it in place. `params` adds `foehn_sections` to
+  the request only: the address bar and the history get the page URL, and back and
+  forward load the section of the page they restore.
+#}
+{% if pagination and pagination.hasPages %}
+  {% set fetch_attributes = pagination_sections is defined
+    ? ' data-component="Fetch" data-option-history data-option-params="' ~ foehn_section_params(pagination_sections)|e ~ '"'
+    : ''
+  %}
+
   <nav class="pagination" aria-label="{{ __('Pagination', 'starter-theme') }}">
     {% if pagination.prev %}
-      <a href="{{ pagination.prev.link }}" class="pagination__prev" aria-label="{{ __('Previous page', 'starter-theme') }}">
+      <a href="{{ pagination.prev.link }}" class="pagination__prev" rel="prev"{{ fetch_attributes|raw }}>
         {{ icon('arrow-left', { size: 16 }) }} {{ __('Previous', 'starter-theme') }}
       </a>
     {% endif %}
@@ -9,19 +24,21 @@
     <ul class="pagination__pages">
       {% for page in pagination.pages %}
         <li>
-          {% if page.current %}
+          {% if page.isEllipsis %}
+            <span class="pagination__ellipsis" aria-hidden="true">{{ page.title }}</span>
+          {% elseif page.current %}
             <span class="pagination__page pagination__page--current" aria-current="page">
               {{ page.title }}
             </span>
           {% else %}
-            <a href="{{ page.link }}" class="pagination__page">{{ page.title }}</a>
+            <a href="{{ page.link }}" class="pagination__page"{{ fetch_attributes|raw }}>{{ page.title }}</a>
           {% endif %}
         </li>
       {% endfor %}
     </ul>
 
     {% if pagination.next %}
-      <a href="{{ pagination.next.link }}" class="pagination__next" aria-label="{{ __('Next page', 'starter-theme') }}">
+      <a href="{{ pagination.next.link }}" class="pagination__next" rel="next"{{ fetch_attributes|raw }}>
         {{ __('Next', 'starter-theme') }} {{ icon('arrow-right', { size: 16 }) }}
       </a>
     {% endif %}
