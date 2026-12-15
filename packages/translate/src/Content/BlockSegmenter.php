@@ -149,7 +149,8 @@ final readonly class BlockSegmenter
         $alts = [];
         $source = (string) preg_replace_callback(
             '/(<img\b[^>]*?\salt=")([^"]*)(")/i',
-            static function (array $match) use (&$alts): string {                $alt = html_entity_decode($match[2], ENT_QUOTES | ENT_HTML5);
+            static function (array $match) use (&$alts): string {
+                $alt = html_entity_decode($match[2], ENT_QUOTES | ENT_HTML5);
 
                 if (trim($alt) === '') {
                     return $match[0];
