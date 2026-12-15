@@ -60,9 +60,9 @@ final class SectionExtension extends AbstractExtension
      * one, and `@studiometa/ui` 2 warns with `fetch.src-copy-of-page`. `params` adds the
      * selection to each request only: the address bar and the history keep the page URL.
      *
-     * Ask for one section when the page cache is on. `Fetch` writes `params` with
-     * `URLSearchParams`, which encodes the comma of `list,count` as `%2C`, and the cache
-     * does not key a `%`, so a selection of several sections is never served from a file.
+     * `Fetch` writes `params` with `URLSearchParams`, which encodes the comma of
+     * `list,count` as `%2C`. The page cache keys the decoded value, so the PHP drop-in
+     * serves the same file as for `list,count`; nginx declines the encoded form.
      *
      * The JSON comes back escaped for an HTML attribute and marked safe. Timber turns
      * autoescape off, and a bare `"` would end the attribute at `{`.
