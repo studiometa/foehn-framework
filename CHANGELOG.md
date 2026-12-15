@@ -5,6 +5,43 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.15.0-beta.6 - 2026-12-15
+
+### Added
+
+- A section request accepts `POST`, so a form can post to its own section and `Fetch` replaces the form with the result: `POST /contact/?foehn_sections=contact-form` runs the same controller and page template as `POST /contact/`. Before the controller runs, Føhn answers `403` to a `POST` from another origin (`Sec-Fetch-Site`, else `Origin` against the `Host` of the request), so the form needs no nonce and the page stays in the page cache ([#536])
+- `AllowedBlocksConfig` (`app/allowed-blocks.config.php`) sets the blocks that the editor offers: one list for all posts (`blocks`), one for each post type (`postTypes`) and one for each page template (`templates`, the file without `.php`). The most specific list replaces the others. An entry is a block name or a pattern with `*`, such as `acf/*`. Føhn applies the lists with the `allowed_block_types_all` filter, so a project no longer writes this filter by hand ([#542])
+- `foehn_pagination()` in Twig and the `Query\Paginator` service give a typed `Query\Pagination` for the main query, a `WP_Query` or a Timber `PostQuery`: the current page, the number of pages and of posts, the previous and next links, and the page links with ellipses. Its links keep the query string as it was written (`?genre=rock,jazz` stays a URL the page cache keys), and drop `foehn_sections` and the ignored query arguments of the page cache. The property names are the ones of Timber's pagination, but an ellipsis has no `link` (test `page.isEllipsis`), and `prev` and `next` are `null` when there is no such page ([#543])
+- `PostQueryBuilder::paginate($perPage)` runs a query for one page, read from the request, and returns a Timber `PostQuery` that `foehn_pagination()` can paginate ([#543])
+- `foehn_section_params('posts')` gives the `params` option of a `Fetch` link or form that asks for sections of its destination. Use it rather than `data-option-src="{{ foehn_section_url(…) }}"` on an element with `data-option-history`: `@studiometa/ui` 2 replays a `src` as it is on back and forward, so it loads the wrong page ([#543])
+- The starter's pagination component uses `foehn_pagination()`, shows ellipses, and changes the page of the archive in place through the `posts` section ([#543])
+- A WPML adapter for the `Multilingual` contract, `Studiometa\Foehn\Integrations\Wpml\Wpml`: when WPML is active and its setup is done, `multilingual()` gives it, and the language switcher (`languages()` in Twig and PHP), the purge of the translations of a post, the translatable settings, the search indexes and the place locator work with WPML as with Polylang, with no change in the templates ([#544])
+- `Multilingual::queryLanguage()` gives the `lang` query argument for a language or for every language (`''` for Polylang, `all` for WPML), and `Multilingual::inLanguage()` runs a callback in a language ([#544])
+- `studiometa/foehn-acf`: `#[AsAcfLayout]` makes a class a layout of ACF flexible content fields, with its fields, its template (`flexible/<name>` by default) and a `compose()` for the data of the template. An `#[AsAcfBlock]` class is a layout too, with no change: the same fields, `compose()` and template serve the block editor and the field ([#545])
+- `studiometa/foehn-acf`: `AcfLayouts::of(QuoteLayout::class, HeroBlock::class)` gives the layouts of a flexible content field to acf-builder's `addLayouts()`. Each layout is named after the `name` of its attribute and labelled with its `title`, and the keys of its fields come from the layout name, so a renamed class keeps its content ([#545])
+- `studiometa/foehn-acf`: the `flexible()` Twig function renders a flexible content field layout by layout: `{{ flexible(post, 'sections') }}` reads the field with the Timber transforms of block fields, and `{{ flexible(items) }}` renders rows already read, such as a flexible content field inside a layout ([#545])
+- `studiometa/foehn-acf`: `AcfBlockRenderer::renderFields()` renders an ACF block with field values read elsewhere, and `AcfBlockFields::field()` reads one field of a post, a term, a user or an options page with the transforms of block fields ([#545])
+
+### Changed
+
+- While the discovery cache is on, the discovery locations and the `*.config.php` files are kept in `wp-content/cache/foehn/bootstrap.php`: a request no longer reads `vendor/composer/installed.json` or walks the directories, which saves about 3.4 ms per request in the benchmark ([#539])
+- The boot cache follows the `*.config.php` files of the project: a request checks the modification time of each directory of the project's discovery locations, so a config file that is added, renamed or deleted is found by the next request, with no `discovery:clear` ([#539])
+- `wp foehn discovery:clear` and `wp foehn discovery:generate` also delete this boot cache ([#539])
+- **Breaking:** a class that implements `Studiometa\Foehn\Contracts\Multilingual` must also implement `queryLanguage()` and `inLanguage()` ([#544])
+- The Polylang guide is now the Multilingual guide (`/guide/multilingual`), for Polylang and WPML. `/guide/polylang` links to its sections ([#544])
+
+### Fixed
+
+- The page cache keys a percent-encoded value decoded, so `?foehn_sections=list%2Ccount` and `?genre=rock%2Cjazz` use the file of `?foehn_sections=list,count` and `?genre=rock,jazz` instead of bypassing the cache. The `Fetch` component of `@studiometa/ui` sends this encoded form for its `params`. The drop-in serves the encoded form, and nginx serves the comma form only. A `+`, a double encoding, an encoded name and a member of `name[]` that decodes to a comma are still a bypass ([#546])
+
+[#536]: https://github.com/studiometa/foehn-framework/pull/536
+[#539]: https://github.com/studiometa/foehn-framework/pull/539
+[#542]: https://github.com/studiometa/foehn-framework/pull/542
+[#543]: https://github.com/studiometa/foehn-framework/pull/543
+[#544]: https://github.com/studiometa/foehn-framework/pull/544
+[#545]: https://github.com/studiometa/foehn-framework/pull/545
+[#546]: https://github.com/studiometa/foehn-framework/pull/546
+
 ## 0.15.0-beta.5 - 2026-12-14
 
 ### Added

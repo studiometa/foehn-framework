@@ -1,6 +1,0 @@
-### Added
-
-- `foehn_pagination()` in Twig and the `Query\Paginator` service give a typed `Query\Pagination` for the main query, a `WP_Query` or a Timber `PostQuery`: the current page, the number of pages and of posts, the previous and next links, and the page links with ellipses. Its links keep the query string as it was written (`?genre=rock,jazz` stays a URL the page cache keys), and drop `foehn_sections` and the ignored query arguments of the page cache. The property names are the ones of Timber's pagination, but an ellipsis has no `link` (test `page.isEllipsis`), and `prev` and `next` are `null` when there is no such page
-- `PostQueryBuilder::paginate($perPage)` runs a query for one page, read from the request, and returns a Timber `PostQuery` that `foehn_pagination()` can paginate
-- `foehn_section_params('posts')` gives the `params` option of a `Fetch` link or form that asks for sections of its destination. Use it rather than `data-option-src="{{ foehn_section_url(…) }}"` on an element with `data-option-history`: `@studiometa/ui` 2 replays a `src` as it is on back and forward, so it loads the wrong page
-- The starter's pagination component uses `foehn_pagination()`, shows ellipses, and changes the page of the archive in place through the `posts` section
