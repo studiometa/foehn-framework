@@ -12,7 +12,7 @@ use Studiometa\Foehn\Translate\Config\TranslationConfig;
  * The `bergamot` driver needs `studiometa/foehn-bergamot`, which the demo does not install: without it,
  * the command says "skipped". `wp foehn-translate strings --from-memory` still writes the file.
  *
- * Run `wp foehn-translate strings` after a change to the strings of the theme.
+ * Run `wp foehn-translate strings` after a change to the strings of the theme. `wp foehn-translate content` translates the posts into drafts, and needs Polylang.
  */
 return new TranslationConfig(source: 'en', languages: [
     'fr' => ['locale' => 'fr_FR'],

@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// The lock tests use the database double of the framework tests.
+require_once dirname(__DIR__, 2) . '/foehn/tests/helpers.php';
+
 /**
  * A new temporary directory.
  */

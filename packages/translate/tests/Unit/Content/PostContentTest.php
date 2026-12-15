@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+use Studiometa\Foehn\Translate\Config\TargetLanguage;
+use Studiometa\Foehn\Translate\Content\BlockSegmenter;
+use Studiometa\Foehn\Translate\Content\PostContent;
+use Studiometa\Foehn\Translate\Content\SegmentTranslator;
+use Studiometa\Foehn\Translate\Memory\TranslationMemory;
+use Studiometa\Foehn\Translate\Run\Budget;
+use Studiometa\Foehn\Translate\Tests\Support\RecordingTranslator;
+
+beforeEach(function () {
+    $this->directory = translateTempDirectory();
+    $this->segments = new SegmentTranslator(
+        new TranslationMemory($this->directory),
+        new RecordingTranslator(),
+        new TargetLanguage('fr', 'fr_FR', 'en-fr', 'fake'),
+        Budget::unlimited(),
+    );
+    // The content of these tests is JSON: one paragraph block for each HTML string.
+    $this->content = new PostContent(
+        new BlockSegmenter(static fn(): array => []),
+        static fn(string $content): array => array_map(
+            static fn(string $html): array => [
+                'blockName' => 'core/paragraph',
+                'attrs' => [],
+                'innerBlocks' => [],
+                'innerHTML' => $html,
+                'innerContent' => [$html],
+            ],
+            json_decode($content, true),
+        ),
+        static fn(array $blocks): string => (string) json_encode(array_column($blocks, 'innerHTML')),
+    );
+});
+
+afterEach(function () {
+    translateRemoveDirectory($this->directory);
+});
+
+describe('PostContent', function () {
+    it('translates the title, the excerpt and the blocks', function () {
+        $result = $this->content->translate('Title', '["<p>One<\/p>","<p>Two<\/p>"]', 'Short', $this->segments);
+
+        expect($result)->toBe([
+            'title' => '[fr] Title',
+            'content' => '["[fr] <p>One<\/p>","[fr] <p>Two<\/p>"]',
+            'excerpt' => '[fr] Short',
+        ]);
+    });
+
+    it('keeps an empty excerpt, and a content with no text, as they are', function () {
+        $result = $this->content->translate('', '[]', '', $this->segments);
+
+        expect($result)->toBe(['title' => '', 'content' => '[]', 'excerpt' => '']);
+    });
+});

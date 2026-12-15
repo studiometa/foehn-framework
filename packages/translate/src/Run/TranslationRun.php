@@ -1,0 +1,331 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Studiometa\Foehn\Translate\Run;
+
+use Closure;
+use InvalidArgumentException;
+use Studiometa\Foehn\Contracts\Multilingual;
+use Studiometa\Foehn\Contracts\MultilingualWriter;
+use Studiometa\Foehn\Translate\Config\TargetLanguage;
+use Studiometa\Foehn\Translate\Config\TranslationConfig;
+use Studiometa\Foehn\Translate\Content\BlockSegmenter;
+use Studiometa\Foehn\Translate\Content\ContentTranslator;
+use Studiometa\Foehn\Translate\Content\FoehnBlocks;
+use Studiometa\Foehn\Translate\Content\Outcome;
+use Studiometa\Foehn\Translate\Content\PostContent;
+use Studiometa\Foehn\Translate\Content\SegmentTranslator;
+use Studiometa\Foehn\Translate\Content\Status;
+use Studiometa\Foehn\Translate\Drivers\Translators;
+use Studiometa\Foehn\Translate\Exceptions\IncompleteException;
+use Studiometa\Foehn\Translate\Exceptions\TranslatorException;
+use Studiometa\Foehn\Translate\Exceptions\UnavailableException;
+use Studiometa\Foehn\Translate\Memory\TranslationMemory;
+use Studiometa\Foehn\Translate\Strings\StringsRunner;
+use WP_Post;
+
+use function Studiometa\Foehn\multilingual;
+use function Studiometa\Foehn\multilingualWriter;
+
+/**
+ * The work of `wp foehn-translate content`, `status` and `run`, and of the daily job.
+ *
+ * Content needs Polylang, the only adapter that writes translations. With WPML the strings are
+ * translated and the content is skipped. One run at a time translates content: a second run stops
+ * at once ({@see RunLock}).
+ */
+final readonly class TranslationRun
+{
+    public function __construct(
+        private TranslationConfig $config,
+        private Translators $translators,
+        private FoehnBlocks $blocks,
+    ) {}
+
+    /**
+     * Why the content cannot be translated on this site, or null when it can.
+     */
+    public function contentProblem(): ?string
+    {
+        if (multilingual() === null) {
+            return 'No multilingual plugin is active. Translating content needs Polylang.';
+        }
+
+        if (multilingualWriter() === null) {
+            return 'Translating content needs Polylang. The active multilingual plugin cannot write translations yet. The strings can still be translated.';
+        }
+
+        return null;
+    }
+
+    /**
+     * The posts to translate: published, in the source language, of the translated post types.
+     *
+     * @param list<int>|null $ids Only these posts.
+     *
+     * @return list<WP_Post>
+     *
+     * @throws InvalidArgumentException When the post type is not translated.
+     */
+    public function sources(?string $postType = null, ?array $ids = null): array
+    {
+        $multilingual = multilingual() ?? throw new InvalidArgumentException('No multilingual plugin is active.');
+
+        if ($postType !== null && !$multilingual->isTranslatedPostType($postType)) {
+            throw new InvalidArgumentException(sprintf(
+                'The post type "%s" is not translated by the multilingual plugin.',
+                $postType,
+            ));
+        }
+
+        $types = $postType !== null ? [$postType] : array_values(array_filter(array_map(strval(...), get_post_types([
+                'public' => true,
+            ])), static fn(string $type): bool => $type !== 'attachment' && $multilingual->isTranslatedPostType($type)));
+
+        if ($types === []) {
+            return [];
+        }
+
+        $query = [
+            'post_type' => $types,
+            'post_status' => 'publish',
+            'numberposts' => -1,
+            'orderby' => 'ID',
+            'order' => 'ASC',
+            'lang' => $multilingual->queryLanguage(null),
+            'suppress_filters' => false,
+        ];
+
+        if ($ids !== null) {
+            $query['post__in'] = $ids;
+        }
+
+        $posts = [];
+
+        // @mago-expect analysis:possibly-invalid-argument
+        foreach (get_posts($query) as $post) {
+            if (!($post instanceof WP_Post && $multilingual->language($post) === $this->config->source)) {
+                continue;
+            }
+
+            $posts[] = $post;
+        }
+
+        return $posts;
+    }
+
+    /**
+     * Translate posts into languages, within a budget.
+     *
+     * @param array<string, TargetLanguage> $targets
+     * @param list<WP_Post> $posts
+     * @param int $limit The most translations to write. 0 is no limit.
+     */
+    public function content(array $targets, array $posts, int $limit, Budget $budget, Output $output): ContentReport
+    {
+        return (
+            $this->locked(fn(): ContentReport => $this->translatePosts(
+                $targets,
+                $posts,
+                $limit,
+                $budget,
+                $output,
+            ), $output) ?? $this->lockedReport()
+        );
+    }
+
+    /**
+     * Translate the strings, then the content, within one budget.
+     *
+     * @return ContentReport|null The report of the content, or null when the content was skipped.
+     */
+    public function run(Budget $budget, Output $output): ?ContentReport
+    {
+        $targets = $this->config->targets();
+
+        if ($targets === []) {
+            $output->warning('TranslationConfig has no language: there is nothing to translate.');
+
+            return null;
+        }
+
+        return $this->locked(function () use ($targets, $budget, $output): ?ContentReport {
+            new StringsRunner($this->config, $this->translators)->run($targets, false, null, $budget, $output);
+
+            $problem = $this->contentProblem();
+
+            if ($problem !== null) {
+                $output->warning('Content skipped: ' . $problem);
+
+                return null;
+            }
+
+            return $this->translatePosts($targets, $this->sources(), 0, $budget, $output);
+        }, $output);
+    }
+
+    /**
+     * The status of posts in each language.
+     *
+     * @param array<string, TargetLanguage> $targets
+     * @param list<WP_Post> $posts
+     *
+     * @return array<string, array<string, list<int>>> The post ids, by language code and status value.
+     */
+    public function statuses(array $targets, array $posts): array
+    {
+        $multilingual = multilingual() ?? throw new InvalidArgumentException('No multilingual plugin is active.');
+        $translator = $this->translator($multilingual, null);
+        $statuses = [];
+
+        foreach ($targets as $code => $language) {
+            $statuses[$code] = array_fill_keys(array_column(Status::cases(), 'value'), []);
+
+            foreach ($posts as $post) {
+                $statuses[$code][$translator->status($post, $language->code)->value][] = $post->ID;
+            }
+        }
+
+        return $statuses;
+    }
+
+    /**
+     * @param array<string, TargetLanguage> $targets
+     * @param list<WP_Post> $posts
+     */
+    private function translatePosts(
+        array $targets,
+        array $posts,
+        int $limit,
+        Budget $budget,
+        Output $output,
+    ): ContentReport {
+        $report = new ContentReport();
+        $multilingual = multilingual() ?? throw new InvalidArgumentException('No multilingual plugin is active.');
+        $translator = $this->translator($multilingual, multilingualWriter());
+        $memory = new TranslationMemory($this->config->memoryDirectory());
+
+        foreach ($targets as $language) {
+            try {
+                $segments = new SegmentTranslator(
+                    $memory,
+                    $this->translators->for($language),
+                    $language,
+                    $budget,
+                    batchSize: $this->config->batchSize,
+                );
+            } catch (TranslatorException $exception) {
+                $output->warning(sprintf('%s: failed: %s', $language->code, $exception->getMessage()));
+
+                continue;
+            }
+
+            foreach ($posts as $post) {
+                if ($budget->expired() || $limit > 0 && $report->written() >= $limit) {
+                    $report->stopped = true;
+                    $output->warning(sprintf(
+                        $budget->expired()
+                            ? 'The time budget ended the run. Run the command again for the rest.'
+                            : 'The limit of %d translations is reached. Run the command again for the rest.',
+                        $limit,
+                    ));
+
+                    break 2;
+                }
+
+                try {
+                    $outcome = $translator->translate($post, $language, $segments);
+                } catch (IncompleteException $exception) {
+                    $report->stopped = true;
+                    $output->warning(sprintf(
+                        '%s: stopped: %s Run the command again for the rest.',
+                        $language->code,
+                        $exception->getMessage(),
+                    ));
+
+                    break 2;
+                } catch (UnavailableException $exception) {
+                    $output->warning(sprintf('%s: skipped: %s', $language->code, $exception->getMessage()));
+
+                    continue 2;
+                } catch (TranslatorException $exception) {
+                    $report->failed++;
+                    $output->warning(sprintf(
+                        '%s: post %d failed: %s',
+                        $language->code,
+                        $post->ID,
+                        $exception->getMessage(),
+                    ));
+
+                    continue;
+                }
+
+                match ($outcome) {
+                    Outcome::Created => $report->created++,
+                    Outcome::Updated => $report->updated++,
+                    Outcome::UpToDate => $report->upToDate++,
+                    Outcome::Edited => $report->edited++,
+                };
+
+                if ($outcome === Outcome::Created || $outcome === Outcome::Updated) {
+                    $output->log(sprintf('%s: post %d %s.', $language->code, $post->ID, $outcome->value));
+                }
+            }
+
+            if ($segments->rejected > 0) {
+                $output->warning(sprintf(
+                    '%s: %d text%s kept in the source language: the translation changed its placeholders or its tags.',
+                    $language->code,
+                    $segments->rejected,
+                    $segments->rejected === 1 ? '' : 's',
+                ));
+            }
+        }
+
+        return $report;
+    }
+
+    private function translator(Multilingual $multilingual, ?MultilingualWriter $writer): ContentTranslator
+    {
+        return new ContentTranslator(
+            $this->config,
+            $multilingual,
+            $writer,
+            new PostContent(new BlockSegmenter($this->blocks->translatable(...))),
+        );
+    }
+
+    /**
+     * Run some work while this run holds the lock. Null when another run holds it.
+     *
+     * @template T
+     * @param Closure(): T $work
+     * @return T|null
+     */
+    private function locked(Closure $work, Output $output): mixed
+    {
+        $lock = new RunLock();
+        $token = $lock->acquire(time());
+
+        if ($token === null) {
+            $output->warning('Another translation run is in progress. Nothing was done.');
+
+            return null;
+        }
+
+        try {
+            return $work();
+        } finally {
+            $lock->release($token);
+        }
+    }
+
+    private function lockedReport(): ContentReport
+    {
+        $report = new ContentReport();
+        $report->locked = true;
+
+        return $report;
+    }
+}
