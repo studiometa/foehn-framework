@@ -138,33 +138,46 @@ final readonly class BlockSegmenter
     }
 
     /**
+     * The alt texts leave the chunk before the HTML segment, so the engine never sees them. Each one is
+     * a text segment of its own, and its translation goes back in its place.
+     *
      * @param Closure(string, Format): string $visit
      */
     private function chunk(string $chunk, Closure $visit): string
     {
-        $translated = trim(strip_tags($chunk)) === ''
-            ? $chunk
-            : HtmlForm::restore($chunk, $visit($chunk, Format::Html));
-
-        return (string) preg_replace_callback(
+        /** @var array<string, array{string, string}> $alts */
+        $alts = [];
+        $source = (string) preg_replace_callback(
             '/(<img\b[^>]*?\salt=")([^"]*)(")/i',
-            static function (array $match) use ($visit): string {
-                $alt = html_entity_decode($match[2], ENT_QUOTES | ENT_HTML5);
+            static function (array $match) use (&$alts): string {                $alt = html_entity_decode($match[2], ENT_QUOTES | ENT_HTML5);
 
                 if (trim($alt) === '') {
                     return $match[0];
                 }
 
-                $translation = $visit($alt, Format::Text);
+                $marker = "\u{E000}" . count($alts) . "\u{E000}";
+                $alts[$marker] = [$alt, $match[2]];
 
-                // An alt that does not change keeps its own escaping.
-                if ($translation === $alt) {
-                    return $match[0];
-                }
-
-                return $match[1] . htmlspecialchars($translation, ENT_COMPAT | ENT_HTML5 | ENT_SUBSTITUTE) . $match[3];
+                return $match[1] . $marker . $match[3];
             },
-            $translated,
+            $chunk,
         );
+
+        $translated = trim(strip_tags($source)) === ''
+            ? $source
+            : HtmlForm::restore($source, $visit($source, Format::Html));
+
+        foreach ($alts as $marker => [$alt, $raw]) {
+            $translation = $visit($alt, Format::Text);
+
+            // An alt that does not change keeps its own escaping.
+            $value = $translation === $alt
+                ? $raw
+                : htmlspecialchars($translation, ENT_COMPAT | ENT_HTML5 | ENT_SUBSTITUTE);
+
+            $translated = str_replace($marker, $value, $translated);
+        }
+
+        return $translated;
     }
 }

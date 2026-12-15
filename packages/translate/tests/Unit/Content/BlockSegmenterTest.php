@@ -92,11 +92,32 @@ describe('BlockSegmenter', function () {
         $html = '<figure class="wp-block-image"><img src="a.jpg" alt="A red door"/><figcaption class="wp-element-caption">Front</figcaption></figure>';
         $blocks = [segmentBlock('core/image', ['id' => 4], [], [$html])];
 
-        expect(segmentsOf($this->segmenter, $blocks))->toBe([['html', $html], ['text', 'A red door']]);
+        $segments = segmentsOf($this->segmenter, $blocks);
+
+        expect($segments)->toHaveCount(2);
+        expect($segments[0][0])->toBe('html');
+        expect($segments[0][1])->not->toContain('A red door')->toContain('Front', 'src="a.jpg"');
+        expect($segments[1])->toBe(['text', 'A red door']);
 
         $mapped = $this->segmenter->map($blocks, static fn(string $text, Format $format): string => $format === Format::Text ? 'Une porte rouge' : $text);
 
         expect($mapped[0]['innerContent'][0])->toContain('alt="Une porte rouge"', 'src="a.jpg"');
+    });
+
+    it('visits an alt once, from its source, and keeps it out of the HTML segment', function () {
+        $html = '<p>Hello</p><figure><img src="a.jpg" alt="A red door"/></figure>';
+        $blocks = [segmentBlock('core/image', [], [], [$html])];
+        $calls = [];
+
+        $mapped = $this->segmenter->map($blocks, static function (string $text, Format $format) use (&$calls): string {
+            $calls[] = [$format->value, $text];
+
+            return '[fr] ' . $text;
+        });
+
+        expect(array_filter($calls, static fn(array $call): bool => str_contains($call[1], 'A red door')))->toHaveCount(1);
+        expect($calls[1])->toBe(['text', 'A red door']);
+        expect($mapped[0]['innerContent'][0])->toContain('alt="[fr] A red door"')->not->toContain('[fr] [fr]');
     });
 
     it('keeps the escaping of an alt that does not change, and escapes one that does', function () {
