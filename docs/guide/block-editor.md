@@ -218,6 +218,34 @@ It is also what makes the rest of this page possible. The canvas can show the re
 
 Every Foehn block also gets `supports.html` set to `false` by default, for the same reason: "Edit as HTML" lets an author hand-edit the serialized block markup, which only makes sense for a block with real saved output to edit. A dynamic block has none, so the option can only ever produce an invalid block. An explicit `supports: ['html' => true]` on a block still wins if a project genuinely needs it.
 
+## Allowed blocks
+
+By default, the editor offers all the registered blocks. To offer only the blocks of the project and a few core blocks, write their lists in `allowed-blocks.config.php`: one list for all posts, and one list for each post type or page template that needs a different one.
+
+```php
+// app/allowed-blocks.config.php
+use Studiometa\Foehn\Config\AllowedBlocksConfig;
+
+$content = ['core/paragraph', 'core/heading', 'core/list', 'core/list-item', 'acf/*'];
+
+return new AllowedBlocksConfig(
+    blocks: $content,
+    postTypes: ['product' => ['core/paragraph', 'acf/product-*']],
+    templates: ['page-landing' => [...$content, 'core/columns', 'core/column']],
+);
+```
+
+The editor of a post gets the list of its page template, else the list of its post type, else `blocks`. The most specific list **replaces** the others; it does not add to them. To extend a list, spread it into the other one, as `page-landing` does above.
+
+- An entry is a block name, or a pattern with `*`. `acf/*` matches each registered ACF block, `core/*` each core block. A block that a plugin adds later matches the pattern with no change to the config.
+- A template name is the file of the page template without `.php`, as in [`#[AsTemplateController]`](/guide/template-controllers#page-templates): `page-landing` for `page-landing.php`, `templates/landing` for `templates/landing.php`.
+- The editor reads the template of the post when it loads. After a change of template in the **Template** panel, save the post and reload the editor to get the blocks of the new template.
+- The lists apply to the editor of a post only. The site editor and the widgets screen keep all their blocks.
+- An inner block must be in the list too: `core/columns` needs `core/column`, and `core/list` needs `core/list-item`. The `allowedBlocks` of a [container](#containers) still limits what goes in it.
+- A block that is already in a post and is not in the list stays in the post. The inserter does not offer it again.
+
+Føhn adds the list with the `allowed_block_types_all` filter, at priority 10. A project filter at a later priority gets the list and can change it. See [AllowedBlocksConfig](/api/allowed-blocks-config).
+
 ## Accessibility checks before publication
 
 Føhn adds an **Accessibility** panel to the pre-publish sidebar of the editor. It helps contributors keep the content accessible (RGAA). It lists:

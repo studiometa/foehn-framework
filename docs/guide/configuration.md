@@ -219,6 +219,29 @@ return new PrepublishChecksConfig(blockPublication: true);
 
 See [PrepublishChecksConfig API](/api/prepublish-checks-config) and [Accessibility checks before publication](/guide/block-editor#accessibility-checks-before-publication) for details.
 
+### AllowedBlocksConfig — Allowed Blocks
+
+```php
+<?php
+// app/allowed-blocks.config.php
+
+use Studiometa\Foehn\Config\AllowedBlocksConfig;
+
+return new AllowedBlocksConfig(
+    blocks: ['core/paragraph', 'core/heading', 'acf/*'],
+    postTypes: ['product' => ['acf/product-*']],
+    templates: ['page-landing' => ['core/paragraph', 'acf/*', 'core/columns', 'core/column']],
+);
+```
+
+| Property    | Type                          | Default | Description                                                                          |
+| ----------- | ----------------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `blocks`    | `list<string>\|null`          | `null`  | The blocks of all posts. `null` allows all the blocks                                |
+| `postTypes` | `array<string, list<string>>` | `[]`    | The blocks of each post type. Replaces `blocks`                                      |
+| `templates` | `array<string, list<string>>` | `[]`    | The blocks of each page template (file without `.php`). Replaces the two other lists |
+
+See [AllowedBlocksConfig API](/api/allowed-blocks-config) and [Allowed blocks](/guide/block-editor#allowed-blocks) for details.
+
 ### TimberConfig — Templates
 
 Controls where Timber looks for `.twig` template files, when Twig keeps the compiled templates, and whether Timber reuses one Twig environment.
@@ -412,6 +435,7 @@ theme/
 │   ├── errors.config.php        # Error logs
 │   ├── trace.config.php         # Request traces
 │   ├── prepublish-checks.config.php # Accessibility checks before publication
+│   ├── allowed-blocks.config.php # Blocks of the editor
 │   ├── timber.config.php        # Template directories
 │   ├── acf.config.php           # ACF settings
 │   ├── rest.config.php          # REST API defaults
@@ -438,6 +462,7 @@ theme/
 - [API: ErrorsConfig](/api/errors-config)
 - [API: TraceConfig](/api/trace-config)
 - [API: PrepublishChecksConfig](/api/prepublish-checks-config)
+- [API: AllowedBlocksConfig](/api/allowed-blocks-config)
 - [API: TimberConfig](/api/timber-config)
 - [API: AcfConfig](/api/acf-config)
 - [API: RestConfig](/api/rest-config)

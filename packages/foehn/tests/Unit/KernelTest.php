@@ -175,6 +175,18 @@ describe('Kernel block editor assets', function () {
         expect($actions)->toHaveCount(2);
     });
 
+    it('always registers the allowed_block_types_all filter', function () {
+        Kernel::boot(dirname(__DIR__, 2) . '/src');
+
+        $filters = array_filter(
+            wp_stub_get_calls('add_filter'),
+            fn(array $call) => $call['args']['hook'] === 'allowed_block_types_all',
+        );
+
+        expect($filters)->toHaveCount(1);
+        expect(array_values($filters)[0]['args']['acceptedArgs'])->toBe(2);
+    });
+
     it('always registers the block schedule filters', function () {
         Kernel::boot(dirname(__DIR__, 2) . '/src');
 
@@ -248,6 +260,7 @@ describe('Kernel respects user config files', function () {
             \Studiometa\Foehn\Config\ErrorsConfig::class,
             \Studiometa\Foehn\Config\TraceConfig::class,
             \Studiometa\Foehn\Config\PrepublishChecksConfig::class,
+            \Studiometa\Foehn\Config\AllowedBlocksConfig::class,
             \Studiometa\Foehn\Config\TimberConfig::class,
             \Studiometa\Foehn\Config\RestConfig::class,
             \Studiometa\Foehn\Config\PageCacheConfig::class,

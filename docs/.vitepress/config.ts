@@ -261,6 +261,7 @@ export default defineConfig({
             { text: "PageCacheConfig", link: "/api/page-cache-config" },
             { text: "QueryFiltersConfig", link: "/api/query-filters-config" },
             { text: "PrepublishChecksConfig", link: "/api/prepublish-checks-config" },
+            { text: "AllowedBlocksConfig", link: "/api/allowed-blocks-config" },
             { text: "DatabaseExportConfig", link: "/api/database-export-config" },
             { text: "LoggerConfig", link: "/api/logger-config" },
             { text: "ErrorsConfig", link: "/api/errors-config" },

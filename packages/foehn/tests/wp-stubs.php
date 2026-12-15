@@ -54,6 +54,7 @@ function wp_stub_reset(): void
     $GLOBALS['wp_stub_terms_args'] = [];
     $GLOBALS['wp_stub_query_posts'] = [];
     $GLOBALS['wp_stub_block_supports'] = [];
+    $GLOBALS['wp_stub_block_types'] = [];
     unset($GLOBALS['wp_stub_get_posts'], $GLOBALS['wp_stub_insert_post'], $GLOBALS['wp_stub_home_url']);
     if (!function_exists('wp_get_additional_image_sizes')) {
         /**
@@ -383,6 +384,50 @@ if (!class_exists('WP_Block')) {
             public array $inner_blocks = [],
             public array $context = [],
         ) {}
+    }
+}
+
+if (!class_exists('WP_Block_Editor_Context')) {
+    class WP_Block_Editor_Context
+    {
+        public string $name = 'core/edit-post';
+        public ?WP_Post $post = null;
+
+        /**
+         * @param array{name?: string, post?: WP_Post} $settings
+         */
+        public function __construct(array $settings = [])
+        {
+            $this->name = $settings['name'] ?? $this->name;
+            $this->post = $settings['post'] ?? null;
+        }
+    }
+}
+
+if (!class_exists('WP_Block_Type_Registry')) {
+    /**
+     * The registered blocks are the names in `$GLOBALS['wp_stub_block_types']`.
+     */
+    class WP_Block_Type_Registry
+    {
+        public static function get_instance(): self
+        {
+            return new self();
+        }
+
+        /**
+         * @return array<string, object>
+         */
+        public function get_all_registered(): array
+        {
+            $types = [];
+
+            foreach ($GLOBALS['wp_stub_block_types'] ?? [] as $name) {
+                $types[$name] = (object) ['name' => $name];
+            }
+
+            return $types;
+        }
     }
 }
 

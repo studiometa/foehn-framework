@@ -10,10 +10,12 @@ use RuntimeException;
 use Studiometa\Foehn\Admin\AdminBar;
 use Studiometa\Foehn\Admin\CacheActions;
 use Studiometa\Foehn\Admin\Dashboard;
+use Studiometa\Foehn\Blocks\AllowedBlocks;
 use Studiometa\Foehn\Blocks\BlockEditorAssets;
 use Studiometa\Foehn\Blocks\BlockSchedule;
 use Studiometa\Foehn\Blocks\PrepublishChecks;
 use Studiometa\Foehn\Cache\TransientCache;
+use Studiometa\Foehn\Config\AllowedBlocksConfig;
 use Studiometa\Foehn\Config\ConfigLoader;
 use Studiometa\Foehn\Config\DatabaseExportConfig;
 use Studiometa\Foehn\Config\DiscoveryConfig;
@@ -303,6 +305,7 @@ final class Kernel
         $this->container->config(new ErrorsConfig());
         $this->container->config(new TraceConfig());
         $this->container->config(new PrepublishChecksConfig());
+        $this->container->config(new AllowedBlocksConfig());
         $this->container->config(new TimberConfig());
         $this->container->config(new RestConfig());
         $this->container->config(new PageCacheConfig());
@@ -703,6 +706,10 @@ final class Kernel
         // with literal commas in every environment, and core redirects them away in every
         // environment. See CanonicalRedirect.
         new CanonicalRedirect()->register();
+
+        // Not opt-in: with no list in AllowedBlocksConfig, the filter changes nothing.
+        // See AllowedBlocks.
+        $this->container->get(AllowedBlocks::class)->register();
 
         // Not in `FoehnConfig::hooks` either, and for a stronger reason than the redirect
         // above: an indexing guard nobody remembered to opt into is a staging site in the
