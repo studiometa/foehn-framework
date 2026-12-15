@@ -160,7 +160,6 @@ export default defineConfig({
           text: "Upgrading",
           items: [
             { text: "Upgrading", link: "/guide/upgrading" },
-            { text: "From wp-toolkit", link: "/guide/migration-wp-toolkit" },
           ],
         },
       ],
