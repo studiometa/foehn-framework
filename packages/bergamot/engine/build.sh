@@ -59,6 +59,17 @@ sed -i 's|^#pragma once$|#pragma once\n#include <cstdint>|' inference/marian-for
 # whenever the C library is not glibc.
 sed -i 's@^#elif (_POSIX_C_SOURCE@#elif !defined(__GLIBC__) || (_POSIX_C_SOURCE@' inference/marian-fork/src/3rd_party/zstr/strict_fstream.hpp
 
+# musl has no execinfo.h. Marian only uses it to print a call stack when it fails, so an
+# empty one is enough.
+if [ ! -f /usr/include/execinfo.h ]; then
+  cat > /usr/local/include/execinfo.h <<'H'
+#pragma once
+static inline int backtrace(void **buffer, int size) { (void) buffer; (void) size; return 0; }
+static inline char **backtrace_symbols(void *const *buffer, int size) { (void) buffer; (void) size; return 0; }
+static inline void backtrace_symbols_fd(void *const *buffer, int size, int fd) { (void) buffer; (void) size; (void) fd; }
+H
+fi
+
 # Our command-line program, next to the other applications of the engine.
 cp "$here/foehn_cli.cpp" inference/src/app/foehn_cli.cpp
 cat >> inference/src/app/CMakeLists.txt <<'CMAKE'
