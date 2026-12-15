@@ -75,3 +75,17 @@ function translateMoFile(
         . $originals
         . $translations;
 }
+
+/**
+ * Run a callback with the PHP warnings turned off, for a test that makes a function fail on purpose.
+ */
+function quietly(callable $callback): mixed
+{
+    set_error_handler(static fn(): bool => true);
+
+    try {
+        return $callback();
+    } finally {
+        restore_error_handler();
+    }
+}
