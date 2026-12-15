@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.15.1 - 2026-12-15
+
+### Fixed
+
+- `tests/php/bootstrap.php` of `foehn-base-dev` uses an early `continue`, so the `prefer-early-continue` rule of Mago no longer rewrites this managed file in a project ([#549])
+
+[#549]: https://github.com/studiometa/foehn-framework/pull/549
+
 ## 0.15.0 - 2026-12-15
 
 Stable release of 0.15.0-beta.6.
