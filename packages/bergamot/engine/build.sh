@@ -62,6 +62,7 @@ sed -i 's@^#elif (_POSIX_C_SOURCE@#elif !defined(__GLIBC__) || (_POSIX_C_SOURCE@
 # musl has no execinfo.h. Marian only uses it to print a call stack when it fails, so an
 # empty one is enough.
 if [ ! -f /usr/include/execinfo.h ]; then
+  mkdir -p /usr/local/include
   cat > /usr/local/include/execinfo.h <<'H'
 #pragma once
 static inline int backtrace(void **buffer, int size) { (void) buffer; (void) size; return 0; }
@@ -85,7 +86,7 @@ cmake .. \
   -DGIT_SUBMODULE=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_EXE_LINKER_FLAGS="-static -pthread" \
   "$@" >"$work/cmake.log" 2>&1 || { tail -40 "$work/cmake.log"; exit 1; }
-make -j"$(nproc)" foehn-bergamot >"$work/make.log" 2>&1 || { grep -E 'error' -B2 -A3 "$work/make.log" | head -60; exit 1; }
+make -k -j"$(nproc)" foehn-bergamot >"$work/make.log" 2>&1 || { grep -E 'error' -B2 -A3 "$work/make.log" | head -60; exit 1; }
 
 binary="$out/foehn-bergamot-$platform"
 cp src/app/foehn-bergamot "$binary"
