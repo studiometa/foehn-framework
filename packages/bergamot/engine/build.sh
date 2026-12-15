@@ -54,6 +54,10 @@ git submodule update -q --init --recursive -- $paths
 # needs int64_t. Only the arm64 build compiles faiss.
 sed -i 's|^#pragma once$|#pragma once\n#include <cstdint>|' inference/marian-fork/src/3rd_party/faiss/utils/misc.h
 
+# musl has only the XSI strerror_r(), which returns an int, but g++ defines _GNU_SOURCE,
+# so zstr picks the GNU one. Pick the XSI one whenever the C library is not glibc.
+sed -i 's|\&\& ! _GNU_SOURCE$|\&\& (! _GNU_SOURCE \|\| ! defined(__GLIBC__))|' inference/marian-fork/src/3rd_party/zstr/strict_fstream.hpp
+
 # Our command-line program, next to the other applications of the engine.
 cp "$here/foehn_cli.cpp" inference/src/app/foehn_cli.cpp
 cat >> inference/src/app/CMakeLists.txt <<'CMAKE'
