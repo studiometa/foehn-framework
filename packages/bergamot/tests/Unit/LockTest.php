@@ -77,3 +77,45 @@ it('refuses invalid JSON', function () {
     }
 })->throws(InvalidArgumentException::class);
 
+
+it('lists the pairs that it pins', function () {
+    expect((new Lock(bergamotLockData('b')))->pairs())->toBe(['en-fr'])
+        ->and((new Lock([]))->pairs())->toBe([])
+        ->and((new Lock(['models' => ['pairs' => 'x']]))->pairs())->toBe([]);
+});
+
+it('refuses a lock file that is not an object', function () {
+    $directory = bergamotTempDirectory();
+    file_put_contents($directory . '/lock.json', '"text"');
+
+    try {
+        expect(fn() => Lock::fromFile($directory . '/lock.json'))->toThrow(InvalidArgumentException::class, 'must hold an object');
+    } finally {
+        bergamotRemoveDirectory($directory);
+    }
+});
+
+it('refuses a model file with missing fields', function () {
+    $data = bergamotLockData('b');
+    unset($data['models']['pairs']['en-fr']['files'][0]['location']);
+
+    expect(fn() => (new Lock($data))->modelFiles('en-fr'))->toThrow(InvalidArgumentException::class, 'is not valid');
+});
+
+it('has no files for a pair without a URL template or a file list', function () {
+    $data = bergamotLockData('b');
+    $noFiles = $data;
+    unset($data['models']['url'], $noFiles['models']['pairs']['en-fr']['files']);
+
+    expect((new Lock($data))->modelFiles('en-fr'))->toBeNull()
+        ->and((new Lock($noFiles))->modelFiles('en-fr'))->toBeNull();
+});
+
+it('has no binary without a URL template or a file name', function () {
+    $data = bergamotLockData('b');
+    $noFile = $data;
+    unset($data['engine']['url'], $noFile['engine']['binaries']['linux-x86_64']['file']);
+
+    expect((new Lock($data))->binary('linux-x86_64'))->toBeNull()
+        ->and((new Lock($noFile))->binary('linux-x86_64'))->toBeNull();
+});

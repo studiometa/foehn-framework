@@ -138,3 +138,81 @@ it('reads the languages of the root package', function () {
         ->and(Plugin::languages(['foehn-bergamot' => ['languages' => 'en-fr']]))->toBe([]);
 });
 
+
+it('warns about a compression that it does not know', function () {
+    $data = bergamotLockData('binary', 'model');
+    $data['models']['pairs']['en-fr']['files'][0]['compression'] = 'rar';
+
+    ($this->installer)($data)->install(['en-fr']);
+
+    expect($this->io->getOutput())->toContain('Unknown compression "rar"');
+});
+
+it('warns when a download leaves no file', function () {
+    $installer = new Installer(
+        $this->io,
+        new Lock(bergamotLockData('binary', 'model')),
+        $this->directory,
+        $this->directory . '/cache',
+        static function (string $url, string $to): void {},
+        'linux-x86_64',
+    );
+
+    $installer->install(['en-fr']);
+
+    expect($this->io->getOutput())->toContain('does not match the lock file')
+        ->and($this->directory . '/bin/foehn-bergamot')->not->toBeFile();
+});
+
+it('warns when a download fails', function () {
+    $installer = new Installer(
+        $this->io,
+        new Lock(bergamotLockData('binary', 'model')),
+        $this->directory,
+        $this->directory . '/cache',
+        static function (string $url, string $to): void {
+            throw new RuntimeException('offline');
+        },
+        'linux-x86_64',
+    );
+
+    $installer->install(['en-fr']);
+
+    expect($this->io->getOutput())->toContain('The engine is not installed: offline')
+        ->and($this->io->getOutput())->toContain('The models of "en-fr" are not installed: offline');
+});
+
+it('warns when the cache directory cannot be created', function () {
+    file_put_contents($this->directory . '/cache', 'a file');
+
+    set_error_handler(static fn(): bool => true);
+
+    try {
+        ($this->installer)(bergamotLockData('binary', 'model'))->install(['en-fr']);
+    } finally {
+        restore_error_handler();
+    }
+
+    expect($this->io->getOutput())->toContain('cannot be created');
+});
+
+it('makes a binary executable that is already installed', function () {
+    mkdir($this->directory . '/bin');
+    file_put_contents($this->directory . '/bin/foehn-bergamot', 'binary');
+    chmod($this->directory . '/bin/foehn-bergamot', 0o644);
+
+    ($this->installer)(bergamotLockData('binary', 'model'))->install(['en-fr']);
+
+    expect(is_executable($this->directory . '/bin/foehn-bergamot'))->toBeTrue()
+        ->and($this->downloads)->not->toContain('https://example.test/bergamot-engine-1/foehn-bergamot-linux-x86_64');
+});
+
+it('installs without the licence files when the package has none', function () {
+    unlink($this->directory . '/LICENSE-MPL');
+    unlink($this->directory . '/NOTICE');
+
+    ($this->installer)(bergamotLockData('binary', 'model'))->install(['en-fr']);
+
+    expect($this->directory . '/bin/foehn-bergamot')->toBeFile()
+        ->and($this->directory . '/bin/NOTICE')->not->toBeFile();
+});
