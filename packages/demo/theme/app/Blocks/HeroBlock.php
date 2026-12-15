@@ -97,6 +97,7 @@ final readonly class HeroBlock implements BlockInterface
                 'type' => 'string',
                 'default' => '',
                 'label' => 'Call to action URL',
+                'translatable' => false,
             ],
             'ctaTarget' => [
                 'type' => 'string',

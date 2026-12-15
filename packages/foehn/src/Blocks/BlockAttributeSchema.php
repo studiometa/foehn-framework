@@ -66,11 +66,6 @@ final class BlockAttributeSchema
     ];
 
     /**
-     * The format of the value of each control a translation tool can translate.
-     */
-    private const array TRANSLATABLE_FORMATS = ['text' => 'text', 'textarea' => 'text', 'richtext' => 'html'];
-
-    /**
      * Controls whose value is a list, and which therefore need an array schema.
      *
      * Named here rather than checked inline because the editor and WordPress have
@@ -97,31 +92,16 @@ final class BlockAttributeSchema
     }
 
     /**
-     * Get the attributes whose value is text that a translation tool can translate.
+     * Get the attributes a translation tool can translate, with their format.
      *
-     * An attribute with the `text`, `textarea` or `richtext` control is translatable,
-     * and `'translatable' => false` opts it out. The control is the explicit one, or the
-     * one derived from the type: a string without choices is a `text` control. The format
-     * tells the tool how to read the value: `text` is plain text, `html` is the HTML of a
-     * `richtext` attribute.
+     * @see TranslatableAttributes
      *
      * @param array<string, array<string, mixed>> $attributes
-     * @return array<string, 'text'|'html'> The format of each translatable attribute, in schema order
+     * @return array<string, 'text'|'html'>
      */
     public static function translatableAttributes(array $attributes): array
     {
-        $translatable = [];
-
-        foreach ($attributes as $name => $schema) {
-            $control = ($schema['translatable'] ?? true) === false ? null : self::resolveControl($schema, $name);
-            $format = self::TRANSLATABLE_FORMATS[$control ?? ''] ?? null;
-
-            if ($format !== null) {
-                $translatable[$name] = $format;
-            }
-        }
-
-        return $translatable;
+        return TranslatableAttributes::of($attributes);
     }
 
     /**
@@ -178,7 +158,7 @@ final class BlockAttributeSchema
      *
      * @param array<string, mixed> $schema
      */
-    private static function resolveControl(array $schema, string $name): ?string
+    public static function resolveControl(array $schema, string $name): ?string
     {
         /** @var mixed $control */
         $control = $schema['control'] ?? null;

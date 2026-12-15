@@ -93,6 +93,13 @@ Eight keys beyond the WordPress ones (`type`, `default`, `enum`, ...) describe h
 | `postTypes`    | Every viewable post type                        | Post types the `posts` control searches — `['termes', 'liens']`.                                                                                                                                                                                                                                                    |
 | `translatable` | `true` for `text`, `textarea` and `richtext`    | Set `false` to keep a text attribute out of the translatable ones. `BlockAttributeSchema::translatableAttributes()` lists the translatable attributes with their format: `text`, or `html` for `richtext`. Never given to WordPress.                                                                                |
 
+A string attribute without a `control` is a `text` control, so it is translatable by default, whatever it holds. Set `'translatable' => false` on the values that are not prose: URLs, anchors, ids, CSS values and icon names.
+
+```php
+'title' => ['type' => 'string'],                                   // translatable
+'ctaUrl' => ['type' => 'string', 'translatable' => false],         // a URL, not prose
+```
+
 ```php
 public static function attributes(): array
 {
