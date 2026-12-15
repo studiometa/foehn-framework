@@ -21,7 +21,16 @@ final class BlockAttributeSchema
     /**
      * UI-only keys, stripped before the schema reaches WordPress.
      */
-    private const array UI_KEYS = ['control', 'label', 'help', 'placeholder', 'options', 'allowedTypes', 'postTypes'];
+    private const array UI_KEYS = [
+        'control',
+        'label',
+        'help',
+        'placeholder',
+        'options',
+        'allowedTypes',
+        'postTypes',
+        'translatable',
+    ];
 
     /**
      * Controls the editor knows how to render.
@@ -57,6 +66,11 @@ final class BlockAttributeSchema
     ];
 
     /**
+     * The format of the value of each control a translation tool can translate.
+     */
+    private const array TRANSLATABLE_FORMATS = ['text' => 'text', 'textarea' => 'text', 'richtext' => 'html'];
+
+    /**
      * Controls whose value is a list, and which therefore need an array schema.
      *
      * Named here rather than checked inline because the editor and WordPress have
@@ -80,6 +94,34 @@ final class BlockAttributeSchema
         }
 
         return $registration;
+    }
+
+    /**
+     * Get the attributes whose value is text that a translation tool can translate.
+     *
+     * An attribute with the `text`, `textarea` or `richtext` control is translatable,
+     * and `'translatable' => false` opts it out. The control is the explicit one, or the
+     * one derived from the type: a string without choices is a `text` control. The format
+     * tells the tool how to read the value: `text` is plain text, `html` is the HTML of a
+     * `richtext` attribute.
+     *
+     * @param array<string, array<string, mixed>> $attributes
+     * @return array<string, 'text'|'html'> The format of each translatable attribute, in schema order
+     */
+    public static function translatableAttributes(array $attributes): array
+    {
+        $translatable = [];
+
+        foreach ($attributes as $name => $schema) {
+            $control = ($schema['translatable'] ?? true) === false ? null : self::resolveControl($schema, $name);
+            $format = self::TRANSLATABLE_FORMATS[$control ?? ''] ?? null;
+
+            if ($format !== null) {
+                $translatable[$name] = $format;
+            }
+        }
+
+        return $translatable;
     }
 
     /**

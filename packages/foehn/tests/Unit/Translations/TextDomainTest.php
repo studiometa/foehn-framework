@@ -94,6 +94,37 @@ describe('TextDomain', function () {
         }
     });
 
+    it('loads a locale that has only a .l10n.php file', function () {
+        $directory = sys_get_temp_dir() . '/foehn-l10n-' . getmypid();
+        is_dir($directory) || mkdir($directory, 0o777, true);
+        file_put_contents($directory . '/foehn-de_DE.l10n.php', '<?php return [];');
+
+        try {
+            expect(new TextDomain('foehn', $directory)->load('de_DE'))->toBeTrue();
+            expect(wp_stub_get_calls('load_textdomain')[0]['args']['mofile'] ?? null)->toBe(
+                $directory . '/foehn-de_DE.mo',
+            );
+        } finally {
+            unlink($directory . '/foehn-de_DE.l10n.php');
+            rmdir($directory);
+        }
+    });
+
+    it('loads the .l10n.php file of the project in place of the file of the package', function () {
+        $file = WP_LANG_DIR . '/plugins/foehn-fr_FR.l10n.php';
+        is_dir(dirname($file)) || mkdir(dirname($file), 0o777, true);
+        file_put_contents($file, '<?php return [];');
+
+        try {
+            expect(new TextDomain('foehn', dirname(__DIR__, 3) . '/languages')->load('fr_FR'))->toBeTrue();
+            expect(wp_stub_get_calls('load_textdomain')[0]['args']['mofile'] ?? null)->toBe(
+                WP_LANG_DIR . '/plugins/foehn-fr_FR.mo',
+            );
+        } finally {
+            unlink($file);
+        }
+    });
+
     it('loads nothing for a locale without a file', function () {
         expect(new TextDomain('foehn', dirname(__DIR__, 3) . '/languages')->load('de_DE'))->toBeFalse();
         expect(wp_stub_get_calls('load_textdomain'))->toBe([]);

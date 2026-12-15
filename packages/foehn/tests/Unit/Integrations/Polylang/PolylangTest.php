@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use Studiometa\Foehn\Contracts\Multilingual;
+use Studiometa\Foehn\Contracts\MultilingualWriter;
 use Studiometa\Foehn\Integrations\Polylang\Polylang;
 
 use function Studiometa\Foehn\multilingual;
+use function Studiometa\Foehn\multilingualWriter;
 
 beforeEach(function () {
     wp_stub_reset();
@@ -58,6 +60,54 @@ describe('Polylang', function () {
 
         expect($this->polylang->translations($post))->toBe(['en' => 10, 'fr' => 11]);
     });
+
+    it('gives the translations of a post whatever their status', function () {
+        $draft = new WP_Post();
+        $draft->ID = 13;
+        $draft->post_status = 'draft';
+        $GLOBALS['wp_stub_posts'][13] = $draft;
+        $GLOBALS['pll_stub_post_translations'][10] = ['en' => '10', 'fr' => 11, 'de' => 13];
+        $post = new WP_Post();
+        $post->ID = 10;
+
+        expect($this->polylang->allTranslations($post))->toBe(['en' => 10, 'fr' => 11, 'de' => 13]);
+    });
+
+    it('gives every translation of a term, whatever its status', function () {
+        $GLOBALS['pll_stub_term_translations'][5] = ['en' => 5, 'fr' => 6];
+        $term = new WP_Term();
+        $term->term_id = 5;
+
+        expect($this->polylang->allTranslations($term))->toBe(['en' => 5, 'fr' => 6]);
+    });
+
+    it('is the multilingual writer when Polylang has languages', function () {
+        expect(multilingualWriter())->toBeInstanceOf(MultilingualWriter::class);
+
+        $GLOBALS['pll_stub_languages'] = [];
+
+        expect(multilingualWriter())->toBeNull();
+    });
+
+    it('sets the language of a post or a term', function () {
+        $post = new WP_Post();
+        $post->ID = 10;
+        $term = new WP_Term();
+        $term->term_id = 5;
+
+        $this->polylang->setLanguage($post, 'fr');
+        $this->polylang->setLanguage($term, 'de');
+
+        expect(wp_stub_get_calls('pll_set_post_language')[0]['args'])->toBe(['post_id' => 10, 'lang' => 'fr']);
+        expect(wp_stub_get_calls('pll_set_term_language')[0]['args'])->toBe(['term_id' => 5, 'lang' => 'de']);
+    });
+
+    it('links posts or terms as translations', function () {
+        $this->polylang->linkTranslations(['en' => 10, 'fr' => 11], 'post');
+        $this->polylang->linkTranslations(['en' => 5, 'fr' => 6], 'term');
+
+        expect(wp_stub_get_calls('pll_save_post_translations')[0]['args']['arr'])->toBe(['en' => 10, 'fr' => 11]);
+        expect(wp_stub_get_calls('pll_save_term_translations')[0]['args']['arr'])->toBe(['en' => 5, 'fr' => 6]);    });
 
     it('tells whether Polylang translates a post type', function () {
         $GLOBALS['pll_stub_untranslated_post_types'] = ['place'];

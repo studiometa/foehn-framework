@@ -26,6 +26,7 @@ $multilingual?->isTranslatedPostType('post'); // true when the posts of the type
 $multilingual?->isTranslatedTaxonomy('category'); // true when the terms of the taxonomy have a language
 $multilingual?->language($post);            // 'fr', whatever the status of the post
 $multilingual?->translations($post);        // ['en' => 12, 'fr' => 13], published only
+$multilingual?->allTranslations($post);     // ['en' => 12, 'fr' => 13, 'de' => 14], whatever the status
 $multilingual?->url('fr');                  // the French home page
 $multilingual?->queryLanguage(null);        // '' (Polylang) or 'all' (WPML): the `lang` query argument for every language
 $multilingual?->inLanguage('fr', fn () => get_permalink($id)); // a callback run in a language
@@ -42,10 +43,29 @@ $multilingual?->switcher();                 // the language switcher of the curr
 | `isTranslatedTaxonomy()` | Whether the terms of a taxonomy have a language. The terms of a taxonomy that is not translated show in every language. |
 | `language()`             | The code of the language of a `WP_Post` or a `WP_Term`, whatever its status, or `null` when it has none.                |
 | `translations()`         | The translations of a `WP_Post` or a `WP_Term`, the object included, as code => id. Posts: published only.              |
+| `allTranslations()`      | The translations of a `WP_Post` or a `WP_Term`, the object included, as code => id, whatever their status.              |
 | `url()`                  | The URL of the home page of a language.                                                                                 |
 | `queryLanguage()`        | The value of the `lang` argument of a query for a language, or for every language with `null`.                          |
 | `inLanguage()`           | The value of a callback run in a language, as in a request for that language.                                           |
 | `switcher()`             | The language switcher of the current request. See [Language switcher](#language-switcher).                              |
+
+### Write the language and the translations
+
+`Studiometa\Foehn\Contracts\MultilingualWriter` writes what `Multilingual` reads. It is a separate contract, so the WPML adapter, which does not write, keeps answering the reads. Only the Polylang adapter implements it. `Studiometa\Foehn\multilingualWriter()` gives it when Polylang is active, and `null` with WPML or on a site with one language:
+
+```php
+use function Studiometa\Foehn\multilingualWriter;
+
+$writer = multilingualWriter();
+
+$writer?->setLanguage($post, 'fr');                          // a WP_Post or a WP_Term
+$writer?->linkTranslations(['en' => 12, 'fr' => 13], 'post'); // or 'term'
+```
+
+| Method               | What it does                                                                                                                                                     |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setLanguage()`      | Gives a post or a term a language, by its code (`pll_set_post_language()`, `pll_set_term_language()`).                                                           |
+| `linkTranslations()` | Links posts or terms as translations of one another, from code => id. Give every translation of the group: Polylang replaces the group of each id with this one. |
 
 ## What Føhn does automatically
 
@@ -205,9 +225,9 @@ Each package that prints text to visitors ships its translations in its `languag
 | `studiometa/foehn`        | `foehn`        | The lazy section placeholder, the login error, the admin pages |
 | `studiometa/foehn-places` | `foehn-places` | The templates of the place locator, the distances              |
 
-`load_plugin_textdomain()` reads a path in the plugins directory, and a Composer package is in `vendor/`. So `Studiometa\Foehn\Translations\TextDomain` loads a `.mo` file with `load_textdomain()`, for the locale of the request, on `init`. It loads one file: `WP_LANG_DIR/plugins/<domain>-<locale>.mo` (`wp-content/languages/plugins/` by default) when this file is readable, and otherwise the file of the package. It loads it again on `change_locale`, because `switch_to_locale()` unloads every text domain. The framework registers the `foehn` domain. `PlacesHooks` registers `foehn-places`.
+`load_plugin_textdomain()` reads a path in the plugins directory, and a Composer package is in `vendor/`. So `Studiometa\Foehn\Translations\TextDomain` loads a `.mo` file with `load_textdomain()`, for the locale of the request, on `init`. A `<domain>-<locale>.l10n.php` file next to the `.mo` file, the faster format of WordPress 6.5, loads in the same way, with or without the `.mo` file. It loads one file: `WP_LANG_DIR/plugins/<domain>-<locale>.mo` or `.l10n.php` (`wp-content/languages/plugins/` by default) when this file is readable, and otherwise the file of the package. It loads it again on `change_locale`, because `switch_to_locale()` unloads every text domain. The framework registers the `foehn` domain. `PlacesHooks` registers `foehn-places`.
 
-To change a string for one project, use the `gettext` filter. To translate a package into a language it does not ship, or to replace its translation, put a `<domain>-<locale>.mo` file in `WP_LANG_DIR/plugins/`. The package then loads this file, and not its own file. A string that this file does not translate stays in English.
+To change a string for one project, use the `gettext` filter. To translate a package into a language it does not ship, or to replace its translation, put a `<domain>-<locale>.mo` or `<domain>-<locale>.l10n.php` file in `WP_LANG_DIR/plugins/`. The package then loads this file, and not its own file. A string that this file does not translate stays in English.
 
 In the monorepo, `scripts/translations.sh` writes the `.pot` file of each package and updates its `.po` and `.mo` files. It runs in Docker, so the host needs neither WP-CLI nor gettext:
 

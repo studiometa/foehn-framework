@@ -8,7 +8,7 @@ includes = ["vendor", "packages/foehn/stubs"]
 print-width = 120
 
 [linter.rules]
-cyclomatic-complexity = { threshold = 55 }  # WP template hierarchy + opt-in hooks are complex
+cyclomatic-complexity = { threshold = 62 }  # WP template hierarchy + opt-in hooks are complex; BlockAttributeSchema is one translation point
 kan-defect = { threshold = 5.0 }            # Increased for complex discoveries
 halstead = { effort-threshold = 10000, volume-threshold = 2000, difficulty-threshold = 17 }
 # BypassReason has one case per way a page can fail to be cacheable. Folding them

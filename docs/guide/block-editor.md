@@ -80,7 +80,7 @@ An attribute of a type with no derived control — `array`, `object`, or no `typ
 
 `posts` is the one control with no core equivalent. It stores post ids **in the order the author arranged them**, offers move-up and move-down, and searches across the post types `postTypes` names — or every viewable type when it names none.
 
-Seven keys beyond the WordPress ones (`type`, `default`, `enum`, ...) describe how the attribute shows up in the sidebar:
+Eight keys beyond the WordPress ones (`type`, `default`, `enum`, ...) describe how the attribute shows up in the sidebar:
 
 | Key            | Default                                         | Description                                                                                                                                                                                                                                                                                                         |
 | -------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -91,6 +91,7 @@ Seven keys beyond the WordPress ones (`type`, `default`, `enum`, ...) describe h
 | `options`      | None                                            | Choices for a `select` or `headingLevel` control: a list of raw values, a `value => label` map, or an already normalized list of `{label, value}` pairs.                                                                                                                                                            |
 | `allowedTypes` | Images for `gallery`, any type for `file`       | Media types the `file` or `gallery` picker offers, as MIME types or top-level types — `['audio']`, `['image']`.                                                                                                                                                                                                     |
 | `postTypes`    | Every viewable post type                        | Post types the `posts` control searches — `['termes', 'liens']`.                                                                                                                                                                                                                                                    |
+| `translatable` | `true` for `text`, `textarea` and `richtext`    | Set `false` to keep a text attribute out of the translatable ones. `BlockAttributeSchema::translatableAttributes()` lists the translatable attributes with their format: `text`, or `html` for `richtext`. Never given to WordPress.                                                                                |
 
 ```php
 public static function attributes(): array
