@@ -139,6 +139,10 @@ jobs:
       - name: Run the search test suite with coverage
         run: composer test:coverage:search
 
+      # The Bergamot plugin and runner: no network and no real binary.
+      - name: Run the bergamot test suite with coverage
+        run: composer test:coverage:bergamot
+
       # The starter's own suite covers the theme skeleton, and the demo's covers
       # the features. Both have to stay green.
       - name: Run the starter test suite
@@ -164,7 +168,7 @@ jobs:
         uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./coverage/clover.xml,./coverage/clover-acf.xml,./coverage/clover-places.xml,./coverage/clover-search.xml,./coverage/clover-installer.xml,./coverage/clover-scaffold.xml
+          files: ./coverage/clover.xml,./coverage/clover-acf.xml,./coverage/clover-places.xml,./coverage/clover-search.xml,./coverage/clover-bergamot.xml,./coverage/clover-installer.xml,./coverage/clover-scaffold.xml
           fail_ci_if_error: false
           flags: unittests
           name: codecov-foehn

@@ -1,0 +1,81 @@
+#!/bin/sh
+# Builds a fully static foehn-bergamot binary. Run it in an Alpine container, on the machine
+# architecture (x86_64 or aarch64): the binary is built for the architecture it runs on.
+#
+#   docker run --rm -v "$PWD:/src" -v "$PWD/dist:/out" alpine:3.21 \
+#     sh /src/packages/bergamot/engine/build.sh /out
+#
+# Writes /out/foehn-bergamot-linux-x86_64 or /out/foehn-bergamot-linux-arm64.
+set -eu
+
+here=$(cd "$(dirname "$0")" && pwd)
+out=${1:-/out}
+work=${WORK_DIRECTORY:-/build}
+
+# shellcheck source=ENGINE_REF
+. "$here/ENGINE_REF"
+
+apk add --no-cache build-base cmake git pcre2-dev linux-headers bash >/dev/null
+
+case "$(uname -m)" in
+  x86_64)
+    platform=linux-x86_64
+    set -- -DUSE_WASM_COMPATIBLE_SOURCE=ON -DBUILD_ARCH=x86-64-v2
+    ;;
+  aarch64)
+    platform=linux-arm64
+    set -- -DUSE_WASM_COMPATIBLE_SOURCE=OFF -DUSE_ONNX_SGEMM=OFF -DBUILD_ARCH=armv8-a \
+      "-DCMAKE_CXX_FLAGS=-DARM -DFMA -DSSE -include fenv.h -flax-vector-conversions -fno-strict-aliasing"
+    ;;
+  *)
+    echo "No build for $(uname -m)." >&2
+    exit 1
+    ;;
+esac
+
+# The exact commit of the engine, with the submodules of inference/ (not emsdk: only the WASM build uses it).
+mkdir -p "$work" "$out"
+cd "$work"
+git init -q source
+cd source
+git remote add origin "$ENGINE_REPOSITORY"
+git fetch -q --depth 1 origin "$ENGINE_COMMIT"
+git checkout -q FETCH_HEAD
+
+# Marian reads .git/logs/HEAD to write its revision.
+mkdir -p .git/logs
+touch .git/logs/HEAD
+
+paths=$(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{ print $2 }' | grep '^inference/' | grep -v emsdk)
+# shellcheck disable=SC2086
+git submodule update -q --init --recursive -- $paths
+
+# Our command-line program, next to the other applications of the engine.
+cp "$here/foehn_cli.cpp" inference/src/app/foehn_cli.cpp
+cat >> inference/src/app/CMakeLists.txt <<'CMAKE'
+
+add_executable(foehn-bergamot foehn_cli.cpp)
+target_link_libraries(foehn-bergamot PRIVATE bergamot-translator-source)
+CMAKE
+
+mkdir -p inference/build
+cd inference/build
+cmake .. \
+  -DCMAKE_BUILD_TYPE=Release -DCOMPILE_CUDA=off -DUSE_MKL=off -DUSE_STATIC_LIBS=ON -DUSE_DOXYGEN=off \
+  -DGIT_SUBMODULE=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+  -DCMAKE_EXE_LINKER_FLAGS="-static -pthread" \
+  "$@" >"$work/cmake.log" 2>&1 || { tail -40 "$work/cmake.log"; exit 1; }
+make -j"$(nproc)" foehn-bergamot >"$work/make.log" 2>&1 || { grep -E 'error' -B2 -A3 "$work/make.log" | head -60; exit 1; }
+
+binary="$out/foehn-bergamot-$platform"
+cp src/app/foehn-bergamot "$binary"
+strip "$binary"
+
+# A static binary has no dynamic loader.
+if readelf -l "$binary" | grep -q INTERP; then
+  echo "$binary is not static." >&2
+  exit 1
+fi
+
+ls -l "$binary"
+sha256sum "$binary"

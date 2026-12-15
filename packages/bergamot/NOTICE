@@ -1,0 +1,14 @@
+foehn-bergamot
+
+The binary `foehn-bergamot` is built from the Bergamot translator and the Marian toolkit, in the
+`inference` folder of https://github.com/mozilla/translations, commit 69c16b73f5e907466799d79e14b8df2241479c41:
+
+  https://github.com/mozilla/translations/tree/69c16b73f5e907466799d79e14b8df2241479c41/inference
+
+These sources are under the Mozilla Public License 2.0. The text of the licence is in LICENSE-MPL. The
+build uses the sources as they are, and adds our program to their CMake file. Our command-line program and the build scripts are in
+https://github.com/studiometa/foehn-framework/tree/main/packages/bergamot/engine and are linked into
+the binary with them: this is the source of the program.
+
+The translation models are published by Mozilla, through Firefox Remote Settings. They are not part of
+this binary. See https://github.com/mozilla/firefox-translations-models for their licence.
