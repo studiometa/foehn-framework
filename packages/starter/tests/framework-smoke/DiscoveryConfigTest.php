@@ -79,9 +79,11 @@ it('keeps the locations and the config files in a boot cache while the discovery
     $bootCache = Site::path('web/wp-content/cache/foehn/bootstrap.php');
 
     removeDiscoveryLocalConfig();
-    Site::wp('wp foehn discovery:clear');
 
-    expect(is_file($bootCache))->toBeFalse();
+    // The result of the command, not the absence of the file: a WP-Cron loopback that
+    // the last request of the previous test started can boot Føhn and write the boot
+    // cache again at any moment after the clear.
+    expect(Site::run('wp foehn discovery:clear')['output'])->toContain('Discovery cache cleared.');
 
     // The first request finds the locations and the config files, and stores them.
     expect(Client::get((string) Site::url() . '/')->status)->toBe(200);
@@ -92,9 +94,7 @@ it('keeps the locations and the config files in a boot cache while the discovery
     expect(Client::get((string) Site::url() . '/')->status)->toBe(200);
     expect(discoveryStatus()['strategy'])->toBe('full');
 
-    Site::wp('wp foehn discovery:clear');
-
-    expect(is_file($bootCache))->toBeFalse();
+    expect(Site::run('wp foehn discovery:clear')['output'])->toContain('Discovery cache cleared.');
 });
 
 it('turns the discovery cache off with an environment file of DiscoveryConfig only', function () {
