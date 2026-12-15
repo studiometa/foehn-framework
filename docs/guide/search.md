@@ -158,7 +158,7 @@ The [place locator](/guide/places#suggestions) uses this filter for its suggesti
 
 ## Languages
 
-Each language has its own index, set to that language only. A short query has too few words for Loupe to find its language, and a query stemmed in the wrong language loses results. The languages come from the [`Multilingual` contract](/guide/polylang#the-multilingual-contract). A post goes into the index of its language. The search page and the suggestions read the index of the current language.
+Each language has its own index, set to that language only. A short query has too few words for Loupe to find its language, and a query stemmed in the wrong language loses results. The languages come from the [`Multilingual` contract](/guide/multilingual#the-multilingual-contract). A post goes into the index of its language. The search page and the suggestions read the index of the current language.
 
 On a site with one language, the language is the one of the site locale.
 

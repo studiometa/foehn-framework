@@ -21,7 +21,8 @@ use WP_Query;
  * and the posts of the post types the multilingual plugin does not translate. The
  * language clause of the plugin is lifted, since it would drop those posts: they
  * have no language. Polylang sets it as the `lang` query var, or as a `language`
- * clause of the tax query on the default language.
+ * clause of the tax query on the default language. WPML reads every language when
+ * the `lang` query var is `all`.
  *
  * {@see \Studiometa\Foehn\Search\Discovery\SearchDocumentDiscovery} adds these methods
  * to `pre_get_posts` and `posts_search`.
@@ -53,7 +54,7 @@ final readonly class SearchQuery
         $query->set('post__in', $ids === [] ? [0] : $ids);
         $query->set('orderby', 'post__in');
         $query->set(self::QUERY_VAR, true);
-        self::withoutLanguage($query);
+        $this->withoutLanguage($query);
 
         $postType = $query->get('post_type');
 
@@ -65,9 +66,9 @@ final readonly class SearchQuery
     /**
      * Lift the language clause a multilingual plugin added to the query.
      */
-    private static function withoutLanguage(WP_Query $query): void
+    private function withoutLanguage(WP_Query $query): void
     {
-        $query->set('lang', '');
+        $query->set('lang', $this->languages->queryAll());
         $taxQuery = $query->get('tax_query');
 
         if (is_array($taxQuery)) {

@@ -100,6 +100,23 @@ final readonly class Polylang implements Multilingual
     }
 
     /**
+     * Polylang reads every language when `lang` is empty.
+     */
+    public function queryLanguage(?string $language): string
+    {
+        return $language ?? '';
+    }
+
+    /**
+     * Polylang gives each post and each term the URL of its own language, whatever the
+     * current language: the callback runs as it is.
+     */
+    public function inLanguage(string $language, callable $callback): mixed
+    {
+        return $callback();
+    }
+
+    /**
      * The raw elements of the Polylang switcher. Polylang finds the same page in each
      * language: a post, a page, a term, a post type archive, a date archive, the search,
      * the front page and the posts page. `hide_if_empty` is off, so a language without

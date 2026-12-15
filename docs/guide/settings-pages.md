@@ -128,13 +128,13 @@ A change to a declared setting empties the whole [page cache](/guide/page-cache)
 
 ## Translatable settings
 
-On a site with [Polylang](/guide/polylang), `Setting::string(translatable: true)` stores one value for each language: `{name}` for the default language and `{name}_{lang}` for the others. Other settings keep one value for all languages. A select (`options`) cannot be translatable.
+On a site with [Polylang or WPML](/guide/multilingual), `Setting::string(translatable: true)` stores one value for each language: `{name}` for the default language and `{name}_{lang}` for the others. Other settings keep one value for all languages. A select (`options`) cannot be translatable.
 
 ```php
 'theme_tagline' => Setting::string(label: 'Tagline', translatable: true),
 ```
 
-The page edits the language selected in the admin bar. With "all languages" selected, it edits the default language and shows a notice that asks to select a language. `Settings::get()` reads the language of the request, and the value of the default language when the translation is empty. See [Translatable settings](/guide/polylang#translatable-settings).
+The page edits the language selected in the admin bar. With "all languages" selected, it edits the default language and shows a notice that asks to select a language. `Settings::get()` reads the language of the request, and the value of the default language when the translation is empty. See [Translatable settings](/guide/multilingual#translatable-settings).
 
 ## A value set by the code
 

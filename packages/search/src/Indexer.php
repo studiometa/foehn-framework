@@ -92,7 +92,7 @@ final readonly class Indexer
                 'orderby' => 'ID',
                 'order' => 'ASC',
                 // Every language: Polylang and WPML limit a query to the current one.
-                'lang' => '',
+                'lang' => $this->languages->queryAll(),
                 'suppress_filters' => false,
                 'no_found_rows' => true,
             ]);

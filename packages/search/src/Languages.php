@@ -61,6 +61,15 @@ final class Languages
     }
 
     /**
+     * The value of the `lang` argument of a query that reads every language: the
+     * multilingual plugin limits a query to the current one.
+     */
+    public function queryAll(): string
+    {
+        return multilingual()?->queryLanguage(null) ?? '';
+    }
+
+    /**
      * Whether a code is a language of the site.
      */
     public function has(string $language): bool

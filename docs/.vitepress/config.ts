@@ -145,7 +145,7 @@ export default defineConfig({
           text: "Plugins",
           items: [
             { text: "Rank Math", link: "/guide/rank-math" },
-            { text: "Polylang", link: "/guide/polylang" },
+            { text: "Multilingual", link: "/guide/multilingual" },
           ],
         },
         {

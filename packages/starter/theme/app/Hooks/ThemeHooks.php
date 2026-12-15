@@ -13,7 +13,7 @@ final class ThemeHooks
     public function setupTheme(): void
     {
         // The strings of the templates and classes, in `languages/<locale>.mo`. With
-        // Polylang, the locale is the language of the page.
+        // Polylang or WPML, the locale is the language of the page.
         load_theme_textdomain('starter-theme', get_template_directory() . '/languages');
 
         add_theme_support('post-thumbnails');

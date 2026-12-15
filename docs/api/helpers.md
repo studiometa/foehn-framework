@@ -524,7 +524,7 @@ final readonly class ProductImport
 
 ### multilingual()
 
-The adapter of the multilingual plugin of the site, or `null` on a site with one language. Polylang is the plugin that Føhn supports now. See [Multilingual](./multilingual).
+The adapter of the multilingual plugin of the site, or `null` on a site with one language. Føhn has an adapter for Polylang and for WPML. See [Multilingual](./multilingual).
 
 ```php
 use function Studiometa\Foehn\multilingual;
@@ -538,7 +538,7 @@ function multilingual(): ?\Studiometa\Foehn\Contracts\Multilingual
 
 ### languages()
 
-The language switcher of the current request, for a theme that writes its own markup. Each item has `code`, `name`, `url`, `current` and `translated`. A language with no translation of the page has `translated` false and links to its home page. The list is empty on a site with one language. Twig has the same function. See [Language switcher](/guide/polylang#language-switcher).
+The language switcher of the current request, for a theme that writes its own markup. Each item has `code`, `name`, `url`, `current` and `translated`. A language with no translation of the page has `translated` false and links to its home page. The list is empty on a site with one language. Twig has the same function. See [Language switcher](/guide/multilingual#language-switcher).
 
 ```php
 /**

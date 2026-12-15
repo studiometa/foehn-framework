@@ -11,7 +11,7 @@ use WP_Term;
  * What Føhn asks a multilingual plugin, whichever plugin it is.
  *
  * Languages are named by their code, as the plugin knows them (`en`, `fr`). One
- * adapter for each plugin implements it: Polylang now, WPML later. Føhn turns the
+ * adapter for each plugin implements it: Polylang and WPML. Føhn turns the
  * adapter on when its plugin is active, and {@see \Studiometa\Foehn\multilingual()}
  * gives it, or null on a site with one language.
  */
@@ -71,6 +71,31 @@ interface Multilingual
      * The URL of the home page of a language.
      */
     public function url(string $language): string;
+
+    /**
+     * The value of the `lang` argument of a query (`WP_Query`, `get_posts()`,
+     * `get_terms()`) that reads the posts or the terms of a language, or of every
+     * language with null.
+     *
+     * The plugins read the same argument, but not the same value for every language:
+     * an empty string for Polylang, `all` for WPML.
+     */
+    public function queryLanguage(?string $language): string;
+
+    /**
+     * Run a callback in a language, as a request in that language would: the plugin
+     * reads the posts and gives the URLs of that language. The language of the request
+     * comes back after the callback.
+     *
+     * WPML gives the post of the current language for the id of its translation
+     * (`get_permalink()` of a French post gives the English URL in an English request),
+     * so the URL of a translation is read in its language.
+     *
+     * @template T
+     * @param callable(): T $callback
+     * @return T
+     */
+    public function inLanguage(string $language, callable $callback): mixed;
 
     /**
      * The language switcher of the current request on the front end: one item for each

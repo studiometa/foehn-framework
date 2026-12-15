@@ -102,6 +102,16 @@ function browserErrorMultilingual(array $urls): Multilingual
             return $this->urls[$language];
         }
 
+        public function queryLanguage(?string $language): string
+        {
+            return $language ?? '';
+        }
+
+        public function inLanguage(string $language, callable $callback): mixed
+        {
+            return $callback();
+        }
+
         public function switcher(): array
         {
             return [];

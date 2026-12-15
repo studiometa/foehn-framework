@@ -77,7 +77,7 @@ final readonly class Setting
      *
      * @param string $control One of STRING_CONTROLS. Ignored when $options is given
      * @param array<string, string> $options The values a select offers, as value => label
-     * @param bool $translatable One value for each language, on a site with Polylang.
+     * @param bool $translatable One value for each language, on a site with Polylang or WPML.
      *   An empty translation reads the value of the default language. Not with $options
      */
     public static function string(
