@@ -18,11 +18,13 @@ declare(strict_types=1);
 $autoload = null;
 
 for ($dossier = __DIR__; $dossier !== dirname($dossier); $dossier = dirname($dossier)) {
-    if (is_file($dossier . '/vendor/autoload.php')) {
-        $autoload = $dossier . '/vendor/autoload.php';
-
-        break;
+    if (!is_file($dossier . '/vendor/autoload.php')) {
+        continue;
     }
+
+    $autoload = $dossier . '/vendor/autoload.php';
+
+    break;
 }
 
 if ($autoload === null) {
