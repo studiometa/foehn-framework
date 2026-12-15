@@ -372,7 +372,7 @@ The items come from Rank Math. The list is empty when Rank Math or its breadcrum
 {% endfor %}
 ```
 
-The list is empty on a site with one language. See [Polylang](/guide/polylang#language-switcher).
+The list is empty on a site with one language. See [Multilingual](/guide/multilingual#language-switcher).
 
 ### FacetExtension
 

@@ -219,7 +219,7 @@ public function handle(TemplateContext $context): string
 
   A request that fails gets `403` with the HTML error page, and the controller does not run. Føhn writes the reason to the PSR-3 logger, at the `warning` level.
 
-  The check compares with the `Host` of the request, not with `home_url()`, so a site with one domain for each language ([Polylang](/guide/polylang)) works. This is the model of Go's `http.CrossOriginProtection`. It replaces a CSRF token, so the page and the form stay in the page cache with no nonce.
+  The check compares with the `Host` of the request, not with `home_url()`, so a site with one domain for each language ([Polylang or WPML](/guide/multilingual)) works. This is the model of Go's `http.CrossOriginProtection`. It replaces a CSRF token, so the page and the form stay in the page cache with no nonce.
 
 - **Status.** A status of `400` or more that the controller sets gives the error page, as for `GET`. Answer a validation error with `200` and the form again, with its errors, so that `Fetch` replaces the form.
 - **Page cache.** The cache never stores a `POST`, and the response is sent with `Cache-Control: private, no-store`. See [the page cache guide](/guide/page-cache#caching-section-responses).
@@ -266,7 +266,7 @@ On a selected request, `lazy` is ignored and Føhn returns the real wrapped sect
 }
 ```
 
-The placeholder texts, "Loading…" and "Unable to load this section.", use the `foehn` text domain. The framework ships their French translation, and loads it in the locale of the request. See [Package translations](/guide/polylang#package-translations).
+The placeholder texts, "Loading…" and "Unable to load this section.", use the `foehn` text domain. The framework ships their French translation, and loads it in the locale of the request. See [Package translations](/guide/multilingual#package-translations).
 
 `Defer` also treats a non-success HTTP response body as content. Applications that need custom 404 or 500 feedback must handle the status at the request layer until `Defer` rejects non-success responses.
 

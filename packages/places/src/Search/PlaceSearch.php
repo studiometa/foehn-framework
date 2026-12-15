@@ -326,8 +326,8 @@ final class PlaceSearch
             'orderby' => 'none',
         ];
 
-        if ($language !== null) {
-            $args['lang'] = $language;
+        if ($multilingual !== null && $language !== null) {
+            $args['lang'] = $multilingual->queryLanguage($language);
         }
 
         $candidates = [];
@@ -386,8 +386,8 @@ final class PlaceSearch
         $multilingual = multilingual();
         $language = $multilingual?->isTranslatedTaxonomy($taxonomy) === true ? $multilingual->currentLanguage() : null;
 
-        if ($language !== null) {
-            $args['lang'] = $language;
+        if ($multilingual !== null && $language !== null) {
+            $args['lang'] = $multilingual->queryLanguage($language);
         }
 
         $found = get_terms($args);

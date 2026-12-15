@@ -111,6 +111,16 @@ it('lifts the language clause of the multilingual plugin, and keeps the other cl
     expect(array_values($query->get('tax_query')))->toBe([$series]);
 });
 
+it('lifts the language clause of WPML with all', function () {
+    wpml_stub_install();
+    $GLOBALS['wpml_stub_languages'] = ['en' => 'English', 'fr' => 'Français'];
+    $query = searchMainQuery('sourdough', ['lang' => 'fr']);
+
+    $this->hook->onPreGetPosts($query);
+
+    expect($query->get('lang'))->toBe('all');
+});
+
 it('leaves alone a query that is not the main search query', function (bool $admin, bool $main, bool $search) {
     $GLOBALS['wp_stub_is_admin'] = $admin;
     $query = searchMainQuery('sourdough');

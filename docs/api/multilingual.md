@@ -1,6 +1,6 @@
 # Multilingual
 
-What Føhn asks a multilingual plugin, whichever plugin it is. One adapter for each plugin implements it: Polylang now. The page cache, the settings pages, the search and the place locator use it, so they work with each plugin that has an adapter.
+What Føhn asks a multilingual plugin, whichever plugin it is. One adapter for each plugin implements it: Polylang and WPML. The page cache, the settings pages, the search and the place locator use it, so they work with each plugin that has an adapter.
 
 Languages are named by their code, as the plugin knows them (`en`, `fr`).
 
@@ -31,6 +31,14 @@ interface Multilingual
     public function translations(WP_Post|WP_Term $object): array;
 
     public function url(string $language): string;
+    public function queryLanguage(?string $language): string;
+
+    /**
+     * @template T
+     * @param callable(): T $callback
+     * @return T
+     */
+    public function inLanguage(string $language, callable $callback): mixed;
 
     /** @return list<array{code: string, name: string, url: string, current: bool, translated: bool}> */
     public function switcher(): array;
@@ -39,18 +47,20 @@ interface Multilingual
 
 ## Methods
 
-| Method                   | Returns                                                                                                                              |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `defaultLanguage()`      | The code of the default language                                                                                                     |
-| `currentLanguage()`      | The language of the current front-end request, or the default language when the plugin has not found it yet                          |
-| `adminLanguage()`        | The language selected in the admin bar, or `null` when "all languages" is selected                                                   |
-| `languages()`            | Every language, in the order of the plugin, as code => name                                                                          |
-| `isTranslatedPostType()` | Whether the posts of the post type have a language. The posts of a post type that is not translated show in every language           |
-| `isTranslatedTaxonomy()` | Whether the terms of the taxonomy have a language                                                                                    |
-| `language()`             | The language of a post or a term, whatever its status, or `null`                                                                     |
-| `translations()`         | The published translations of a post or a term, the object itself included, as code => id                                            |
-| `url()`                  | The URL of the home page of a language                                                                                               |
-| `switcher()`             | The language switcher of the current request: one item for each language. See [Language switcher](/guide/polylang#language-switcher) |
+| Method                   | Returns                                                                                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultLanguage()`      | The code of the default language                                                                                                                                                                        |
+| `currentLanguage()`      | The language of the current front-end request, or the default language when the plugin has not found it yet                                                                                             |
+| `adminLanguage()`        | The language selected in the admin bar, or `null` when "all languages" is selected                                                                                                                      |
+| `languages()`            | Every language, in the order of the plugin, as code => name                                                                                                                                             |
+| `isTranslatedPostType()` | Whether the posts of the post type have a language. The posts of a post type that is not translated show in every language                                                                              |
+| `isTranslatedTaxonomy()` | Whether the terms of the taxonomy have a language                                                                                                                                                       |
+| `language()`             | The language of a post or a term, whatever its status, or `null`                                                                                                                                        |
+| `translations()`         | The published translations of a post or a term, the object itself included, as code => id                                                                                                               |
+| `url()`                  | The URL of the home page of a language                                                                                                                                                                  |
+| `queryLanguage()`        | The value of the `lang` argument of a query (`WP_Query`, `get_posts()`, `get_terms()`) for a language, or for every language with `null`: `''` for Polylang, `all` for WPML                             |
+| `inLanguage()`           | The value of a callback run in a language, as in a request for that language. WPML gives the post of the current language for the id of a translation, so read the URL of a translation in its language |
+| `switcher()`             | The language switcher of the current request: one item for each language. See [Language switcher](/guide/multilingual#language-switcher)                                                                |
 
 ## Get the adapter
 
@@ -66,5 +76,5 @@ $language = multilingual()?->currentLanguage();
 
 ## Related
 
-- [Guide: Polylang](/guide/polylang)
+- [Guide: Multilingual](/guide/multilingual)
 - [Helpers](./helpers)

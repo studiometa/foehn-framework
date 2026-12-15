@@ -50,6 +50,41 @@ describe('Purger: what a post invalidates', function () {
         expect($this->purger->targets())->toContain('http://example.com/fr/bonjour/', 'http://example.com/fr/');
     });
 
+    it('takes the translations of the post with WPML, and the home page of their languages', function () {
+        wpml_stub_install();
+        $GLOBALS['wpml_stub_languages'] = ['en' => 'English', 'fr' => 'Français', 'de' => 'Deutsch'];
+        $GLOBALS['wpml_stub_post_translations'][12] = ['en' => 12, 'fr' => 13, 'de' => 14];
+        $GLOBALS['wp_stub_options']['home'] = 'http://example.com';
+        $GLOBALS['wp_stub_permalinks'][13] = 'http://example.com/fr/bonjour/';
+        $GLOBALS['wp_stub_permalinks'][14] = 'http://example.com/de/hallo/';
+
+        $this->purger->purgePost(pageCachePost(12)->ID);
+
+        expect($this->purger->targets())
+            ->toContain(
+                'http://example.com/fr/bonjour/',
+                'http://example.com/fr/',
+                'http://example.com/de/hallo/',
+                'http://example.com/de/',
+            );
+
+        // The URL of each translation is read in its language: WPML gives the post of
+        // the current language for the id of a translation.
+        $switches = array_values(array_filter(
+            $GLOBALS['wp_stub_calls'],
+            static fn(array $call): bool => (
+                $call['function'] === 'do_action'
+                && $call['args']['hook'] === 'wpml_switch_language'
+            ),
+        ));
+        expect(array_map(static fn(array $call): mixed => $call['args']['args'][0], $switches))->toBe([
+            'fr',
+            null,
+            'de',
+            null,
+        ]);
+    });
+
     it('takes the home page of the language of a post that is unpublished', function () {
         $GLOBALS['pll_stub_languages'] = ['en' => 'English', 'fr' => 'Français'];
         $GLOBALS['pll_stub_post_translations'][12] = ['en' => 12, 'fr' => 13];

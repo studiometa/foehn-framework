@@ -71,16 +71,16 @@ Setting::int(int $default = 0, string $label = '', string $description = '', arr
 Setting::number(float $default = 0.0, string $label = '', string $description = '', ?string $sanitize = null, bool $showInRest = false)
 ```
 
-| Parameter      | Default                     | Description                                                                                                                                    |
-| -------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `default`      | `''`, `false`, `0` or `0.0` | The value before an editor saves one                                                                                                           |
-| `label`        | `''`                        | The field label. The option name when it is empty                                                                                              |
-| `description`  | `''`                        | The help text under the field, and the REST schema description when `showInRest` is on                                                         |
-| `control`      | `'text'`                    | `string()` only. `text`, `textarea`, `email`, `url` or `tel`. Any other value throws `InvalidArgumentException`                                |
-| `options`      | `[]`                        | `string()` and `int()` only. value => label. Makes the field a `<select>`                                                                      |
-| `sanitize`     | `null`                      | A function name, or the name of a public static method on the page class — never a closure                                                     |
-| `showInRest`   | `false`                     | Off by default, unlike `#[AsPostMeta]`                                                                                                         |
-| `translatable` | `false`                     | `string()` only, not with `options`. One value for each language on a multilingual site. See [Polylang](/guide/polylang#translatable-settings) |
+| Parameter      | Default                     | Description                                                                                                                                            |
+| -------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `default`      | `''`, `false`, `0` or `0.0` | The value before an editor saves one                                                                                                                   |
+| `label`        | `''`                        | The field label. The option name when it is empty                                                                                                      |
+| `description`  | `''`                        | The help text under the field, and the REST schema description when `showInRest` is on                                                                 |
+| `control`      | `'text'`                    | `string()` only. `text`, `textarea`, `email`, `url` or `tel`. Any other value throws `InvalidArgumentException`                                        |
+| `options`      | `[]`                        | `string()` and `int()` only. value => label. Makes the field a `<select>`                                                                              |
+| `sanitize`     | `null`                      | A function name, or the name of a public static method on the page class — never a closure                                                             |
+| `showInRest`   | `false`                     | Off by default, unlike `#[AsPostMeta]`                                                                                                                 |
+| `translatable` | `false`                     | `string()` only, not with `options`. One value for each language on a multilingual site. See [Multilingual](/guide/multilingual#translatable-settings) |
 
 | Control                        | Default sanitiser                                   |
 | ------------------------------ | --------------------------------------------------- |

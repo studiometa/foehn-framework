@@ -211,7 +211,10 @@ final readonly class PurgeTargets
 
         foreach ($multilingual->translations($post) as $language => $id) {
             if ($id !== $post->ID) {
-                $this->add($urls, self::permalinkOf($id), paginated: false);
+                // In its own language: WPML gives the post of the current language for
+                // the id of a translation.
+                $permalink = $multilingual->inLanguage($language, static fn(): ?string => self::permalinkOf($id));
+                $this->add($urls, $permalink, paginated: false);
             }
 
             $this->add($urls, $multilingual->url($language));

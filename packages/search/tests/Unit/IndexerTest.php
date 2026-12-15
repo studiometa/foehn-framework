@@ -92,6 +92,24 @@ it('rebuilds every index from the published posts of every language', function (
     expect($args)->toMatchArray(['post_type' => ['post'], 'post_status' => 'publish', 'lang' => '']);
 });
 
+it('reads the posts of every language with WPML', function () {
+    $GLOBALS['pll_stub_languages'] = [];
+    wpml_stub_install();
+    $GLOBALS['wpml_stub_languages'] = ['en' => 'English', 'fr' => 'Français'];
+    $GLOBALS['wpml_stub_post_translations'] = [1 => ['en' => 1, 'fr' => 2], 2 => ['en' => 1, 'fr' => 2]];
+    $GLOBALS['wp_stub_get_posts'] = static fn(array $args): array => (
+        $args['paged'] === 1 ? [searchPost(1, ['post_title' => 'Bread']), searchPost(2, ['post_title' => 'Pain'])] : []
+    );
+
+    expect($this->indexer->rebuild())->toBe(['en' => 1, 'fr' => 1]);
+
+    $calls = array_values(array_filter(
+        $GLOBALS['wp_stub_calls'],
+        static fn(array $call): bool => $call['function'] === 'get_posts',
+    ));
+    expect($calls[0]['args']['args']['lang'] ?? null)->toBe('all');
+});
+
 it('rebuilds a post of a post type that is not translated into every index', function () {
     $GLOBALS['pll_stub_untranslated_post_types'] = ['post'];
     $GLOBALS['wp_stub_get_posts'] = static fn(array $args): array => (

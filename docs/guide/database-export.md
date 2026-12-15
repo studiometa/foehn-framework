@@ -61,7 +61,7 @@ A preset applies only when one of its tables exists.
 
 WooCommerce orders in the legacy storage (posts of type `shop_order`) are kept whatever their date. Only their address meta is removed.
 
-Polylang needs no preset: it has no tables of its own, and keeps its languages and translations in the core term tables and in options. See [Polylang](/guide/polylang#database-export).
+Polylang needs no preset: it has no tables of its own, and keeps its languages and translations in the core term tables and in options. See [Multilingual](/guide/multilingual#database-export).
 
 ### Every other table: structure only
 

@@ -73,11 +73,16 @@ if (!function_exists('Studiometa\Foehn\multilingual')) {
      * The adapter of the multilingual plugin of the site, or null on a site with one
      * language.
      *
-     * Polylang now. The WPML adapter takes its place here when WPML is active.
+     * The Polylang adapter when Polylang is active, else the WPML adapter when WPML is
+     * active. A site does not run both.
      */
     function multilingual(): ?Contracts\Multilingual
     {
-        return Integrations\Polylang\Polylang::isActive() ? new Integrations\Polylang\Polylang() : null;
+        if (Integrations\Polylang\Polylang::isActive()) {
+            return new Integrations\Polylang\Polylang();
+        }
+
+        return Integrations\Wpml\Wpml::isActive() ? new Integrations\Wpml\Wpml() : null;
     }
 }
 

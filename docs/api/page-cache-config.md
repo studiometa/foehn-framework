@@ -195,7 +195,7 @@ warmExclude: ['/test-form/'],
 
 ### `hosts`
 
-The cache stores and serves a request only for the host of `home_url()`, so a forged `Host` header cannot write a file. A site that answers on more hosts, such as the language subdomains or domains of [Polylang](/guide/polylang#page-cache), lists them here. Each host has its own directory in the cache.
+The cache stores and serves a request only for the host of `home_url()`, so a forged `Host` header cannot write a file. A site that answers on more hosts, such as the language subdomains or domains of [Polylang or WPML](/guide/multilingual#page-cache), lists them here. Each host has its own directory in the cache.
 
 ```php
 hosts: ['fr.example.com', 'de.example.com'],
