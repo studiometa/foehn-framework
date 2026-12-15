@@ -72,6 +72,17 @@ final class DiscoveryLocations
     }
 
     /**
+     * Use locations found earlier, read from the {@see BootCache}, instead of Composer's
+     * `installed.json`.
+     *
+     * @param list<DiscoveryLocation> $locations
+     */
+    public function restore(array $locations): void
+    {
+        $this->locations = $locations;
+    }
+
+    /**
      * The location the app directory belongs to.
      */
     public function app(): ?DiscoveryLocation

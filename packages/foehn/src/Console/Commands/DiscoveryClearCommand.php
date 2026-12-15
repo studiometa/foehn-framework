@@ -8,6 +8,7 @@ use Psr\Cache\CacheItemPoolInterface;
 use Studiometa\Foehn\Attributes\AsCliCommand;
 use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
+use Studiometa\Foehn\Discovery\BootCache;
 
 #[AsCliCommand(name: 'discovery:clear', description: 'Clear the discovery cache', longDescription: <<<'DOC'
     ## DESCRIPTION
@@ -34,6 +35,7 @@ final class DiscoveryClearCommand implements CliCommandInterface
     public function __construct(
         private readonly WpCli $cli,
         private readonly CacheItemPoolInterface $pool,
+        private readonly BootCache $bootCache,
     ) {}
 
     /**
@@ -47,7 +49,9 @@ final class DiscoveryClearCommand implements CliCommandInterface
         // The pool is emptied directly rather than through DiscoveryCache::clear(),
         // which also rewrites a strategy marker next to the Tempest package and
         // fails wherever vendor/ is deployed read-only.
-        if (!$this->pool->clear()) {
+        // The boot cache goes too: it keeps the locations and the config files, which
+        // the next request then reads from the files on disk.
+        if (!$this->pool->clear() || !$this->bootCache->clear()) {
             $this->cli->warning('Could not clear the discovery cache.');
 
             return;

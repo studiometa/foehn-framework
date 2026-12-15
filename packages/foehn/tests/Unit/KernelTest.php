@@ -270,6 +270,75 @@ describe('Kernel respects user config files', function () {
         expect(Kernel::get(\Studiometa\Foehn\Config\DiscoveryConfig::class)->getCachePath())->toBe($path);
     });
 
+    it('keeps the config files in the boot cache when the discovery cache is on', function () {
+        $bootCache = WP_CONTENT_DIR . '/cache/foehn/bootstrap.php';
+        $app = testConfigApp(
+            'discovery',
+            'new Studiometa\\Foehn\\Config\\DiscoveryConfig(cacheStrategy: Tempest\\Discovery\\DiscoveryCacheStrategy::FULL)',
+        );
+        // The directory changed before the scan, so its time is final.
+        touch($app, time() - 60);
+        $imageConfig = static fn() => Kernel::get(\Studiometa\Foehn\Config\ImageConfig::class)->transformer;
+
+        try {
+            Kernel::boot($app);
+
+            expect($bootCache)->toBeFile();
+            expect(Kernel::get(\Studiometa\Foehn\Discovery\BootCache::class)->read()['configFiles'])->toBe([
+                $app . '/discovery.config.php',
+            ]);
+
+            // Unchanged: the next boot reads the boot cache and does not write it again.
+            $written = filemtime($bootCache);
+            touch($bootCache, $written - 10);
+            Kernel::reset();
+            Kernel::boot($app);
+
+            expect(filemtime($bootCache))->toBe($written - 10);
+
+            // A config file added with no new release is found: its directory changed.
+            file_put_contents(
+                $app . '/image.config.php',
+                '<?php return new Studiometa\\Foehn\\Config\\ImageConfig(transformer: Studiometa\\Foehn\\Images\\NullTransformer::class);',
+            );
+            Kernel::reset();
+            Kernel::boot($app);
+
+            expect($imageConfig())->toBe(\Studiometa\Foehn\Images\NullTransformer::class);
+            expect(Kernel::get(\Studiometa\Foehn\Discovery\BootCache::class)->read())->toBeNull(); // Same second
+
+            // A deleted config file is not required: the boot cache that names it is stale.
+            touch($app, time() - 30);
+            Kernel::reset();
+            Kernel::boot($app);
+
+            expect(Kernel::get(\Studiometa\Foehn\Discovery\BootCache::class)->read()['configFiles'])->toBe([
+                $app . '/discovery.config.php',
+                $app . '/image.config.php',
+            ]);
+
+            unlink($app . '/image.config.php');
+            Kernel::reset();
+            Kernel::boot($app);
+
+            expect($imageConfig())->toBeNull();
+        } finally {
+            @unlink($bootCache);
+        }
+    });
+
+    it('deletes the boot cache when the discovery cache is off', function () {
+        $bootCache = WP_CONTENT_DIR . '/cache/foehn/bootstrap.php';
+        if (!is_dir(dirname($bootCache))) {
+            mkdir(dirname($bootCache), 0o777, true);
+        }
+        file_put_contents($bootCache, '<?php return [];');
+
+        Kernel::boot(dirname(__DIR__, 2) . '/src');
+
+        expect(file_exists($bootCache))->toBeFalse();
+    });
+
     it('reads the image transformer from image.config.php', function () {
         Kernel::boot(testConfigApp(
             'image',
