@@ -202,11 +202,11 @@ describe('PostQueryBuilder::paginate()', function () {
 });
 
 describe('foehn_section_params()', function () {
-    it('gives the params option of a Fetch element', function () {
+    it('gives the params option of a Fetch element, escaped for its attribute', function () {
         $extension = new ReflectionClass(SectionExtension::class)->newInstanceWithoutConstructor();
 
-        expect($extension->params('posts'))->toBe('{"foehn_sections":"posts"}');
-        expect($extension->params('count,posts'))->toBe('{"foehn_sections":"count,posts"}');
+        expect($extension->params('posts'))->toBe('{&quot;foehn_sections&quot;:&quot;posts&quot;}');
+        expect($extension->params('count,posts'))->toBe('{&quot;foehn_sections&quot;:&quot;count,posts&quot;}');
     });
 
     it('refuses a selection the request would refuse', function (string $selection) {

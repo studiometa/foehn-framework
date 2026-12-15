@@ -42,7 +42,7 @@ final class SectionExtension extends AbstractExtension
                 'is_safe' => ['html'],
             ]),
             new TwigFunction('foehn_section_url', $this->url(...)),
-            new TwigFunction('foehn_section_params', $this->params(...)),
+            new TwigFunction('foehn_section_params', $this->params(...), ['is_safe' => ['html']]),
         ];
     }
 
@@ -63,6 +63,9 @@ final class SectionExtension extends AbstractExtension
      * Ask for one section when the page cache is on. `Fetch` writes `params` with
      * `URLSearchParams`, which encodes the comma of `list,count` as `%2C`, and the cache
      * does not key a `%`, so a selection of several sections is never served from a file.
+     *
+     * The JSON comes back escaped for an HTML attribute and marked safe. Timber turns
+     * autoescape off, and a bare `"` would end the attribute at `{`.
      */
     public function params(string $selection): string
     {
@@ -72,7 +75,9 @@ final class SectionExtension extends AbstractExtension
             throw new InvalidArgumentException('Invalid section selection.');
         }
 
-        return json_encode([SectionRequest::PARAMETER => implode(',', $names)], JSON_THROW_ON_ERROR);
+        $json = json_encode([SectionRequest::PARAMETER => implode(',', $names)], JSON_THROW_ON_ERROR);
+
+        return htmlspecialchars($json, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     /**

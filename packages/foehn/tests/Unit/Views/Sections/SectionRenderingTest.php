@@ -281,6 +281,7 @@ describe('SectionExtension', function () {
         ]);
         expect($functions[0]->needsContext())->toBeTrue();
         expect($functions[0]->getSafe(new \Twig\Node\Nodes()))->toBe(['html']);
+        expect($functions[2]->getSafe(new \Twig\Node\Nodes()))->toBe(['html']);
     });
 
     it('lets explicit context override active Twig context on eager requests', function () {

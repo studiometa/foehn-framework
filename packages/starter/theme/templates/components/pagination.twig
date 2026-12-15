@@ -10,7 +10,7 @@
 #}
 {% if pagination and pagination.hasPages %}
   {% set fetch_attributes = pagination_sections is defined
-    ? ' data-component="Fetch" data-option-history data-option-params="' ~ foehn_section_params(pagination_sections)|e ~ '"'
+    ? ' data-component="Fetch" data-option-history data-option-params="' ~ foehn_section_params(pagination_sections) ~ '"'
     : ''
   %}
 
