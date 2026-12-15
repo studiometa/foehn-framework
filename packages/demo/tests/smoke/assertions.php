@@ -350,6 +350,24 @@ $results->same(
     array_column($blockCategories, 'slug'),
 );
 
+// `allowed-blocks.config.php`: the editor of a post gets the list of its post type,
+// with `theme/*` expanded to the registered demo blocks. A page has no list.
+$allowedBlocks = static function (string $postType): array|bool {
+    $post = get_posts(['post_type' => $postType, 'numberposts' => 1, 'post_status' => 'any'])[0] ?? null;
+
+    return $post instanceof WP_Post ? get_allowed_block_types(new WP_Block_Editor_Context(['post' => $post])) : false;
+};
+
+$results->same('a testimonial offers paragraphs only', ['core/paragraph'], $allowedBlocks('testimonial'));
+
+$results->containsAll(
+    'a project offers the demo blocks through the theme/* pattern',
+    ['core/paragraph', 'core/group', 'theme/section', 'theme/contact-sheet', 'theme/facts'],
+    (array) $allowedBlocks('project'),
+);
+
+$results->true('a page offers all the blocks', $allowedBlocks('page') === true);
+
 $results->containsAll(
     'demo menus are registered',
     ['header', 'footer', 'legal'],

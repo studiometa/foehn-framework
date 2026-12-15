@@ -156,25 +156,26 @@ A contract is an interface. Some go with an attribute. The others have no attrib
 
 Each config class has its own `*.config.php` file in the app directory. See [Configuration](/guide/configuration) for how Føhn loads these files.
 
-| Config class                                           | Config file                        | Description                                       |
-| ------------------------------------------------------ | ---------------------------------- | ------------------------------------------------- |
-| [`FoehnConfig`](./foehn-config)                        | `app/foehn.config.php`             | Debug mode, opt-in hooks, CLI namespace           |
-| [`DiscoveryConfig`](./discovery-config)                | `app/discovery.config.php`         | Discovery cache strategy and path                 |
-| [`TimberConfig`](./timber-config)                      | `app/timber.config.php`            | Template directories                              |
-| [`RestConfig`](./rest-config)                          | `app/rest.config.php`              | REST API permissions                              |
-| [`ImageConfig`](./image-config)                        | `app/image.config.php`             | The image transformer of `image_url()`            |
-| [`GlideConfig`](./glide-config)                        | `app/glide.config.php`             | Glide image driver: library, quality, size grid   |
-| [`ProxyCacheConfig`](./proxy-cache-config)             | `app/proxy-cache.config.php`       | Purge of the nginx proxy cache of media           |
-| [`PageCacheConfig`](./page-cache-config)               | `app/page-cache.config.php`        | Static page cache                                 |
-| [`QueryFiltersConfig`](./query-filters-config)         | `app/query-filters.config.php`     | Query filters of archive pages                    |
-| [`PrepublishChecksConfig`](./prepublish-checks-config) | `app/prepublish-checks.config.php` | Whether accessibility issues block publication    |
-| [`DatabaseExportConfig`](./database-export-config)     | `app/db-export.config.php`         | Tables and rules of `wp foehn db:export`          |
-| [`LoggerConfig`](./logger-config)                      | `app/logger.config.php`            | The PSR-3 logger of the messages of Føhn          |
-| [`ErrorsConfig`](./errors-config)                      | `app/errors.config.php`            | PHP error log and browser error collector         |
-| [`TraceConfig`](./trace-config)                        | `app/trace.config.php`             | Request traces of `wp foehn trace`                |
-| [`AcfConfig`](./acf-config)                            | `app/acf.config.php`               | ACF field transformation (`studiometa/foehn-acf`) |
-| [`PlacesConfig`](./places-config)                      | `app/places.config.php`            | Place locator (`studiometa/foehn-places`)         |
-| [`SearchConfig`](./search-config)                      | `app/search.config.php`            | Search indexes (`studiometa/foehn-search`)        |
+| Config class                                           | Config file                        | Description                                              |
+| ------------------------------------------------------ | ---------------------------------- | -------------------------------------------------------- |
+| [`FoehnConfig`](./foehn-config)                        | `app/foehn.config.php`             | Debug mode, opt-in hooks, CLI namespace                  |
+| [`DiscoveryConfig`](./discovery-config)                | `app/discovery.config.php`         | Discovery cache strategy and path                        |
+| [`TimberConfig`](./timber-config)                      | `app/timber.config.php`            | Template directories                                     |
+| [`RestConfig`](./rest-config)                          | `app/rest.config.php`              | REST API permissions                                     |
+| [`ImageConfig`](./image-config)                        | `app/image.config.php`             | The image transformer of `image_url()`                   |
+| [`GlideConfig`](./glide-config)                        | `app/glide.config.php`             | Glide image driver: library, quality, size grid          |
+| [`ProxyCacheConfig`](./proxy-cache-config)             | `app/proxy-cache.config.php`       | Purge of the nginx proxy cache of media                  |
+| [`PageCacheConfig`](./page-cache-config)               | `app/page-cache.config.php`        | Static page cache                                        |
+| [`QueryFiltersConfig`](./query-filters-config)         | `app/query-filters.config.php`     | Query filters of archive pages                           |
+| [`PrepublishChecksConfig`](./prepublish-checks-config) | `app/prepublish-checks.config.php` | Whether accessibility issues block publication           |
+| [`AllowedBlocksConfig`](./allowed-blocks-config)       | `app/allowed-blocks.config.php`    | The blocks of the editor, by post type and page template |
+| [`DatabaseExportConfig`](./database-export-config)     | `app/db-export.config.php`         | Tables and rules of `wp foehn db:export`                 |
+| [`LoggerConfig`](./logger-config)                      | `app/logger.config.php`            | The PSR-3 logger of the messages of Føhn                 |
+| [`ErrorsConfig`](./errors-config)                      | `app/errors.config.php`            | PHP error log and browser error collector                |
+| [`TraceConfig`](./trace-config)                        | `app/trace.config.php`             | Request traces of `wp foehn trace`                       |
+| [`AcfConfig`](./acf-config)                            | `app/acf.config.php`               | ACF field transformation (`studiometa/foehn-acf`)        |
+| [`PlacesConfig`](./places-config)                      | `app/places.config.php`            | Place locator (`studiometa/foehn-places`)                |
+| [`SearchConfig`](./search-config)                      | `app/search.config.php`            | Search indexes (`studiometa/foehn-search`)               |
 
 ## Core
 
