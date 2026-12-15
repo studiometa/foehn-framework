@@ -137,6 +137,7 @@ export default defineConfig({
             { text: "Places", link: "/guide/places" },
             { text: "Search", link: "/guide/search" },
             { text: "Bergamot", link: "/guide/bergamot" },
+            { text: "Translate", link: "/guide/translate" },
             { text: "Vite Plugin", link: "/guide/vite-plugin" },
             { text: "Installer", link: "/guide/installer" },
             { text: "Scaffold", link: "/guide/scaffold" },

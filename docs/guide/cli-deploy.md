@@ -13,7 +13,7 @@ vendor/bin/wp foehn cache:config --server=nginx # the page cache rules of this r
 
 WP-CLI is a dependency of the project (`wp-cli/wp-cli-bundle`), so a deploy script runs `vendor/bin/wp`: the WP-CLI version of `composer.lock`, the same in development, in CI and on each server. Do not download a WP-CLI phar in the script.
 
-A site with [search](/guide/search) also runs `wp foehn-search reindex` when the document classes change.
+A site with [search](/guide/search) also runs `wp foehn-search reindex` when the document classes change. A site with [machine translation](/guide/translate) runs `wp foehn-translate strings --from-memory`: it writes the translation files from the memory and needs no engine.
 
 ## The deploy command
 

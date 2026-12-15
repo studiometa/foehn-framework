@@ -19,6 +19,7 @@ Føhn is a WordPress framework on Tempest discovery. PHP attributes (`#[AsPostTy
 | `packages/places`      | `studiometa/foehn-places`       | Place locator: post type, geocoder, spatial search, facets.          |
 | `packages/search`      | `studiometa/foehn-search`       | Native search with Loupe, in SQLite.                                 |
 | `packages/bergamot`    | `studiometa/foehn-bergamot`     | Composer plugin and runner for the local translation engine.         |
+| `packages/translate`   | `studiometa/foehn-translate`    | Machine translation: translator drivers, memory, theme strings.      |
 | `packages/installer`   | `studiometa/foehn-installer`    | Composer plugin that makes the web root and `wp-config.php`.         |
 | `packages/scaffold`    | `studiometa/foehn-scaffold`     | Composer plugin that keeps the project files of packages up to date. |
 | `packages/base`        | `studiometa/foehn-base`         | Base layer: Føhn, WP-CLI and the generic project files.              |
