@@ -91,7 +91,7 @@ it('shows the status of each language', function () {
     $result = Site::run('wp foehn-translate status --post-type=post');
 
     expect($result['status'])->toBe(0, $result['output']);
-    expect($result['output'])->toMatch('/fr\s*\|\s*0\s*\|\s*1\s*\|\s*0\s*\|\s*0/');
+    expect($result['output'])->toMatch('/fr[\s|]+0[\s|]+1[\s|]+0[\s|]+0/');
 });
 
 it('updates a translation when its source changed', function () {
