@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Discovery;
 
+use FilesystemIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 use Studiometa\Foehn\Helpers\Quietly;
 use Tempest\Discovery\DiscoveryLocation;
 use Throwable;
@@ -25,11 +29,23 @@ use Throwable;
  * app directory. A file with another key is ignored, as is a file of an earlier
  * format. The kernel writes the file only when the discovery cache is on, and
  * deletes it when the cache is off.
+ *
+ * The fingerprint does not change when a config file is added to or deleted from the
+ * project with no new release. So the file also keeps the modification time of each
+ * directory of the project's own locations: adding, deleting or renaming a file
+ * changes the time of its directory. A request compares these times, which costs one
+ * `stat()` for each directory and no directory listing, and checks that each config
+ * file is still a file. The locations of packages follow `composer.lock`, which is in
+ * the fingerprint, so their directories are not compared.
+ *
+ * A time has a precision of one second. A directory that changed in the second the
+ * scan started, or later, can change again with no new time, so a file with such a
+ * time is not used: the next request scans again and writes the file again.
  */
 final class BootCache
 {
     /** Bump when the shape of the stored array changes. */
-    private const int VERSION = 1;
+    private const int VERSION = 2;
 
     public function __construct(
         private readonly string $path,
@@ -55,7 +71,8 @@ final class BootCache
     }
 
     /**
-     * The stored values, or null when there is no file or it was written for other code.
+     * The stored values, or null when there is no file, it was written for other code,
+     * or the config files of the project changed since.
      *
      * @return array{locations: list<DiscoveryLocation>, configFiles: list<string>}|null
      */
@@ -76,7 +93,23 @@ final class BootCache
             || ($data['key'] ?? null) !== $this->key()
             || !is_array($data['locations'] ?? null)
             || !is_array($data['configFiles'] ?? null)
+            || !is_array($data['directories'] ?? null)
+            || !is_int($data['scannedAt'] ?? null)
         ) {
+            return null;
+        }
+
+        // The stat cache of PHP lasts for the process, which can be longer than a request.
+        clearstatcache();
+
+        if (!$this->directoriesAreUnchanged($data['directories'], $data['scannedAt'])) {
+            return null;
+        }
+
+        $configFiles = array_values(array_filter($data['configFiles'], is_string(...)));
+
+        // A deleted config file would end the request in a fatal error at its `require`.
+        if (!array_all($configFiles, static fn(string $path): bool => is_file($path))) {
             return null;
         }
 
@@ -92,8 +125,6 @@ final class BootCache
             $locations[] = $location;
         }
 
-        $configFiles = array_values(array_filter($data['configFiles'], is_string(...)));
-
         return ['locations' => $locations, 'configFiles' => $configFiles];
     }
 
@@ -103,13 +134,19 @@ final class BootCache
      * A directory that cannot be written answers false and does not throw: the kernel
      * then finds the values again on each request, as it does without the file.
      *
+     * `$scannedAt` is the time the config files were looked for, taken before the scan.
+     * A directory that changed during the scan then has a time that is not earlier, and
+     * the file is not used.
+     *
      * @param list<DiscoveryLocation> $locations
      * @param list<string> $configFiles
      */
-    public function write(array $locations, array $configFiles): bool
+    public function write(array $locations, array $configFiles, ?int $scannedAt = null): bool
     {
         $data = [
             'key' => $this->key(),
+            'scannedAt' => $scannedAt ?? time(),
+            'directories' => $this->directoryTimes($locations),
             'locations' => array_map(static fn(DiscoveryLocation $location): array => [
                 'namespace' => $location->namespace,
                 'path' => $location->path,
@@ -150,6 +187,81 @@ final class BootCache
     public function exists(): bool
     {
         return is_file($this->path);
+    }
+
+    /**
+     * Whether each directory has the time that was stored, and that time is earlier
+     * than the scan.
+     *
+     * @param array<mixed> $directories
+     */
+    private function directoriesAreUnchanged(array $directories, int $scannedAt): bool
+    {
+        foreach ($directories as $directory => $time) {
+            if (
+                !is_string($directory)
+                || !is_int($time)
+                || $time >= $scannedAt
+                || !is_dir($directory)
+                || filemtime($directory) !== $time
+            ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The modification time of each directory of the project's own locations.
+     *
+     * The same directories that {@see \Studiometa\Foehn\Config\ConfigLoader} walks for
+     * config files. A directory that a symbolic link names is kept, but not walked, as
+     * the loader does not walk it. The directory of this file is left out: writing the
+     * file changes its time.
+     *
+     * @param list<DiscoveryLocation> $locations
+     * @return array<string, int>
+     */
+    private function directoryTimes(array $locations): array
+    {
+        $own = dirname($this->path);
+        $times = [];
+
+        foreach ($locations as $location) {
+            if ($location->isVendor() || !is_dir($location->path)) {
+                continue;
+            }
+
+            $directories = [$location->path];
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($location->path, FilesystemIterator::SKIP_DOTS),
+                RecursiveIteratorIterator::SELF_FIRST,
+            );
+
+            /** @var SplFileInfo $file */
+            foreach ($iterator as $file) {
+                if (!$file->isDir()) {
+                    continue;
+                }
+
+                $directories[] = $file->getPathname();
+            }
+
+            foreach ($directories as $directory) {
+                if ($directory === $own || str_starts_with($directory, $own . '/')) {
+                    continue;
+                }
+
+                $time = filemtime($directory);
+
+                if ($time !== false) {
+                    $times[$directory] = $time;
+                }
+            }
+        }
+
+        return $times;
     }
 
     private function restoreLocation(mixed $location): ?DiscoveryLocation

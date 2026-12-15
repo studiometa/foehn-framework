@@ -282,6 +282,8 @@ Before discovery restores its cache, Føhn needs two lists: the discovery locati
 
 - The path is fixed, also with a custom `cachePath`: Føhn reads the file before the config files.
 - The file is written again when the [fingerprint](#fingerprint), the WordPress environment or the app directory changes.
+- The file is also written again when a `*.config.php` file of the project is added, renamed or deleted. The file keeps the modification time of each directory of the project's own discovery locations, and a request compares them: one `stat()` for each directory, with no directory listing. A directory changed in the second of the scan is not trusted, so the request after it scans again.
+- The directories of packages are not compared: they change with `composer.lock`, which is in the fingerprint.
 - `discovery:clear` and `discovery:generate` delete it, and the next request writes it again.
 - When the discovery cache is off, Føhn deletes the file and finds both lists on each request.
 

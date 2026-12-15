@@ -323,6 +323,9 @@ final class Kernel
             $locations->restore($cached['locations']);
         }
 
+        // Taken before the scan: a directory that changes during the scan makes the
+        // boot cache stale.
+        $scannedAt = time();
         $configFiles = $cached['configFiles'] ?? $loader->find($locations->all());
         $loader->loadFiles($configFiles);
 
@@ -333,7 +336,7 @@ final class Kernel
         }
 
         if ($cached === null) {
-            $bootCache->write($locations->all(), $configFiles);
+            $bootCache->write($locations->all(), $configFiles, $scannedAt);
         }
     }
 

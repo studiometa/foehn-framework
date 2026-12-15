@@ -21,6 +21,25 @@ function bootCacheAt(string $directory, string $appPath = '/srv/app', ?string $r
     );
 }
 
+/**
+ * Set the modification time of a directory and of each directory under it.
+ */
+function backdateDirectories(string $path, int $time): void
+{
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::SELF_FIRST,
+    );
+
+    foreach ($iterator as $file) {
+        if ($file->isDir()) {
+            touch($file->getPathname(), $time);
+        }
+    }
+
+    touch($path, $time);
+}
+
 describe('BootCache', function () {
     beforeEach(function () {
         wp_stub_reset();
@@ -38,7 +57,17 @@ describe('BootCache', function () {
                 $this->project . '/vendor/package/src/Skip',
             ]),
         ];
-        $this->configFiles = ['/srv/app/foehn.config.php', '/srv/app/discovery.config.php'];
+        mkdir($this->project . '/app/Config');
+        file_put_contents($this->project . '/app/foehn.config.php', '<?php return null;');
+        file_put_contents($this->project . '/app/Config/discovery.config.php', '<?php return null;');
+        $this->configFiles = [
+            $this->project . '/app/foehn.config.php',
+            $this->project . '/app/Config/discovery.config.php',
+        ];
+
+        // The directories changed before the scan: a time in the scan's second is not trusted.
+        $this->past = time() - 60;
+        backdateDirectories($this->project, $this->past);
     });
 
     afterEach(function () {
@@ -75,6 +104,82 @@ describe('BootCache', function () {
         rmdir($this->project . '/vendor/package/src');
 
         expect(bootCacheAt($this->directory)->read())->toBeNull();
+    });
+
+    it('ignores a file that names a config file that was deleted', function () {
+        bootCacheAt($this->directory)->write($this->locations, $this->configFiles);
+        unlink($this->project . '/app/Config/discovery.config.php');
+
+        expect(bootCacheAt($this->directory)->read())->toBeNull();
+    });
+
+    it('ignores a file when a config file was deleted and its directory has its earlier time', function () {
+        // A copy that keeps the times, such as `rsync -t`, can give the earlier time back.
+        bootCacheAt($this->directory)->write($this->locations, $this->configFiles);
+        unlink($this->project . '/app/Config/discovery.config.php');
+        touch($this->project . '/app/Config', $this->past);
+
+        expect(bootCacheAt($this->directory)->read())->toBeNull();
+    });
+
+    it('ignores a file when a config file was added to a directory of the project', function (string $path) {
+        bootCacheAt($this->directory)->write($this->locations, $this->configFiles);
+
+        expect(bootCacheAt($this->directory)->read())->not->toBeNull();
+
+        if (!is_dir(dirname($this->project . '/app/' . $path))) {
+            mkdir(dirname($this->project . '/app/' . $path));
+        }
+
+        file_put_contents($this->project . '/app/' . $path, '<?php return null;');
+
+        expect(bootCacheAt($this->directory)->read())->toBeNull();
+    })->with([
+        'at the top' => ['page-cache.local.config.php'],
+        'in a directory' => ['Config/image.config.php'],
+        'in a new directory' => ['Settings/timber.config.php'],
+    ]);
+
+    it('keeps using a file when the directories of the project did not change', function () {
+        bootCacheAt($this->directory)->write($this->locations, $this->configFiles);
+
+        // A config file whose contents change is read again by each request anyway.
+        file_put_contents($this->project . '/app/foehn.config.php', '<?php return 1;');
+
+        expect(bootCacheAt($this->directory)->read()['configFiles'])->toBe($this->configFiles);
+    });
+
+    it('does not compare the directories of packages', function () {
+        bootCacheAt($this->directory)->write($this->locations, $this->configFiles);
+        file_put_contents($this->project . '/vendor/package/src/package.config.php', '<?php return null;');
+
+        // Packages follow composer.lock, which is in the fingerprint.
+        expect(bootCacheAt($this->directory)->read())->not->toBeNull();
+    });
+
+    it('ignores a file when a directory changed in the second of the scan or later', function () {
+        touch($this->project . '/app', $this->past + 10);
+
+        bootCacheAt($this->directory)->write($this->locations, $this->configFiles, scannedAt: $this->past + 10);
+
+        // In the same second, a file can be added with no new time for the directory.
+        expect(bootCacheAt($this->directory)->read())->toBeNull();
+
+        // Scanned in a later second, the time is final.
+        bootCacheAt($this->directory)->write($this->locations, $this->configFiles, scannedAt: $this->past + 11);
+
+        expect(bootCacheAt($this->directory)->read())->not->toBeNull();
+    });
+
+    it('leaves its own directory out when it is in a location of the project', function () {
+        mkdir($this->project . '/app/cache');
+        backdateDirectories($this->project, $this->past);
+
+        $cache = bootCacheAt($this->project . '/app/cache');
+        $cache->write($this->locations, $this->configFiles);
+
+        // Writing the file changed the time of its directory.
+        expect($cache->read())->not->toBeNull();
     });
 
     it('gives nothing when there is no file', function () {

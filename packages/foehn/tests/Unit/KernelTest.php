@@ -276,6 +276,9 @@ describe('Kernel respects user config files', function () {
             'discovery',
             'new Studiometa\\Foehn\\Config\\DiscoveryConfig(cacheStrategy: Tempest\\Discovery\\DiscoveryCacheStrategy::FULL)',
         );
+        // The directory changed before the scan, so its time is final.
+        touch($app, time() - 60);
+        $imageConfig = static fn() => Kernel::get(\Studiometa\Foehn\Config\ImageConfig::class)->transformer;
 
         try {
             Kernel::boot($app);
@@ -285,8 +288,15 @@ describe('Kernel respects user config files', function () {
                 $app . '/discovery.config.php',
             ]);
 
-            // A config file added with no new release is not read: the boot cache
-            // answers which files there are, and the directory is not walked again.
+            // Unchanged: the next boot reads the boot cache and does not write it again.
+            $written = filemtime($bootCache);
+            touch($bootCache, $written - 10);
+            Kernel::reset();
+            Kernel::boot($app);
+
+            expect(filemtime($bootCache))->toBe($written - 10);
+
+            // A config file added with no new release is found: its directory changed.
             file_put_contents(
                 $app . '/image.config.php',
                 '<?php return new Studiometa\\Foehn\\Config\\ImageConfig(transformer: Studiometa\\Foehn\\Images\\NullTransformer::class);',
@@ -294,15 +304,24 @@ describe('Kernel respects user config files', function () {
             Kernel::reset();
             Kernel::boot($app);
 
-            expect(Kernel::get(\Studiometa\Foehn\Config\ImageConfig::class)->transformer)->toBeNull();
+            expect($imageConfig())->toBe(\Studiometa\Foehn\Images\NullTransformer::class);
+            expect(Kernel::get(\Studiometa\Foehn\Discovery\BootCache::class)->read())->toBeNull(); // Same second
 
-            // With the boot cache deleted, as `discovery:clear` does, the file is found.
-            Kernel::get(\Studiometa\Foehn\Discovery\BootCache::class)->clear();
+            // A deleted config file is not required: the boot cache that names it is stale.
+            touch($app, time() - 30);
             Kernel::reset();
             Kernel::boot($app);
 
-            expect(Kernel::get(\Studiometa\Foehn\Config\ImageConfig::class)->transformer)
-                ->toBe(\Studiometa\Foehn\Images\NullTransformer::class);
+            expect(Kernel::get(\Studiometa\Foehn\Discovery\BootCache::class)->read()['configFiles'])->toBe([
+                $app . '/discovery.config.php',
+                $app . '/image.config.php',
+            ]);
+
+            unlink($app . '/image.config.php');
+            Kernel::reset();
+            Kernel::boot($app);
+
+            expect($imageConfig())->toBeNull();
         } finally {
             @unlink($bootCache);
         }
