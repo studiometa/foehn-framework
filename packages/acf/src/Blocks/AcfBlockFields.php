@@ -8,7 +8,8 @@ use acf_field;
 use Timber\Integration\AcfIntegration;
 
 /**
- * Reads the field values of the ACF block being rendered.
+ * Reads the field values of the ACF block being rendered, or one field of a post,
+ * a term, a user or an options page.
  *
  * ACF stores a block's values flat and unformatted in the block comment: a
  * repeater is `items: 2` plus `items_0_title`, a group is `group_label`, an image
@@ -57,18 +58,48 @@ final readonly class AcfBlockFields
             return [];
         }
 
-        if (!$this->transform) {
-            return get_fields($blockId) ?: [];
+        $values = $this->read($blockId, static fn(): mixed => get_fields($blockId));
+
+        return is_array($values) ? $values : [];
+    }
+
+    /**
+     * Get the value of one field, with the same transforms as the fields of a block.
+     *
+     * A flexible content field gives its rows: each row has its `acf_fc_layout` and
+     * the values of its sub-fields, transformed at any depth.
+     *
+     * @param string $name The field name
+     * @param int|string $objectId What ACF reads the field from: a post ID, `term_<id>`, `user_<id>` or `option`
+     */
+    public function field(string $name, int|string $objectId): mixed
+    {
+        if (!function_exists('get_field')) {
+            return null;
         }
 
-        $this->flushFormattedValues($blockId);
+        return $this->read($objectId, static fn(): mixed => get_field($name, $objectId));
+    }
+
+    /**
+     * Run an ACF read, with Timber's transforms in place of ACF's formatting when transformation is on.
+     *
+     * @param callable(): mixed $read
+     */
+    private function read(int|string $objectId, callable $read): mixed
+    {
+        if (!$this->transform) {
+            return $read();
+        }
+
+        $this->flushFormattedValues($objectId);
         $swapped = $this->swapFormatting();
 
         try {
-            return get_fields($blockId) ?: [];
+            return $read();
         } finally {
             $this->restoreFormatting($swapped);
-            $this->flushFormattedValues($blockId);
+            $this->flushFormattedValues($objectId);
         }
     }
 
@@ -114,14 +145,14 @@ final readonly class AcfBlockFields
     }
 
     /**
-     * Forget the formatted values ACF cached for the block.
+     * Forget the formatted values ACF cached for the block, or for the object.
      *
      * ACF caches each formatted value by post ID and field name. A value cached
      * before the swap would skip the transforms, and a transformed value left
      * after it would make a `get_field()` or `get_sub_field()` in the block's own
      * code return a Timber object instead of what ACF formats.
      */
-    private function flushFormattedValues(string $blockId): void
+    private function flushFormattedValues(int|string $objectId): void
     {
         if (!function_exists('acf_get_store')) {
             return;
@@ -129,7 +160,7 @@ final readonly class AcfBlockFields
 
         $store = acf_get_store('values');
         $values = $store->get();
-        $prefix = $blockId . ':';
+        $prefix = $objectId . ':';
 
         if (!is_array($values)) {
             return;

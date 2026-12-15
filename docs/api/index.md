@@ -79,12 +79,13 @@ An attribute on a class tells discovery what the class declares. Discovery regis
 
 ### Packages
 
-| Attribute                                      | Package                   | Description                  |
-| ---------------------------------------------- | ------------------------- | ---------------------------- |
-| [`#[AsAcfBlock]`](./as-acf-block)              | `studiometa/foehn-acf`    | Register an ACF block        |
-| [`#[AsAcfFieldGroup]`](./as-acf-field-group)   | `studiometa/foehn-acf`    | Register an ACF field group  |
-| [`#[AsAcfOptionsPage]`](./as-acf-options-page) | `studiometa/foehn-acf`    | Register an ACF options page |
-| [`#[AsSearchDocument]`](./as-search-document)  | `studiometa/foehn-search` | Make a post type searchable  |
+| Attribute                                      | Package                   | Description                                      |
+| ---------------------------------------------- | ------------------------- | ------------------------------------------------ |
+| [`#[AsAcfBlock]`](./as-acf-block)              | `studiometa/foehn-acf`    | Register an ACF block                            |
+| [`#[AsAcfFieldGroup]`](./as-acf-field-group)   | `studiometa/foehn-acf`    | Register an ACF field group                      |
+| [`#[AsAcfLayout]`](./as-acf-layout)            | `studiometa/foehn-acf`    | Register a layout of ACF flexible content fields |
+| [`#[AsAcfOptionsPage]`](./as-acf-options-page) | `studiometa/foehn-acf`    | Register an ACF options page                     |
+| [`#[AsSearchDocument]`](./as-search-document)  | `studiometa/foehn-search` | Make a post type searchable                      |
 
 ## Contracts
 
@@ -149,6 +150,7 @@ A contract is an interface. Some go with an attribute. The others have no attrib
 | --------------------------------------------------------- | ------------------------- | -------------------------------- |
 | [`AcfBlockInterface`](./acf-block-interface)              | `studiometa/foehn-acf`    | `#[AsAcfBlock]`                  |
 | [`AcfFieldGroupInterface`](./acf-field-group-interface)   | `studiometa/foehn-acf`    | `#[AsAcfFieldGroup]`             |
+| [`AcfLayoutInterface`](./acf-layout-interface)            | `studiometa/foehn-acf`    | `#[AsAcfLayout]`                 |
 | [`AcfOptionsPageInterface`](./acf-options-page-interface) | `studiometa/foehn-acf`    | `#[AsAcfOptionsPage]` (optional) |
 | [`SearchDocumentInterface`](./search-document-interface)  | `studiometa/foehn-search` | `#[AsSearchDocument]`            |
 

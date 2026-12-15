@@ -131,6 +131,7 @@ export default defineConfig({
           text: "Packages",
           items: [
             { text: "ACF Blocks", link: "/guide/acf-blocks" },
+            { text: "ACF Flexible Content", link: "/guide/acf-flexible-content" },
             { text: "ACF Options Pages", link: "/guide/acf-options-pages" },
             { text: "ACF Field Fragments", link: "/guide/field-fragments" },
             { text: "Places", link: "/guide/places" },
@@ -274,9 +275,11 @@ export default defineConfig({
           items: [
             { text: "#[AsAcfBlock]", link: "/api/as-acf-block" },
             { text: "#[AsAcfFieldGroup]", link: "/api/as-acf-field-group" },
+            { text: "#[AsAcfLayout]", link: "/api/as-acf-layout" },
             { text: "#[AsAcfOptionsPage]", link: "/api/as-acf-options-page" },
             { text: "AcfBlockInterface", link: "/api/acf-block-interface" },
             { text: "AcfFieldGroupInterface", link: "/api/acf-field-group-interface" },
+            { text: "AcfLayoutInterface", link: "/api/acf-layout-interface" },
             { text: "AcfOptionsPageInterface", link: "/api/acf-options-page-interface" },
             { text: "AcfConfig", link: "/api/acf-config" },
           ],

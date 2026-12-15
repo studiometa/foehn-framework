@@ -207,6 +207,12 @@ $results->true(
     'the ButtonLinkBuilder fragment adds its link field inside the group',
     function_exists('acf_get_field') && is_array(acf_get_field('field_project_press_press_link_link')),
 );
+// The flexible content field of pages needs ACF Pro to show in the editor, but its
+// field group registers on the free plugin: AcfLayouts::of() built its layouts.
+$results->true(
+    'the #[AsAcfFieldGroup] with the page sections is registered with ACF',
+    function_exists('acf_get_field_group') && is_array(acf_get_field_group('group_page_sections')),
+);
 
 // The framework's #[AsCliCommand] classes live in the same vendor package. WP-CLI
 // defers command registration, so its command tree cannot be read from inside

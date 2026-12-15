@@ -33,5 +33,12 @@
         </div>
       </div>
     {% endif %}
+
+    {#
+      The sections of the page, from the flexible content field of PageSectionsFields:
+      each row renders with the template of its layout. It needs ACF Pro, so on the free
+      plugin of the demo it prints nothing.
+    #}
+    {{ flexible(post, 'sections') }}
   </article>
 {% endblock %}
