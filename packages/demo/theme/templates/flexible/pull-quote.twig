@@ -1,0 +1,10 @@
+{# A row of the `pull-quote` layout. `flexible()` adds `layout_id`, `layout_name` and `layout_index`. #}
+{% if quote %}
+  <figure class="shell pull-quote" id="{{ layout_id }}">
+    <blockquote class="lead">{{ quote|nl2br }}</blockquote>
+
+    {% if attribution %}
+      <figcaption class="label">{{ attribution }}</figcaption>
+    {% endif %}
+  </figure>
+{% endif %}

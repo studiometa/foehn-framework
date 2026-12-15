@@ -35,20 +35,37 @@ final class AcfBlockRenderer
             ? new AcfBlockFields($this->config->transformFields ?? true)->get($blockId)
             : [];
 
-        // Compose the context
+        $html = $this->renderFields($block, $blockData, $fields, $isPreview);
+
+        // In the editor preview, ACF puts the support attributes on its own wrapper.
+        return $isPreview ? $html : BlockSupports::merge($html);
+    }
+
+    /**
+     * Render an ACF block with field values read elsewhere.
+     *
+     * A flexible content layout that is an ACF block renders through here, with the
+     * values of its row: `compose()`, the keys the renderer adds, then `render()`.
+     *
+     * @param AcfBlockInterface $block The block instance
+     * @param array<string, mixed> $blockData Block data, as ACF gives it to the render callback
+     * @param array<string, mixed> $fields Field values, keyed by field name
+     * @param bool $isPreview Whether rendering in editor preview
+     * @return string Rendered HTML
+     */
+    public function renderFields(
+        AcfBlockInterface $block,
+        array $blockData,
+        array $fields,
+        bool $isPreview = false,
+    ): string {
         $context = $block->compose($blockData, $fields);
 
         if ($context instanceof Arrayable) {
             $context = $context->toArray();
         }
 
-        // Add common block data to context
-        $context = $this->enrichContext($context, $blockData, $isPreview);
-
-        $html = $block->render($context, $isPreview);
-
-        // In the editor preview, ACF puts the support attributes on its own wrapper.
-        return $isPreview ? $html : BlockSupports::merge($html);
+        return $block->render($this->enrichContext($context, $blockData, $isPreview), $isPreview);
     }
 
     /**

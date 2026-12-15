@@ -540,6 +540,7 @@ The parameters of `#[AsAcfBlock]` and their defaults are on the [API page](/api/
 
 ## See Also
 
+- [ACF Flexible Content](./acf-flexible-content): an ACF block is also a layout of flexible content fields
 - [Native Blocks](./native-blocks)
 - [Block Patterns](./block-patterns)
 - [API Reference: #[AsAcfBlock]](/api/as-acf-block)

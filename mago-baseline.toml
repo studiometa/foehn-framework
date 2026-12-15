@@ -46,7 +46,7 @@ count = 1
 file = "packages/acf/src/Blocks/AcfBlockFields.php"
 code = "less-specific-return-statement"
 message = 'Returned type `array<array-key, mixed>` is less specific than the declared return type `array<string, mixed>` for function `Studiometa\Foehn\Blocks\AcfBlockFields::get`.'
-count = 2
+count = 1
 
 [[issues]]
 file = "packages/acf/src/Blocks/AcfBlockFields.php"

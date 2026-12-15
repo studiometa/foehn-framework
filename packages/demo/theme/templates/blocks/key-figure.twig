@@ -1,0 +1,10 @@
+{# The `acf/key-figure` block, in the block editor and as a row of the `sections` field. #}
+{% if figure %}
+  <div class="shell key-figure" id="{{ block_id }}">
+    <p class="title">{{ figure }}</p>
+
+    {% if caption %}
+      <p class="label">{{ caption }}</p>
+    {% endif %}
+  </div>
+{% endif %}

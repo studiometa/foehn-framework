@@ -45,3 +45,5 @@ The terms Føhn's own code uses, so that a name means one thing everywhere. Arch
 **Editor definition** — the payload `BlockDiscovery::getEditorDefinitions()` exposes as `window.foehnBlocks`, which drives the generic editor registrar so a block needs no per-block JavaScript.
 
 **ACF block** — a class with `#[AsAcfBlock]`, registered through ACF rather than natively. A separate concept from a block; the two do not share a registration path.
+
+**ACF layout** — a class that renders the rows of one layout of an ACF flexible content field: a class with `#[AsAcfLayout]`, or an ACF block, unchanged. A flexible content field lists its layouts with `AcfLayouts::of()`, and `flexible()` renders its rows. ACF stores the layout name in each row, never the class name.

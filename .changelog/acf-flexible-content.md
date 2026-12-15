@@ -1,0 +1,6 @@
+### Added
+
+- `studiometa/foehn-acf`: `#[AsAcfLayout]` makes a class a layout of ACF flexible content fields, with its fields, its template (`flexible/<name>` by default) and a `compose()` for the data of the template. An `#[AsAcfBlock]` class is a layout too, with no change: the same fields, `compose()` and template serve the block editor and the field
+- `studiometa/foehn-acf`: `AcfLayouts::of(QuoteLayout::class, HeroBlock::class)` gives the layouts of a flexible content field to acf-builder's `addLayouts()`. Each layout is named after the `name` of its attribute and labelled with its `title`, and the keys of its fields come from the layout name, so a renamed class keeps its content
+- `studiometa/foehn-acf`: the `flexible()` Twig function renders a flexible content field layout by layout: `{{ flexible(post, 'sections') }}` reads the field with the Timber transforms of block fields, and `{{ flexible(items) }}` renders rows already read, such as a flexible content field inside a layout
+- `studiometa/foehn-acf`: `AcfBlockRenderer::renderFields()` renders an ACF block with field values read elsewhere, and `AcfBlockFields::field()` reads one field of a post, a term, a user or an options page with the transforms of block fields
