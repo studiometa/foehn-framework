@@ -5,16 +5,22 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Translate\Content;
 
 use Studiometa\Foehn\Translate\Format;
+use Studiometa\Foehn\Translate\Wpml\DeclaredFields;
 use WP_Post;
 use WP_Term;
 
 /**
  * The meta of a post that Føhn translates, and the meta that it copies.
  *
- * The keys to translate come from Polylang, which reads them in `wpml-config.xml` (`action="translate"`):
- * the `pll_post_metas_to_export` filter gives the keys and the sub keys of `<custom-fields-texts>`, and the
- * `pll_post_meta_encodings` filter gives the encoding of a key. The ACF fields with the WPML preference
- * "translate" are added ({@see AcfFields}).
+ * The keys to translate come from the declarations of the project: `#[AsPostMeta(translation: ...)]`
+ * ({@see DeclaredFields}) and the ACF fields with a mode ({@see AcfFields}). Polylang is the fallback, for a field
+ * that only a hand-written `wpml-config.xml` declares: it reads the file (`action="translate"`), the
+ * `pll_post_metas_to_export` filter gives the keys and the sub keys of `<custom-fields-texts>`, and the
+ * `pll_post_meta_encodings` filter gives the encoding of a key. A declaration wins over the file.
+ *
+ * A key with the mode "translate once" is translated when the translation is created, and then the translation
+ * owns it: Føhn does not write it again, and its value is not in the digests, so that a change of the source or of
+ * the translation does not change the status.
  *
  * The same class reads the meta of a term, with the filters `pll_term_metas_to_export` and `pll_term_meta_encodings`
  * (it is made with the type "term"). The ACF fields are the ones of posts only.
@@ -30,32 +36,75 @@ final readonly class PostFields
     public function __construct(
         private AcfFields $acf = new AcfFields(),
         private string $type = 'post',
+        private ?DeclaredFields $declared = null,
     ) {}
+
+    /**
+     * The fields of the posts, with the declarations of the project.
+     */
+    public static function ofPosts(?DeclaredFields $declared = null): self
+    {
+        return new self(declared: $declared);
+    }
+
+    /**
+     * The fields of the terms, with the declarations of the project.
+     */
+    public static function ofTerms(?DeclaredFields $declared = null): self
+    {
+        return new self(type: 'term', declared: $declared);
+    }
 
     /**
      * The keys to translate, with the paths of their texts (true is all of them) and their encoding.
      *
-     * @return array<string, array{paths: true|array<array-key, mixed>, encoding: string}>
+     * @return array<string, array{paths: true|array<array-key, mixed>, encoding: string, once: bool}>
      */
     public function rules(WP_Post|WP_Term $object): array
     {
-        $keys = apply_filters("pll_{$this->type}_metas_to_export", []);
-        $encodings = apply_filters("pll_{$this->type}_meta_encodings", []);
-        $encodings = is_array($encodings) ? $encodings : [];
-        $rules = [];
+        return new FieldRules($this->acf, $this->declared, $this->type)->all($object);
+    }
 
-        foreach (is_array($keys) ? $keys : [] as $key => $paths) {
-            $rules[(string) $key] = [
-                'paths' => is_array($paths) ? $paths : true,
-                'encoding' => (string) ($encodings[$key] ?? ''),
-            ];
-        }
+    /**
+     * The keys that the digests have: the keys to translate, without the ones that the translation owns.
+     *
+     * @return list<string>
+     */
+    public function tracked(WP_Post|WP_Term $object): array
+    {
+        return array_keys(array_filter($this->rules($object), static fn(array $rule): bool => !$rule['once']));
+    }
 
-        foreach ($object instanceof WP_Post ? $this->acf->keys($object) : [] as $key) {
-            $rules[$key] ??= ['paths' => true, 'encoding' => ''];
-        }
+    /**
+     * The keys that the translation owns once it exists.
+     *
+     * @return list<string>
+     */
+    public function owned(WP_Post|WP_Term $object): array
+    {
+        return array_keys(array_filter($this->rules($object), static fn(array $rule): bool => $rule['once']));
+    }
 
-        return $rules;
+    /**
+     * The raw meta of some keys, to put it back after Polylang copied the source. See {@see OwnedMeta}.
+     *
+     * @param list<string> $keys
+     *
+     * @return array<string, mixed>
+     */
+    public function snapshot(int $id, array $keys): array
+    {
+        return new OwnedMeta($this->type)->snapshot($id, $keys);
+    }
+
+    /**
+     * Put back the meta of {@see self::snapshot()}.
+     *
+     * @param array<string, mixed> $snapshot
+     */
+    public function restore(int $id, array $snapshot): void
+    {
+        new OwnedMeta($this->type)->restore($id, $snapshot);
     }
 
     /**
@@ -87,7 +136,7 @@ final readonly class PostFields
      *
      * @return array<string, mixed> The new value of each key that has a text to translate.
      */
-    public function translate(WP_Post|WP_Term $source, SegmentTranslator $segments): array
+    public function translate(WP_Post|WP_Term $source, SegmentTranslator $segments, bool $creating = true): array
     {
         $id = $source instanceof WP_Term ? $source->term_id : $source->ID;
 
@@ -95,6 +144,11 @@ final readonly class PostFields
         $fields = [];
 
         foreach ($this->rules($source) as $key => $rule) {
+            // The translation owns this key: the text is translated once, when the translation is created.
+            if ($rule['once'] && !$creating) {
+                continue;
+            }
+
             $value = self::decode($this->meta($id, $key), $rule['encoding']);
 
             if ($value !== null) {
@@ -170,41 +224,19 @@ final readonly class PostFields
     }
 
     /**
-     * Copy the ACF references (`_<key>`) of the meta that a translation has, so that ACF reads them as fields.
-     * Polylang does not copy a meta whose key starts with an underscore.
-     *
-     * An ACF field to translate is not in the meta that Polylang copies. When the engine did not change it (its
-     * value is empty or the same in the two languages), the value of the source is copied here.
+     * Copy the ACF references and the ACF fields that Polylang does not copy, see {@see AcfFields::copyReferences()}.
      *
      * @param positive-int $to
      * @param list<string> $translated The keys that were translated.
      */
-    public function copyReferences(WP_Post $source, int $to, string $code, array $translated): void
-    {
-        $copied = apply_filters('pll_copy_post_metas', [], false, $source->ID, $to, $code);
-
-        $acf = $this->acf->keys($source);
-
-        foreach (array_diff($acf, $translated) as $key) {
-            $value = get_post_meta($source->ID, $key, true);
-
-            if ($value === '' || $value === [] || $value === null) {
-                delete_post_meta($to, $key);
-
-                continue;
-            }
-
-            update_post_meta($to, $key, wp_slash($value));
-        }
-
-        foreach (array_unique([...$translated, ...$acf, ...(is_array($copied) ? $copied : [])]) as $name) {
-            $key = (string) $name;
-            $reference = get_post_meta($source->ID, '_' . $key, true);
-
-            if (is_string($reference) && str_starts_with($reference, 'field_')) {
-                update_post_meta($to, '_' . $key, $reference);
-            }
-        }
+    public function copyReferences(
+        WP_Post $source,
+        int $to,
+        string $code,
+        array $translated,
+        bool $creating = true,
+    ): void {
+        $this->acf->copyReferences($source, $to, $code, $translated, $creating);
     }
 
     private function meta(int $id, string $key): mixed

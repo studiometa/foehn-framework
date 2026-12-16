@@ -47,10 +47,14 @@ final class ButtonLinkBuilder extends FieldsBuilder
             'label' => 'Link',
             'required' => $required,
             'return_format' => 'array',
+            // The title is text. The URL and the target are kept.
+            'translation' => 'translate',
         ])->addSelect('style', [
             'label' => 'Style',
             'choices' => $styles,
             'default_value' => array_key_first($styles),
+            // A key of the list, and not a label.
+            'translation' => 'copy',
         ]);
 
         if ($sizes !== null) {
@@ -58,6 +62,7 @@ final class ButtonLinkBuilder extends FieldsBuilder
                 'label' => 'Size',
                 'choices' => $sizes,
                 'default_value' => 'medium',
+                'translation' => 'copy',
             ]);
         }
     }

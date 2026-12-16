@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Attributes;
 
 use Attribute;
+use Studiometa\Foehn\Translations\TranslationMode;
 
 /**
  * Register a meta key with WordPress.
@@ -34,6 +35,13 @@ use Attribute;
  * ```php
  * #[AsPostMeta(key: 'subtitle', control: 'text', label: 'Subtitle')]
  * #[AsPostMeta(key: 'featured', type: 'boolean', control: 'checkbox', label: 'Featured')]
+ * ```
+ *
+ * A key can also say how it is translated, for studiometa/foehn-translate, which writes
+ * `wpml-config.xml` from these declarations:
+ * ```php
+ * #[AsPostMeta(key: 'subtitle', translation: TranslationMode::Translate)]
+ * #[AsPostMeta(key: 'sku', translation: TranslationMode::Copy)]
  * ```
  *
  * It does not conflict with ACF, which stores its values in ordinary post meta:
@@ -86,6 +94,8 @@ final readonly class AsPostMeta
      * @param string $label The field label. The key when it is empty
      * @param array<string|int, string> $options The values a `select` offers, as
      *   value => label
+     * @param TranslationMode|null $translation How the key is handled in a translation. Null is not declared.
+     *   Only for posts and terms
      */
     public function __construct(
         public string $key,
@@ -102,5 +112,6 @@ final readonly class AsPostMeta
         public ?string $control = null,
         public string $label = '',
         public array $options = [],
+        public ?TranslationMode $translation = null,
     ) {}
 }

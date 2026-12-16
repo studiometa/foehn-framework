@@ -41,8 +41,8 @@ describe('PostFields', function () {
         ($this->declare)(['location' => 1, 'credits' => ['author' => 1]], ['credits' => 'json']);
 
         expect($this->fields->rules($this->post))->toBe([
-            'location' => ['paths' => true, 'encoding' => ''],
-            'credits' => ['paths' => ['author' => 1], 'encoding' => 'json'],
+            'location' => ['paths' => true, 'encoding' => '', 'once' => false],
+            'credits' => ['paths' => ['author' => 1], 'encoding' => 'json', 'once' => false],
         ]);
     });
 
@@ -57,8 +57,8 @@ describe('PostFields', function () {
         ));
 
         expect($fields->rules($this->post))->toBe([
-            'location' => ['paths' => ['a' => 1], 'encoding' => ''],
-            'client' => ['paths' => true, 'encoding' => ''],
+            'location' => ['paths' => ['a' => 1], 'encoding' => '', 'once' => false],
+            'client' => ['paths' => true, 'encoding' => '', 'once' => false],
         ]);
     });
 

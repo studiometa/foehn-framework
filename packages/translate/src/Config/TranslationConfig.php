@@ -47,6 +47,11 @@ final readonly class TranslationConfig
      * @param bool $cron Whether a daily job runs `wp foehn-translate run` with the Action Scheduler of Føhn.
      * @param int $cronTimeBudget The seconds that the job may use. A job is short: it takes the next posts
      *        in the next run.
+     * @param string|null $wpmlConfigFile The file that `wp foehn-translate config` writes. Null is
+     *        `wpml-config.xml` in the folder of the active theme. A project that is not a theme sets it, for
+     *        example to a file of `mu-plugins`: Polylang reads `wpml-config.xml` in the active theme, in its parent
+     *        theme, in the plugins and in `mu-plugins`. The hand-written base file is `wpml-config.base.xml`, in the
+     *        same folder.
      */
     public function __construct(
         public string $source = 'en',
@@ -58,6 +63,7 @@ final readonly class TranslationConfig
         public string $postStatus = 'draft',
         public bool $cron = false,
         public int $cronTimeBudget = 20,
+        public ?string $wpmlConfigFile = null,
     ) {
         if (!in_array($postStatus, self::POST_STATUSES, true)) {
             throw new InvalidArgumentException(sprintf(
@@ -101,6 +107,22 @@ final readonly class TranslationConfig
             $code,
             implode(', ', array_keys($this->languages)) ?: 'none',
         ));
+    }
+
+    /**
+     * The file that `wp foehn-translate config` writes.
+     */
+    public function wpmlConfigPath(): string
+    {
+        return $this->wpmlConfigFile ?? rtrim(get_stylesheet_directory(), '/') . '/wpml-config.xml';
+    }
+
+    /**
+     * The hand-written file that the generated file merges in, next to the generated file.
+     */
+    public function wpmlBasePath(): string
+    {
+        return dirname($this->wpmlConfigPath()) . '/wpml-config.base.xml';
     }
 
     /**

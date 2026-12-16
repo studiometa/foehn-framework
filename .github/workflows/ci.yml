@@ -388,6 +388,12 @@ jobs:
         working-directory: packages/demo
         run: ./database/restore.sh --no-translate
 
+      # theme/wpml-config.xml is generated from the declarations of the fields. This fails when a field
+      # changed and the file did not, or when a field has no translation mode.
+      - name: Check wpml-config.xml
+        working-directory: packages/demo
+        run: ddev exec 'cd /var/www/html && wp foehn-translate config --check'
+
       - name: Run the smoke test
         working-directory: packages/demo
         run: ./tests/smoke/run.sh

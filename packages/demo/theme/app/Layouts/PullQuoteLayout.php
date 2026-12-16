@@ -7,6 +7,7 @@ namespace Demo\Layouts;
 use StoutLogic\AcfBuilder\FieldsBuilder;
 use Studiometa\Foehn\Attributes\AsAcfLayout;
 use Studiometa\Foehn\Contracts\AcfLayoutInterface;
+use Studiometa\Foehn\Translations\TranslationMode;
 
 /**
  * Pull quote — a layout of the `sections` field of a page, from studiometa/foehn-acf.
@@ -20,8 +21,9 @@ final class PullQuoteLayout implements AcfLayoutInterface
     public static function fields(): FieldsBuilder
     {
         $fields = new FieldsBuilder('pull_quote');
-        $fields->addTextarea('quote', ['label' => 'Quote', 'rows' => 3]);
-        $fields->addText('attribution', ['label' => 'Attribution']);
+        // Text for the visitor. The German page gets a translation of it when it is created, and then owns it.
+        $fields->addTextarea('quote', ['label' => 'Quote', 'rows' => 3, 'translation' => TranslationMode::TranslateOnce]);
+        $fields->addText('attribution', ['label' => 'Attribution', 'translation' => TranslationMode::TranslateOnce]);
 
         return $fields;
     }

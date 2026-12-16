@@ -178,10 +178,10 @@ final readonly class ContentTranslator
             $source->post_excerpt,
             $segments,
         );
-        $rules = $this->fields->rules($source);
-        $meta = $this->fields->translate($source, $segments);
         $translations = $this->multilingual->allTranslations($source);
         $existing = $translations[$language->code] ?? null;
+        // The fields that the translation owns are translated when it is created, and never after.
+        $meta = $this->fields->translate($source, $segments, $existing === null);
         $postarr = [
             'post_title' => wp_slash($fields['title']),
             'post_content' => wp_slash($fields['content']),
@@ -225,17 +225,21 @@ final readonly class ContentTranslator
         }
 
         // What Polylang copies when a person adds a translation, then the fields that Føhn translates over it.
+        // Polylang copies the fields that are copied once or translated again: the owned ones are put back.
+        $owned = $this->fields->owned($source);
+        $kept = $existing === null ? [] : $this->fields->snapshot($id, $owned);
         $writer->copyPost($source, $saved, $language->code);
+        $this->fields->restore($id, $kept);
 
         foreach ($meta as $key => $value) {
             update_post_meta($id, $key, wp_slash($value));
         }
 
-        $this->fields->copyReferences($source, $id, $language->code, array_keys($meta));
+        $this->fields->copyReferences($source, $id, $language->code, array_keys($meta), $existing === null);
 
-        // The digest has each field to translate, also a field that is empty or that the engine did not change.
-        // So a person who fills in or changes one of them makes the translation "edited".
-        $names = array_keys($rules);
+        // The digests have each field that the translation does not own, also a field that is empty or that the
+        // engine did not change. So a person who fills in or changes one of them makes the translation "edited".
+        $names = $this->fields->tracked($source);
 
         delete_post_meta($id, ContentMeta::FIELDS);
 
@@ -387,10 +391,7 @@ final readonly class ContentTranslator
      */
     private function digestOf(WP_Post $source): string
     {
-        return self::sourceDigest($source, $this->fields->values(
-            $source->ID,
-            array_keys($this->fields->rules($source)),
-        ));
+        return self::sourceDigest($source, $this->fields->values($source->ID, $this->fields->tracked($source)));
     }
 
     /**

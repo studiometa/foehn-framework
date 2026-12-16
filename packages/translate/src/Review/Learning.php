@@ -10,7 +10,9 @@ use Studiometa\Foehn\Translate\Content\ContentTranslator;
 use Studiometa\Foehn\Translate\Content\FoehnBlocks;
 use Studiometa\Foehn\Translate\Content\Harvest;
 use Studiometa\Foehn\Translate\Content\PostContent;
+use Studiometa\Foehn\Translate\Content\PostFields;
 use Studiometa\Foehn\Translate\Content\TermTranslator;
+use Studiometa\Foehn\Translate\Wpml\DeclaredFields;
 use WP_Term;
 
 use function Studiometa\Foehn\multilingual;
@@ -26,6 +28,7 @@ final readonly class Learning
     public function __construct(
         private TranslationConfig $config,
         private ?FoehnBlocks $blocks = null,
+        private ?DeclaredFields $declared = null,
     ) {}
 
     /**
@@ -59,6 +62,7 @@ final readonly class Learning
                     $this->blocks !== null ? $this->blocks->translatable(...) : static fn(): array => [],
                 ),
             ),
+            PostFields::ofPosts($this->declared),
         )->learn($source, $translation, $harvest);
     }
 
@@ -87,6 +91,10 @@ final readonly class Learning
             return;
         }
 
-        new TermTranslator($multilingual, null)->learn($source, $translation, $harvest);
+        new TermTranslator($multilingual, null, PostFields::ofTerms($this->declared))->learn(
+            $source,
+            $translation,
+            $harvest,
+        );
     }
 }

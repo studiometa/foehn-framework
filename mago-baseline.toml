@@ -111,12 +111,6 @@ count = 1
 [[issues]]
 file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"
 code = "mixed-argument"
-message = "Invalid argument type for argument #1 of `acf_add_local_field_group`: expected `array<array-key, mixed>`, but found `mixed`."
-count = 1
-
-[[issues]]
-file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"
-code = "mixed-argument"
 message = 'Invalid argument type for argument #2 of `Studiometa\Foehn\Discovery\AcfFieldGroupDiscovery::registerFieldGroup`: expected `class-string<Studiometa\Foehn\Contracts\AcfFieldGroupInterface>`, but found `mixed`.'
 count = 1
 
@@ -125,12 +119,6 @@ file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"
 code = "mixed-array-access"
 message = "Unsafe array access on type `mixed`."
 count = 2
-
-[[issues]]
-file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"
-code = "mixed-array-assignment"
-message = "Unsafe array assignment on type `mixed`."
-count = 7
 
 [[issues]]
 file = "packages/acf/src/Discovery/AcfFieldGroupDiscovery.php"

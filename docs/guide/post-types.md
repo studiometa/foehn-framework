@@ -195,6 +195,8 @@ Two rules worth knowing before you write one:
 - **`sanitize` names a public static method, never a closure.** Discovery items reach the cache through `var_export()`, so a closure works in development and fails only where caching is on. Static because `Timber\Post` has a protected constructor: there is no instance to call.
 - **`array` and `object` types need an explicit `schema`.** WordPress cannot describe their contents, and says so only under `WP_DEBUG`; Føhn refuses the declaration instead.
 
+A key can say how it is translated: `#[AsPostMeta(key: 'subtitle', translation: TranslationMode::Translate)]`. `studiometa/foehn-translate` writes `wpml-config.xml` from these declarations. See [Declare how each field is translated](/guide/translate#declare-how-each-field-is-translated).
+
 ### Editing the values
 
 #### The Fields meta box

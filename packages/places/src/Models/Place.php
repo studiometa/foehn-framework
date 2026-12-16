@@ -11,6 +11,7 @@ use Studiometa\Foehn\Models\Post;
 use Studiometa\Foehn\Places\Config\PlacesConfig;
 use Studiometa\Foehn\Places\ValueObjects\PlaceCoordinates;
 use Studiometa\Foehn\PostTypes\PostTypeBuilder;
+use Studiometa\Foehn\Translations\TranslationMode;
 use Timber\Term;
 
 use function Tempest\Container\get;
@@ -34,12 +35,24 @@ use function Tempest\Container\get;
     supports: ['title', 'editor', 'thumbnail', 'revisions', 'custom-fields'],
     taxonomies: ['place_type'],
 )]
-#[AsPostMeta(key: 'latitude', type: 'number', description: 'Latitude, from -90 to 90')]
-#[AsPostMeta(key: 'longitude', type: 'number', description: 'Longitude, from -180 to 180')]
-#[AsPostMeta(key: 'street', sanitize: 'sanitizeText')]
-#[AsPostMeta(key: 'postal_code', sanitize: 'sanitizeText')]
-#[AsPostMeta(key: 'city', sanitize: 'sanitizeText')]
-#[AsPostMeta(key: 'country', sanitize: 'sanitizeText')]
+#[AsPostMeta(
+    key: 'latitude',
+    type: 'number',
+    description: 'Latitude, from -90 to 90',
+    translation: TranslationMode::Copy,
+)]
+#[AsPostMeta(
+    key: 'longitude',
+    type: 'number',
+    description: 'Longitude, from -180 to 180',
+    translation: TranslationMode::Copy,
+)]
+// A street and a postal code are the address of the place, and they do not change with the language.
+#[AsPostMeta(key: 'street', sanitize: 'sanitizeText', translation: TranslationMode::Copy)]
+#[AsPostMeta(key: 'postal_code', sanitize: 'sanitizeText', translation: TranslationMode::Copy)]
+// The name of a city or of a country can be different in each language ("Cologne", "Köln").
+#[AsPostMeta(key: 'city', sanitize: 'sanitizeText', translation: TranslationMode::Translate)]
+#[AsPostMeta(key: 'country', sanitize: 'sanitizeText', translation: TranslationMode::Translate)]
 class Place extends Post implements ConfiguresPostType
 {
     /** The post type. A convention, not configuration. */
