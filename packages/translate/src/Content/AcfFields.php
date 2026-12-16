@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Translate\Content;
 
 use Closure;
-use Studiometa\Foehn\Attributes\AsFilter;
 use WP_Post;
 
 /**
@@ -55,7 +54,6 @@ final readonly class AcfFields
      *
      * @return list<string>
      */
-    #[AsFilter('pll_copy_post_metas', priority: 30, acceptedArgs: 3)]
     public function excludeFromSync(array $keys, bool $sync = false, int $from = 0): array
     {
         $post = $sync && $from > 0 ? get_post($from) : null;

@@ -16,6 +16,8 @@ composer require studiometa/foehn-translate studiometa/foehn-bergamot
 
 `studiometa/foehn-translate` requires the exact same version of `studiometa/foehn`. Upgrade the packages together. `studiometa/foehn-bergamot` is optional: the `bergamot` driver needs it.
 
+Add `Studiometa\Foehn\Translate\Hooks\TranslateHooks` to `FoehnConfig::$hooks`, then run `wp foehn discovery:clear`. It holds every WordPress hook of the package: without it, Polylang copies the meta of Føhn to the translations, and the review tools of the admin do not run.
+
 ## What it provides
 
 - The `Translator` contract, with the `bergamot` driver and a `fake` driver for tests.

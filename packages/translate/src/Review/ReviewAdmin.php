@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Translate\Review;
 
-use Studiometa\Foehn\Attributes\AsAction;
-use Studiometa\Foehn\Attributes\AsFilter;
 use Studiometa\Foehn\Translate\Content\ContentMeta;
 use Studiometa\Foehn\Translate\Content\Review;
 use WP_Post;
@@ -50,7 +48,6 @@ final readonly class ReviewAdmin
      * Register the hooks of the post types and the taxonomies that the multilingual plugin translates. They have
      * dynamic names, so discovery cannot register them.
      */
-    #[AsAction('admin_init')]
     public function register(): void
     {
         $multilingual = multilingual();
@@ -143,7 +140,6 @@ final readonly class ReviewAdmin
     /**
      * The filter of the list table of posts.
      */
-    #[AsAction('restrict_manage_posts', acceptedArgs: 2)]
     public function dropdown(string $postType, string $which = 'top'): void
     {
         if ($which !== 'top' || !(multilingual()?->isTranslatedPostType($postType) ?? false)) {
@@ -170,7 +166,6 @@ final readonly class ReviewAdmin
     /**
      * Filter the main query of the list table of posts on the stored review state.
      */
-    #[AsAction('pre_get_posts')]
     public function filter(WP_Query $query): void
     {
         $states = Review::filter($this->requested());
@@ -195,8 +190,6 @@ final readonly class ReviewAdmin
      *
      * @return array<string, string>
      */
-    #[AsFilter('post_row_actions', acceptedArgs: 2)]
-    #[AsFilter('page_row_actions', acceptedArgs: 2)]
     public function postRowActions(array $actions, WP_Post $post): array
     {
         if ($this->reviews->post($post->ID)?->needsPerson() === true && current_user_can('edit_post', $post->ID)) {
@@ -211,8 +204,6 @@ final readonly class ReviewAdmin
      *
      * @return array<string, string>
      */
-    #[AsFilter('tag_row_actions', acceptedArgs: 2)]
-    #[AsFilter('category_row_actions', acceptedArgs: 2)]
     public function termRowActions(array $actions, WP_Term $term): array
     {
         if (
@@ -228,7 +219,6 @@ final readonly class ReviewAdmin
     /**
      * The request of the link "Mark as reviewed". It needs the nonce of the item and the capability to edit it.
      */
-    #[AsAction('admin_post_' . self::ACTION)]
     public function handle(): void
     {
         $kind = $this->argument('kind');
@@ -254,7 +244,6 @@ final readonly class ReviewAdmin
     /**
      * Tell how many translations were marked as reviewed.
      */
-    #[AsAction('admin_notices')]
     public function notice(): void
     {
         if (!isset($_GET[self::NOTICE])) {
@@ -285,7 +274,6 @@ final readonly class ReviewAdmin
     /**
      * The box of the state, in the editor of a translation of Føhn.
      */
-    #[AsAction('add_meta_boxes', acceptedArgs: 2)]
     public function metaBox(string $postType, mixed $post): void
     {
         if ($post instanceof WP_Post && $this->reviews->post($post->ID) !== null) {
@@ -317,7 +305,6 @@ final readonly class ReviewAdmin
     /**
      * Keep the stored state up to date after a post is saved: a person changed a translation, or the source.
      */
-    #[AsAction('wp_after_insert_post', priority: 99, acceptedArgs: 2)]
     public function postSaved(int $id, WP_Post $post): void
     {
         if ($post->post_type !== 'revision') {
@@ -328,7 +315,6 @@ final readonly class ReviewAdmin
     /**
      * Keep the stored state up to date after a term is saved.
      */
-    #[AsAction('saved_term', priority: 99, acceptedArgs: 3)]
     public function termSaved(int $id, int $taxonomyId, string $taxonomy): void
     {
         $this->reviews->refreshAroundTerm($id, $taxonomy);

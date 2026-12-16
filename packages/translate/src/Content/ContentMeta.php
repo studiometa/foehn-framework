@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Translate\Content;
 
-use Studiometa\Foehn\Attributes\AsFilter;
-
 /**
  * The meta keys of a machine translation of a post or of a term.
  *
@@ -82,7 +80,6 @@ final class ContentMeta
      *
      * @return list<string>
      */
-    #[AsFilter('pll_copy_post_metas')]
     public function excludeFromPolylang(array $keys): array
     {
         return array_values(array_diff($keys, self::keys()));
@@ -95,7 +92,6 @@ final class ContentMeta
      *
      * @return list<string>
      */
-    #[AsFilter('pll_copy_term_metas')]
     public function excludeFromPolylangTerms(array $keys): array
     {
         return array_values(array_diff($keys, self::keys()));
