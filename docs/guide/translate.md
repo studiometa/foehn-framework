@@ -1,6 +1,6 @@
 # Translate
 
-`studiometa/foehn-translate` translates a site on the server, with a local engine. No text leaves the server, and there is no API cost. The package has the `Translator` contract, two drivers, a translation memory in files, the command that translates the strings of a theme, and the commands that translate the posts.
+`studiometa/foehn-translate` translates a site on the server, with a local engine. No text leaves the server, and there is no API cost. The package has the `Translator` contract, two drivers, a translation memory in files, the command that translates the strings of a theme, and the commands that translate the posts, the terms, the options and the menus.
 
 The engine of the `bergamot` driver is [Bergamot](/guide/bergamot), from `studiometa/foehn-bergamot`.
 
@@ -240,7 +240,30 @@ The lookup of a translation ignores the status of the post, so a run finds its o
 wp foehn-translate status [--post-type=<type>]
 ```
 
-The command prints a table with the number of posts for each language and each status, and the ids of the outdated posts. It prints the same for the terms of each taxonomy, with a `taxonomy` column. It prints the menus too: one row for each theme location and language, with its status (see [Translate the menus](#translate-the-menus)). `--post-type` shows the posts only, and `--taxonomy=<name>` shows the terms only. Both hide the menus.
+The command prints a table with the number of posts for each language and each status, and the ids of the outdated posts. It prints the same for the terms of each taxonomy, with a `taxonomy` column. It prints the menus too: one row for each theme location and language, with its status (see [Translate the menus](#translate-the-menus)). `--post-type` shows the posts only, and `--taxonomy=<name>` shows the terms only. Both hide the options and the menus. The options are one row for each kind (`string` or `setting`) and language.
+
+## Translate the options
+
+```bash
+wp foehn-translate options [--language=<code>] [--limit=<n>]
+```
+
+The command translates the texts that a site keeps in options. It needs Polylang. There are two groups.
+
+**The strings of Polylang** are the ones of "Languages > Translations": the site title, the tagline, the strings that themes and plugins register with `pll_register_string()`, the options that `wpml-config.xml` lists in `<admin-texts>`, and the titles and texts of widgets. The command reads the list with `PLL_Admin_Strings::get_strings()`, as the screen does. Under WP-CLI, Polylang runs its admin code, so `pll_register_string()` works. A string that a plugin registers on the `init` hook is in the list. A string that a plugin registers only in a screen of the admin is not. The date and time formats are not texts, so they are left out. A number, a URL and an email address are left out too. A text with HTML tags is translated as HTML.
+
+Føhn translates a string only when it has no translation in the language, as Polylang Pro does. It saves the translation as the screen of Polylang does: with `PLL_MO`, in the term of the language, and the filter `pll_sanitize_string_translation` runs.
+
+**The translatable settings** are the ones that a theme or a plugin declares with `Setting::string(translatable: true)` (see [Settings](/guide/settings-pages)). A setting with options (a select) or a value that is not text cannot be translatable, so Føhn never sees one. The command translates the value of the source language into the value of the language, and saves it with the sanitiser of the setting, as the settings page does. The code is in `Settings::translatable()`, `Settings::source()` and `Settings::store()`: it does not use the names of the options.
+
+### What is never overwritten
+
+Føhn keeps a record of what it wrote, with a digest of the translation:
+
+- For a string of Polylang, the record is in the meta `_foehn_translate_strings` of the language term. A translation with no record, or with another digest, is "edited": a person wrote or changed it. Føhn leaves it as it is. When the text of a string changes, it is a new string for Polylang. Polylang gives the site title and the options the translation of the old text. When Føhn wrote that translation and nobody changed it, the string is "outdated": Føhn translates the new text, and removes the old translation. A person's translation stays. Any other new string has no translation, so Føhn translates it.
+- For a setting, the record is in the option `foehn_translate_settings`: the digest of the source and the digest of the translation, for each language. A setting that Føhn translated and nobody changed is translated again when its source changed ("outdated"). A setting with a translation that a person wrote or changed is "edited".
+
+`status` counts the options by kind, language and status.
 
 ## Translate the menus
 
@@ -287,7 +310,7 @@ A block theme keeps its menus in `wp_navigation` posts, with the Navigation bloc
 wp foehn-translate run [--time-limit=<seconds>]
 ```
 
-The command translates the strings, then the terms, then the content, then the menus, with one time budget: `--time-limit`, or `timeBudget` of `TranslationConfig`. When the budget is spent, it stops after the current batch, and says so. The texts that were translated are in the memory, so the next run goes on from there. Run it from a system cron, for example each hour:
+The command translates the strings, then the terms, then the options, then the content, then the menus, with one time budget: `--time-limit`, or `timeBudget` of `TranslationConfig`. When the budget is spent, it stops after the current batch, and says so. The texts that were translated are in the memory, so the next run goes on from there. Run it from a system cron, for example each hour:
 
 ```bash
 0 * * * * cd /var/www/site && wp foehn-translate run --time-limit=600
