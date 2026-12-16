@@ -10,6 +10,7 @@ use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Translate\Config\TranslationConfig;
 use Studiometa\Foehn\Translate\Content\Status;
+use Studiometa\Foehn\Translate\Hooks\HooksCheck;
 use Studiometa\Foehn\Translate\Review\ReviewItems;
 use Studiometa\Foehn\Translate\Run\TranslationRun;
 
@@ -52,6 +53,7 @@ final readonly class StatusCommand implements CliCommandInterface
         private TranslationConfig $config,
         private TranslationRun $run,
         private ReviewItems $items,
+        private ?HooksCheck $hooks = null,
     ) {}
 
     /**
@@ -60,6 +62,8 @@ final readonly class StatusCommand implements CliCommandInterface
      */
     public function __invoke(array $args, array $assocArgs): void
     {
+        $this->hooks?->warn($this->cli);
+
         $targets = $this->config->targets();
 
         if ($targets === []) {

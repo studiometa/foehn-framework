@@ -12,6 +12,23 @@ composer require studiometa/foehn-translate studiometa/foehn-bergamot
 
 The package requires the exact version of `studiometa/foehn`. Upgrade the packages together. `studiometa/foehn-bergamot` is a suggestion: install it for the `bergamot` driver, and list the language pairs that you need in its [configuration](/guide/bergamot#installation).
 
+The hooks of the package are opt-in, as every hook class of Føhn (see [Hooks](/guide/hooks)). Add `TranslateHooks` to the hooks of the project:
+
+```php
+// app/foehn.config.php
+use Studiometa\Foehn\Config\FoehnConfig;
+use Studiometa\Foehn\Translate\Hooks\TranslateHooks;
+
+return new FoehnConfig(hooks: [TranslateHooks::class]);
+```
+
+Without it, the commands, the cron job and the Twig helpers work, but these are lost:
+
+- the filters that keep the meta of Føhn (and the ACF fields that Føhn translates) out of the meta that Polylang copies, so Polylang copies the digests of a source to its translations and the review states are wrong;
+- the review tools of the admin (the column, the filter, "Mark as reviewed" and the box of the editor).
+
+The commands `run`, `content`, `terms`, `menus`, `options` and `status` print a warning when `TranslateHooks` is not registered. Run `wp foehn discovery:clear` after you add it.
+
 ## Configuration
 
 Add `app/translation.config.php`. See [TranslationConfig](#translationconfig).
@@ -320,14 +337,7 @@ A site owner lets the machine translate the site, then reads the translations an
 
 ### In the admin
 
-Turn the tools on in `app/foehn.config.php`. Føhn does not register the hooks of a package by itself (see [Hooks](/guide/hooks)). `ContentMeta` keeps the meta of Føhn out of the meta that Polylang copies, and `ReviewAdmin` registers the admin tools below and keeps the stored state up to date:
-
-```php
-use Studiometa\Foehn\Translate\Content\ContentMeta;
-use Studiometa\Foehn\Translate\Review\ReviewAdmin;
-
-return new FoehnConfig(hooks: [ContentMeta::class, ReviewAdmin::class]);
-```
+The review tools are in `TranslateHooks`. Add it to `FoehnConfig::$hooks` (see [Installation](#installation)). It keeps the meta of Føhn out of the meta that Polylang copies, registers the admin tools below and keeps the stored state up to date.
 
 The command line and the Twig helpers below need no hook.
 

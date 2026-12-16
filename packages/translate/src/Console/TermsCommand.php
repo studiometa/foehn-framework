@@ -9,6 +9,7 @@ use Studiometa\Foehn\Attributes\AsCliCommand;
 use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Translate\Config\TranslationConfig;
+use Studiometa\Foehn\Translate\Hooks\HooksCheck;
 use Studiometa\Foehn\Translate\Run\Budget;
 use Studiometa\Foehn\Translate\Run\TranslationRun;
 
@@ -54,6 +55,7 @@ final readonly class TermsCommand implements CliCommandInterface
         private WpCli $cli,
         private TranslationConfig $config,
         private TranslationRun $run,
+        private ?HooksCheck $hooks = null,
     ) {}
 
     /**
@@ -62,6 +64,8 @@ final readonly class TermsCommand implements CliCommandInterface
      */
     public function __invoke(array $args, array $assocArgs): void
     {
+        $this->hooks?->warn($this->cli);
+
         $targets = $this->config->targets();
 
         if ($targets === []) {
