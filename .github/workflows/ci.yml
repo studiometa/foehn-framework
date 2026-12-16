@@ -143,6 +143,10 @@ jobs:
       - name: Run the bergamot test suite with coverage
         run: composer test:coverage:bergamot
 
+      # The translation package, with its fake driver: no engine.
+      - name: Run the translate test suite with coverage
+        run: composer test:coverage:translate
+
       # The starter's own suite covers the theme skeleton, and the demo's covers
       # the features. Both have to stay green.
       - name: Run the starter test suite
@@ -168,7 +172,7 @@ jobs:
         uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./coverage/clover.xml,./coverage/clover-acf.xml,./coverage/clover-places.xml,./coverage/clover-search.xml,./coverage/clover-bergamot.xml,./coverage/clover-installer.xml,./coverage/clover-scaffold.xml
+          files: ./coverage/clover.xml,./coverage/clover-acf.xml,./coverage/clover-places.xml,./coverage/clover-search.xml,./coverage/clover-bergamot.xml,./coverage/clover-translate.xml,./coverage/clover-installer.xml,./coverage/clover-scaffold.xml
           fail_ci_if_error: false
           flags: unittests
           name: codecov-foehn
@@ -328,7 +332,7 @@ jobs:
         working-directory: packages/demo
         run: |
           version="$(node -p 'require("../../package.json").version')"
-          for package in foehn:foehn foehn-installer:installer foehn-acf:acf foehn-places:places foehn-search:search; do
+          for package in foehn:foehn foehn-installer:installer foehn-acf:acf foehn-places:places foehn-search:search foehn-translate:translate; do
             name="${package%%:*}"
             directory="${package##*:}"
             composer config "repositories.$name" "{\"type\":\"path\",\"url\":\"../$directory\",\"options\":{\"symlink\":false,\"versions\":{\"studiometa/$name\":\"$version\"}}}"
@@ -426,8 +430,8 @@ jobs:
           restore-keys: ${{ runner.os }}-composer-integration-starter-
 
       # Each path repository says it is the version the starter pins, as for the demo:
-      # foehn-search, foehn-places and foehn-acf require the exact framework version. The
-      # three packages are added for the framework end-to-end suite only; the starter does
+      # foehn-search, foehn-translate, foehn-places and foehn-acf require the exact framework version. The
+      # four packages are added for the framework end-to-end suite only; the starter does
       # not ship them. The starter gets the layers (foehn-base, foehn-base-dev) and the
       # scaffold plugin from this checkout too, so this job tests them.
       # The packages carry the root CHANGELOG.md, as the split gives it to their
@@ -436,13 +440,13 @@ jobs:
         working-directory: packages/starter
         run: |
           version="$(node -p 'require("../../package.json").version')"
-          for package in foehn:foehn foehn-installer:installer foehn-scaffold:scaffold foehn-base:base foehn-base-dev:base-dev foehn-search:search foehn-places:places foehn-acf:acf; do
+          for package in foehn:foehn foehn-installer:installer foehn-scaffold:scaffold foehn-base:base foehn-base-dev:base-dev foehn-search:search foehn-translate:translate foehn-places:places foehn-acf:acf; do
             name="${package%%:*}"
             directory="${package##*:}"
             cp ../../CHANGELOG.md "../$directory/CHANGELOG.md"
             composer config "repositories.$name" "{\"type\":\"path\",\"url\":\"../$directory\",\"options\":{\"symlink\":false,\"versions\":{\"studiometa/$name\":\"$version\"}}}"
           done
-          composer require --no-update "studiometa/foehn-search:$version" "studiometa/foehn-places:$version" "studiometa/foehn-acf:$version"
+          composer require --no-update "studiometa/foehn-search:$version" "studiometa/foehn-translate:$version" "studiometa/foehn-places:$version" "studiometa/foehn-acf:$version"
 
       # The plugins the framework end-to-end suite tests Føhn with, installed with
       # Composer at a fixed version. They stay out of the starter's own composer.json,

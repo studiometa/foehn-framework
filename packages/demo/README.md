@@ -36,7 +36,7 @@ A normal demo install uses the released `studiometa/foehn` packages. To run the 
 ```bash
 cp composer.json composer.monorepo.json
 version="$(node -p 'require("../../package.json").version')"
-for package in foehn:foehn foehn-installer:installer foehn-acf:acf foehn-places:places foehn-search:search; do
+for package in foehn:foehn foehn-installer:installer foehn-acf:acf foehn-places:places foehn-search:search foehn-translate:translate; do
   COMPOSER=composer.monorepo.json composer config "repositories.${package%%:*}" \
     "{\"type\":\"path\",\"url\":\"../${package##*:}\",\"options\":{\"symlink\":false,\"versions\":{\"studiometa/${package%%:*}\":\"$version\"}}}"
 done

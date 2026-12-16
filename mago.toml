@@ -1,7 +1,7 @@
 php-version = "8.4"
 
 [source]
-paths = ["packages/foehn/src", "packages/acf/src", "packages/places/src", "packages/installer/src", "packages/scaffold/src", "packages/search/src", "packages/bergamot/src", "packages/base/scaffold", "packages/starter/theme/app"]
+paths = ["packages/foehn/src", "packages/acf/src", "packages/places/src", "packages/installer/src", "packages/scaffold/src", "packages/search/src", "packages/bergamot/src", "packages/translate/src", "packages/base/scaffold", "packages/starter/theme/app"]
 includes = ["vendor", "packages/foehn/stubs"]
 
 [formatter]
@@ -88,8 +88,15 @@ reason = "Only studiometa/foehn-search and the optional integration of studiomet
 
 [[guard.perimeter.restrictions]]
 dependency = "Studiometa\\Foehn\\Bergamot\\**"
-allow-from = ["Studiometa\\Foehn\\Bergamot\\**"]
-reason = "Only studiometa/foehn-bergamot uses its classes."
+# The `bergamot` driver of studiometa/foehn-translate wraps the runner. foehn-translate suggests
+# studiometa/foehn-bergamot, and does not require it.
+allow-from = ["Studiometa\\Foehn\\Bergamot\\**", "Studiometa\\Foehn\\Translate\\Drivers\\"]
+reason = "Only studiometa/foehn-bergamot and the drivers of studiometa/foehn-translate use its classes."
+
+[[guard.perimeter.restrictions]]
+dependency = "Studiometa\\Foehn\\Translate\\**"
+allow-from = ["Studiometa\\Foehn\\Translate\\**", "@global"]
+reason = "Only studiometa/foehn-translate uses its classes."
 
 [[guard.perimeter.restrictions]]
 dependency = "Studiometa\\FoehnInstaller\\**"
@@ -154,6 +161,12 @@ namespace = "Studiometa\\Foehn\\Search\\"
 # tempest/reflection, which tempest/discovery requires.
 permit = ["@layer:php", "@layer:foehn", "Loupe\\**", "Tempest\\Container\\**", "Tempest\\Discovery\\**", "Tempest\\Reflection\\**"]
 reason = "studiometa/foehn-search requires only studiometa/foehn, loupe/loupe, tempest/container and tempest/discovery."
+
+[[guard.perimeter.rules]]
+namespace = "Studiometa\\Foehn\\Translate\\"
+# The `bergamot` driver uses the runner of studiometa/foehn-bergamot, which is a suggestion.
+permit = ["@layer:php", "@layer:foehn", "Twig\\**", "Studiometa\\Foehn\\Bergamot\\**"]
+reason = "studiometa/foehn-translate requires only studiometa/foehn and twig/twig, and suggests studiometa/foehn-bergamot."
 
 # A namespace with no rule can use nothing, so the other namespaces get `@all`.
 # The restrictions above still apply to them.

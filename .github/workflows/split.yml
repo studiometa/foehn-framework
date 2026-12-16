@@ -64,6 +64,9 @@ jobs:
           # studiometa/foehn-bergamot must exist, accept MONOREPO_SPLIT_TOKEN and be
           # registered on Packagist before this reaches main.
           - { name: "bergamot", local: "packages/bergamot", remote: "foehn-bergamot", changelog: true }
+          # studiometa/foehn-translate must exist, accept MONOREPO_SPLIT_TOKEN and be
+          # registered on Packagist before this reaches main.
+          - { name: "translate", local: "packages/translate", remote: "foehn-translate", changelog: true }
           - { name: "installer", local: "packages/installer", remote: "foehn-installer", changelog: true }
           # studiometa/foehn-scaffold must exist, accept MONOREPO_SPLIT_TOKEN and be
           # registered on Packagist before this reaches main.

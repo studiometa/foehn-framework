@@ -1,0 +1,57 @@
+{
+    "name": "studiometa/foehn-translate",
+    "description": "Machine translation for Foehn: the strings of a theme, translated on the server with a local engine and kept in a translation memory.",
+    "type": "library",
+    "license": "GPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Studio Meta",
+            "email": "agence@studiometa.fr",
+            "homepage": "https://www.studiometa.fr"
+        }
+    ],
+    "keywords": [
+        "wordpress",
+        "translation",
+        "i18n",
+        "bergamot",
+        "foehn",
+        "attributes",
+        "discovery"
+    ],
+    "homepage": "https://github.com/studiometa/foehn-framework",
+    "support": {
+        "issues": "https://github.com/studiometa/foehn-framework/issues",
+        "source": "https://github.com/studiometa/foehn-framework"
+    },
+    "require": {
+        "php": "^8.5",
+        "studiometa/foehn": "0.15.1",
+        "twig/twig": "^3.0"
+    },
+    "suggest": {
+        "studiometa/foehn-bergamot": "The local translation engine of the `bergamot` driver"
+    },
+    "autoload": {
+        "psr-4": {
+            "Studiometa\\Foehn\\Translate\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Studiometa\\Foehn\\Translate\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "tempest": {
+            "//": "DiscoveryLocations only scans a package that requires a tempest/* package or opts in here. The flag says this one is meant to be scanned: without it, the command and the default config of the package are not found.",
+            "can-discover": true
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

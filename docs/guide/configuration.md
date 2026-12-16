@@ -414,6 +414,21 @@ return new SearchConfig(searchableAttributes: ['title', 'terms', 'excerpt', 'con
 
 See [SearchConfig API](/api/search-config) and [Search](/guide/search#configuration) for all the properties.
 
+### TranslationConfig — Machine translation
+
+Sets the source language, and the locale, the engine pair and the driver of each language to translate into. The class comes from `studiometa/foehn-translate`.
+
+```php
+<?php
+// app/translation.config.php
+
+use Studiometa\Foehn\Translate\Config\TranslationConfig;
+
+return new TranslationConfig(source: 'en', languages: ['fr' => ['locale' => 'fr_FR']]);
+```
+
+See [Translate](/guide/translate#translationconfig) for all the properties.
+
 ## Override Priority
 
 When multiple sources provide the same config:
@@ -445,6 +460,7 @@ theme/
 │   ├── glide.config.php         # Glide image transforms
 │   ├── places.config.php        # Place locator (studiometa/foehn-places)
 │   ├── search.config.php        # Search (studiometa/foehn-search)
+│   ├── translation.config.php   # Machine translation (studiometa/foehn-translate)
 │   ├── proxy-cache.production.config.php # nginx proxy cache purge
 │   ├── discovery.production.config.php # Read in production only
 │   ├── Hooks/
