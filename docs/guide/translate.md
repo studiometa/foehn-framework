@@ -40,7 +40,7 @@ Each language has a code, a WordPress locale, an engine pair and a driver. The p
 | `batchSize`      | `int`              | `50`         | The most texts that one call of the engine translates.                                                        |
 | `timeBudget`     | `int`              | `240`        | The seconds after which a command stops calling the engine. 0 is no limit.                                    |
 | `directory`      | `string` or `null` | `null`       | The languages directory. `null` is `WP_LANG_DIR`.                                                             |
-| `postStatus`     | `string`           | `'draft'`    | The status of a new translation of a post: `draft`, `pending`, `private` or `publish`.                      |
+| `postStatus`     | `string`           | `'draft'`    | The status of a new translation of a post: `draft`, `pending`, `private` or `publish`.                        |
 | `cron`           | `bool`             | `false`      | Run [the daily job](#daily-job).                                                                              |
 | `cronTimeBudget` | `int`              | `20`         | The seconds that the daily job may use.                                                                       |
 
@@ -112,6 +112,32 @@ add_filter('foehn/translate/text', static function (string $text, string $langua
 }, 10, 2);
 ```
 
+## Translate the terms
+
+```bash
+wp foehn-translate terms [--taxonomy=<taxonomy>] [--language=<code>] [--limit=<n>]
+```
+
+The command translates the terms of the source language, in each taxonomy that Polylang translates, into each language of `TranslationConfig`. Run it before `content`: a new translation of a post gets the translated terms of its source. `run` does it in this order.
+
+| Option              | Description                                                    |
+| ------------------- | -------------------------------------------------------------- |
+| `--taxonomy=<name>` | One taxonomy. Default: each translated taxonomy.               |
+| `--language=<code>` | One language code of `TranslationConfig`. Default: all.        |
+| `--limit=<n>`       | The most translations to write in this run. Default: no limit. |
+
+Føhn writes each translation with `pll_insert_term()`:
+
+- The name and the description are translated. The description is plain text, or HTML when it has tags.
+- The slug comes from the translated name. When another term of the taxonomy has the same slug, Polylang makes it unique (it adds the language code), as it does for a person.
+- The parent is the translation of the parent of the source. The parents are translated first. Polylang keeps the parents of the translations in step with the source.
+- The term meta that Polylang copies (`pll_copy_term_metas`, which includes the keys of `wpml-config.xml` with `action="copy"`) are copied, and the keys with `action="translate"` (`pll_term_metas_to_export`) are translated, with their sub keys and their encoding, as the [fields of a post](#translated-fields).
+- The default category is left out. Polylang makes one default category for each language.
+
+A term has the same four [statuses](#status-of-the-translations) as a post. The digests (the name, the description and the translated meta) are in the term meta `_foehn_translate_source_digest`, `_foehn_translate_digest`, `_foehn_translate_ai_translated` and `_foehn_translate_fields`, and the keys are taken out of the term meta that Polylang copies (`pll_copy_term_metas`). A term that a person edited is never overwritten.
+
+A post that was translated before its terms has no translated term. Polylang does not assign a new translated term to the translations of the posts, so the next `content` run does it: a translation that has no term in a taxonomy gets the translated terms of its source. It never replaces a term that a person chose. The run says "completed" for such a post, and counts it as updated.
+
 ## Translate the content
 
 ```bash
@@ -146,7 +172,7 @@ The engine reads characters, not entities. Føhn decodes the entities of a text 
 
 A new translation is complete, as a translation that Polylang creates from the admin. After Føhn links the translation, it runs the same copy as the "+" of the language box (`PLL_Sync_Tax::copy()` and `PLL_Sync_Post_Metas::copy()`):
 
-- The terms of the source, in their translation when a translation exists. A term with no translation is not assigned.
+- The terms of the source, in their translation when a translation exists. A term with no translation is not assigned. Run [`terms`](#translate-the-terms) first.
 - The post format, the featured image (its translation when the media have translations), the page template and the menu order.
 - The comment and ping status, and the date when the synchronization of the date is on in Polylang.
 - The meta that Polylang copies: the public meta when Polylang is set to synchronize the meta, and the keys of `pll_copy_post_metas`, which include the keys of `wpml-config.xml` with `action="copy"`, `action="copy-once"` and `action="translate"`. A key with `action="ignore"` is not copied. The meta of Føhn (see [status](#status-of-the-translations)) are never copied.
@@ -221,7 +247,7 @@ The lookup of a translation ignores the status of the post, so a run finds its o
 wp foehn-translate status [--post-type=<type>]
 ```
 
-The command prints a table with the number of posts for each language and each status, and the ids of the outdated posts.
+The command prints a table with the number of posts for each language and each status, and the ids of the outdated posts. It prints the same for the terms of each taxonomy, with a `taxonomy` column. `--post-type` shows the posts only, and `--taxonomy=<name>` shows the terms only.
 
 ## Run the translation
 
@@ -229,7 +255,7 @@ The command prints a table with the number of posts for each language and each s
 wp foehn-translate run [--time-limit=<seconds>]
 ```
 
-The command translates the strings, then the content, with one time budget: `--time-limit`, or `timeBudget` of `TranslationConfig`. When the budget is spent, it stops after the current batch, and says so. The texts that were translated are in the memory, so the next run goes on from there. Run it from a system cron, for example each hour:
+The command translates the strings, then the terms, then the content, with one time budget: `--time-limit`, or `timeBudget` of `TranslationConfig`. When the budget is spent, it stops after the current batch, and says so. The texts that were translated are in the memory, so the next run goes on from there. Run it from a system cron, for example each hour:
 
 ```bash
 0 * * * * cd /var/www/site && wp foehn-translate run --time-limit=600

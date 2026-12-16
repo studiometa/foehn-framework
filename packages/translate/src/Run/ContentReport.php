@@ -29,6 +29,20 @@ final class ContentReport
      */
     public bool $locked = false;
 
+    /**
+     * Add the counts of another report.
+     */
+    public function add(self $other): void
+    {
+        $this->created += $other->created;
+        $this->updated += $other->updated;
+        $this->upToDate += $other->upToDate;
+        $this->edited += $other->edited;
+        $this->failed += $other->failed;
+        $this->stopped = $this->stopped || $other->stopped;
+        $this->locked = $this->locked || $other->locked;
+    }
+
     public function written(): int
     {
         return $this->created + $this->updated;

@@ -12,25 +12,32 @@ use Studiometa\Foehn\Translate\Config\TranslationConfig;
 use Studiometa\Foehn\Translate\Content\Status;
 use Studiometa\Foehn\Translate\Run\TranslationRun;
 
-#[AsCliCommand(name: 'status', description: 'Show the translation status of the posts', longDescription: <<<'DOC'
-    ## DESCRIPTION
+#[AsCliCommand(
+    name: 'status',
+    description: 'Show the translation status of the posts and the terms',
+    longDescription: <<<'DOC'
+        ## DESCRIPTION
 
-    Counts the published posts of the source language by status in each language of
-    TranslationConfig, and lists the ids of the outdated posts.
+        Counts the published posts and the terms of the source language by status in each language of
+        TranslationConfig, and lists the ids of the outdated posts and terms. The terms are counted by taxonomy.
 
-    untranslated: there is no translation. translated: the translation is as the machine wrote it, and
-    the source did not change. outdated: the source changed since. edited: a person wrote or changed the
-    translation, and the command never overwrites it.
+        untranslated: there is no translation. translated: the translation is as the machine wrote it, and
+        the source did not change. outdated: the source changed since. edited: a person wrote or changed the
+        translation, and the command never overwrites it.
 
-    ## OPTIONS
+        ## OPTIONS
 
-    [--post-type=<type>]
-    : The post type. Default: each translated public post type.
+        [--post-type=<type>]
+        : The post type. Default: each translated public post type. With this option and no --taxonomy, the terms are not shown.
 
-    ## EXAMPLES
+        [--taxonomy=<taxonomy>]
+        : The taxonomy. Default: each translated taxonomy. With this option and no --post-type, the posts are not shown.
 
-        wp foehn-translate status
-    DOC)]
+        ## EXAMPLES
+
+            wp foehn-translate status
+        DOC,
+)]
 final readonly class StatusCommand implements CliCommandInterface
 {
     public function __construct(
@@ -53,37 +60,92 @@ final readonly class StatusCommand implements CliCommandInterface
             return;
         }
 
+        $showPosts = ($assocArgs['taxonomy'] ?? null) === null || ($assocArgs['post-type'] ?? null) !== null;
+        $showTerms = ($assocArgs['post-type'] ?? null) === null || ($assocArgs['taxonomy'] ?? null) !== null;
+
         try {
-            $posts = $this->run->sources($assocArgs['post-type'] ?? null);
+            $posts = $showPosts ? $this->run->sources($assocArgs['post-type'] ?? null) : [];
             $statuses = $this->run->statuses($targets, $posts);
+            $terms = $showTerms ? $this->run->termSources($assocArgs['taxonomy'] ?? null) : [];
+            $termStatuses = $this->run->termStatuses($targets, $terms);
         } catch (InvalidArgumentException $exception) {
             $this->cli->error($exception->getMessage());
 
             return;
         }
 
-        $this->cli->log(sprintf('%d post%s in the source language.', count($posts), count($posts) === 1 ? '' : 's'));
+        if ($showPosts) {
+            $this->cli->log(sprintf(
+                '%d post%s in the source language.',
+                count($posts),
+                count($posts) === 1 ? '' : 's',
+            ));
+
+            $rows = [];
+
+            foreach ($statuses as $code => $byStatus) {
+                $rows[] = ['language' => $code] + $this->counts($byStatus);
+            }
+
+            $this->cli->table($rows, ['language', ...array_column(Status::cases(), 'value')]);
+            $this->outdated($statuses, null);
+        }
+
+        if (!$showTerms) {
+            return;
+        }
+
+        $this->cli->log(sprintf('%d term%s in the source language.', count($terms), count($terms) === 1 ? '' : 's'));
 
         $rows = [];
 
-        foreach ($statuses as $code => $byStatus) {
-            $row = ['language' => $code];
-
-            foreach (Status::cases() as $status) {
-                $row[$status->value] = count($byStatus[$status->value]);
+        foreach ($termStatuses as $taxonomy => $byLanguage) {
+            foreach ($byLanguage as $code => $byStatus) {
+                $rows[] = ['taxonomy' => $taxonomy, 'language' => $code] + $this->counts($byStatus);
             }
-
-            $rows[] = $row;
         }
 
-        $this->cli->table($rows, ['language', ...array_column(Status::cases(), 'value')]);
+        if ($rows !== []) {
+            $this->cli->table($rows, ['taxonomy', 'language', ...array_column(Status::cases(), 'value')]);
+        }
 
+        foreach ($termStatuses as $taxonomy => $byLanguage) {
+            $this->outdated($byLanguage, $taxonomy);
+        }
+    }
+
+    /**
+     * @param array<string, list<int>> $byStatus
+     *
+     * @return array<string, int>
+     */
+    private function counts(array $byStatus): array
+    {
+        $row = [];
+
+        foreach (Status::cases() as $status) {
+            $row[$status->value] = count($byStatus[$status->value]);
+        }
+
+        return $row;
+    }
+
+    /**
+     * @param array<string, array<string, list<int>>> $statuses
+     */
+    private function outdated(array $statuses, ?string $taxonomy): void
+    {
         foreach ($statuses as $code => $byStatus) {
             if ($byStatus[Status::Outdated->value] === []) {
                 continue;
             }
 
-            $this->cli->log(sprintf('%s outdated: %s', $code, implode(', ', $byStatus[Status::Outdated->value])));
+            $this->cli->log(sprintf(
+                '%s outdated%s: %s',
+                $code,
+                $taxonomy !== null ? ' ' . $taxonomy . ' terms' : '',
+                implode(', ', $byStatus[Status::Outdated->value]),
+            ));
         }
     }
 }

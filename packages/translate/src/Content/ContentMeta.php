@@ -7,7 +7,7 @@ namespace Studiometa\Foehn\Translate\Content;
 use Studiometa\Foehn\Attributes\AsFilter;
 
 /**
- * The meta keys of a machine translation of a post.
+ * The meta keys of a machine translation of a post or of a term.
  *
  * The source digest is the digest of the source post when it was translated. The digest is the digest
  * of the translation as Føhn wrote it: a translation whose current digest differs was edited by a person.
@@ -65,6 +65,19 @@ final class ContentMeta
      */
     #[AsFilter('pll_copy_post_metas')]
     public function excludeFromPolylang(array $keys): array
+    {
+        return array_values(array_diff($keys, self::keys()));
+    }
+
+    /**
+     * Keep the keys out of the term meta that Polylang copies when a term is translated, for the same reason.
+     *
+     * @param array<array-key, string> $keys
+     *
+     * @return list<string>
+     */
+    #[AsFilter('pll_copy_term_metas')]
+    public function excludeFromPolylangTerms(array $keys): array
     {
         return array_values(array_diff($keys, self::keys()));
     }

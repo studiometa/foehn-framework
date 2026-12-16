@@ -81,12 +81,15 @@ final readonly class ContentTranslator
 
         $status = $this->status($source, $language->code);
 
-        if ($status === Status::Translated) {
-            return Outcome::UpToDate;
-        }
+        if ($status === Status::Translated || $status === Status::Edited) {
+            // A translation that was written before the translations of its terms has none: give it the terms that exist now.
+            $saved = get_post($this->multilingual->allTranslations($source)[$language->code] ?? 0);
 
-        if ($status === Status::Edited) {
-            return Outcome::Edited;
+            if ($saved !== null && $writer->copyMissingTerms($source, $saved, $language->code)) {
+                return Outcome::Completed;
+            }
+
+            return $status === Status::Edited ? Outcome::Edited : Outcome::UpToDate;
         }
 
         $fields = $this->content->translate(
