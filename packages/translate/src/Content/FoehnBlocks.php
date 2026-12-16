@@ -36,6 +36,16 @@ final class FoehnBlocks
     }
 
     /**
+     * The translatable attributes of each Føhn block, by block name.
+     *
+     * @return array<string, array<string, 'text'|'html'>>
+     */
+    public function all(): array
+    {
+        return $this->blocks();
+    }
+
+    /**
      * @return array<string, array<string, 'text'|'html'>>
      */
     private function blocks(): array

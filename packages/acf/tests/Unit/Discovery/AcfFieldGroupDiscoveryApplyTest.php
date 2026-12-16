@@ -6,6 +6,7 @@ use Studiometa\Foehn\Discovery\AcfFieldGroupDiscovery;
 use Studiometa\Foehn\Discovery\DiscoveryProblems;
 use Tests\Fixtures\AcfFieldGroupComplexLocationFixture;
 use Tests\Fixtures\AcfFieldGroupFixture;
+use Tests\Fixtures\AcfTranslatedFieldGroupFixture;
 
 beforeEach(function () {
     $this->location = testDiscoveryLocation();
@@ -54,6 +55,21 @@ describe('AcfFieldGroupDiscovery apply', function () {
         expect($config['label_placement'])->toBe('left');
         expect($config['instruction_placement'])->toBe('field');
         expect($config['hide_on_screen'])->toBe(['the_content', 'excerpt']);
+    });
+
+    it('registers the translation mode of each field as a string', function () {
+        $this->discovery->discover(
+            $this->location,
+            new \Tempest\Reflection\ClassReflector(AcfTranslatedFieldGroupFixture::class),
+        );
+        $this->discovery->apply();
+
+        wp_stub_get_calls('add_action')[0]['args']['callback']();
+
+        $fields = wp_stub_get_calls('acf_add_local_field_group')[0]['args']['group']['fields'];
+        $modes = array_column($fields, 'translation', 'name');
+
+        expect($modes)->toMatchArray(['title' => 'translate', 'photo' => 'copy', 'sections' => 'translate-once']);
     });
 
     it('registers no field groups when no items discovered', function () {

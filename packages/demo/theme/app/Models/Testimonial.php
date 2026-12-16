@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Demo\Models;
 
 use Studiometa\Foehn\Attributes\AsPostMeta;
+use Studiometa\Foehn\Translations\TranslationMode;
 use Studiometa\Foehn\Attributes\AsPostType;
 use Studiometa\Foehn\Models\Post;
 
@@ -19,10 +20,18 @@ use Studiometa\Foehn\Models\Post;
 )]
 // The keys the accessors read, declared so each has a type and a REST schema: the
 // block editor can edit them, and `rating` comes back as an integer.
-#[AsPostMeta(key: 'author_name', type: 'string', description: 'Who said it')]
-#[AsPostMeta(key: 'author_role', type: 'string', description: 'Their role')]
-#[AsPostMeta(key: 'company', type: 'string', description: 'Where they work')]
-#[AsPostMeta(key: 'rating', type: 'integer', default: 5, description: 'Rating out of five')]
+//
+// A role is text. The name of a person, a company and the rating are not.
+#[AsPostMeta(key: 'author_name', type: 'string', description: 'Who said it', translation: TranslationMode::Copy)]
+#[AsPostMeta(key: 'author_role', type: 'string', description: 'Their role', translation: TranslationMode::Translate)]
+#[AsPostMeta(key: 'company', type: 'string', description: 'Where they work', translation: TranslationMode::Copy)]
+#[AsPostMeta(
+    key: 'rating',
+    type: 'integer',
+    default: 5,
+    description: 'Rating out of five',
+    translation: TranslationMode::Copy,
+)]
 final class Testimonial extends Post
 {
     public function authorName(): string

@@ -14,7 +14,7 @@ use Studiometa\Foehn\Translate\Config\TranslationConfig;
  * (see `extra.foehn-bergamot` in composer.json), so a new French string gets a machine translation.
  *
  * German is a machine translation of everything: the strings, the terms, the posts with their fields
- * (see wpml-config.xml), the menus and the translatable settings. A new translation is published at once
+ * (see the `translation` of each field, which writes wpml-config.xml), the menus and the translatable settings. A new translation is published at once
  * (`postStatus`), and the pages tell the visitor that a machine translated them (see the notice in
  * templates/layouts/base.twig). A person reviews the German in the admin, and fixes what is wrong.
  * See "Machine translation" in the README of the demo.

@@ -12,6 +12,7 @@ use Studiometa\Foehn\Contracts\ConfiguresPostType;
 use Studiometa\Foehn\Data\LinkData;
 use Studiometa\Foehn\Models\Post;
 use Studiometa\Foehn\PostTypes\PostTypeBuilder;
+use Studiometa\Foehn\Translations\TranslationMode;
 use Timber\Timber;
 use WP_Query;
 
@@ -37,16 +38,45 @@ use WP_Query;
 // each control Føhn draws. `camera` has no control: a `core/post-meta` binding in
 // the content of each project edits it, and a meta box field for the same key
 // would write its old value back when the block editor saves.
+//
+// The `translation` of each key says how German (see translation.config.php) gets it. A key is
+// translated when a visitor reads it as a sentence or as a place name. It is copied when it is a
+// number, a link, a code, a name of a product or a name of a person. Polylang keeps a copied key
+// the same as the English one, so a change of the English value reaches the translations.
+// `wp foehn-translate config` writes theme/wpml-config.xml from these declarations.
 #[AsPostMeta(
     key: 'client',
     type: 'string',
     description: 'Who commissioned the series',
     control: 'text',
     label: 'Client',
+    // "Self-initiated" is text. The engine leaves the name of a company as it is.
+    translation: TranslationMode::Translate,
 )]
-#[AsPostMeta(key: 'year', type: 'integer', description: 'Year the series was shot', control: 'number', label: 'Year')]
-#[AsPostMeta(key: 'location', type: 'string', description: 'Where it was shot', control: 'text', label: 'Location')]
-#[AsPostMeta(key: 'camera', type: 'string', description: 'Camera body and film stock')]
+#[AsPostMeta(
+    key: 'year',
+    type: 'integer',
+    description: 'Year the series was shot',
+    control: 'number',
+    label: 'Year',
+    translation: TranslationMode::Copy,
+)]
+#[AsPostMeta(
+    key: 'location',
+    type: 'string',
+    description: 'Where it was shot',
+    control: 'text',
+    label: 'Location',
+    translation: TranslationMode::Translate,
+)]
+// A camera and a film stock are names of products, so the value is the same in each language.
+#[AsPostMeta(
+    key: 'camera',
+    type: 'string',
+    description: 'Camera body and film stock',
+    translation: TranslationMode::Copy,
+)]
+// A key of the list of formats, and not a label.
 #[AsPostMeta(
     key: 'capture_format',
     type: 'string',
@@ -54,21 +84,33 @@ use WP_Query;
     control: 'select',
     label: 'Format',
     options: self::FORMATS,
+    translation: TranslationMode::Copy,
 )]
+// A YouTube or Vimeo URL.
 #[AsPostMeta(
     key: 'film',
     type: 'string',
     description: 'YouTube or Vimeo URL of a film shown with the series',
     control: 'url',
     label: 'Film',
+    translation: TranslationMode::Copy,
 )]
-#[AsPostMeta(key: 'credits', type: 'string', description: 'One person per line', control: 'textarea', label: 'Credits')]
+// One person a line, with a role: "Prints: Atelier". The engine keeps the names.
+#[AsPostMeta(
+    key: 'credits',
+    type: 'string',
+    description: 'One person per line',
+    control: 'textarea',
+    label: 'Credits',
+    translation: TranslationMode::Translate,
+)]
 #[AsPostMeta(
     key: 'prints',
     type: 'boolean',
     description: 'Prints of the series are for sale',
     control: 'checkbox',
     label: 'Prints',
+    translation: TranslationMode::Copy,
 )]
 #[AsPostMeta(
     key: 'prints_email',
@@ -76,6 +118,7 @@ use WP_Query;
     description: 'Where to ask for a print',
     control: 'email',
     label: 'Prints email',
+    translation: TranslationMode::Copy,
 )]
 #[AsPostMeta(
     key: 'prints_phone',
@@ -83,6 +126,7 @@ use WP_Query;
     description: 'Who to call for a print',
     control: 'tel',
     label: 'Prints phone',
+    translation: TranslationMode::Copy,
 )]
 // The list of projects in the admin shows the year, the client and the number of
 // photographs, and sorts by the first two. The year sorts as a number. The two

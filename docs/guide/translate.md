@@ -202,9 +202,116 @@ A new translation is complete, as a translation that Polylang creates from the a
 
 The copy runs again when Føhn updates an outdated translation.
 
+### Declare how each field is translated
+
+A field says how it is translated, where the field is declared. Føhn writes `wpml-config.xml` from these declarations, so nobody writes the file by hand.
+
+| Mode | What the translation gets | Action in `wpml-config.xml` |
+| --- | --- | --- |
+| `TranslationMode::Translate` | Its own value. Føhn translates the text again when the source changes. | `translate` |
+| `TranslationMode::Copy` | The value of the source, always. | `copy` |
+| `TranslationMode::CopyOnce` | The value of the source when the translation is created. After that, its own value. | `copy-once` |
+| `TranslationMode::Ignore` | Nothing. The field is not copied and not translated. | `ignore` |
+| `TranslationMode::TranslateOnce` | The translated text of the source when the translation is created. After that, its own value. | `copy-once` |
+
+`TranslateOnce` is a mode of Føhn: `wpml-config.xml` has no such action, so the file says `copy-once` and Føhn does the translation. Føhn translates the text only when it creates the translation. After that, the translation owns the field:
+
+- A run never writes the field again, even when the source changed.
+- A change of the field in the source does not make the translation `outdated`.
+- A change of the field in the translation does not make the translation `edited`.
+- The field is not in the digests of the [status](#status-of-the-translations).
+
+**Post meta and term meta.** Add `translation` to `#[AsPostMeta]`. It works for `objectType: 'term'` too. Meta of users and comments are not translated, and Føhn reports a mode on them as a problem.
+
+```php
+use Studiometa\Foehn\Attributes\AsPostMeta;
+use Studiometa\Foehn\Translations\TranslationMode;
+
+#[AsPostType(name: 'project', singular: 'Project', plural: 'Projects')]
+#[AsPostMeta(key: 'client', translation: TranslationMode::Translate)]
+#[AsPostMeta(key: 'year', type: 'integer', translation: TranslationMode::Copy)]
+final class Project extends Post {}
+```
+
+**ACF fields.** Add the setting `translation` to a field of `#[AsAcfFieldGroup]`. The value is the enum or its string (`'translate'`, `'copy'`, `'copy-once'`, `'ignore'`, `'translate-once'`). Føhn stores the string in the field. The setting works in groups, repeaters, flexible content layouts and fragments such as `ButtonLinkBuilder`.
+
+```php
+use Studiometa\Foehn\Attributes\AsAcfFieldGroup;
+use Studiometa\Foehn\Translations\TranslationMode;
+
+#[AsAcfFieldGroup(name: 'press', title: 'Press', location: ['post_type' => 'project'])]
+final class PressFields implements AcfFieldGroupInterface
+{
+    public static function fields(): FieldsBuilder
+    {
+        $fields = new FieldsBuilder('press');
+        $fields->addTextarea('press_quote', ['translation' => TranslationMode::Translate]);
+        $fields->addImage('press_photo', ['translation' => 'copy']);
+
+        return $fields;
+    }
+}
+```
+
+- A group field has no value. Its mode is the default of its sub fields.
+- `#[AsAcfFieldGroup(translation: ...)]` is the default of the fields of the group that declare nothing. The mode of a group field wins over it for the sub fields of this group field. The sub fields of a repeater or of a flexible content are not changed by the mode of the repeater: this mode is for the structure.
+- A field with no `translation` setting uses its `wpml_cf_preferences` (0 ignore, 1 copy, 2 translate, 3 copy once), so a project that already uses it does not change.
+- Føhn reads the field groups from the classes that discovery found. The ACF plugin does not have to be active when you generate the file.
+- A field group on an options page, on a block or on a user has no post meta, so it is not translated by this guide.
+
+**Meta that a package registers.** The post type `place` of `studiometa/foehn-places` declares its address fields: the street, the postal code and the coordinates are `Copy`, the city and the country are `Translate`. The contact keys (`phone`, `email`, `website`) are registered only when `PlacesConfig::$contactFields` is on, so the package declares them with the filter `foehn/translation/fields`, which a project or a plugin can use for its own keys:
+
+```php
+add_filter('foehn/translation/fields', static fn(array $fields): array => [
+    ...$fields,
+    ['key' => 'badge', 'mode' => TranslationMode::Copy, 'subtype' => 'product'],
+]);
+```
+
+#### Write wpml-config.xml
+
+```bash
+wp foehn-translate config           # write the file
+wp foehn-translate config --check   # CI: exit 1 when the file is out of date
+```
+
+The command writes `wpml-config.xml` in the folder of the active theme. A project that is not a theme (for example a plugin or a file of `mu-plugins`) sets `TranslationConfig::$wpmlConfigFile` to the path of the file: Polylang reads `wpml-config.xml` in the active theme, its parent theme, the plugins and `mu-plugins`.
+
+- The file starts with a comment: it is generated, nobody edits it, and the comment says how to write it again.
+- The output is sorted and has the same content for the same declarations, so a change of the file is a change of a declaration. Commit the file.
+- The file has `<custom-fields>` (post meta), `<custom-term-fields>` (term meta), `<custom-fields-texts>` and `<gutenberg-blocks>`. The title of an ACF link is in `<custom-fields-texts>`. The Føhn blocks are in `<gutenberg-blocks>`, with the attributes that are text (see [Translated blocks](#what-is-translated)).
+- A field in a row of a repeater or of a flexible content has the number of its row in its meta key (`faq_0_question`), and the format has no wildcard. These fields are not in the file. Føhn handles them when it translates.
+- A hand-written `wpml-config.base.xml` next to the file is merged in. Put in it what Føhn does not manage: `<admin-texts>`, `<shortcodes>`, entries of `<custom-fields>`. When a field is in the base file and is declared, the declaration wins and the command warns.
+- `--check` does not write. It exits with status 1, prints the lines that differ and says how many, when the file is not what the declarations give. It fails when a field has no mode too.
+
+**Fields with no mode.** The command lists the fields of `#[AsPostMeta]` and of ACF that have no mode, and the mode that fits their type. It never applies the suggestion. `--strict` (and `--check`) exit with status 1 when the list is not empty, so a new field must get a decision.
+
+| Field type | Suggested mode | Why |
+| --- | --- | --- |
+| `text`, `textarea`, `wysiwyg`, a post meta with a text control | `Translate` | A visitor reads a sentence. |
+| `number`, `range`, `true_false`, `select`, `radio`, `checkbox`, `button_group` | `Copy` | The stored value is a key or a number, not a label. |
+| `date_picker`, `date_time_picker`, `time_picker`, `color_picker` | `Copy` | A date and a color do not change with the language. |
+| `email`, `url`, `oembed` | `Copy` | The same address in each language. |
+| `image`, `file`, `gallery` | `Copy` | Føhn does not translate media: the translation shows the same files. |
+| `link` | `Translate` | The title is text. The URL is kept: Føhn does not map the URL of an internal page to its translation. |
+| `post_object`, `relationship`, `page_link`, `taxonomy` | `Copy` | Polylang free does not map an ID to its translation, so the translation keeps the ID of the source. Mapping the IDs is for later. |
+| `group` | Its sub fields | A group has no value. |
+| `repeater` | `Translate` | A structured list, such as a FAQ or a list of specifications. The rows follow the source. |
+| `flexible_content` | No suggestion | It is a choice, see below. |
+
+#### Repeaters and flexible content
+
+`Translate` on a repeater or on a flexible content **mirrors** the structure. The rows and the layouts follow the source. The text of a row is translated again when the source changes. Only the sub fields that declare `Translate` are translated. The other sub fields are copied from the source (a sub field that declares `Copy`, or no mode at all, gets the value of the source). Use it when the page must stay the same in each language.
+
+`TranslateOnce` on a flexible content, or on a field of a page builder, **hands the structure over** to the translation. Føhn copies and translates the rows when it creates the translation. After that, an editor can add, remove and reorder the layouts in the translation, and a change of the source does not reach it. Use it when the languages may differ, for example a page of sections where the German page can have other sections.
+
+This is the same choice as the "Same fields across languages" and the "Different fields across languages" of WPML ACFML. Pick the first one for a FAQ, and the second one for a page builder. When you pick `TranslateOnce`, tell the editors that the translation does not follow the source after its creation.
+
+When the mode of the container is `TranslateOnce`, the sub fields that declare `TranslateOnce` are translated at creation. Declare the sub fields that are text with `TranslateOnce` too, and the images with `Copy`: a sub field with `Copy` is written once with the structure, and then the translation owns it.
+
 ### Translated fields
 
-`wpml-config.xml` is the only place where a project says which fields to translate. Polylang reads the file of the theme, the child theme, the plugins and the mu-plugins. A key with `action="translate"` is translated by Føhn:
+`wpml-config.xml` is the file that Polylang reads. The [declarations](#declare-how-each-field-is-translated) of the fields write it, and a file that nobody generates still works: Føhn translates the keys that the file lists with `action="translate"`. When a field has a declaration and the file has an entry for it, the declaration wins. Polylang reads the file of the theme, the child theme, the plugins and the mu-plugins. A key with `action="translate"` is translated by Føhn:
 
 ```xml
 <!-- theme/wpml-config.xml -->
@@ -225,7 +332,7 @@ The copy runs again when Føhn updates an outdated translation.
 </wpml-config>
 ```
 
-Føhn does not parse the file. It reads the keys from the `pll_post_metas_to_export` filter and the encodings from the `pll_post_meta_encodings` filter, which Polylang fills from the file (a plugin can add keys to the same filters).
+Føhn does not parse the file. For a field with no declaration, it reads the keys from the `pll_post_metas_to_export` filter and the encodings from the `pll_post_meta_encodings` filter, which Polylang fills from the file (a plugin can add keys to the same filters). The keys with a declaration come from the discovery data: this is how Føhn knows the mode `TranslateOnce`, which the file cannot say.
 
 - A value that is a string is translated as it is. A value with HTML tags goes to the engine as HTML (a WYSIWYG field), and any other value as plain text.
 - A value that is an array (WordPress serializes it) is translated by its string leaves. When `<custom-fields-texts>` names sub keys, only these sub keys are translated. When a value is a list of rows, the sub keys apply to each row.
@@ -234,7 +341,7 @@ Føhn does not parse the file. It reads the keys from the `pll_post_metas_to_exp
 
 #### ACF
 
-Polylang free has no ACF integration, but an ACF field is a post meta, so `wpml-config.xml` covers it. When ACF is active, Føhn also reads the WPML setting of each field: a field with `wpml_cf_preferences` set to `2` (translate) in its field array is translated, with no entry in `wpml-config.xml`. Føhn maps the name of the field to the meta key of ACF: `<group>_<sub>` for a group, and `<name>_<row>_<sub>` for each row of a repeater or a flexible content. The reference meta of ACF (`_<key>`) is copied to the translation, so that ACF reads the translated value as a field.
+Polylang free has no ACF integration, but an ACF field is a post meta, so `wpml-config.xml` covers it. When ACF is active, Føhn reads the mode of each field in its field array: the `translation` setting (see [Declare how each field is translated](#declare-how-each-field-is-translated)), or the WPML setting `wpml_cf_preferences` when there is no `translation`. A field with `translation` set to `translate`, or with `wpml_cf_preferences` set to `2`, is translated, with no entry in `wpml-config.xml`. Føhn maps the name of the field to the meta key of ACF: `<group>_<sub>` for a group, and `<name>_<row>_<sub>` for each row of a repeater or a flexible content. The reference meta of ACF (`_<key>`) is copied to the translation, so that ACF reads the translated value as a field.
 
 ```php
 acf_add_local_field_group([
@@ -249,7 +356,7 @@ acf_add_local_field_group([
 
 A field that ACF translates is kept out of the meta that Polylang synchronizes (`pll_copy_post_metas`), so a translation never overwrites its source.
 
-The translated fields are in the digests of the [status](#status-of-the-translations): a person who changes one of them makes the translation `edited`, and a change of a translated field of the source makes the translation `outdated`.
+The translated fields are in the digests of the [status](#status-of-the-translations): a person who changes one of them makes the translation `edited`, and a change of a translated field of the source makes the translation `outdated`. The fields with the mode `TranslateOnce` are the exception: they are not in the digests.
 
 Each text goes through the [checks](#checks) and the [translation memory](#translation-memory), so a text that is already translated costs no engine call. A text that fails a check stays in the source language, and the command says how many.
 
