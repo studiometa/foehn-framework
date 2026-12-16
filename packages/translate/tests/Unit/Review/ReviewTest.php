@@ -409,14 +409,28 @@ describe('ReviewAdmin columns and actions', function () {
             'handle_bulk_actions-edit-page',
             'manage_edit-genre_columns',
             'manage_genre_custom_column',
+            'genre_row_actions',
         );
-        expect($names)->not->toContain('manage_post_posts_columns', 'manage_attachment_posts_columns', 'manage_edit-category_columns');
+        expect($names)->not->toContain('manage_post_posts_columns', 'manage_attachment_posts_columns', 'manage_edit-category_columns', 'category_row_actions');
 
         $GLOBALS['wp_stub_calls'] = [];
         $GLOBALS['pll_stub_languages'] = [];
         $this->admin->register();
 
         expect(wp_stub_get_calls('add_filter'))->toBe([]);
+    });
+
+    it('registers the row action of a custom translated taxonomy, with the term', function () {
+        $GLOBALS['wp_stub_public_taxonomies'] = ['genre'];
+        $this->admin->register();
+
+        $call = array_values(array_filter(
+            wp_stub_get_calls('add_filter'),
+            static fn(array $call): bool => $call['args']['hook'] === 'genre_row_actions',
+        ));
+
+        expect($call)->toHaveCount(1);
+        expect($call[0]['args']['priority'] ?? 10)->toBe(10);
     });
 
     it('adds the column and shows the state in it', function () {

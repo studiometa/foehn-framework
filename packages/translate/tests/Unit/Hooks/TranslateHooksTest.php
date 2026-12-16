@@ -77,7 +77,6 @@ describe('TranslateHooks', function () {
             'admin_init',
             'admin_notices',
             'admin_post_foehn_translate_review',
-            'category_row_actions',
             'page_row_actions',
             'pll_copy_post_metas',
             'pll_copy_post_metas',
@@ -86,7 +85,6 @@ describe('TranslateHooks', function () {
             'pre_get_posts',
             'restrict_manage_posts',
             'saved_term',
-            'tag_row_actions',
             'wp_after_insert_post',
         ]);
     });
@@ -115,7 +113,6 @@ describe('TranslateHooks', function () {
 
         expect(ob_get_clean())->toBe('');
         expect($this->hooks->reviewPostRowActions(['edit' => 'Edit'], $post))->toBe(['edit' => 'Edit']);
-        expect($this->hooks->reviewTermRowActions([], new WP_Term()))->toBe([]);
         expect(method_exists($this->hooks, 'handleReview'))->toBeTrue();
     });
 });

@@ -18,7 +18,7 @@ use function Studiometa\Foehn\multilingual;
  * - A "Translation" column in the list table of each translated post type and each translated taxonomy. It is
  *   blank on a translation that a person wrote.
  * - A filter of the list table of posts, with one meta query on {@see ContentMeta::REVIEW}.
- * - "Mark as reviewed" as a row action, and as a bulk action for posts. The row action is a link with a nonce
+ * - "Mark as reviewed" as a row action (registered for each translated taxonomy, as `{$taxonomy}_row_actions`), and as a bulk action for posts. The row action is a link with a nonce
  *   to `admin-post.php`, and it needs the capability to edit the post or the term.
  * - A box in the editor of a post, with the state and the same link.
  * - Hooks that keep the stored state up to date when a person saves a translation or its source.
@@ -74,6 +74,7 @@ final readonly class ReviewAdmin
 
             add_filter("manage_edit-{$taxonomy}_columns", $this->columns(...));
             add_filter("manage_{$taxonomy}_custom_column", $this->termCell(...), 10, 3);
+            add_filter("{$taxonomy}_row_actions", $this->termRowActions(...), 10, 2);
         }
     }
 
