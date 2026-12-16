@@ -48,7 +48,7 @@ it('installs the binary, the models and the configuration', function () {
         ->and(file_get_contents($this->directory . '/bin/LICENSE-MPL'))->toBe('licence')
         ->and(file_get_contents($this->directory . '/bin/NOTICE'))->toBe('notice')
         ->and(file_get_contents($this->directory . '/models/en-fr/model.enfr.intgemm.alphas.bin'))->toBe('model')
-        ->and(file_get_contents($this->directory . '/models/en-fr/config.yml'))->toContain($this->directory . '/models/en-fr/vocab.enfr.spm');
+        ->and(file_get_contents($this->directory . '/models/en-fr/config.yml'))->toContain("relative-paths: true\n")->toContain("  - vocab.enfr.spm\n")->not->toContain($this->directory);
 });
 
 it('skips the files that are present with the right hash', function () {

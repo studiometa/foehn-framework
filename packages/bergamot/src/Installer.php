@@ -107,7 +107,7 @@ final class Installer
                 $this->fetch($file, $directory . '/' . $file->name, false);
             }
 
-            $this->write($directory . '/config.yml', ModelConfig::render($directory, $files));
+            $this->write($directory . '/config.yml', ModelConfig::render($files));
         } catch (Throwable $throwable) {
             $this->warn(sprintf('The models of "%s" are not installed: %s', $pair, $throwable->getMessage()));
         }
