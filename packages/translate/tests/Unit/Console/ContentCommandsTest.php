@@ -62,7 +62,7 @@ beforeEach(function () {
     $GLOBALS['pll_stub_term_translations'][5] = ['en' => 5];
     $GLOBALS['wp_stub_terms'] = ['genre' => [$this->term]];
     $this->menusCommand = fn(TranslationConfig $config, array $args = []) => new MenusCommand(new WpCli(), $config, translateRun($config))([], $args);
-    $this->status = fn(TranslationConfig $config, array $args = []) => new StatusCommand(new WpCli(), $config, translateRun($config))([], $args);
+    $this->status = fn(TranslationConfig $config, array $args = []) => new StatusCommand(new WpCli(), $config, translateRun($config), new \Studiometa\Foehn\Translate\Review\ReviewItems($config, new \Studiometa\Foehn\Translate\Review\Reviews($config)))([], $args);
     $this->runCommand = fn(TranslationConfig $config, array $args = []) => new RunCommand(new WpCli(), $config, translateRun($config))([], $args);
 });
 
@@ -168,6 +168,72 @@ describe('StatusCommand', function () {
         ($this->status)($this->config);
 
         expect(translateCliMessages('log'))->toBe(['2 posts in the source language.', '1 term in the source language.', '0 options in the source language.']);
+    });
+});
+
+describe('StatusCommand --review', function () {
+    it('lists the translations that need a person', function () {
+        reviewMachine();
+        reviewMachineTerm();
+        $GLOBALS['wp_stub_get_posts'] = [$GLOBALS['wp_stub_posts'][1]];
+        $GLOBALS['wp_stub_terms'] = ['genre' => [$GLOBALS['wp_stub_term_objects'][5]]];
+
+        ($this->status)($this->config, ['review' => true]);
+
+        $table = wp_stub_get_calls('wp_cli_table')[0]['args'];
+
+        expect($table['fields'])->toBe(['type', 'language', 'id', 'title', 'review', 'edit']);
+        expect(array_column($table['items'], 'type'))->toBe(['post', 'genre']);
+        expect(array_column($table['items'], 'review'))->toBe(['machine', 'machine']);
+        expect(translateCliMessages('log'))->toBe(['2 translations need a person.']);
+    });
+
+    it('says when nothing needs a person, and reads one post type', function () {
+        reviewMachine();
+        $GLOBALS['wp_stub_get_posts'] = [$GLOBALS['wp_stub_posts'][1]];
+        $GLOBALS['wp_stub_post_meta'][100][ContentMeta::REVIEWED] = ContentMeta::digest('[fr] Source', 'Body 100', '');
+
+        ($this->status)($this->config, ['review' => true, 'post-type' => 'page']);
+
+        expect(translateCliMessages('success'))->toBe(['No translation needs a person.']);
+    });
+
+    it('says translation in the singular', function () {
+        reviewMachine();
+        $GLOBALS['wp_stub_get_posts'] = [$GLOBALS['wp_stub_posts'][1]];
+
+        ($this->status)($this->config, ['review' => true, 'post-type' => 'page']);
+
+        expect(translateCliMessages('log'))->toBe(['1 translation needs a person.']);
+    });
+
+    it('lists a menu that a person changed and whose source changed since', function () {
+        menuCommandFixture(false);
+        ($this->menusCommand)($this->config);
+
+        ($this->status)($this->config, ['review' => true]);
+
+        expect(translateCliMessages('success')[1])->toBe('No translation needs a person.');
+
+        $GLOBALS['wp_stub_menus'][201]->name = 'Mine';
+        $GLOBALS['wp_stub_menu_items'][1][1]->post_title = 'Start';
+        $GLOBALS['wp_stub_calls'] = [];
+
+        ($this->status)($this->config, ['review' => true]);
+
+        $rows = wp_stub_get_calls('wp_cli_table')[0]['args']['items'];
+
+        expect($rows)->toHaveCount(1);
+        expect($rows[0])->toMatchArray(['type' => 'menu', 'language' => 'fr', 'id' => 201, 'title' => 'Mine', 'review' => 'edited_outdated']);
+        expect($rows[0]['edit'])->toContain('nav-menus.php?action=edit&menu=201');
+    });
+
+    it('gives the error of a taxonomy that is not translated', function () {
+        $GLOBALS['pll_stub_untranslated_taxonomies'] = ['genre'];
+
+        ($this->status)($this->config, ['review' => true, 'taxonomy' => 'genre']);
+
+        expect(translateCliMessages('error')[0])->toContain('genre');
     });
 });
 

@@ -64,6 +64,17 @@ final readonly class OptionsTranslator
     }
 
     /**
+     * Whether a person changed the translation of an option and the source changed since. Only a setting can be
+     * both: Polylang moves the translation of a string to its new text, and the status of the string tells it.
+     */
+    public function editedOutdated(string $key, string $code): bool
+    {
+        [$kind, $id] = explode(':', $key, 2) + ['', ''];
+
+        return $kind === 'setting' && $this->settings->editedOutdated($id, $code);
+    }
+
+    /**
      * @throws \Studiometa\Foehn\Translate\Exceptions\UnavailableException When the language is not a language of Polylang.
      * @throws \Studiometa\Foehn\Translate\Exceptions\IncompleteException When the time budget ends or the memory lacks a text and there is no translator.
      * @throws \Studiometa\Foehn\Translate\Exceptions\TranslatorException When the translator fails.

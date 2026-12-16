@@ -225,7 +225,7 @@ Each text goes through the [checks](#checks) and the [translation memory](#trans
 
 ### Status of the translations
 
-Føhn stores four meta on a translation that it wrote: `_foehn_translate_source_digest` (a digest of the title, the content, the excerpt and the translated fields of the source), `_foehn_translate_digest` (a digest of what Føhn wrote), `_foehn_translate_ai_translated` (`1`) and `_foehn_translate_fields` (the keys of the translated fields that are in the digest, as JSON). A translation that an earlier version wrote has no `_foehn_translate_fields`: its digest is the digest of the title, the content and the excerpt, and Føhn does not see it as edited. The keys are taken out of the meta that Polylang copies and synchronizes (`pll_copy_post_metas`). A post has one status for each language:
+Føhn stores four meta on a translation that it wrote: `_foehn_translate_source_digest` (a digest of the title, the content, the excerpt and the translated fields of the source), `_foehn_translate_digest` (a digest of what Føhn wrote), `_foehn_translate_ai_translated` (`1`) and `_foehn_translate_fields` (the keys of the translated fields that are in the digest, as JSON). Two more meta serve the [review](#review-the-translations): `_foehn_translate_reviewed` and `_foehn_translate_review`. A translation that an earlier version wrote has no `_foehn_translate_fields`: its digest is the digest of the title, the content and the excerpt, and Føhn does not see it as edited. The keys are taken out of the meta that Polylang copies and synchronizes (`pll_copy_post_metas`). A post has one status for each language:
 
 | Status         | Meaning                                                                                                                 | What `content` does              |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
@@ -275,15 +275,15 @@ The command translates the menu of each theme location that has a menu in the so
 
 For each location and language, Føhn makes a new menu, and gives it to the location in that language. Polylang keeps this in its option `nav_menus`, and Føhn writes it with the options of Polylang, as the screen of the menu locations does. The menu has the name of the source menu and the code of the language, for example "Main menu (de)". Føhn copies each item with `wp_update_nav_menu_item()`, and keeps the tree of the items and their order.
 
-| Item of the source menu | Item of the translated menu |
-| ----------------------- | --------------------------- |
-| A post, a page or another post type | The translation of the post. The item is left out when the translation is not published. A post that has no language is kept. |
-| A term | The translation of the term. The item is left out when the term has no translation. A term that has no language is kept. |
-| A custom link to the home page | A link to the home page of the language. |
-| A custom link to a page of the site | A link to the translation of the page, when it is published. The fragment (`#team`) is kept. |
-| A custom link to the archive of a translated post type | A link to the archive in the language, with the language that Polylang adds to the path. |
-| Another custom link | The same URL. |
-| The language switcher of Polylang | The same item, with its options. |
+| Item of the source menu                                | Item of the translated menu                                                                                                   |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| A post, a page or another post type                    | The translation of the post. The item is left out when the translation is not published. A post that has no language is kept. |
+| A term                                                 | The translation of the term. The item is left out when the term has no translation. A term that has no language is kept.      |
+| A custom link to the home page                         | A link to the home page of the language.                                                                                      |
+| A custom link to a page of the site                    | A link to the translation of the page, when it is published. The fragment (`#team`) is kept.                                  |
+| A custom link to the archive of a translated post type | A link to the archive in the language, with the language that Polylang adds to the path.                                      |
+| Another custom link                                    | The same URL.                                                                                                                 |
+| The language switcher of Polylang                      | The same item, with its options.                                                                                              |
 
 An item that is left out takes its children with it. The title, the title attribute and the description of an item are translated, when the item has them. An item with no title of its own shows the title of its target, and that title is already translated, so Føhn leaves it empty. The classes, the link target and the XFN of an item are copied.
 
@@ -291,11 +291,11 @@ An item that is left out takes its children with it. The title, the title attrib
 
 Føhn stores three meta on the menu that it wrote, as it does for a post: `_foehn_translate_source_digest` (a digest of the items of the source menu: their order, their texts, their target in the language, and the availability of this target), `_foehn_translate_digest` (a digest of the name and the items of the translated menu, as Føhn wrote it) and `_foehn_translate_ai_translated` (`1`). A menu has one status for each location and language:
 
-| Status         | Meaning                                                                                                              | What `menus` does                |
-| -------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `untranslated` | The location has no menu in the language.                                                                            | Creates it.                      |
-| `translated`   | Føhn wrote the menu, and the source menu did not change since.                                                       | Nothing.                         |
-| `outdated`     | Føhn wrote the menu, and the source menu changed since: an item, its order, its text, or the translation or the publication of a target. | Builds the items again.          |
+| Status         | Meaning                                                                                                                                      | What `menus` does                |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `untranslated` | The location has no menu in the language.                                                                                                    | Creates it.                      |
+| `translated`   | Føhn wrote the menu, and the source menu did not change since.                                                                               | Nothing.                         |
+| `outdated`     | Føhn wrote the menu, and the source menu changed since: an item, its order, its text, or the translation or the publication of a target.     | Builds the items again.          |
 | `edited`       | A person made the menu, or changed what Føhn wrote (an item, its text, its order or the name of the menu). It has no digest, or another one. | Nothing. It never overwrites it. |
 
 A menu that Føhn builds again keeps its term and its place in the location. The new items are saved before the old ones are deleted, so a failure keeps the old menu. To get a new machine translation of an `edited` menu, delete the menu: the location is then empty in that language.
@@ -303,6 +303,59 @@ A menu that Føhn builds again keeps its term and its place in the location. The
 ### Block themes
 
 A block theme keeps its menus in `wp_navigation` posts, with the Navigation block. Føhn does not translate them. Polylang does not translate them either: the post type `wp_navigation` has no language. Make one navigation for each language by hand.
+
+## Review the translations
+
+A site owner lets the machine translate the site, then reads the translations and fixes them. Føhn gives native WordPress tools for that. They work on the posts and the terms that Føhn translated. A translation that a person wrote has no review state, and the tools show nothing for it.
+
+| State             | Meaning                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `machine`         | The text is as the machine wrote it, and nobody approved it.                                          |
+| `reviewed`        | A person approved the text of the machine, with no change.                                            |
+| `edited`          | A person changed the text.                                                                            |
+| `outdated`        | The source changed since, and nobody changed the translation.                                         |
+| `edited_outdated` | A person changed the text, and the source changed since. A run never overwrites it: check it by hand. |
+
+"Mark as reviewed" stores `_foehn_translate_reviewed`, the digest of the translation at that time. The translation is `reviewed` while its digest is that digest. When a person changes the text later, it becomes `edited`. When the source changes, a translation that is `reviewed` and not edited is `outdated`, and the next run translates it again. The new translation has no `_foehn_translate_reviewed`, so it is `machine` again: **it loses its review**. On a translation that is `edited_outdated`, "Mark as reviewed" means "I checked it against the new source": the translation keeps the change of the person, and it is `edited`.
+
+### In the admin
+
+Turn the tools on in `app/foehn.config.php`. Føhn does not register the hooks of a package by itself (see [Hooks](/guide/hooks)). `ContentMeta` keeps the meta of Føhn out of the meta that Polylang copies, and `ReviewAdmin` registers the admin tools below and keeps the stored state up to date:
+
+```php
+use Studiometa\Foehn\Translate\Content\ContentMeta;
+use Studiometa\Foehn\Translate\Review\ReviewAdmin;
+
+return new FoehnConfig(hooks: [ContentMeta::class, ReviewAdmin::class]);
+```
+
+The command line and the Twig helpers below need no hook.
+
+- The list table of each post type that Polylang translates has a "Translation" column, and a filter with the states "Machine", "Reviewed", "Edited" and "Outdated". "Edited" and "Outdated" include `edited_outdated`. The list tables of the translated taxonomies have the same column.
+- A row action "Mark as reviewed" is on each translation that needs a person (`machine` or `edited_outdated`). It is a link with a nonce to `admin-post.php`, and it needs the capability to edit the post (`edit_post`) or the term (`edit_term`). The list table of posts has the same bulk action.
+- The editor of a translation has a box "Machine translation" with its state and the same link.
+
+The filter uses one meta query on `_foehn_translate_review`, the state that Føhn stores on each translation. A run, a save in the admin (a translation or its source, post or term) and "Mark as reviewed" keep it up to date, so the list table does not compute the digests of its rows. A change of the source or of the translation with no save hook (a direct `update_post_meta()` or SQL) is not seen until the translation is saved again or `wp foehn-translate status --review` runs. A translation that has no stored state (older than the review) is read once, when it shows in a column, and stored.
+
+### On the command line
+
+```bash
+wp foehn-translate status --review [--post-type=<type>] [--taxonomy=<name>]
+```
+
+The command lists the translations that need a person: the machine translations that nobody approved, and the translations that a person changed and whose source changed since. Each row has the type (`post`, the name of the taxonomy, `menu` or `setting`), the language, the id, the title, the state and the edit link. A menu or a setting has no approval: the command lists it only when a person changed it and the source changed since. It stores the state of each post and term again on the way.
+
+### In the theme
+
+`is_machine_translation()` tells whether a post is a translation of Føhn with the text of the machine: it is `machine`, or `outdated` and waits for the next run. It is false for a post that a person wrote, edited or reviewed.
+
+```twig
+{% if post is machine_translation %}
+  <p>{{ __('This page was translated by a machine.', 'theme') }}</p>
+{% endif %}
+```
+
+`is_machine_translation(post)` does the same as the test. `translation_review(post)` gives the state (`machine`, `reviewed`, `edited`, `outdated` or `edited_outdated`), or null. With no argument, they read the current post. In PHP, use the service `Studiometa\Foehn\Translate\Review\Reviews`: `isMachineTranslation($post)` and `review($post)`. A post is a `WP_Post`, a Timber post or an id.
 
 ## Run the translation
 

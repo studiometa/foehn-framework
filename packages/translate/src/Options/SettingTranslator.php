@@ -63,6 +63,24 @@ final readonly class SettingTranslator
     }
 
     /**
+     * Whether Føhn wrote the translation of a setting, a person changed it, and the source changed since.
+     *
+     * A run never overwrites it, so a person must check it.
+     */
+    public function editedOutdated(string $name, string $code): bool
+    {
+        $value = $this->value($name, $code);
+        $written = $this->record()[$code][$name] ?? null;
+
+        return (
+            $value !== ''
+            && $written !== null
+            && $written['value'] !== sha1($value)
+            && $written['source'] !== sha1(Settings::source($name))
+        );
+    }
+
+    /**
      * Translate a setting, when it has no translation or when Føhn wrote it and nobody changed it.
      *
      * @throws \Studiometa\Foehn\Translate\Exceptions\IncompleteException When the time budget ends or the memory lacks a text and there is no translator.
