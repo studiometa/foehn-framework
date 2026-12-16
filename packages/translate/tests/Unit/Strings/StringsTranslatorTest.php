@@ -138,7 +138,7 @@ it('reads only the memory when it has no translator', function () {
 });
 
 it('rejects a translation that loses a placeholder or a tag, and keeps it out of the file and the memory', function () {
-    $translator = recordingTranslator(static fn(string $text): string => str_replace(['%s', '</b>'], '', $text));
+    $translator = recordingTranslator(static fn(string $text): string => preg_replace('/%s|\[\[\d\]\]|<\/b>/', '', $text));
     $result = ($this->translate)([
         new ExtractedString('Hello %s'),
         new ExtractedString('Hello <b>you</b>'),
@@ -151,11 +151,11 @@ it('rejects a translation that loses a placeholder or a tag, and keeps it out of
 });
 
 it('names the rejected texts, with the translation of the engine and the reason', function () {
-    $translator = recordingTranslator(static fn(string $text): string => str_replace(['%s', '</b>'], '', $text));
+    $translator = recordingTranslator(static fn(string $text): string => preg_replace('/%s|\[\[\d\]\]|<\/b>/', '', $text));
     $result = ($this->translate)([new ExtractedString('Hello %s'), new ExtractedString('Hello <b>you</b>')], $translator);
 
     expect($result->rejections)->toBe([
-        ['source' => 'Hello %s', 'translation' => 'Hello ', 'reason' => 'the placeholders differ'],
+        ['source' => 'Hello %s', 'translation' => 'Hello ', 'reason' => 'a placeholder is lost'],
         ['source' => 'Hello <b>you</b>', 'translation' => 'Hello <b>you', 'reason' => 'the HTML tags differ'],
     ]);
 });
@@ -190,7 +190,8 @@ it('keeps a plural string whose singular and plural are the same text', function
     $result = ($this->translate)([new ExtractedString('%d series', '%d series')], $translator);
 
     expect($result->messages)->toBe(['%d series' => "[fr] %d series\0[fr] %d series"]);
-    expect($translator->calls[0][0])->toBe(['%d series']);
+    // The two forms have a sample number in place of the placeholder, and the plural form is a text of its own.
+    expect($translator->calls[0][0])->toBe(['1 series', '2 series']);
 });
 
 it('fills every extra form of a language with more forms with the plural', function () {
@@ -275,4 +276,102 @@ it('stops calling the translator when the time budget is over, and says so', fun
     expect($result->timedOut)->toBeTrue();
     expect($result->messages)->toBe(['One' => '[fr] One']);
     expect($result->untranslated)->toBe(1);
+});
+
+describe('StringsTranslator plural forms', function () {
+    /**
+     * A French engine for a few phrases: it translates the phrases that have a number, and leaves a raw placeholder.
+     */
+    function frenchPlurals(): Translator
+    {
+        $phrases = [
+            '1 minute read' => '1 minute de lecture',
+            '2 minutes read' => '2 minutes de lecture',
+            '1 series' => '1 série',
+            '2 series' => '2 séries',
+        ];
+
+        return recordingTranslator(static fn(string $text): string => $phrases[$text] ?? '[fr] ' . $text);
+    }
+
+    it('translates each form of a plural with a sample number, so that the forms agree', function () {
+        $translator = frenchPlurals();
+        $result = ($this->translate)([new ExtractedString('%d minute read', '%d minutes read')], $translator);
+
+        expect($translator->calls[0][0])->toBe(['1 minute read', '2 minutes read']);
+        expect($result->messages)->toBe(['%d minute read' => "%d minute de lecture\0%d minutes de lecture"]);
+        expect($result->rejected)->toBe(0);
+    });
+
+    it('translates two forms that are the same text with two sample numbers', function () {
+        $translator = frenchPlurals();
+        $result = ($this->translate)([new ExtractedString('%d series', '%d series')], $translator);
+
+        expect(array_merge(...array_map(static fn(array $call): array => $call[0], $translator->calls)))->toBe([
+            '1 series',
+            '2 series',
+        ]);
+        expect($result->messages)->toBe(['%d series' => "%d série\0%d séries"]);
+    });
+
+    it('remembers the two forms of identical sources, and reads them from the memory', function () {
+        ($this->translate)([new ExtractedString('%d series', '%d series')], frenchPlurals());
+        $result = ($this->translate)([new ExtractedString('%d series', '%d series')], null);
+
+        expect($result->messages)->toBe(['%d series' => "%d série\0%d séries"]);
+        expect($result->remembered)->toBe(1);
+    });
+
+    it('leaves the whole string out, and says why, when the number of the plural sample is lost', function () {
+        $translator = recordingTranslator(static fn(string $text): string => match ($text) {
+            '2 series' => 'des séries',
+            '1 series' => '1 série',
+            default => $text,
+        });
+        $result = ($this->translate)([new ExtractedString('%d series', '%d series')], $translator);
+
+        expect($result->messages)->toBe([]);
+        expect($result->untranslated)->toBe(1);
+        expect($result->rejected)->toBe(1);
+        expect($result->rejections[0]['source'])->toBe('2 series');
+    });
+
+    it('reports only the form that failed when the singular of two identical forms fails', function () {
+        $translator = recordingTranslator(static fn(string $text): string => match ($text) {
+            '2 series' => '2 séries',
+            default => 'des séries',
+        });
+        $result = ($this->translate)([new ExtractedString('%d series', '%d series')], $translator);
+
+        expect($result->messages)->toBe([]);
+        expect(array_column($result->rejections, 'source'))->toBe(['%d series']);
+    });
+
+    it('leaves the whole string out when one form is rejected, never one form in each language', function () {
+        $translator = recordingTranslator(static fn(string $text): string => str_starts_with($text, '2') ? 'des chats' : '1 chat');
+        $result = ($this->translate)([new ExtractedString('%d cat', '%d cats')], $translator);
+
+        expect($result->messages)->toBe([]);
+        expect($result->untranslated)->toBe(1);
+        expect($result->rejected)->toBe(1);
+    });
+
+    it('writes as many forms as the language has', function (string $code, string $locale, string $expected) {
+        $this->language = new TargetLanguage($code, $locale, 'en-' . $code, 'fake');
+        $result = ($this->translate)([new ExtractedString('%d cat', '%d cats')], frenchPlurals(), ['headers' => [], 'entries' => []]);
+
+        expect(substr_count($result->messages['%d cat'], "\0") + 1)->toBe((int) $expected);
+    })->with([
+        'french' => ['fr', 'fr_FR', '2'],
+        'russian' => ['ru', 'ru_RU', '3'],
+        'japanese' => ['ja', 'ja', '1'],
+    ]);
+
+    it('keeps a plural that has no placeholder as two plain texts', function () {
+        $translator = recordingTranslator();
+        $result = ($this->translate)([new ExtractedString('One cat', 'Many cats')], $translator);
+
+        expect($translator->calls[0][0])->toBe(['One cat', 'Many cats']);
+        expect($result->messages)->toBe(['One cat' => "[fr] One cat\0[fr] Many cats"]);
+    });
 });

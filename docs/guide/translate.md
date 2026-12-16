@@ -98,7 +98,9 @@ An unavailable engine is not an error. The command says `fr: skipped: <reason>` 
 
 ### Plural strings
 
-The singular and the plural of `_n()` are two texts for the translator. The translation of the singular is the first form. The translation of the plural fills all the other forms. That is exact for a language with two forms. For a language with more forms (Russian, Polish), the extra forms read as the plural: add a human translation when the difference matters.
+The singular and the plural of `_n()` are two texts for the translator. The translation of the singular is the first form. The translation of the plural fills all the other forms. The file has as many forms as the `nplurals` of the language (French has 2). That is exact for a language with two forms. For a language with more forms (Russian, Polish), the extra forms read as the plural: add a human translation when the difference matters.
+
+A form that has one placeholder goes to the engine with a sample number in its place: 1 for the singular and 2 for the plural. The engine then translates a real phrase ("1 minute read" and "2 minutes read"), and the two forms agree ("%d minute de lecture", "%d minutes de lecture"). Føhn puts the placeholder back in place of the number. When the two forms are the same text (`_n('%d series', '%d series')`), each form still gets its own number. When a form has no valid translation, the whole string stays in the source language and the run reports it: a string never has one form in each language.
 
 ### Context
 
@@ -111,7 +113,7 @@ A translation is kept only when it has the same placeholders and the same HTML t
 - the placeholders `%s`, `%d`, `%1$s`, `%%` and `{name}`;
 - the names of the tags, with their closing tags.
 
-A translation that fails is not kept in the memory or in the file. WordPress shows the source string. The command counts these as "rejected", and prints one line for each of them, with the text, the translation of the engine and the reason:
+A translation that fails gets a second try: Føhn replaces each placeholder with a marker (`[[1]]`, `[[2]]`), which the engine keeps, and puts the placeholders back in the result. This also holds for the content. A translation that fails again is not kept in the memory or in the file. WordPress shows the source string. The command counts these as "rejected", and prints one line for each of them, with the text, the translation of the engine and the reason:
 
 ```text
 de: kept in the source language: "See all %s" was translated as "Alle % ansehen", but the placeholders differ.
@@ -152,7 +154,7 @@ The command translates the terms of the source language, in each taxonomy that P
 Føhn writes each translation with `pll_insert_term()`:
 
 - The name and the description are translated. The description is plain text, or HTML when it has tags.
-- The slug comes from the translated name. When another term of the taxonomy has the same slug, Polylang makes it unique (it adds the language code), as it does for a person.
+- The slug comes from the translated name. When another term of the taxonomy has the same slug, Polylang makes it unique (it adds the language code), as it does for a person. That is the case when the translated name is the source name ("film" gives `film-fr`): the free Polylang does not share a slug between languages.
 - The parent is the translation of the parent of the source. The parents are translated first. Polylang keeps the parents of the translations in step with the source.
 - The term meta that Polylang copies (`pll_copy_term_metas`, which includes the keys of `wpml-config.xml` with `action="copy"`) are copied, and the keys with `action="translate"` (`pll_term_metas_to_export`) are translated, with their sub keys and their encoding, as the [fields of a post](#translated-fields).
 - The default category is left out. Polylang makes one default category for each language.
@@ -167,7 +169,7 @@ A post that was translated before its terms has no translated term. Polylang doe
 wp foehn-translate content [--post-type=<type>] [--language=<code>] [--limit=<n>] [--ids=<ids>]
 ```
 
-The command translates the published posts of the source language into each language of `TranslationConfig`. Each translation is a post of its own, linked to its source, with the status `postStatus` (a draft by default), the post type and the author of its source, and the translation of the parent when there is one. With the default status, a person reviews the translation and publishes it. Set `postStatus: 'publish'` to publish the translations at once: a machine translation is then public before a person reads it.
+The command translates the published posts of the source language into each language of `TranslationConfig`. Each translation is a post of its own, linked to its source, with the status `postStatus` (a draft by default), the post type and the author of its source, and the translation of the parent when there is one. With the default status, a person reviews the translation and publishes it. A translation gets a slug from its translated title, a draft too. When the slug is taken in another language, it ends with the language code (`silhouettes-fr`), and WordPress adds a number if needed. Føhn never changes a slug that a translation has. Set `postStatus: 'publish'` to publish the translations at once: a machine translation is then public before a person reads it.
 
 | Option              | Description                                                               |
 | ------------------- | ------------------------------------------------------------------------- |
@@ -417,17 +419,17 @@ The command translates the menu of each theme location that has a menu in the so
 
 For each location and language, Føhn makes a new menu, and gives it to the location in that language. Polylang keeps this in its option `nav_menus`, and Føhn writes it with the options of Polylang, as the screen of the menu locations does. The menu has the name of the source menu and the code of the language, for example "Main menu (de)". Føhn copies each item with `wp_update_nav_menu_item()`, and keeps the tree of the items and their order.
 
-| Item of the source menu                                | Item of the translated menu                                                                                                   |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| A post, a page or another post type                    | The translation of the post. The item is left out when the translation is not published. A post that has no language is kept. |
-| A term                                                 | The translation of the term. The item is left out when the term has no translation. A term that has no language is kept.      |
-| A custom link to the home page                         | A link to the home page of the language.                                                                                      |
-| A custom link to a page of the site                    | A link to the translation of the page, when it is published. The fragment (`#team`) is kept.                                  |
-| A custom link to the archive of a translated post type | A link to the archive in the language, with the language that Polylang adds to the path.                                      |
-| Another custom link                                    | The same URL.                                                                                                                 |
-| The language switcher of Polylang                      | The same item, with its options.                                                                                              |
+| Item of the source menu                                | Item of the translated menu                                                                                                                                          |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A post, a page or another post type                    | The translation of the post. The item is left out when the translation is not published. A post that has no language is kept.                                        |
+| A term                                                 | The translation of the term. The item is left out when the term has no translation. A term that has no language is kept.                                             |
+| A custom link to the home page                         | A link to the home page of the language.                                                                                                                             |
+| A custom link to a page of the site                    | A link to the translation of the page, when it is published. The fragment (`#team`) is kept. The item is left out when the translation is a draft or does not exist. |
+| A custom link to the archive of a translated post type | A link to the archive in the language, with the language that Polylang adds to the path.                                                                             |
+| Another custom link                                    | The same URL.                                                                                                                                                        |
+| The language switcher of Polylang                      | The same item, with its options.                                                                                                                                     |
 
-An item that is left out takes its children with it. The title, the title attribute and the description of an item are translated, when the item has them. An item with no title of its own shows the title of its target, and that title is already translated, so Føhn leaves it empty. The classes, the link target and the XFN of an item are copied.
+An item that is left out takes its children with it. A later run puts it back when its target is published: the digest of the menu has the items that are in it, so a change of the published targets makes the menu "outdated". The title, the title attribute and the description of an item are translated, when the item has them. An item with no title of its own shows the title of its target, and that title is already translated, so Føhn leaves it empty. The classes, the link target and the XFN of an item are copied.
 
 ### Status of the menus
 

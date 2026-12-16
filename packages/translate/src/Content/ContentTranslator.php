@@ -188,6 +188,14 @@ final readonly class ContentTranslator
             'post_excerpt' => wp_slash($fields['excerpt']),
         ];
 
+        $current = $existing !== null ? get_post($existing) : null;
+        $parent = (int) ($current->post_parent ?? $this->parent($source, $language->code));
+        $slug = PostSlug::for($current, $fields['title'], $source->post_type, $language->code, $parent);
+
+        if ($slug !== null) {
+            $postarr['post_name'] = $slug;
+        }
+
         $id = $existing !== null
             ? wp_update_post(['ID' => $existing] + $postarr, true)
             : wp_insert_post(
@@ -196,7 +204,7 @@ final readonly class ContentTranslator
                     'post_type' => $source->post_type,
                     'post_status' => $this->config->postStatus,
                     'post_author' => (int) $source->post_author,
-                    'post_parent' => $this->parent($source, $language->code),
+                    'post_parent' => $parent,
                     'menu_order' => $source->menu_order,
                     'comment_status' => $source->comment_status,
                     'ping_status' => $source->ping_status,

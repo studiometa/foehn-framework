@@ -106,6 +106,70 @@ describe('ContentTranslator', function () {
         expect($meta[ContentMeta::REVIEW])->toBe('machine');
     });
 
+    it('gives a new translation a slug from its translated title, a draft too', function () {
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        contentPost(2);
+
+        ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)());
+
+        $call = wp_stub_get_calls('wp_unique_post_slug')[0]['args'];
+
+        expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr']['post_name'])->toBe('fr-title');
+        // The slug is checked as the slug of a published post, because WordPress does not check a draft.
+        expect([$call['slug'], $call['post_status'], $call['post_type']])->toBe(['fr-title', 'publish', 'page']);
+    });
+
+    it('ends the slug with the code of the language when the slug is taken, and WordPress does the rest', function () {
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        $GLOBALS['wp_stub_taken_slugs'] = ['fr-title'];
+        contentPost(2);
+
+        ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)());
+
+        expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr']['post_name'])->toBe('fr-title-fr');
+    });
+
+    it('leaves the number to WordPress when the slug with the language is taken too', function () {
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        $GLOBALS['wp_stub_taken_slugs'] = ['fr-title', 'fr-title-fr'];
+        contentPost(2);
+
+        ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)());
+
+        expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr']['post_name'])->toBe('fr-title-fr-2');
+    });
+
+    it('gives no slug to a translation whose title makes none', function () {
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        contentPost(2);
+
+        ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)(static fn(): string => '!!!'));
+
+        expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr']['post_name'])->toBe('');
+    });
+
+    it('gives a slug to an existing translation that has none, and keeps the slug of one that has one', function () {
+        $translator = ($this->translator)($this->multilingual);
+        $french = frenchPost($this->multilingual);
+        $GLOBALS['wp_stub_post_meta'][2] = [
+            ContentMeta::DIGEST => ContentMeta::digest($french->post_title, 'Body', ''),
+            ContentMeta::SOURCE_DIGEST => ContentMeta::digest('Title', 'Old', 'Short'),
+        ];
+        $french->post_content = 'Body';
+
+        $translator->translate($this->source, $this->language, ($this->segments)());
+
+        expect(wp_stub_get_calls('wp_update_post')[0]['args']['postarr']['post_name'])->toBe('fr-title');
+
+        $french->post_name = 'edited-slug';
+        $GLOBALS['wp_stub_post_meta'][2][ContentMeta::SOURCE_DIGEST] = ContentMeta::digest('Title', 'Old', 'Short');
+        $GLOBALS['wp_stub_post_meta'][2][ContentMeta::DIGEST] = ContentMeta::digest($french->post_title, $french->post_content, $french->post_excerpt);
+        $GLOBALS['wp_stub_calls'] = [];
+        $translator->translate($this->source, $this->language, ($this->segments)());
+
+        expect(wp_stub_get_calls('wp_update_post')[0]['args']['postarr'])->not->toHaveKey('post_name');
+    });
+
     it('loses the review when the source changes and the post is translated again', function () {
         $french = frenchPost($this->multilingual);
         $GLOBALS['wp_stub_post_meta'][2] = [

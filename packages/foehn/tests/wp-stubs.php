@@ -27,6 +27,7 @@ function wp_stub_reset(): void
     // Registered filter callbacks run for real, so they have to be cleared: one left
     // behind would rewrite a value in a later, unrelated test.
     $GLOBALS['wp_stub_filters'] = [];
+    $GLOBALS['wp_stub_taken_slugs'] = [];
     $GLOBALS['wp_stub_current_action'] = '';
     $GLOBALS['wp_stub_logged_in'] = false;
     $GLOBALS['wp_stub_user_can'] = [];
@@ -1151,7 +1152,19 @@ if (!function_exists('acf_get_store')) {
 if (!function_exists('sanitize_title')) {
     function sanitize_title(string $title): string
     {
-        return strtolower(preg_replace('/[^a-zA-Z0-9]+/', '-', $title) ?? $title);
+        return trim(strtolower(preg_replace('/[^a-zA-Z0-9]+/', '-', $title) ?? $title), '-');
+    }
+}
+
+if (!function_exists('wp_unique_post_slug')) {
+    /**
+     * Adds "-2" to a slug that a test lists in `$GLOBALS['wp_stub_taken_slugs']`.
+     */
+    function wp_unique_post_slug(string $slug, int $post_id, string $post_status, string $post_type, int $post_parent): string
+    {
+        wp_stub_record('wp_unique_post_slug', compact('slug', 'post_id', 'post_status', 'post_type', 'post_parent'));
+
+        return in_array($slug, $GLOBALS['wp_stub_taken_slugs'] ?? [], true) ? $slug . '-2' : $slug;
     }
 }
 
