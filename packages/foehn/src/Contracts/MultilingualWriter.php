@@ -70,4 +70,27 @@ interface MultilingualWriter
      * Call it after the term has its language and its link.
      */
     public function copyTerm(WP_Term $from, WP_Term $to, string $code): void;
+
+    /**
+     * The id of the navigation menu of a theme location in a language, or 0 when the location has none there.
+     *
+     * Polylang stores one menu for each location and each language. For the default language, it uses the menu that
+     * WordPress assigned to the location until it stores one.
+     */
+    public function menu(string $location, string $code): int;
+
+    /**
+     * Give a theme location a navigation menu in a language, as the "Menu locations" screen of the plugin does.
+     *
+     * @return bool Whether the plugin stored the menu.
+     */
+    public function setMenu(string $location, string $code, int $menuId): bool;
+
+    /**
+     * The URL of a page of the site in another language, with the language that the plugin adds to the path.
+     *
+     * It is for the pages that have no translated post, such as the archive of a post type. The plugin gives the
+     * URL as it is when it cannot change it.
+     */
+    public function urlIn(string $url, string $code): string;
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Studiometa\Foehn\Translate\Config\TranslationConfig;
 use Studiometa\Foehn\Translate\Content\ContentMeta;
 use Studiometa\Foehn\Translate\Content\ContentTranslator;
+use Studiometa\Foehn\Translate\Content\Status;
 use Studiometa\Foehn\Translate\Run\Budget;
 use Studiometa\Foehn\Translate\Run\ContentReport;
 use Studiometa\Foehn\Translate\Run\MemoryOutput;
@@ -45,6 +46,7 @@ beforeEach(function () {
     $GLOBALS['wpdb'] = migrationLockDatabase();
     $GLOBALS['wp_stub_posts'] = [];
     $GLOBALS['wp_stub_post_meta'] = [];
+    menuStubsReset();
     $GLOBALS['pll_stub_languages'] = ['en' => 'English', 'fr' => 'Français'];
 
     $this->directory = translateTempDirectory();
@@ -439,5 +441,55 @@ describe('TranslationRun run with terms', function () {
         $lines = array_values(array_filter($this->output->lines, static fn(string $line): bool => str_contains($line, 'created')));
 
         expect($lines)->toBe(['fr: term 5 created.', 'fr: post 1 created.']);
+    });
+});
+
+describe('TranslationRun menus', function () {
+    beforeEach(function () {
+        $GLOBALS['wp_stub_registered_menus'] = ['header' => 'Header', 'footer' => 'Footer'];
+        $GLOBALS['wp_stub_menus'] = [1 => menuTerm(1, 'Main menu')];
+        $GLOBALS['polylang'] = (object) ['options' => new Studiometa\Foehn\Translate\Tests\Support\FakePolylangOptions([
+            'nav_menus' => ['theme' => ['header' => ['en' => 1]]],
+        ])];
+        menuItem(1, 1, ['post_title' => 'Home']);
+    });
+
+    it('gives the locations that have a menu in the source language', function () {
+        expect($this->run->menuSources())->toBe(['header']);
+        expect($this->run->menuSources('header'))->toBe(['header']);
+        expect($this->run->menuSources('footer'))->toBe([]);
+    });
+
+    it('refuses a location that the theme does not register', function () {
+        expect(fn() => $this->run->menuSources('sidebar'))->toThrow(
+            InvalidArgumentException::class,
+            'The theme has no menu location "sidebar". Its locations: header, footer.',
+        );
+    });
+
+    it('needs a multilingual plugin that writes translations', function () {
+        $GLOBALS['pll_stub_languages'] = [];
+
+        expect(fn() => $this->run->menuSources())->toThrow(InvalidArgumentException::class, 'No multilingual plugin is active.');
+    });
+
+    it('translates menus and gives their status by location and language', function () {
+        $targets = $this->config->targets();
+
+        expect($this->run->menuStatuses($targets, ['header']))->toBe(['header' => ['fr' => Status::Untranslated]]);
+
+        $report = $this->run->menus($targets, ['header'], 0, Budget::unlimited(), $this->output);
+
+        expect($report->created)->toBe(1);
+        expect($this->output->lines)->toContain('fr: menu header created.');
+        expect($this->run->menuStatuses($targets, ['header']))->toBe(['header' => ['fr' => Status::Translated]]);
+    });
+
+    it('does not translate menus while another run holds the lock', function () {
+        new RunLock()->acquire(time());
+
+        $report = $this->run->menus($this->config->targets(), ['header'], 0, Budget::unlimited(), $this->output);
+
+        expect($report->locked)->toBeTrue();
     });
 });
