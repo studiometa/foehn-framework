@@ -726,6 +726,8 @@ describe('ReviewItems', function () {
                 'title' => 'L’image',
                 'review' => 'machine',
                 'edit' => 'http://example.com/wp/wp-admin/post.php?post=100&action=edit',
+                'source' => 1,
+                'command' => 'content',
             ],
         ]);
 
@@ -760,6 +762,8 @@ describe('ReviewItems', function () {
                 'title' => '[fr] Gardens',
                 'review' => 'machine',
                 'edit' => 'http://example.com/wp/wp-admin/term.php?taxonomy=genre&tag_ID=200',
+                'source' => 5,
+                'command' => 'terms',
             ],
         ]);
 
@@ -791,9 +795,99 @@ describe('ReviewItems', function () {
                 'title' => 'setting:banner',
                 'review' => 'edited_outdated',
                 'edit' => '',
+                'source' => 0,
+                'command' => '',
             ],
         ]);
 
         \Studiometa\Foehn\Settings\Settings::clear();
+    });
+});
+
+describe('Reviews learning', function () {
+    beforeEach(function () {
+        $this->directory = translateTempDirectory();
+        $this->config = new TranslationConfig(languages: ['fr' => ['locale' => 'fr_FR', 'driver' => 'fake']], directory: $this->directory);
+        $this->reviews = new Reviews($this->config);
+        $this->memory = fn(): array => is_file($this->directory . '/foehn-translate/memory-en-fr.php') ? include $this->directory . '/foehn-translate/memory-en-fr.php' : [];
+        $this->human = fn(string $source, string $format = 'text'): ?string => ($this->memory)()[sha1($format . "\0" . $source)][0] ?? null;
+    });
+
+    afterEach(function () {
+        translateRemoveDirectory($this->directory);
+    });
+
+    it('learns the text that a person approves', function () {
+        reviewMachine();
+
+        expect($this->reviews->approvePost(100))->toBeTrue();
+        expect(($this->human)('Source'))->toBe('[fr] Source');
+        expect(array_column(($this->memory)(), 1))->toBe(['human', 'human']);
+    });
+
+    it('reads the translatable attributes of the blocks, when it has them', function () {
+        $this->reviews = new Reviews($this->config, new Studiometa\Foehn\Translate\Content\FoehnBlocks(translateDiscoveryRunner()));
+        $french = reviewMachine();
+
+        expect($this->reviews->approvePost(100))->toBeTrue();
+        expect(($this->human)('Source'))->toBe('[fr] Source');
+
+        $french->post_title = 'Mine';
+        $this->reviews->refreshAroundPost($french);
+
+        expect(($this->human)('Source'))->toBe('Mine');
+    });
+
+    it('learns the text of a term that a person approves', function () {
+        reviewMachineTerm();
+
+        expect($this->reviews->approveTerm(200))->toBeTrue();
+        expect(($this->human)('Gardens'))->toBe('[fr] Gardens');
+    });
+
+    it('learns what a person wrote when a translation is saved, and only then', function () {
+        $french = reviewMachine();
+        $this->reviews->refreshAroundPost($french);
+
+        expect(($this->memory)())->toBe([]);
+
+        $french->post_title = 'Mine';
+        $this->reviews->refreshAroundPost($french);
+
+        expect(($this->human)('Source'))->toBe('Mine');
+    });
+
+    it('learns what a person wrote when a term is saved, and only then', function () {
+        $french = reviewMachineTerm();
+        $this->reviews->refreshAroundTerm(200, 'genre');
+
+        expect(($this->memory)())->toBe([]);
+
+        $french->name = 'Mine';
+        $this->reviews->refreshAroundTerm(200, 'genre');
+
+        expect(($this->human)('Gardens'))->toBe('Mine');
+    });
+
+    it('learns nothing for a language that TranslationConfig does not have', function () {
+        $this->reviews = new Reviews(new TranslationConfig(languages: ['de' => ['locale' => 'de_DE', 'driver' => 'fake']], directory: $this->directory));
+        $french = reviewMachine(edited: true);
+        reviewMachineTerm(edited: true);
+
+        $this->reviews->refreshAroundPost($french);
+        $this->reviews->refreshAroundTerm(200, 'genre');
+        $this->reviews->approvePost(100);
+        $this->reviews->approveTerm(200);
+
+        expect(($this->memory)())->toBe([]);
+    });
+
+    it('learns nothing when the source is gone, or the translation has no language', function () {
+        $french = reviewMachine(edited: true);
+        $GLOBALS['pll_stub_post_translations'][100] = ['fr' => 100];
+
+        $this->reviews->refreshAroundPost($french);
+
+        expect(($this->memory)())->toBe([]);
     });
 });

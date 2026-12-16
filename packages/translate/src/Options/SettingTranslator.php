@@ -91,6 +91,17 @@ final readonly class SettingTranslator
         $status = $this->status($name, $language->code);
 
         if ($status === Status::Edited) {
+            // A setting that Føhn wrote teaches the memory when a person changes it, while its source is the same.
+            $written = $this->record()[$language->code][$name] ?? null;
+
+            if ($written !== null && $written['source'] === sha1(Settings::source($name))) {
+                $segments->harvest->learn(
+                    'setting ' . $name,
+                    Texts::segments(Settings::source($name)),
+                    Texts::segments($this->value($name, $language->code)),
+                );
+            }
+
             return Outcome::Edited;
         }
 

@@ -110,6 +110,19 @@ describe('ContentCommand', function () {
         expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
     });
 
+    it('translates again with --retranslate, and needs --ids for it', function () {
+        ($this->content)($this->config, ['retranslate' => true]);
+
+        expect(translateCliMessages('error'))->toBe(['--retranslate needs --ids: translate again only the posts that you choose.']);
+        expect(translateCliMessages('success'))->toBe([]);
+
+        $GLOBALS['wp_stub_calls'] = [];
+        ($this->content)($this->config, ['retranslate' => true, 'ids' => '1']);
+
+        expect(translateCliMessages('error'))->toBe([]);
+        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
+    });
+
     it('says posts in the plural', function () {
         $GLOBALS['wp_stub_get_posts'] = [$this->source, commandPost(3)];
 
@@ -188,6 +201,31 @@ describe('StatusCommand --review', function () {
         expect(translateCliMessages('log'))->toBe(['2 translations need a person.']);
     });
 
+    it('tells the command that translates again a post or a term that a person changed and whose source changed', function () {
+        reviewMachine(edited: true, outdated: true);
+        reviewMachineTerm(edited: true, outdated: true);
+        $GLOBALS['wp_stub_get_posts'] = [$GLOBALS['wp_stub_posts'][1]];
+        $GLOBALS['wp_stub_terms'] = ['genre' => [$GLOBALS['wp_stub_term_objects'][5]]];
+
+        ($this->status)($this->config, ['review' => true]);
+
+        expect(array_column(wp_stub_get_calls('wp_cli_table')[0]['args']['items'], 'review'))->toBe(['edited_outdated', 'edited_outdated']);
+        expect(translateCliMessages('log'))->toBe([
+            '2 translations need a person.',
+            'To translate again with the edits of the person: wp foehn-translate content --ids=1 --language=fr --retranslate',
+            'To translate again with the edits of the person: wp foehn-translate terms --ids=5 --language=fr --retranslate',
+        ]);
+    });
+
+    it('gives no command for a machine translation', function () {
+        reviewMachine();
+        $GLOBALS['wp_stub_get_posts'] = [$GLOBALS['wp_stub_posts'][1]];
+
+        ($this->status)($this->config, ['review' => true, 'post-type' => 'page']);
+
+        expect(translateCliMessages('log'))->toBe(['1 translation needs a person.']);
+    });
+
     it('says when nothing needs a person, and reads one post type', function () {
         reviewMachine();
         $GLOBALS['wp_stub_get_posts'] = [$GLOBALS['wp_stub_posts'][1]];
@@ -262,6 +300,19 @@ describe('RunCommand', function () {
 });
 
 describe('TermsCommand', function () {
+    it('translates again with --retranslate, and needs --ids for it', function () {
+        ($this->terms)($this->config, ['retranslate' => true]);
+
+        expect(translateCliMessages('error'))->toBe(['--retranslate needs --ids: translate again only the terms that you choose.']);
+
+        $GLOBALS['wp_stub_calls'] = [];
+        $GLOBALS['pll_stub_insert_term'] = 100;
+        ($this->terms)($this->config, ['retranslate' => true, 'ids' => '5,x']);
+
+        expect(translateCliMessages('error'))->toBe([]);
+        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
+    });
+
     it('warns when the config has no language', function () {
         ($this->terms)($this->empty);
 

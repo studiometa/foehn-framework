@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Translate\Config\TargetLanguage;
 use Studiometa\Foehn\Translate\Content\ContentMeta;
+use Studiometa\Foehn\Translate\Content\Harvest;
+use Studiometa\Foehn\Translate\Format;
 use Studiometa\Foehn\Translate\Content\Outcome;
 use Studiometa\Foehn\Translate\Content\SegmentTranslator;
 use Studiometa\Foehn\Translate\Content\Status;
@@ -241,6 +243,164 @@ describe('TermTranslator', function () {
         ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)());
 
         expect(array_key_exists(ContentMeta::FIELDS, $GLOBALS['wp_stub_term_meta'][100]))->toBeFalse();
+    });
+});
+
+describe('TermTranslator learning', function () {
+    beforeEach(function () {
+        $this->memory = new TranslationMemory($this->directory);
+        $this->memory->put('en', 'de', Format::Text, 'Gardens', '[de] Gardens', 'fake', '1');
+        $this->memory->put('en', 'de', Format::Html, 'Green <em>places</em>', '[de] Green <em>places</em>', 'fake', '1');
+        $this->entry = fn(Format $format, string $source): ?array => new TranslationMemory($this->directory)->getEntries('en', 'de', $format, [$source])[$source] ?? null;
+        // A translation of Føhn that a person changed: the name.
+        $this->edited = function (bool $machine = true, bool $keys = true): WP_Term {
+            $german = germanTerm($this->multilingual, $this->source, edited: true);
+            $german->name = 'Gaerten';
+
+            if ($machine) {
+                $GLOBALS['wp_stub_term_meta'][100][ContentMeta::AI_TRANSLATED] = '1';
+            }
+
+            if ($keys) {
+                $GLOBALS['wp_stub_term_meta'][100][ContentMeta::SEGMENTS] = (string) json_encode([
+                    'name' => [TranslationMemory::key(Format::Text, 'Gardens')],
+                    'description' => [TranslationMemory::key(Format::Html, 'Green <em>places</em>')],
+                ]);
+            }
+
+            return $german;
+        };
+    });
+
+    it('stores the keys of the segments that it translates', function () {
+        add_filter('pll_term_metas_to_export', static fn(array $keys): array => [...$keys, 'intro' => 1]);
+        $GLOBALS['wp_stub_term_meta'][5]['intro'] = 'Welcome';
+        $this->multilingual->nextTerm = 100;
+
+        ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)());
+
+        expect(json_decode($GLOBALS['wp_stub_term_meta'][100][ContentMeta::SEGMENTS], true))->toBe([
+            'name' => [TranslationMemory::key(Format::Text, 'Gardens')],
+            'description' => [TranslationMemory::key(Format::Html, 'Green <em>places</em>')],
+            'field:intro' => [TranslationMemory::key(Format::Text, 'Welcome')],
+        ]);
+    });
+
+    it('learns what a person wrote in a translation of Føhn, when a run finds it edited', function () {
+        ($this->edited)();
+        $segments = ($this->segments)();
+
+        $outcome = ($this->translator)($this->multilingual)->translate($this->source, $this->language, $segments);
+
+        expect($outcome)->toBe(Outcome::Edited);
+        expect($segments->harvest->learned)->toBe(1);
+        expect(($this->entry)(Format::Text, 'Gardens'))->toBe(['Gaerten', 'human']);
+        expect(wp_stub_get_calls('wp_update_term'))->toBe([]);
+    });
+
+    it('does not learn from a translation that a person wrote', function () {
+        ($this->edited)(machine: false);
+        $segments = ($this->segments)();
+
+        ($this->translator)($this->multilingual)->translate($this->source, $this->language, $segments);
+
+        expect($segments->harvest->learned)->toBe(0);
+    });
+
+    it('learns nothing from a translation with no stored keys when the source changed since', function () {
+        ($this->edited)(keys: false);
+        $this->source->name = 'Parks';
+        $segments = ($this->segments)();
+
+        ($this->translator)($this->multilingual)->translate($this->source, $this->language, $segments);
+
+        expect($segments->harvest->learned)->toBe(0);
+        expect($segments->harvest->unaligned)->toBe(['term 100']);
+    });
+
+    it('pairs by position a translation with no stored keys, while the source is the same', function () {
+        ($this->edited)(keys: false);
+        $segments = ($this->segments)();
+
+        ($this->translator)($this->multilingual)->translate($this->source, $this->language, $segments);
+
+        expect(($this->entry)(Format::Text, 'Gardens'))->toBe(['Gaerten', 'human']);
+    });
+
+    it('translates an edited term again, and keeps the text of the person for the segments that did not change', function () {
+        ($this->edited)();
+        $this->source->description = 'Green <em>spaces</em>';
+        $engine = new RecordingTranslator();
+        $segments = new SegmentTranslator(new TranslationMemory($this->directory), $engine, $this->language, Budget::unlimited());
+
+        $outcome = ($this->translator)($this->multilingual)->translate($this->source, $this->language, $segments, true);
+
+        expect($outcome)->toBe(Outcome::Updated);
+        expect($engine->calls)->toBe([[['Green <em>spaces</em>'], Format::Html]]);
+        expect(wp_stub_get_calls('wp_update_term')[0]['args']['args'])->toMatchArray([
+            'name' => 'Gaerten',
+            'description' => '[de] Green <em>spaces</em>',
+        ]);
+        expect($GLOBALS['wp_stub_term_meta'][100][ContentMeta::REVIEW])->toBe('machine');
+    });
+
+    it('translates again a term that a person wrote, when it is asked', function () {
+        ($this->edited)(machine: false);
+        $segments = ($this->segments)();
+
+        $outcome = ($this->translator)($this->multilingual)->translate($this->source, $this->language, $segments, true);
+
+        expect($outcome)->toBe(Outcome::Updated);
+        expect($segments->harvest->learned)->toBe(1);
+    });
+
+    it('learns the translated meta that a person changed', function () {
+        add_filter('pll_term_metas_to_export', static fn(array $keys): array => [...$keys, 'intro' => 1]);
+        $GLOBALS['wp_stub_term_meta'][5]['intro'] = 'Welcome';
+        $this->memory->put('en', 'de', Format::Text, 'Welcome', '[de] Welcome', 'fake', '1');
+        ($this->edited)();
+        $GLOBALS['wp_stub_term_meta'][100]['intro'] = 'Willkommen';
+        $GLOBALS['wp_stub_term_meta'][100][ContentMeta::FIELDS] = '["intro"]';
+        $GLOBALS['wp_stub_term_meta'][100][ContentMeta::SEGMENTS] = (string) json_encode([
+            'name' => [TranslationMemory::key(Format::Text, 'Gardens')],
+            'description' => [TranslationMemory::key(Format::Html, 'Green <em>places</em>')],
+            'field:intro' => [TranslationMemory::key(Format::Text, 'Welcome')],
+        ]);
+        $segments = ($this->segments)();
+
+        ($this->translator)($this->multilingual)->translate($this->source, $this->language, $segments);
+
+        expect(($this->entry)(Format::Text, 'Welcome'))->toBe(['Willkommen', 'human']);
+    });
+
+    it('learns what a person approves, or checks', function () {
+        $german = germanTerm($this->multilingual, $this->source);
+        $GLOBALS['wp_stub_term_meta'][100][ContentMeta::AI_TRANSLATED] = '1';
+        $harvest = new Harvest($this->memory, 'en', 'de');
+        $translator = ($this->translator)();
+
+        expect($translator->approve($german, $this->source, $harvest))->toBeTrue();
+        expect($harvest->learned)->toBe(2);
+
+        // The source changed, and a person changed the translation: the person checks it.
+        $this->source->description = 'Another';
+        $german->name = 'Gaerten';
+        $GLOBALS['wp_stub_term_meta'][100][ContentMeta::SEGMENTS] = (string) json_encode([
+            'name' => [TranslationMemory::key(Format::Text, 'Gardens')],
+            'description' => [],
+        ]);
+
+        expect($translator->approve($german, $this->source, $harvest))->toBeTrue();
+        expect(($this->entry)(Format::Text, 'Gardens'))->toBe(['Gaerten', 'human']);
+        expect($translator->approve($german, $this->source))->toBeFalse();
+    });
+
+    it('approves with no harvest', function () {
+        $german = germanTerm($this->multilingual, $this->source);
+        $GLOBALS['wp_stub_term_meta'][100][ContentMeta::AI_TRANSLATED] = '1';
+
+        expect(($this->translator)()->approve($german, $this->source))->toBeTrue();
+        expect(($this->entry)(Format::Text, 'Gardens')[1])->toBe('fake');
     });
 });
 

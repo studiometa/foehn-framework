@@ -13,9 +13,17 @@ use Studiometa\Foehn\Translate\PhpFile;
  * One PHP file for each language pair, `<directory>/memory-<from>-<to>.php`. It returns an array keyed
  * by `sha1(<format> NUL <source>)`. Each value is `[translation, driver, version, date]`. A write
  * takes a lock, merges with the file as it is then, and replaces the file atomically.
+ *
+ * An entry of the driver {@see self::HUMAN} is a text that a person wrote or approved. It wins over the entries
+ * of the machine drivers: a write of a machine driver never replaces it.
  */
 final class TranslationMemory
 {
+    /**
+     * The driver of the entries that a person wrote or approved.
+     */
+    public const string HUMAN = 'human';
+
     /**
      * The files read so far, by path.
      *
@@ -54,6 +62,21 @@ final class TranslationMemory
      */
     public function getMany(string $from, string $to, Format $format, array $sources): array
     {
+        return array_map(
+            static fn(array $entry): string => $entry[0],
+            $this->getEntries($from, $to, $format, $sources),
+        );
+    }
+
+    /**
+     * The entries that the memory has, by source text: the translation and the driver that gave it.
+     *
+     * @param list<string> $sources
+     *
+     * @return array<string, array{string, string}>
+     */
+    public function getEntries(string $from, string $to, Format $format, array $sources): array
+    {
         $entries = $this->entries($this->file($from, $to));
         $found = [];
 
@@ -61,7 +84,7 @@ final class TranslationMemory
             $entry = $entries[self::key($format, $source)] ?? null;
 
             if (is_array($entry) && is_string($entry[0] ?? null)) {
-                $found[$source] = $entry[0];
+                $found[$source] = [$entry[0], is_string($entry[1] ?? null) ? $entry[1] : ''];
             }
         }
 
@@ -81,7 +104,7 @@ final class TranslationMemory
     }
 
     /**
-     * Keep translations.
+     * Keep translations. A driver that is not {@see self::HUMAN} never replaces an entry of a person.
      *
      * @param array<string, string> $translations The translation of each source text.
      */
@@ -105,7 +128,14 @@ final class TranslationMemory
             $entries = PhpFile::read($path);
 
             foreach ($translations as $source => $translation) {
-                $entries[self::key($format, $source)] = [$translation, $driver, $version, $date];
+                $key = self::key($format, $source);
+                $current = $entries[$key] ?? null;
+
+                if ($driver !== self::HUMAN && is_array($current) && ($current[1] ?? null) === self::HUMAN) {
+                    continue;
+                }
+
+                $entries[$key] = [$translation, $driver, $version, $date];
             }
 
             PhpFile::write($path, $entries);

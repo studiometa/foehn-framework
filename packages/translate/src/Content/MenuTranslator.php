@@ -118,6 +118,8 @@ final readonly class MenuTranslator
         }
 
         if ($status === Status::Edited) {
+            $this->learn($source, $location, $language->code, $segments->harvest);
+
             return Outcome::Edited;
         }
 
@@ -159,6 +161,59 @@ final readonly class MenuTranslator
         update_term_meta($id, ContentMeta::AI_TRANSLATED, '1');
 
         return $existing === null ? Outcome::Created : Outcome::Updated;
+    }
+
+    /**
+     * Teach the memory what a person wrote in a menu that Føhn translated: the texts of its items, paired with the
+     * texts of the items of the source menu. The menus are paired only when the source menu did not change since,
+     * and the items are the same.
+     */
+    private function learn(WP_Term $source, string $location, string $code, Harvest $harvest): int
+    {
+        $target = $this->menu($this->writer->menu($location, $code));
+
+        if ($target === null || (string) get_term_meta($target->term_id, ContentMeta::AI_TRANSLATED, true) === '') {
+            return 0;
+        }
+
+        $plan = $this->mapper->plan($source, $code);
+
+        // The items are paired by position, so the source menu must not have changed since.
+        if ((string) get_term_meta($target->term_id, ContentMeta::SOURCE_DIGEST, true) !== self::digestOf($plan)) {
+            $harvest->unaligned[] = sprintf('menu %s', $location);
+
+            return 0;
+        }
+
+        return $harvest->learn(
+            sprintf('menu %s', $location),
+            $this->textsOf($plan),
+            $this->textsOf(MenuItem::inMenu($target->term_id)),
+        );
+    }
+
+    /**
+     * The segments of the title, the title attribute and the description of the items of a menu.
+     *
+     * @param list<MenuItem> $items
+     *
+     * @return list<array{Format, string}>
+     */
+    private function textsOf(array $items): array
+    {
+        $segments = [];
+
+        foreach ($items as $item) {
+            if ($item->isSwitcher()) {
+                continue;
+            }
+
+            foreach ([$item->title, $item->attrTitle, $item->description] as $text) {
+                $segments = [...$segments, ...PostFields::segmentsOf($text)];
+            }
+        }
+
+        return $segments;
     }
 
     /**

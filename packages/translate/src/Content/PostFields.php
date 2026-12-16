@@ -134,6 +134,42 @@ final readonly class PostFields
     }
 
     /**
+     * The segments of the meta of an object, by key, in the order of {@see self::translate()}.
+     *
+     * @param WP_Post|WP_Term $source The source: its rules say what is translated.
+     * @param int $id The id of the object to read: the source or a translation.
+     * @param list<string> $keys The keys to read.
+     *
+     * @return array<string, list<array{Format, string}>>
+     */
+    public function segments(WP_Post|WP_Term $source, int $id, array $keys): array
+    {
+        $rules = $this->rules($source);
+        $found = [];
+
+        foreach ($keys as $key) {
+            /** @var list<array{Format, string}> $collected */
+            $collected = [];
+            $rule = $rules[$key] ?? null;
+            $value = $rule !== null ? self::decode($this->meta($id, $key), $rule['encoding']) : null;
+
+            if ($rule !== null && $value !== null) {
+                self::walk($value, $rule['paths'], static function (string $text, Format $format) use (
+                    &$collected,
+                ): string {
+                    $collected[] = [$format, $text];
+
+                    return $text;
+                });
+            }
+
+            $found[$key] = $collected;
+        }
+
+        return $found;
+    }
+
+    /**
      * Copy the ACF references (`_<key>`) of the meta that a translation has, so that ACF reads them as fields.
      * Polylang does not copy a meta whose key starts with an underscore.
      *
@@ -221,6 +257,25 @@ final readonly class PostFields
         }
 
         return $map(Entities::decode($text), Format::Text);
+    }
+
+    /**
+     * The segments of a text: what {@see self::leaf()} gives to a translation.
+     *
+     * @return list<array{Format, string}>
+     */
+    public static function segmentsOf(string $text): array
+    {
+        /** @var list<array{Format, string}> $segments */
+        $segments = [];
+
+        self::leaf($text, static function (string $leaf, Format $format) use (&$segments): string {
+            $segments[] = [$format, $leaf];
+
+            return $leaf;
+        });
+
+        return $segments;
     }
 
     private static function isTranslatable(string $text): bool

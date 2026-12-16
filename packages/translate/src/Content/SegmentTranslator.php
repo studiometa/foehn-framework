@@ -17,6 +17,9 @@ use Studiometa\Foehn\Translate\Validation\TranslationValidator;
 /**
  * Translates the segments of a post into one language: the memory first, then the translator, in batches.
  *
+ * The memory entries of a person ({@see \Studiometa\Foehn\Translate\Memory\TranslationMemory::HUMAN}) are used as any entry,
+ * and they win over the translator.
+ *
  * A translation that fails the checks (the placeholders and the tags of its source) is not kept: its
  * segment stays in the source language, and {@see self::$rejected} counts it. When the time budget ends
  * or the memory does not have a segment and there is no translator, the post is incomplete.
@@ -28,6 +31,11 @@ final class SegmentTranslator
      */
     public int $rejected = 0;
 
+    /**
+     * What a person wrote, to teach the memory ({@see Harvest}).
+     */
+    public readonly Harvest $harvest;
+
     public function __construct(
         private readonly TranslationMemory $memory,
         private readonly ?Translator $translator,
@@ -35,7 +43,9 @@ final class SegmentTranslator
         private readonly Budget $budget,
         private readonly TranslationValidator $validator = new TranslationValidator(),
         private readonly int $batchSize = 50,
-    ) {}
+    ) {
+        $this->harvest = new Harvest($memory, $language->from(), $language->to());
+    }
 
     /**
      * @param list<array{Format, string}> $segments

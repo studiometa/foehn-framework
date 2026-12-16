@@ -198,6 +198,43 @@ describe('TranslationRun content', function () {
         expect($this->output->lines)->toBe([]);
     });
 
+    it('says what the memory learned from a translation that a person edited', function () {
+        $french = runFrenchTranslation($this->source, ContentTranslator::sourceDigest($this->source), edited: true);
+        $french->post_title = 'Titel';
+        $GLOBALS['wp_stub_post_meta'][100][ContentMeta::AI_TRANSLATED] = '1';
+
+        $report = $this->run->content($this->config->targets(), [$this->source], 0, Budget::unlimited(), $this->output);
+
+        expect($report->edited)->toBe(1);
+        expect($this->output->lines)->toBe(['fr: post 1: learned 2 human segments from the edit of a person.']);
+
+        // Nothing is new the second time.
+        $this->output->lines = [];
+        $this->run->content($this->config->targets(), [$this->source], 0, Budget::unlimited(), $this->output);
+
+        expect($this->output->lines)->toBe([]);
+    });
+
+    it('says what the memory could not learn', function () {
+        runFrenchTranslation($this->source, 'old', edited: true);
+        $GLOBALS['wp_stub_post_meta'][100][ContentMeta::AI_TRANSLATED] = '1';
+
+        $this->run->content($this->config->targets(), [$this->source], 0, Budget::unlimited(), $this->output);
+
+        expect($this->output->lines)->toBe([
+            'fr: post 1: nothing learned from post 100, because its structure is not the one of the source.',
+        ]);
+    });
+
+    it('translates an edited post again when it is asked', function () {
+        runFrenchTranslation($this->source, 'old', edited: true);
+
+        $report = $this->run->content($this->config->targets(), [$this->source], 0, Budget::unlimited(), $this->output, true);
+
+        expect([$report->updated, $report->edited])->toBe([1, 0]);
+        expect($this->output->lines)->toContain('fr: post 1 updated.');
+    });
+
     it('stops at the limit of translations', function () {
         $other = runPost(3);
         $GLOBALS['pll_stub_post_translations'][3] = ['en' => 3];

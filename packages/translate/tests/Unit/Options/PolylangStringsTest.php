@@ -195,3 +195,25 @@ describe('PolylangStrings translate', function () {
             ->toThrow(UnavailableException::class, 'Polylang has no language "de".');
     });
 });
+
+describe('PolylangStrings learning', function () {
+    it('learns what a person wrote in a string that Føhn translated', function () {
+        $source = ($this->first)($this->strings);
+        $this->strings->translate($source, $this->language, ($this->segments)());
+        $GLOBALS['pll_stub_mo']['fr']['Gardens'] = 'Jardins';
+        $segments = ($this->segments)();
+
+        expect($this->strings->translate($source, $this->language, $segments))->toBe(Outcome::Edited);
+        expect($segments->harvest->learned)->toBe(1);
+        expect(new TranslationMemory($this->directory)->getEntries('en', 'fr', Studiometa\Foehn\Translate\Format::Text, ['Gardens']))->toBe(['Gardens' => ['Jardins', 'human']]);
+    });
+
+    it('learns nothing from a string that a person wrote', function () {
+        $GLOBALS['pll_stub_mo']['fr'] = ['Gardens' => 'Jardins'];
+        $segments = ($this->segments)();
+
+        $this->strings->translate(($this->first)($this->strings), $this->language, $segments);
+
+        expect($segments->harvest->learned)->toBe(0);
+    });
+});

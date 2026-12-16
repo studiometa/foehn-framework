@@ -22,8 +22,9 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
     and keeps each translation as a draft linked to its source. It needs Polylang.
 
     A post is translated again only when its source changed and nobody edited the translation. A
-    translation that a person wrote or changed is never overwritten. The texts that the translation
-    memory has cost no engine call. The command stops cleanly when the time budget of
+    translation that a person wrote or changed is never overwritten. A run learns from such a
+    translation: the segments that the person wrote go to the translation memory as human entries,
+    and they win over the engine. The texts that the translation memory has cost no engine call. The command stops cleanly when the time budget of
     TranslationConfig is spent: run it again for the rest.
 
     ## OPTIONS
@@ -40,6 +41,9 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
     [--ids=<ids>]
     : Only these posts, as a comma-separated list of ids.
 
+    [--retranslate]
+    : Translate again the posts that a person edited, with the current source. It needs --ids, so that each post is a choice. The translation memory learns what the person wrote first: each segment that did not change keeps the text of the person, and each segment that changed goes to the engine. The result is a machine translation again, to review.
+
     ## EXAMPLES
 
         # Translate the posts that are not translated yet, or that are outdated
@@ -50,6 +54,9 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
 
         # Two posts
         wp foehn-translate content --ids=12,34
+
+        # A post that a person edited, whose source changed: keep the edits that still fit
+        wp foehn-translate content --ids=12 --retranslate
     DOC)]
 final readonly class ContentCommand implements CliCommandInterface
 {
@@ -84,6 +91,14 @@ final readonly class ContentCommand implements CliCommandInterface
             return;
         }
 
+        $retranslate = array_key_exists('retranslate', $assocArgs);
+
+        if ($retranslate && ($assocArgs['ids'] ?? null) === null) {
+            $this->cli->error('--retranslate needs --ids: translate again only the posts that you choose.');
+
+            return;
+        }
+
         try {
             if (($assocArgs['language'] ?? null) !== null) {
                 $targets = [$assocArgs['language'] => $this->config->target($assocArgs['language'])];
@@ -107,6 +122,7 @@ final readonly class ContentCommand implements CliCommandInterface
             max(0, (int) ($assocArgs['limit'] ?? 0)),
             Budget::seconds($this->config->timeBudget),
             new CliOutput($this->cli),
+            $retranslate,
         );
 
         if ($report->locked) {

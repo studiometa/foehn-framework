@@ -100,17 +100,26 @@ final readonly class TermTranslator
      *
      * @return bool False when the translation has nothing to approve.
      */
-    public function approve(WP_Term $translation, WP_Term $source): bool
+    public function approve(WP_Term $translation, WP_Term $source, ?Harvest $harvest = null): bool
     {
         $id = $translation->term_id;
         $review = $this->review($translation, $source);
 
-        if ($review === Review::Machine) {
-            update_term_meta($id, ContentMeta::REVIEWED, $this->currentDigest($translation));
-        } elseif ($review === Review::EditedOutdated) {
-            update_term_meta($id, ContentMeta::SOURCE_DIGEST, $this->digestOf($source));
-        } else {
+        if ($review !== Review::Machine && $review !== Review::EditedOutdated) {
             return false;
+        }
+
+        $approved = $review === Review::Machine;
+
+        update_term_meta(
+            $id,
+            $approved ? ContentMeta::REVIEWED : ContentMeta::SOURCE_DIGEST,
+            $approved ? $this->currentDigest($translation) : $this->digestOf($source),
+        );
+
+        // The segments that a person approved or changed are human entries of the memory.
+        if ($harvest !== null) {
+            $this->learn($source, $translation, $harvest, $approved);
         }
 
         $this->refresh($translation, $source);
@@ -125,8 +134,12 @@ final readonly class TermTranslator
      * @throws IncompleteException When the time budget ends or the memory lacks a text and there is no translator.
      * @throws TranslatorException When the translator or WordPress fails.
      */
-    public function translate(WP_Term $source, TargetLanguage $language, SegmentTranslator $segments): Outcome
-    {
+    public function translate(
+        WP_Term $source,
+        TargetLanguage $language,
+        SegmentTranslator $segments,
+        bool $retranslate = false,
+    ): Outcome {
         $writer = $this->writer ?? throw new UnavailableException(
             'Translating terms needs Polylang. The active multilingual plugin cannot write translations.',
         );
@@ -138,7 +151,16 @@ final readonly class TermTranslator
         }
 
         if ($status === Status::Edited) {
-            return Outcome::Edited;
+            // What a person wrote teaches the memory, so the next translation of the same texts keeps it.
+            $edited = $this->translation($source, $language->code);
+
+            if ($edited !== null && ($retranslate || $this->review($edited, $source) !== null)) {
+                $this->learn($source, $edited, $segments->harvest);
+            }
+
+            if (!$retranslate) {
+                return Outcome::Edited;
+            }
         }
 
         [$name, $description] = $this->texts($source, $segments);
@@ -186,6 +208,12 @@ final readonly class TermTranslator
             update_term_meta($id, ContentMeta::FIELDS, wp_slash((string) wp_json_encode($names)));
         }
 
+        // The segments that were translated, so that a later edit of a person is paired with the right texts.
+        update_term_meta(
+            $id,
+            ContentMeta::SEGMENTS,
+            wp_slash((string) wp_json_encode($this->segmentKeys($source, $names))),
+        );
         // The digest is of the term as WordPress stored it, which can differ from what was given to it.
         update_term_meta($id, ContentMeta::SOURCE_DIGEST, $this->digestOf($source));
         update_term_meta(
@@ -200,6 +228,80 @@ final readonly class TermTranslator
         update_term_meta($id, ContentMeta::REVIEW, Review::Machine->value);
 
         return $existing === null ? Outcome::Created : Outcome::Updated;
+    }
+
+    /**
+     * Teach the memory what a person wrote in a translation: the segments of its name, its description and its
+     * translated meta, paired with the segments of the source.
+     */
+    public function learn(WP_Term $source, WP_Term $translation, Harvest $harvest, bool $approved = false): int
+    {
+        $stored = ContentTranslator::storedKeys((string) get_term_meta(
+            $translation->term_id,
+            ContentMeta::SEGMENTS,
+            true,
+        ));
+        $label = sprintf('term %d', $translation->term_id);
+
+        // A translation with no stored keys is paired by position, so the source must not have changed since.
+        if (
+            $stored === null
+            && (string) get_term_meta($translation->term_id, ContentMeta::SOURCE_DIGEST, true) !== $this->digestOf(
+                $source,
+            )
+        ) {
+            $harvest->unaligned[] = $label;
+
+            return 0;
+        }
+
+        $learned = 0;
+
+        foreach (['name', 'description'] as $field) {
+            $learned += $harvest->learn(
+                $label . ' ' . $field,
+                PostFields::segmentsOf($source->{$field}),
+                PostFields::segmentsOf($translation->{$field}),
+                $approved,
+                $stored[$field] ?? null,
+            );
+        }
+
+        $names = $this->writtenFields($translation->term_id);
+        $meta = $this->fields->segments($source, $translation->term_id, $names);
+
+        foreach ($this->fields->segments($source, $source->term_id, $names) as $key => $segments) {
+            $learned += $harvest->learn(
+                sprintf('%s field %s', $label, $key),
+                $segments,
+                $meta[$key] ?? [],
+                $approved,
+                $stored['field:' . $key] ?? null,
+            );
+        }
+
+        return $learned;
+    }
+
+    /**
+     * The memory keys of the segments of a source term, by field: what a translation of it is made of.
+     *
+     * @param list<string> $names The keys of the translated fields.
+     *
+     * @return array<string, list<string>>
+     */
+    private function segmentKeys(WP_Term $source, array $names): array
+    {
+        $keys = [
+            'name' => Harvest::keys(PostFields::segmentsOf($source->name)),
+            'description' => Harvest::keys(PostFields::segmentsOf($source->description)),
+        ];
+
+        foreach ($this->fields->segments($source, $source->term_id, $names) as $name => $segments) {
+            $keys['field:' . $name] = Harvest::keys($segments);
+        }
+
+        return $keys;
     }
 
     private function update(int $id, string $taxonomy, string $name, string $description, int $parent): int|WP_Error
