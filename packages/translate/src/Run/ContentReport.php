@@ -15,7 +15,15 @@ final class ContentReport
 
     public int $upToDate = 0;
 
+    /**
+     * The translations that a person wrote or changed after Føhn wrote them.
+     */
     public int $edited = 0;
+
+    /**
+     * The translations that Føhn never wrote: a person wrote them, or another tool did.
+     */
+    public int $unmanaged = 0;
 
     public int $failed = 0;
 
@@ -38,9 +46,26 @@ final class ContentReport
         $this->updated += $other->updated;
         $this->upToDate += $other->upToDate;
         $this->edited += $other->edited;
+        $this->unmanaged += $other->unmanaged;
         $this->failed += $other->failed;
         $this->stopped = $this->stopped || $other->stopped;
         $this->locked = $this->locked || $other->locked;
+    }
+
+    /**
+     * The sentence that a command prints at its end.
+     */
+    public function summary(): string
+    {
+        return sprintf(
+            '%d created, %d updated, %d up to date, %d edited by a person, %d not managed by Føhn, %d failed.',
+            $this->created,
+            $this->updated,
+            $this->upToDate,
+            $this->edited,
+            $this->unmanaged,
+            $this->failed,
+        );
     }
 
     public function written(): int

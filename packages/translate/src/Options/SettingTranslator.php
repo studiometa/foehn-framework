@@ -54,8 +54,12 @@ final readonly class SettingTranslator
 
         $written = $this->record()[$code][$name] ?? null;
 
-        // No record: a person wrote the translation. Another digest: a person changed it.
-        if ($written === null || $written['value'] !== sha1($value)) {
+        // No record: Føhn never wrote the translation. Another digest: a person changed it.
+        if ($written === null) {
+            return Status::Unmanaged;
+        }
+
+        if ($written['value'] !== sha1($value)) {
             return Status::Edited;
         }
 
@@ -90,7 +94,7 @@ final readonly class SettingTranslator
     {
         $status = $this->status($name, $language->code);
 
-        if ($status === Status::Edited) {
+        if ($status->isHuman()) {
             // A setting that Føhn wrote teaches the memory when a person changes it, while its source is the same.
             $written = $this->record()[$language->code][$name] ?? null;
 
@@ -102,7 +106,7 @@ final readonly class SettingTranslator
                 );
             }
 
-            return Outcome::Edited;
+            return Outcome::leftAlone($status);
         }
 
         if ($status === Status::Translated) {

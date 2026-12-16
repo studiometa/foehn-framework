@@ -406,8 +406,8 @@ describe('MenuTranslator', function () {
         $this->multilingual->menus['header']['de'] = 50;
         menuItem(50, 600, ['post_title' => 'Mine']);
 
-        expect($this->translator->status('header', 'de'))->toBe(Status::Edited);
-        expect($this->translator->translate('header', $this->language, ($this->segments)()))->toBe(Outcome::Edited);
+        expect($this->translator->status('header', 'de'))->toBe(Status::Unmanaged);
+        expect($this->translator->translate('header', $this->language, ($this->segments)()))->toBe(Outcome::Unmanaged);
         expect(menuTitles(50))->toBe(['Mine']);
     });
 
@@ -415,7 +415,7 @@ describe('MenuTranslator', function () {
         menuSourceItems();
         $this->multilingual->menus['header']['de'] = 1;
 
-        expect($this->translator->translate('header', $this->language, ($this->segments)()))->toBe(Outcome::Edited);
+        expect($this->translator->translate('header', $this->language, ($this->segments)()))->toBe(Outcome::Unmanaged);
     });
 
     it('reads a menu without items, and a menu that WordPress cannot read', function () {
@@ -566,7 +566,7 @@ describe('MenuTranslator learning', function () {
         menuItem(50, 600, ['post_title' => 'Mine']);
         $segments = ($this->segments)();
 
-        expect($this->translator->translate('header', $this->language, $segments))->toBe(Outcome::Edited);
+        expect($this->translator->translate('header', $this->language, $segments))->toBe(Outcome::Unmanaged);
         expect($segments->harvest->learned)->toBe(0);
         expect($segments->harvest->unaligned)->toBe([]);
     });

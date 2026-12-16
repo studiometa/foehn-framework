@@ -78,7 +78,7 @@ wp foehn-translate strings
 
 | Option            | Description                                                            |
 | ----------------- | ---------------------------------------------------------------------- |
-| `--locale=<code>` | One language code of `TranslationConfig`. Default: all.                |
+| `--language=<code>` | Language codes of `TranslationConfig`, separated by commas. Default: all. `--locale` is the old name. |
 | `--from-memory`   | Do not call the engine. Use only the translations that the memory has. |
 | `--domain=<d>`    | The text domain. Default: the text domain of the active theme.         |
 
@@ -111,7 +111,13 @@ A translation is kept only when it has the same placeholders and the same HTML t
 - the placeholders `%s`, `%d`, `%1$s`, `%%` and `{name}`;
 - the names of the tags, with their closing tags.
 
-A translation that fails is not kept in the memory or in the file. WordPress shows the source string. The command counts these as "rejected".
+A translation that fails is not kept in the memory or in the file. WordPress shows the source string. The command counts these as "rejected", and prints one line for each of them, with the text, the translation of the engine and the reason:
+
+```text
+de: kept in the source language: "See all %s" was translated as "Alle % ansehen", but the placeholders differ.
+```
+
+A person can then add the translation to the `.l10n.php` or `.mo` file of the theme: a human translation always wins.
 
 ### Typography
 
@@ -133,7 +139,7 @@ The command translates the terms of the source language, in each taxonomy that P
 | Option              | Description                                                    |
 | ------------------- | -------------------------------------------------------------- |
 | `--taxonomy=<name>` | One taxonomy. Default: each translated taxonomy.               |
-| `--language=<code>` | One language code of `TranslationConfig`. Default: all.        |
+| `--language=<code>` | Language codes of `TranslationConfig`, separated by commas. Default: all. |
 | `--limit=<n>`       | The most translations to write in this run. Default: no limit. |
 
 Føhn writes each translation with `pll_insert_term()`:
@@ -159,7 +165,7 @@ The command translates the published posts of the source language into each lang
 | Option              | Description                                                    |
 | ------------------- | -------------------------------------------------------------- |
 | `--post-type=<t>`   | One post type. Default: each post type that Polylang translates. |
-| `--language=<code>` | One language code of `TranslationConfig`. Default: all.        |
+| `--language=<code>` | Language codes of `TranslationConfig`, separated by commas. Default: all. |
 | `--limit=<n>`       | The most translations to write in this run. Default: no limit. |
 | `--ids=<ids>`       | Only these posts, as a comma-separated list of ids.            |
 
@@ -249,7 +255,8 @@ Føhn stores four meta on a translation that it wrote: `_foehn_translate_source_
 | `untranslated` | There is no translation, in any post status.                                                                            | Creates it.                      |
 | `translated`   | Føhn wrote the translation, and the source did not change since.                                                        | Nothing.                         |
 | `outdated`     | Føhn wrote the translation, and the source changed since.                                                               | Updates it.                      |
-| `edited`       | A person wrote the translation, or changed what Føhn wrote. Its digest is not the one that Føhn stored, or it has none. | Nothing. It never overwrites it. |
+| `edited`       | Føhn wrote the translation, and a person changed it. Its digest is not the one that Føhn stored.                         | Nothing. It never overwrites it. |
+| `unmanaged`    | Føhn never wrote the translation: a person or another tool did. It has no digest of Føhn.                               | Nothing. It never overwrites it. |
 
 The lookup of a translation ignores the status of the post, so a run finds its own drafts. To get a new machine translation of an `edited` post, use `--retranslate` (see [Fix a translation by hand](#fix-a-translation-by-hand)) or delete the translation.
 
@@ -277,8 +284,8 @@ Føhn translates a string only when it has no translation in the language, as Po
 
 Føhn keeps a record of what it wrote, with a digest of the translation:
 
-- For a string of Polylang, the record is in the meta `_foehn_translate_strings` of the language term. A translation with no record, or with another digest, is "edited": a person wrote or changed it. Føhn leaves it as it is. When the text of a string changes, it is a new string for Polylang. Polylang gives the site title and the options the translation of the old text. When Føhn wrote that translation and nobody changed it, the string is "outdated": Føhn translates the new text, and removes the old translation. A person's translation stays. Any other new string has no translation, so Føhn translates it.
-- For a setting, the record is in the option `foehn_translate_settings`: the digest of the source and the digest of the translation, for each language. A setting that Føhn translated and nobody changed is translated again when its source changed ("outdated"). A setting with a translation that a person wrote or changed is "edited".
+- For a string of Polylang, the record is in the meta `_foehn_translate_strings` of the language term. A translation with another digest is "edited": Føhn wrote it and a person changed it. A translation with no record is "unmanaged": Føhn never wrote it. Føhn leaves both as they are. When the text of a string changes, it is a new string for Polylang. Polylang gives the site title and the options the translation of the old text. When Føhn wrote that translation and nobody changed it, the string is "outdated": Føhn translates the new text, and removes the old translation. A person's translation stays. Any other new string has no translation, so Føhn translates it.
+- For a setting, the record is in the option `foehn_translate_settings`: the digest of the source and the digest of the translation, for each language. A setting that Føhn translated and nobody changed is translated again when its source changed ("outdated"). A setting with a translation that a person changed is "edited". A setting with a translation that Føhn never wrote is "unmanaged".
 
 `status` counts the options by kind, language and status.
 
@@ -313,7 +320,8 @@ Føhn stores three meta on the menu that it wrote, as it does for a post: `_foeh
 | `untranslated` | The location has no menu in the language.                                                                                                    | Creates it.                      |
 | `translated`   | Føhn wrote the menu, and the source menu did not change since.                                                                               | Nothing.                         |
 | `outdated`     | Føhn wrote the menu, and the source menu changed since: an item, its order, its text, or the translation or the publication of a target.     | Builds the items again.          |
-| `edited`       | A person made the menu, or changed what Føhn wrote (an item, its text, its order or the name of the menu). It has no digest, or another one. | Nothing. It never overwrites it. |
+| `edited`       | A person changed what Føhn wrote (an item, its text, its order or the name of the menu). It has another digest.                              | Nothing. It never overwrites it. |
+| `unmanaged`    | A person made the menu. It has no digest of Føhn.                                                                                            | Nothing. It never overwrites it. |
 
 A menu that Føhn builds again keeps its term and its place in the location. The new items are saved before the old ones are deleted, so a failure keeps the old menu. To get a new machine translation of an `edited` menu, delete the menu: the location is then empty in that language.
 
@@ -380,10 +388,18 @@ The filter uses one meta query on `_foehn_translate_review`, the state that Føh
 ### On the command line
 
 ```bash
-wp foehn-translate status --review [--post-type=<type>] [--taxonomy=<name>]
+wp foehn-translate status --review [--language=<code>] [--post-type=<type>] [--taxonomy=<name>] [--format=<format>]
 ```
 
-The command lists the translations that need a person: the machine translations that nobody approved, and the translations that a person changed and whose source changed since. Each row has the type (`post`, the name of the taxonomy, `menu` or `setting`), the language, the id, the title, the state and the edit link. A menu or a setting has no approval: the command lists it only when a person changed it and the source changed since. It stores the state of each post and term again on the way. For the posts and the terms that are `edited_outdated`, it prints the `--retranslate` command (see [Fix a translation by hand](#fix-a-translation-by-hand)).
+The command lists the translations that need a person: the machine translations that nobody approved, and the translations that a person changed and whose source changed since. Each item has one line, in a group (posts, terms, menus, options): the language, the type and the id, the title, the state and the edit link. The link is last, so that it can wrap in a narrow terminal. The `--retranslate` command is under the items that it fits.
+
+```text
+Posts (1)
+  de  post 89  "Über"  edited and outdated  https://example.test/wp/wp-admin/post.php?post=89&action=edit
+  To translate again with the edits of the person: wp foehn-translate content --ids=34 --language=de --retranslate
+```
+
+For a machine, `--format=json` (or `table`, `csv`, `yaml`, `count`) prints the items with the fields `type`, `language`, `id`, `title`, `review`, `edit`, `source` and `command`. A menu or a setting has no approval: the command lists it only when a person changed it and the source changed since. It stores the state of each post and term again on the way. For the posts and the terms that are `edited_outdated`, it prints the `--retranslate` command (see [Fix a translation by hand](#fix-a-translation-by-hand)).
 
 ### In the theme
 
@@ -400,7 +416,7 @@ The command lists the translations that need a person: the machine translations 
 ## Run the translation
 
 ```bash
-wp foehn-translate run [--time-limit=<seconds>]
+wp foehn-translate run [--language=<code>] [--time-limit=<seconds>]
 ```
 
 The command translates the strings, then the terms, then the options, then the content, then the menus, with one time budget: `--time-limit`, or `timeBudget` of `TranslationConfig`. When the budget is spent, it stops after the current batch, and says so. The texts that were translated are in the memory, so the next run goes on from there. Run it from a system cron, for example each hour:
@@ -412,6 +428,26 @@ The command translates the strings, then the terms, then the options, then the c
 Only one run translates at a time. A run takes the `foehn_translate_lock` option, with the `INSERT IGNORE` pattern of the lock of `wp foehn migrate`, and a second run stops at once and says why. A lock older than 30 minutes is stale: the run that took it was killed, and the next run takes it over.
 
 With WPML, `run` translates the strings and skips the content.
+
+### Output
+
+`--language` limits each command to some languages: `strings`, `terms`, `options`, `content`, `menus`, `run` and `status`. A run prints one line for each item that it wrote, with the language, the source item and the translation:
+
+```text
+de: post 34 "About" (page) created as post 89.
+de: term 53 "News" (category) created as term 91.
+de: menu header "Main menu" created as menu 12.
+de: option string:blogname created.
+de: post 34 "About" (page) updated in post 89.
+```
+
+A title is cut after 40 characters. At the end, the command prints one summary:
+
+```text
+Success: 51 created, 0 updated, 1 up to date, 3 edited by a person, 50 not managed by Føhn, 0 failed.
+```
+
+"Edited by a person" counts the translations that Føhn wrote and a person changed. "Not managed by Føhn" counts the translations that Føhn never wrote, such as the translations of a person. A run leaves both as they are.
 
 ### Daily job
 

@@ -194,8 +194,8 @@ describe('ContentTranslator', function () {
 
         $translator = ($this->translator)($this->multilingual);
 
-        expect($translator->status($this->source, 'fr'))->toBe(Status::Edited);
-        expect($translator->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::Edited);
+        expect($translator->status($this->source, 'fr'))->toBe(Status::Unmanaged);
+        expect($translator->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::Unmanaged);
     });
 
     it('gives a translation the terms that it lacks, and says it completed it', function () {

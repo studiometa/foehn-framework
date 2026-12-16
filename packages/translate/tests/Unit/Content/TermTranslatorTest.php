@@ -178,10 +178,11 @@ describe('TermTranslator', function () {
         expect($translator->status($this->source, 'de'))->toBe(Status::Edited);
         expect($translator->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::Edited);
 
-        // No digest at all: a person wrote it.
+        // No digest at all: Føhn never wrote it.
         $GLOBALS['wp_stub_term_meta'] = [];
 
-        expect($translator->status($this->source, 'de'))->toBe(Status::Edited);
+        expect($translator->status($this->source, 'de'))->toBe(Status::Unmanaged);
+        expect($translator->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::Unmanaged);
     });
 
     it('says untranslated for a translation that is not readable', function () {
