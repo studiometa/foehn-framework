@@ -9,6 +9,7 @@ use Studiometa\Foehn\Translate\Contracts\Translator;
 use Studiometa\Foehn\Translate\Exceptions\TranslatorException;
 use Studiometa\Foehn\Translate\Format;
 use Studiometa\Foehn\Translate\Memory\TranslationMemory;
+use Studiometa\Foehn\Translate\Typography\Typography;
 use Studiometa\Foehn\Translate\Validation\TranslationValidator;
 
 /**
@@ -138,6 +139,10 @@ final class StringsTranslator
                 }
             }
         }
+
+        $typography = Typography::for($to);
+        /** @var array<string, array<string, string>> $found */
+        $found = array_map(static fn(array $texts): array => array_map($typography->apply(...), $texts), $found);
 
         $translatedHere = 0;
         $untranslated = 0;

@@ -11,6 +11,7 @@ use Studiometa\Foehn\Translate\Exceptions\TranslatorException;
 use Studiometa\Foehn\Translate\Format;
 use Studiometa\Foehn\Translate\Memory\TranslationMemory;
 use Studiometa\Foehn\Translate\Run\Budget;
+use Studiometa\Foehn\Translate\Typography\Typography;
 use Studiometa\Foehn\Translate\Validation\TranslationValidator;
 
 /**
@@ -83,7 +84,12 @@ final class SegmentTranslator
             }
         }
 
-        return $found;
+        $typography = Typography::for($to);
+
+        /** @var array<string, array<string, string>> $typed */
+        $typed = array_map(static fn(array $texts): array => array_map($typography->apply(...), $texts), $found);
+
+        return $typed;
     }
 
     /**

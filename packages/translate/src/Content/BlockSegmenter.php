@@ -18,7 +18,11 @@ use Studiometa\Foehn\Translate\Format;
  * - A Føhn block: its translatable attributes are text or HTML segments (see `TranslatableAttributes`).
  * - A core block of {@see self::CORE_BLOCKS}: each chunk of `innerContent` that has text is an HTML
  *   segment, and the `alt` attribute of an image in a chunk is a text segment.
+ * - A freeform block (no block name: HTML outside the block comments) is translated as a core block.
  * - Any other block is copied as it is. The inner blocks of every block are walked.
+ *
+ * The HTML entities of a text (other than `&amp;`, `&lt;`, `&gt;` and `&quot;`) are decoded before the visitor
+ * sees it, see {@see Entities}.
  */
 final readonly class BlockSegmenter
 {
@@ -69,10 +73,10 @@ final readonly class BlockSegmenter
 
         if (is_string($name)) {
             $block = $this->attributesOf($block, $name, $visit);
+        }
 
-            if (in_array($name, self::CORE_BLOCKS, true)) {
-                $block = $this->chunks($block, $visit);
-            }
+        if (!is_string($name) || in_array($name, self::CORE_BLOCKS, true)) {
+            $block = $this->chunks($block, $visit);
         }
 
         if (is_array($block['innerBlocks'] ?? null) && $block['innerBlocks'] !== []) {
@@ -101,7 +105,7 @@ final readonly class BlockSegmenter
                 continue;
             }
 
-            $attrs[$attribute] = $visit($value, Format::from($format));
+            $attrs[$attribute] = $visit(Entities::decode($value), Format::from($format));
         }
 
         $block['attrs'] = $attrs;
@@ -166,7 +170,7 @@ final readonly class BlockSegmenter
 
         $translated = trim(strip_tags($source)) === ''
             ? $source
-            : HtmlForm::restore($source, $visit($source, Format::Html));
+            : HtmlForm::restore($source, $visit(Entities::decode($source), Format::Html));
 
         foreach ($alts as $marker => [$alt, $raw]) {
             $translation = $visit($alt, Format::Text);
