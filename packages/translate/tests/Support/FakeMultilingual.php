@@ -49,9 +49,14 @@ final class FakeMultilingual implements Multilingual, MultilingualWriter
         return $postType !== 'attachment';
     }
 
+    /**
+     * @var list<string> The taxonomies that the plugin translates.
+     */
+    public array $translatedTaxonomies = [];
+
     public function isTranslatedTaxonomy(string $taxonomy): bool
     {
-        return false;
+        return in_array($taxonomy, $this->translatedTaxonomies, true);
     }
 
     public function language(WP_Post|WP_Term $object): ?string
@@ -104,6 +109,61 @@ final class FakeMultilingual implements Multilingual, MultilingualWriter
     public function copyPost(WP_Post $from, WP_Post $to, string $code): void
     {
         $this->copies[] = [$from->ID, $to->ID, $code];
+    }
+
+    /**
+     * @var list<array{int, int, string}> The posts that got the terms of their source, as [from, to, code].
+     */
+    public array $missingTerms = [];
+
+    /**
+     * What copyMissingTerms answers.
+     */
+    public bool $assignsTerms = false;
+
+    public function copyMissingTerms(WP_Post $from, WP_Post $to, string $code): bool
+    {
+        $this->missingTerms[] = [$from->ID, $to->ID, $code];
+
+        return $this->assignsTerms;
+    }
+
+    /**
+     * @var list<array{string, string, string, array<string, mixed>}> The terms that were added.
+     */
+    public array $insertedTerms = [];
+
+    /**
+     * The id of the next term that insertTerm adds, or the error it answers.
+     */
+    public int|\WP_Error $nextTerm = 100;
+
+    public function insertTerm(string $name, string $taxonomy, string $code, array $args = []): int|\WP_Error
+    {
+        $this->insertedTerms[] = [$name, $taxonomy, $code, $args];
+
+        if ($this->nextTerm instanceof \WP_Error) {
+            return $this->nextTerm;
+        }
+
+        $id = $this->nextTerm++;
+        $this->languageOf[$id] = $code;
+
+        if (($args['translations'] ?? []) !== []) {
+            $this->linkTranslations([...$args['translations'], $code => $id], 'term');
+        }
+
+        return $id;
+    }
+
+    /**
+     * @var list<array{int, int, string}> The terms that were copied, as [from, to, code].
+     */
+    public array $termCopies = [];
+
+    public function copyTerm(WP_Term $from, WP_Term $to, string $code): void
+    {
+        $this->termCopies[] = [$from->term_id, $to->term_id, $code];
     }
 
     public function linkTranslations(array $codeToId, string $type): void

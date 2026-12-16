@@ -6,6 +6,7 @@ namespace Studiometa\Foehn\Translate\Content;
 
 use Studiometa\Foehn\Translate\Format;
 use WP_Post;
+use WP_Term;
 
 /**
  * The meta of a post that Føhn translates, and the meta that it copies.
@@ -15,13 +16,20 @@ use WP_Post;
  * `pll_post_meta_encodings` filter gives the encoding of a key. The ACF fields with the WPML preference
  * "translate" are added ({@see AcfFields}).
  *
+ * The same class reads the meta of a term, with the filters `pll_term_metas_to_export` and `pll_term_meta_encodings`
+ * (it is made with the type "term"). The ACF fields are the ones of posts only.
+ *
  * A value is translated by its string leaves. When a key has sub keys, only these leaves are translated.
  * A value that is not a string, is numeric, is a URL, is an email or is empty is never translated.
  */
 final readonly class PostFields
 {
+    /**
+     * @param 'post'|'term' $type The kind of object whose meta is translated.
+     */
     public function __construct(
         private AcfFields $acf = new AcfFields(),
+        private string $type = 'post',
     ) {}
 
     /**
@@ -29,10 +37,10 @@ final readonly class PostFields
      *
      * @return array<string, array{paths: true|array<array-key, mixed>, encoding: string}>
      */
-    public function rules(WP_Post $post): array
+    public function rules(WP_Post|WP_Term $object): array
     {
-        $keys = apply_filters('pll_post_metas_to_export', []);
-        $encodings = apply_filters('pll_post_meta_encodings', []);
+        $keys = apply_filters("pll_{$this->type}_metas_to_export", []);
+        $encodings = apply_filters("pll_{$this->type}_meta_encodings", []);
         $encodings = is_array($encodings) ? $encodings : [];
         $rules = [];
 
@@ -43,7 +51,7 @@ final readonly class PostFields
             ];
         }
 
-        foreach ($this->acf->keys($post) as $key) {
+        foreach ($object instanceof WP_Post ? $this->acf->keys($object) : [] as $key) {
             $rules[$key] ??= ['paths' => true, 'encoding' => ''];
         }
 
@@ -62,7 +70,7 @@ final readonly class PostFields
         $values = [];
 
         foreach ($keys as $key) {
-            $value = get_post_meta($id, $key, true);
+            $value = $this->meta($id, $key);
 
             if ($value !== '' && $value !== [] && $value !== null) {
                 $values[$key] = $value;
@@ -79,13 +87,15 @@ final readonly class PostFields
      *
      * @return array<string, mixed> The new value of each key that has a text to translate.
      */
-    public function translate(WP_Post $source, SegmentTranslator $segments): array
+    public function translate(WP_Post|WP_Term $source, SegmentTranslator $segments): array
     {
+        $id = $source instanceof WP_Term ? $source->term_id : $source->ID;
+
         /** @var array<string, array{mixed, true|array<array-key, mixed>, string}> $fields */
         $fields = [];
 
         foreach ($this->rules($source) as $key => $rule) {
-            $value = self::decode(get_post_meta($source->ID, $key, true), $rule['encoding']);
+            $value = self::decode($this->meta($id, $key), $rule['encoding']);
 
             if ($value !== null) {
                 $fields[$key] = [$value, $rule['paths'], $rule['encoding']];
@@ -161,6 +171,11 @@ final readonly class PostFields
         }
     }
 
+    private function meta(int $id, string $key): mixed
+    {
+        return $this->type === 'term' ? get_term_meta($id, $key, true) : get_post_meta($id, $key, true);
+    }
+
     /**
      * Map the text leaves of a value.
      *
@@ -190,9 +205,11 @@ final readonly class PostFields
     }
 
     /**
+     * Map a text, in its form: HTML keeps its tags, plain text has no entity.
+     *
      * @param callable(string, Format): string $map
      */
-    private static function leaf(string $text, callable $map): string
+    public static function leaf(string $text, callable $map): string
     {
         if (!self::isTranslatable($text)) {
             return $text;
