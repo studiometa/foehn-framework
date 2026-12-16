@@ -60,12 +60,14 @@ $writer = multilingualWriter();
 
 $writer?->setLanguage($post, 'fr');                          // a WP_Post or a WP_Term
 $writer?->linkTranslations(['en' => 12, 'fr' => 13], 'post'); // or 'term'
+$writer?->copyPost($source, $translation, 'fr');
 ```
 
 | Method               | What it does                                                                                                                                                     |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `setLanguage()`      | Gives a post or a term a language, by its code (`pll_set_post_language()`, `pll_set_term_language()`).                                                           |
 | `linkTranslations()` | Links posts or terms as translations of one another, from code => id. Give every translation of the group: Polylang replaces the group of each id with this one. |
+| `copyPost()`         | Copies to a translation what Polylang copies when a person adds it with the "+" of the language box: the terms that have a translation, the post format, the featured image, the page template, the date (when Polylang synchronizes it) and the meta that Polylang copies. Call it after `setLanguage()` and `linkTranslations()`. |
 
 ## What Føhn does automatically
 

@@ -21,6 +21,14 @@ describe('TranslationConfig', function () {
         expect($config->driver)->toBe('bergamot');
     });
 
+    it('accepts the post statuses of a translation, and no other', function () {
+        foreach (['draft', 'pending', 'private', 'publish'] as $status) {
+            expect((new TranslationConfig(postStatus: $status))->postStatus)->toBe($status);
+        }
+
+        expect(fn() => new TranslationConfig(postStatus: 'trash'))->toThrow(InvalidArgumentException::class, '"trash"');
+    });
+
     it('derives the pair from the source and the code, and the driver from the default', function () {
         $config = new TranslationConfig(source: 'fr', languages: [
             'de' => ['locale' => 'de_DE'],
