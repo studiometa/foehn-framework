@@ -247,7 +247,46 @@ The lookup of a translation ignores the status of the post, so a run finds its o
 wp foehn-translate status [--post-type=<type>]
 ```
 
-The command prints a table with the number of posts for each language and each status, and the ids of the outdated posts. It prints the same for the terms of each taxonomy, with a `taxonomy` column. `--post-type` shows the posts only, and `--taxonomy=<name>` shows the terms only.
+The command prints a table with the number of posts for each language and each status, and the ids of the outdated posts. It prints the same for the terms of each taxonomy, with a `taxonomy` column. It prints the menus too: one row for each theme location and language, with its status (see [Translate the menus](#translate-the-menus)). `--post-type` shows the posts only, and `--taxonomy=<name>` shows the terms only. Both hide the menus.
+
+## Translate the menus
+
+```bash
+wp foehn-translate menus [--location=<location>] [--language=<code>] [--limit=<n>]
+```
+
+The command translates the menu of each theme location that has a menu in the source language, into each language of `TranslationConfig`. It does what the WPML mode "same structure as the default language" does. Run it after `content`, because the items point to the translated posts. `run` does it in this order. It needs Polylang.
+
+For each location and language, Føhn makes a new menu, and gives it to the location in that language. Polylang keeps this in its option `nav_menus`, and Føhn writes it with the options of Polylang, as the screen of the menu locations does. The menu has the name of the source menu and the code of the language, for example "Main menu (de)". Føhn copies each item with `wp_update_nav_menu_item()`, and keeps the tree of the items and their order.
+
+| Item of the source menu | Item of the translated menu |
+| ----------------------- | --------------------------- |
+| A post, a page or another post type | The translation of the post. The item is left out when the translation is not published. A post that has no language is kept. |
+| A term | The translation of the term. The item is left out when the term has no translation. A term that has no language is kept. |
+| A custom link to the home page | A link to the home page of the language. |
+| A custom link to a page of the site | A link to the translation of the page, when it is published. The fragment (`#team`) is kept. |
+| A custom link to the archive of a translated post type | A link to the archive in the language, with the language that Polylang adds to the path. |
+| Another custom link | The same URL. |
+| The language switcher of Polylang | The same item, with its options. |
+
+An item that is left out takes its children with it. The title, the title attribute and the description of an item are translated, when the item has them. An item with no title of its own shows the title of its target, and that title is already translated, so Føhn leaves it empty. The classes, the link target and the XFN of an item are copied.
+
+### Status of the menus
+
+Føhn stores three meta on the menu that it wrote, as it does for a post: `_foehn_translate_source_digest` (a digest of the items of the source menu: their order, their texts, their target in the language, and the availability of this target), `_foehn_translate_digest` (a digest of the name and the items of the translated menu, as Føhn wrote it) and `_foehn_translate_ai_translated` (`1`). A menu has one status for each location and language:
+
+| Status         | Meaning                                                                                                              | What `menus` does                |
+| -------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `untranslated` | The location has no menu in the language.                                                                            | Creates it.                      |
+| `translated`   | Føhn wrote the menu, and the source menu did not change since.                                                       | Nothing.                         |
+| `outdated`     | Føhn wrote the menu, and the source menu changed since: an item, its order, its text, or the translation or the publication of a target. | Builds the items again.          |
+| `edited`       | A person made the menu, or changed what Føhn wrote (an item, its text, its order or the name of the menu). It has no digest, or another one. | Nothing. It never overwrites it. |
+
+A menu that Føhn builds again keeps its term and its place in the location. The new items are saved before the old ones are deleted, so a failure keeps the old menu. To get a new machine translation of an `edited` menu, delete the menu: the location is then empty in that language.
+
+### Block themes
+
+A block theme keeps its menus in `wp_navigation` posts, with the Navigation block. Føhn does not translate them. Polylang does not translate them either: the post type `wp_navigation` has no language. Make one navigation for each language by hand.
 
 ## Run the translation
 
@@ -255,7 +294,7 @@ The command prints a table with the number of posts for each language and each s
 wp foehn-translate run [--time-limit=<seconds>]
 ```
 
-The command translates the strings, then the terms, then the content, with one time budget: `--time-limit`, or `timeBudget` of `TranslationConfig`. When the budget is spent, it stops after the current batch, and says so. The texts that were translated are in the memory, so the next run goes on from there. Run it from a system cron, for example each hour:
+The command translates the strings, then the terms, then the content, then the menus, with one time budget: `--time-limit`, or `timeBudget` of `TranslationConfig`. When the budget is spent, it stops after the current batch, and says so. The texts that were translated are in the memory, so the next run goes on from there. Run it from a system cron, for example each hour:
 
 ```bash
 0 * * * * cd /var/www/site && wp foehn-translate run --time-limit=600

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Translate\Config\TranslationConfig;
 use Studiometa\Foehn\Translate\Console\ContentCommand;
+use Studiometa\Foehn\Translate\Console\MenusCommand;
+use Studiometa\Foehn\Translate\Tests\Support\FakePolylangOptions;
 use Studiometa\Foehn\Translate\Console\RunCommand;
 use Studiometa\Foehn\Translate\Console\StatusCommand;
 use Studiometa\Foehn\Translate\Console\TermsCommand;
@@ -26,6 +28,7 @@ function commandPost(int $id, string $type = 'page'): WP_Post
 
 beforeEach(function () {
     wp_stub_reset();
+    menuStubsReset();
     $this->wpdb = $GLOBALS['wpdb'] ?? null;
     $GLOBALS['wpdb'] = migrationLockDatabase();
     $GLOBALS['wp_stub_posts'] = [];
@@ -58,6 +61,7 @@ beforeEach(function () {
     termFixture(100, '[fr] Gardens', '', 0, 'genre');
     $GLOBALS['pll_stub_term_translations'][5] = ['en' => 5];
     $GLOBALS['wp_stub_terms'] = ['genre' => [$this->term]];
+    $this->menusCommand = fn(TranslationConfig $config, array $args = []) => new MenusCommand(new WpCli(), $config, translateRun($config))([], $args);
     $this->status = fn(TranslationConfig $config, array $args = []) => new StatusCommand(new WpCli(), $config, translateRun($config))([], $args);
     $this->runCommand = fn(TranslationConfig $config, array $args = []) => new RunCommand(new WpCli(), $config, translateRun($config))([], $args);
 });
@@ -280,5 +284,169 @@ describe('StatusCommand for terms', function () {
         ($this->status)($this->config, ['taxonomy' => 'genre']);
 
         expect(translateCliMessages('error')[0])->toContain('The taxonomy "genre" is not translated');
+    });
+});
+
+/**
+ * A source menu with an item to the page 1, whose French translation is the page 100.
+ */
+function menuCommandFixture(bool $withPost = true): FakePolylangOptions
+{
+    $GLOBALS['wp_stub_registered_menus'] = ['header' => 'Header', 'footer' => 'Footer'];
+    $GLOBALS['wp_stub_menus'] = [1 => menuTerm(1, 'Main menu')];
+
+    if ($withPost) {
+        $GLOBALS['pll_stub_post_translations'][1] = $GLOBALS['pll_stub_post_translations'][100] = ['en' => 1, 'fr' => 100];
+        menuItem(1, 1, ['type' => 'post_type', 'object' => 'page', 'object_id' => 1, 'post_title' => 'Home']);
+    } else {
+        menuItem(1, 1, ['post_title' => 'Home']);
+    }
+
+
+    $options = new FakePolylangOptions(['nav_menus' => ['theme' => ['header' => ['en' => 1]]]]);
+    $GLOBALS['polylang'] = (object) ['options' => $options];
+
+    return $options;
+}
+
+describe('MenusCommand', function () {
+    it('warns when the config has no language', function () {
+        ($this->menusCommand)($this->empty);
+
+        expect(translateCliMessages('warning'))->toBe(['TranslationConfig has no language: there is nothing to translate.']);
+    });
+
+    it('gives the error when the menus cannot be translated', function () {
+        $GLOBALS['pll_stub_languages'] = [];
+
+        ($this->menusCommand)($this->config);
+
+        expect(translateCliMessages('error')[0])->toContain('No multilingual plugin is active');
+    });
+
+    it('translates the menus of the locations that have a source menu', function () {
+        $options = menuCommandFixture();
+
+        ($this->menusCommand)($this->config, ['location' => 'header', 'language' => 'fr', 'limit' => '5']);
+
+        expect(translateCliMessages('log'))->toBe(['1 menu location with a menu in the source language.', 'fr: menu header created.']);
+        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
+        expect($options->values['nav_menus']['theme']['header']['fr'])->toBe(201);
+        expect($options->saved)->toBe(1);
+
+        // The next run has nothing to do.
+        $GLOBALS['wp_stub_calls'] = [];
+        ($this->menusCommand)($this->config);
+
+        expect(translateCliMessages('success'))->toBe(['0 created, 0 updated, 1 up to date, 0 edited by a person, 0 failed.']);
+    });
+
+    it('says locations in the plural, and takes a negative limit as no limit', function () {
+        menuCommandFixture();
+        $GLOBALS['wp_stub_menus'][2] = menuTerm(2, 'Footer menu');
+        $GLOBALS['polylang']->options->values['nav_menus']['theme']['footer']['en'] = 2;
+
+        ($this->menusCommand)($this->config, ['limit' => '-3']);
+
+        expect(translateCliMessages('log')[0])->toBe('2 menu locations with a menu in the source language.');
+        expect(translateCliMessages('success'))->toBe(['2 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
+    });
+
+    it('stops at the limit', function () {
+        menuCommandFixture();
+        $GLOBALS['wp_stub_menus'][2] = menuTerm(2, 'Footer menu');
+        $GLOBALS['polylang']->options->values['nav_menus']['theme']['footer']['en'] = 2;
+
+        ($this->menusCommand)($this->config, ['limit' => '1']);
+
+        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
+        expect(translateCliMessages('warning')[0])->toContain('The limit of 1 translations is reached');
+    });
+
+    it('gives the error for a location that the theme does not have, or a language that is not configured', function () {
+        menuCommandFixture();
+
+        ($this->menusCommand)($this->config, ['location' => 'sidebar']);
+        ($this->menusCommand)($this->config, ['language' => 'xx']);
+
+        expect(translateCliMessages('error')[0])->toBe('The theme has no menu location "sidebar". Its locations: header, footer.');
+        expect(translateCliMessages('error'))->toHaveCount(2);
+
+        $GLOBALS['wp_stub_registered_menus'] = [];
+        ($this->menusCommand)($this->config, ['location' => 'sidebar']);
+
+        expect(translateCliMessages('error')[2])->toContain('Its locations: none.');
+    });
+
+    it('does nothing while another run holds the lock', function () {
+        menuCommandFixture();
+        new RunLock()->acquire(time());
+
+        ($this->menusCommand)($this->config);
+
+        expect(translateCliMessages('success'))->toBe([]);
+    });
+
+    it('counts a failed menu', function () {
+        menuCommandFixture();
+        $GLOBALS['wp_stub_create_menu'] = new WP_Error('menu_exists', 'The menu exists.');
+
+        ($this->menusCommand)($this->config);
+
+        expect(translateCliMessages('success'))->toBe(['0 created, 0 updated, 0 up to date, 0 edited by a person, 1 failed.']);
+        expect(translateCliMessages('warning')[0])->toContain('fr: menu header failed: ');
+
+        unset($GLOBALS['wp_stub_create_menu']);
+    });
+});
+
+describe('StatusCommand for menus', function () {
+    it('shows the menus by location and language', function () {
+        menuCommandFixture();
+
+        ($this->status)($this->config);
+
+        $tables = wp_stub_get_calls('wp_cli_table');
+        $table = end($tables)['args'];
+
+        expect($table['fields'])->toBe(['location', 'language', 'status']);
+        expect($table['items'])->toBe([['location' => 'header', 'language' => 'fr', 'status' => 'untranslated']]);
+        expect(translateCliMessages('log'))->toContain('1 menu location with a menu in the source language.');
+
+        ($this->menusCommand)($this->config);
+        $GLOBALS['wp_stub_calls'] = [];
+        ($this->status)($this->config);
+        $tables = wp_stub_get_calls('wp_cli_table');
+
+        expect(end($tables)['args']['items'][0]['status'])->toBe('translated');
+    });
+
+    it('does not show the menus with a post type or a taxonomy', function () {
+        menuCommandFixture();
+
+        ($this->status)($this->config, ['post-type' => 'page']);
+        ($this->status)($this->config, ['taxonomy' => 'genre']);
+
+        expect(implode(' ', translateCliMessages('log')))->not->toContain('menu location');
+    });
+
+    it('does not show the menus without Polylang writing', function () {
+        menuCommandFixture();
+        $GLOBALS['pll_stub_languages'] = [];
+
+        ($this->status)($this->config);
+
+        expect(implode(' ', translateCliMessages('log')))->not->toContain('menu location');
+    });
+});
+
+describe('RunCommand for menus', function () {
+    it('translates the menus after the content', function () {
+        menuCommandFixture(false);
+
+        ($this->runCommand)($this->config);
+
+        expect(translateCliMessages('success'))->toBe(['3 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
+        expect(translateCliMessages('log'))->toContain('fr: menu header created.');
     });
 });
