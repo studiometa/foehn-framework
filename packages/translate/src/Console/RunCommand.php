@@ -13,16 +13,17 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
 
 #[AsCliCommand(
     name: 'run',
-    description: 'Translate the strings, the terms, the content and the menus within a time budget',
+    description: 'Translate the strings, the terms, the options, the content and the menus within a time budget',
     longDescription: <<<'DOC'
         ## DESCRIPTION
 
-        Translates the strings of the theme, then the terms, then the content, then the menus, with one time
-        budget. The terms come before the content, so that the translated posts get the translated terms. The
+        Translates the strings of the theme, then the terms, then the options (the strings of Polylang and the
+        translatable settings), then the content, then the menus, with one time budget. The terms come before the
+        content, so that the translated posts get the translated terms. The
         menus come after the content, because their items point to the translated posts. It stops cleanly when
         the budget is spent, and the next run goes on from there. Only one run works at a time.
 
-        Run it from a system cron. The terms, the content and the menus need Polylang: with another plugin, only the strings
+        Run it from a system cron. The terms, the options, the content and the menus need Polylang: with another plugin, only the strings
         are translated.
 
         ## OPTIONS

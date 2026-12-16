@@ -14,13 +14,13 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
 
 #[AsCliCommand(
     name: 'status',
-    description: 'Show the translation status of the posts, the terms and the menus',
+    description: 'Show the translation status of the posts, the terms, the options and the menus',
     longDescription: <<<'DOC'
         ## DESCRIPTION
 
         Counts the published posts and the terms of the source language by status in each language of
         TranslationConfig, and lists the ids of the outdated posts and terms. The terms are counted by taxonomy. The
-        menus are listed by theme location and language, with their status. They need Polylang.
+        options (the strings of Polylang and the translatable settings) are counted by kind. The menus are listed by theme location and language, with their status. They need Polylang.
 
         untranslated: there is no translation. translated: the translation is as the machine wrote it, and
         the source did not change. outdated: the source changed since. edited: a person wrote or changed the
@@ -29,10 +29,10 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
         ## OPTIONS
 
         [--post-type=<type>]
-        : The post type. Default: each translated public post type. With this option and no --taxonomy, the terms and the menus are not shown.
+        : The post type. Default: each translated public post type. With this option and no --taxonomy, the terms, the options and the menus are not shown.
 
         [--taxonomy=<taxonomy>]
-        : The taxonomy. Default: each translated taxonomy. With this option and no --post-type, the posts and the menus are not shown.
+        : The taxonomy. Default: each translated taxonomy. With this option and no --post-type, the posts, the options and the menus are not shown.
 
         ## EXAMPLES
 
@@ -67,12 +67,15 @@ final readonly class StatusCommand implements CliCommandInterface
             ($assocArgs['post-type'] ?? null) === null
             && ($assocArgs['taxonomy'] ?? null) === null
             && $this->run->contentProblem() === null;
+        $showOptions = $showMenus;
 
         try {
             $posts = $showPosts ? $this->run->sources($assocArgs['post-type'] ?? null) : [];
             $statuses = $this->run->statuses($targets, $posts);
             $terms = $showTerms ? $this->run->termSources($assocArgs['taxonomy'] ?? null) : [];
             $termStatuses = $this->run->termStatuses($targets, $terms);
+            $options = $showOptions ? $this->run->optionSources() : [];
+            $optionStatuses = $this->run->optionStatuses($targets, $options);
             $menuStatuses = $showMenus ? $this->run->menuStatuses($targets, $this->run->menuSources()) : [];
         } catch (InvalidArgumentException $exception) {
             $this->cli->error($exception->getMessage());
@@ -99,6 +102,10 @@ final readonly class StatusCommand implements CliCommandInterface
 
         if ($showTerms) {
             $this->terms($terms, $termStatuses);
+        }
+
+        if ($showOptions) {
+            $this->options($options, $optionStatuses);
         }
 
         if ($showMenus) {
@@ -132,6 +139,31 @@ final readonly class StatusCommand implements CliCommandInterface
     }
 
     /**
+     * @param list<string> $options
+     * @param array<string, array<string, array<string, list<string>>>> $optionStatuses
+     */
+    private function options(array $options, array $optionStatuses): void
+    {
+        $this->cli->log(sprintf(
+            '%d option%s in the source language.',
+            count($options),
+            count($options) === 1 ? '' : 's',
+        ));
+
+        $rows = [];
+
+        foreach ($optionStatuses as $kind => $byLanguage) {
+            foreach ($byLanguage as $code => $byStatus) {
+                $rows[] = ['kind' => $kind, 'language' => $code] + $this->counts($byStatus);
+            }
+        }
+
+        if ($rows !== []) {
+            $this->cli->table($rows, ['kind', 'language', ...array_column(Status::cases(), 'value')]);
+        }
+    }
+
+    /**
      * @param array<string, array<string, Status>> $menuStatuses
      */
     private function menus(array $menuStatuses): void
@@ -161,7 +193,7 @@ final readonly class StatusCommand implements CliCommandInterface
     }
 
     /**
-     * @param array<string, list<int>> $byStatus
+     * @param array<string, list<int|string>> $byStatus
      *
      * @return array<string, int>
      */
