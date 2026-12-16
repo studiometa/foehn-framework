@@ -99,6 +99,40 @@ if (!function_exists('pll_get_term_translations')) {
     }
 }
 
+if (!function_exists('pll_set_post_language')) {
+    function pll_set_post_language(int $post_id, string $lang): void
+    {
+        wp_stub_record('pll_set_post_language', compact('post_id', 'lang'));
+    }
+}
+
+if (!function_exists('pll_set_term_language')) {
+    function pll_set_term_language(int $term_id, string $lang): void
+    {
+        wp_stub_record('pll_set_term_language', compact('term_id', 'lang'));
+    }
+}
+
+if (!function_exists('pll_save_post_translations')) {
+    /**
+     * @param array<string, int> $arr
+     */
+    function pll_save_post_translations(array $arr): void
+    {
+        wp_stub_record('pll_save_post_translations', compact('arr'));
+    }
+}
+
+if (!function_exists('pll_save_term_translations')) {
+    /**
+     * @param array<string, int> $arr
+     */
+    function pll_save_term_translations(array $arr): void
+    {
+        wp_stub_record('pll_save_term_translations', compact('arr'));
+    }
+}
+
 if (!function_exists('pll_the_languages')) {
     /**
      * The raw switcher of Polylang, with only the keys that Føhn reads.

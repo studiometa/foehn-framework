@@ -117,11 +117,25 @@ final readonly class Wpml implements Multilingual
     }
 
     /**
-     * The translation of the object in each active language, from `wpml_object_id`,
-     * which gives null in a language without a translation. WPML keeps the link to a
-     * draft too, but a visitor cannot open it.
+     * WPML keeps the link to a draft too, but a visitor cannot open it.
      */
     public function translations(WP_Post|WP_Term $object): array
+    {
+        if ($object instanceof WP_Term) {
+            return $this->allTranslations($object);
+        }
+
+        return array_filter(
+            $this->allTranslations($object),
+            static fn(int $id): bool => get_post_status($id) === 'publish',
+        );
+    }
+
+    /**
+     * The translation of the object in each active language, from `wpml_object_id`,
+     * which gives null in a language without a translation.
+     */
+    public function allTranslations(WP_Post|WP_Term $object): array
     {
         if ($this->language($object) === null) {
             return [];
@@ -136,10 +150,6 @@ final readonly class Wpml implements Multilingual
             $translation = apply_filters('wpml_object_id', $id, $type, false, $language);
 
             if (!is_numeric($translation) || (int) $translation <= 0) {
-                continue;
-            }
-
-            if ($object instanceof WP_Post && get_post_status((int) $translation) !== 'publish') {
                 continue;
             }
 

@@ -21,7 +21,16 @@ final class BlockAttributeSchema
     /**
      * UI-only keys, stripped before the schema reaches WordPress.
      */
-    private const array UI_KEYS = ['control', 'label', 'help', 'placeholder', 'options', 'allowedTypes', 'postTypes'];
+    private const array UI_KEYS = [
+        'control',
+        'label',
+        'help',
+        'placeholder',
+        'options',
+        'allowedTypes',
+        'postTypes',
+        'translatable',
+    ];
 
     /**
      * Controls the editor knows how to render.
@@ -83,6 +92,19 @@ final class BlockAttributeSchema
     }
 
     /**
+     * Get the attributes a translation tool can translate, with their format.
+     *
+     * @see TranslatableAttributes
+     *
+     * @param array<string, array<string, mixed>> $attributes
+     * @return array<string, 'text'|'html'>
+     */
+    public static function translatableAttributes(array $attributes): array
+    {
+        return TranslatableAttributes::of($attributes);
+    }
+
+    /**
      * Get the editor field descriptors, one per attribute, in schema order.
      *
      * The schema `type` travels with the descriptor because the control alone does not
@@ -136,7 +158,7 @@ final class BlockAttributeSchema
      *
      * @param array<string, mixed> $schema
      */
-    private static function resolveControl(array $schema, string $name): ?string
+    public static function resolveControl(array $schema, string $name): ?string
     {
         /** @var mixed $control */
         $control = $schema['control'] ?? null;

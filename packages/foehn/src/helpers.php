@@ -86,6 +86,19 @@ if (!function_exists('Studiometa\Foehn\multilingual')) {
     }
 }
 
+if (!function_exists('Studiometa\Foehn\multilingualWriter')) {
+    /**
+     * The writer of the multilingual plugin of the site, or null when the plugin has none.
+     *
+     * Only the Polylang adapter writes, so this gives it when Polylang is active, and
+     * null with WPML or on a site with one language.
+     */
+    function multilingualWriter(): ?Contracts\MultilingualWriter
+    {
+        return Integrations\Polylang\Polylang::isActive() ? new Integrations\Polylang\Polylang() : null;
+    }
+}
+
 if (!function_exists('Studiometa\Foehn\languages')) {
     /**
      * The language switcher of the current request, for the theme to write its own markup.

@@ -118,6 +118,20 @@ describe('Wpml', function () {
         expect($this->wpml->translations($post))->toBe(['en' => 10, 'fr' => 11]);
     });
 
+    it('gives the translations of a post whatever their status', function () {
+        $draft = new WP_Post();
+        $draft->ID = 13;
+        $draft->post_status = 'draft';
+        $GLOBALS['wp_stub_posts'][13] = $draft;
+        $GLOBALS['wpml_stub_post_translations'][10] = ['en' => 10, 'fr' => 13];
+        $post = new WP_Post();
+        $post->ID = 10;
+        $post->post_type = 'post';
+
+        expect($this->wpml->allTranslations($post))->toBe(['en' => 10, 'fr' => 13]);
+        expect($this->wpml->translations($post))->toBe(['en' => 10]);
+    });
+
     it('gives the translations of a term', function () {
         $GLOBALS['wpml_stub_term_translations'][5] = ['en' => 5, 'fr' => 6];
         $term = new WP_Term();

@@ -113,6 +113,14 @@ it('shows no switcher on a page without a translation', function () {
     expect(polylangSwitcher('/sample-page/'))->toBe([]);
 });
 
+it('writes the language and the links of posts, and reads them whatever their status', function () {
+    $result = json_decode((string) Site::wp(POLYLANG . ' writer'), true);
+
+    expect($result['language'] ?? null)->toBe('fr');
+    expect($result['all'] ?? null)->toBe($result['ids'] ?? false);
+    expect($result['published'] ?? null)->toBe([]);
+});
+
 it('purges the translations of a saved post', function () {
     smokeWarm('/fr/bonjour/');
     expect(is_file(Site::cacheFile('/fr/bonjour/')))->toBeTrue('nothing was stored to purge');

@@ -5,18 +5,20 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Integrations\Polylang;
 
 use Studiometa\Foehn\Contracts\Multilingual;
+use Studiometa\Foehn\Contracts\MultilingualWriter;
 use WP_Post;
 use WP_Term;
 
 /**
- * The {@see Multilingual} contract, answered by Polylang through its `pll_*` functions.
+ * The {@see Multilingual} and {@see MultilingualWriter} contracts, answered by Polylang
+ * through its `pll_*` functions.
  *
  * Polylang is a plugin of the site, never a dependency of the framework. Free Polylang
  * is enough: Føhn calls only the functions of its public API.
  *
  * @see https://polylang.pro/doc/function-reference/
  */
-final readonly class Polylang implements Multilingual
+final readonly class Polylang implements Multilingual, MultilingualWriter
 {
     /**
      * Whether Polylang is loaded and has at least one language.
@@ -83,15 +85,46 @@ final readonly class Polylang implements Multilingual
 
     public function translations(WP_Post|WP_Term $object): array
     {
+        $translations = $this->allTranslations($object);
+
         if ($object instanceof WP_Term) {
-            return array_map(intval(...), pll_get_term_translations($object->term_id));
+            return $translations;
         }
 
         // Polylang keeps the link to a draft too, but a visitor cannot open it.
-        return array_filter(
-            array_map(intval(...), pll_get_post_translations($object->ID)),
-            static fn(int $id): bool => get_post_status($id) === 'publish',
+        return array_filter($translations, static fn(int $id): bool => get_post_status($id) === 'publish');
+    }
+
+    public function allTranslations(WP_Post|WP_Term $object): array
+    {
+        return array_map(
+            intval(...),
+            $object instanceof WP_Term
+                ? pll_get_term_translations($object->term_id)
+                : pll_get_post_translations($object->ID),
         );
+    }
+
+    public function setLanguage(WP_Post|WP_Term $object, string $code): void
+    {
+        if ($object instanceof WP_Term) {
+            pll_set_term_language($object->term_id, $code);
+
+            return;
+        }
+
+        pll_set_post_language($object->ID, $code);
+    }
+
+    public function linkTranslations(array $codeToId, string $type): void
+    {
+        if ($type === 'term') {
+            pll_save_term_translations($codeToId);
+
+            return;
+        }
+
+        pll_save_post_translations($codeToId);
     }
 
     public function url(string $language): string

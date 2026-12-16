@@ -68,6 +68,16 @@ interface Multilingual
     public function translations(WP_Post|WP_Term $object): array;
 
     /**
+     * The translations of a post or a term, the object itself included, as code => id,
+     * whatever their status: drafts, pending and private posts too. A tool that reads
+     * or writes content, such as a machine translation, needs them. A visitor needs
+     * {@see self::translations()}.
+     *
+     * @return array<string, int>
+     */
+    public function allTranslations(WP_Post|WP_Term $object): array;
+
+    /**
      * The URL of the home page of a language.
      */
     public function url(string $language): string;

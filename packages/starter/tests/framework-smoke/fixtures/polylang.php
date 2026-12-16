@@ -11,6 +11,9 @@ declare(strict_types=1);
  *   `hello-world`.
  * - `setting <lang> <translation>`: a translatable setting, `Hello` in English and
  *   the translation in French, read in a language.
+ * - `writer`: two draft posts made with `multilingualWriter()`, one for each language and
+ *   linked as translations. Prints, as JSON, their languages and what `allTranslations()`
+ *   and `translations()` give for the English one. Removes the posts.
  * - `teardown`: removes the French post, the smoke projects and the languages.
  *
  * Prints one line, because `Site::wp()` hands back the last line.
@@ -79,6 +82,32 @@ switch ($args[0] ?? '') {
 
         delete_option('smoke_tagline');
         delete_option('smoke_tagline_fr');
+        break;
+
+    case 'writer':
+        $writer = Studiometa\Foehn\multilingualWriter();
+        $multilingual = Studiometa\Foehn\multilingual();
+        $ids = [];
+
+        foreach (['en', 'fr'] as $language) {
+            $ids[$language] = wp_insert_post(['post_title' => 'Smoke ' . $language, 'post_status' => 'draft']);
+            $writer->setLanguage(get_post($ids[$language]), $language);
+        }
+
+        $writer->linkTranslations($ids, 'post');
+        $english = get_post($ids['en']);
+
+        echo json_encode([
+            'ids' => $ids,
+            'language' => $multilingual->language(get_post($ids['fr'])),
+            'all' => $multilingual->allTranslations($english),
+            'published' => $multilingual->translations($english),
+        ]);
+
+        foreach ($ids as $id) {
+            wp_delete_post($id, true);
+        }
+
         break;
 
     case 'teardown':

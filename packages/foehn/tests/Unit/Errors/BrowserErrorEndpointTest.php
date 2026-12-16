@@ -97,6 +97,11 @@ function browserErrorMultilingual(array $urls): Multilingual
             return [];
         }
 
+        public function allTranslations(WP_Post|WP_Term $object): array
+        {
+            return [];
+        }
+
         public function url(string $language): string
         {
             return $this->urls[$language];

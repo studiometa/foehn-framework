@@ -382,3 +382,31 @@ describe('BlockAttributeSchema richtext and placeholder', function () {
         expect(BlockAttributeSchema::toRegistration($schema)['title'])->toBe(['type' => 'string']);
     });
 });
+
+describe('BlockAttributeSchema::translatableAttributes', function () {
+    it('lists the text, textarea and richtext attributes with their format', function () {
+        expect(BlockAttributeSchema::translatableAttributes([
+            'title' => ['type' => 'string'],
+            'summary' => ['type' => 'string', 'control' => 'textarea'],
+            'caption' => ['type' => 'string', 'control' => 'richtext'],
+            'size' => ['type' => 'string', 'enum' => ['s', 'l']],
+            'visible' => ['type' => 'boolean'],
+            'count' => ['type' => 'integer'],
+            'image' => ['type' => 'integer', 'control' => 'image'],
+        ]))->toBe(['title' => 'text', 'summary' => 'text', 'caption' => 'html']);
+    });
+
+    it('leaves out an attribute that opts out', function () {
+        expect(BlockAttributeSchema::translatableAttributes([
+            'title' => ['type' => 'string'],
+            'slug' => ['type' => 'string', 'translatable' => false],
+            'code' => ['type' => 'string', 'control' => 'richtext', 'translatable' => false],
+        ]))->toBe(['title' => 'text']);
+    });
+
+    it('keeps translatable out of the registration', function () {
+        expect(BlockAttributeSchema::toRegistration([
+            'slug' => ['type' => 'string', 'translatable' => false],
+        ])['slug'])->toBe(['type' => 'string']);
+    });
+});
