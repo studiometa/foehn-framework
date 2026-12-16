@@ -1,256 +1,256 @@
 {
-    "//": "Pins for the Bergamot engine and its models. `engine.tag` and the binary hashes are set by the bergamot-engine workflow. Models come from Mozilla Remote Settings (collection translations-models). Attachments are served as they are: no compression. A file can set `compression: gzip` and the plugin decompresses it.",
-    "engine": {
-        "tag": null,
-        "repository": "studiometa/foehn-framework",
-        "url": "https://github.com/studiometa/foehn-framework/releases/download/{tag}/{file}",
-        "binaries": {
-            "linux-x86_64": {
-                "file": "foehn-bergamot-linux-x86_64",
-                "sha256": null
-            },
-            "linux-arm64": {
-                "file": "foehn-bergamot-linux-arm64",
-                "sha256": null
-            }
-        }
-    },
-    "models": {
-        "source": "https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models/records",
-        "url": "https://firefox-settings-attachments.cdn.mozilla.net/{location}",
-        "pairs": {
-            "en-fr": {
-                "version": "2.0",
-                "files": [
-                    {
-                        "role": "model",
-                        "name": "model.enfr.intgemm.alphas.bin",
-                        "id": "32e897a1-335d-4479-b9d4-60e7b867931c",
-                        "location": "main-workspace/translations-models/e0d7f3ee-163a-4b0a-8e44-8b208b39477d.bin",
-                        "sha256": "6322e296d4fecfe395a8d5723da4ec37ecbe6d7613bb1dfcf4b28e2a47498b68",
-                        "size": 31561787
-                    },
-                    {
-                        "role": "lex",
-                        "name": "lex.50.50.enfr.s2t.bin",
-                        "id": "644b16c2-5314-4c3c-b3fd-b7ad82cdb060",
-                        "location": "main-workspace/translations-models/293d1823-ff05-48c9-837b-cff8fd33f197.bin",
-                        "sha256": "2585ed98d3af0bc949865aedeb390493d591f56870814376e73e4144c41ed059",
-                        "size": 4372936
-                    },
-                    {
-                        "role": "vocab",
-                        "name": "vocab.enfr.spm",
-                        "id": "9520d129-61b2-42dd-b823-bf012a4cb12b",
-                        "location": "main-workspace/translations-models/c7c1bcf3-71f6-425a-a6ed-403bd9a0a759.spm",
-                        "sha256": "783abf3abe075afdf8d85d233994bef2c3a064e935ab1bed946820aff6ac002a",
-                        "size": 814404
-                    }
-                ]
-            },
-            "fr-en": {
-                "version": "2.0",
-                "files": [
-                    {
-                        "role": "model",
-                        "name": "model.fren.intgemm.alphas.bin",
-                        "id": "c17f1314-6d24-477b-b253-66fcba910091",
-                        "location": "main-workspace/translations-models/8ef78b1c-df6c-49fc-8cae-cf8c0c2a6630.bin",
-                        "sha256": "15f997bc0d13808b0b0fbd0786e684a3c8a52adcd8071844b76123fdacbf2b90",
-                        "size": 31561787
-                    },
-                    {
-                        "role": "lex",
-                        "name": "lex.50.50.fren.s2t.bin",
-                        "id": "a39f1d28-96ab-4b7e-860b-ec53bd646b78",
-                        "location": "main-workspace/translations-models/c4d99496-81bf-480f-b0bb-3aebacdcbe8e.bin",
-                        "sha256": "87c6752ea908f5f0347c10ac0cf7d80d9c2f4f20c81c90168f3e8230b56d4440",
-                        "size": 4824120
-                    },
-                    {
-                        "role": "vocab",
-                        "name": "vocab.fren.spm",
-                        "id": "0aa86c2a-190c-4007-8e55-89ec6be82f93",
-                        "location": "main-workspace/translations-models/11ecb9da-60dd-4b39-aa12-27883099294b.spm",
-                        "sha256": "783abf3abe075afdf8d85d233994bef2c3a064e935ab1bed946820aff6ac002a",
-                        "size": 814404
-                    }
-                ]
-            },
-            "en-de": {
-                "version": "2.1",
-                "files": [
-                    {
-                        "role": "model",
-                        "name": "model.ende.intgemm.alphas.bin",
-                        "id": "3a513a7f-4454-4b28-9669-30545c0706d6",
-                        "location": "main-workspace/translations-models/23db71e7-b6d9-45eb-a47d-0290d7d8ef63.bin",
-                        "sha256": "8df29d9494d19f47fd5d97c6a73474c6f657e9f81c1a607c431d02befdf3810f",
-                        "size": 31561787
-                    },
-                    {
-                        "role": "lex",
-                        "name": "lex.50.50.ende.s2t.bin",
-                        "id": "a264afdc-1fee-4f1e-8ce1-37283a63e1ac",
-                        "location": "main-workspace/translations-models/bc072b1a-7749-43f7-9fe0-34a6dff10c4a.bin",
-                        "sha256": "7ed39f1cffbd68a27ddf05bbfe068de2060f1d7e69f1a20e27ae923551dd7393",
-                        "size": 4347672
-                    },
-                    {
-                        "role": "vocab",
-                        "name": "vocab.ende.spm",
-                        "id": "56e6bb15-475e-486b-866d-6efd41c9c709",
-                        "location": "main-workspace/translations-models/261225ea-5a52-455b-981c-7d09c6e6da3c.spm",
-                        "sha256": "69f730becafa48e3bb2c244eab66456877c08959a02f2bd5519b5a3088b62f9c",
-                        "size": 810073
-                    }
-                ]
-            },
-            "de-en": {
-                "version": "2.0",
-                "files": [
-                    {
-                        "role": "model",
-                        "name": "model.deen.intgemm.alphas.bin",
-                        "id": "37828762-4d80-43ad-9b46-497600ea1e7f",
-                        "location": "main-workspace/translations-models/f44b1b1b-9df6-4ece-971e-0e5ce96fae54.bin",
-                        "sha256": "3e6f7c2c2425d10824797270b382bee718ff34af2cab9308841c82ca46dc6f20",
-                        "size": 31561787
-                    },
-                    {
-                        "role": "lex",
-                        "name": "lex.50.50.deen.s2t.bin",
-                        "id": "f48d3fb9-4035-4c9a-bd82-3caa3b9bef16",
-                        "location": "main-workspace/translations-models/d0e4efcb-6145-43db-a69e-568904cc2925.bin",
-                        "sha256": "113b98460468360cca68c042e1cddf49c4e1931cbb975ed04349c9a3bd607010",
-                        "size": 4945796
-                    },
-                    {
-                        "role": "vocab",
-                        "name": "vocab.deen.spm",
-                        "id": "b0af2346-d6d0-4d01-8e01-7a31f462160a",
-                        "location": "main-workspace/translations-models/8ad4d93e-21e6-4862-81d5-c1c3a7d0767b.spm",
-                        "sha256": "69f730becafa48e3bb2c244eab66456877c08959a02f2bd5519b5a3088b62f9c",
-                        "size": 810073
-                    }
-                ]
-            },
-            "en-es": {
-                "version": "2.1",
-                "files": [
-                    {
-                        "role": "model",
-                        "name": "model.enes.intgemm.alphas.bin",
-                        "id": "d17ea90a-7f6d-47de-aa89-841071f4f663",
-                        "location": "main-workspace/translations-models/a4ba0e94-16de-4058-9a44-5bbbbb3c8640.bin",
-                        "sha256": "3b1c399511c01c84c36fae5c0524df44096288efdc8236e182b5c97d7ad2244c",
-                        "size": 31561787
-                    },
-                    {
-                        "role": "lex",
-                        "name": "lex.50.50.enes.s2t.bin",
-                        "id": "be70b2b3-f4de-4a7d-8f8f-938bfcb7169e",
-                        "location": "main-workspace/translations-models/1834a61e-0331-4c4a-bbc0-dda02afa8188.bin",
-                        "sha256": "7d51237c0a07027dcd61643cfbbb0f8c48597d19907ef53d2cae9d6bec2cf25c",
-                        "size": 4198436
-                    },
-                    {
-                        "role": "vocab",
-                        "name": "vocab.enes.spm",
-                        "id": "138002a2-9869-4ea3-8626-35a0b54adbd7",
-                        "location": "main-workspace/translations-models/170634fd-511a-4a28-b723-0a1025c67feb.spm",
-                        "sha256": "5ae254fa9b15aa182e70fd2a6186b1333c63a29a48043a9224c6aa4fcac058ad",
-                        "size": 816054
-                    }
-                ]
-            },
-            "es-en": {
-                "version": "2.0",
-                "files": [
-                    {
-                        "role": "model",
-                        "name": "model.esen.intgemm.alphas.bin",
-                        "id": "81134968-ebdb-41f0-bf23-bf95f796b491",
-                        "location": "main-workspace/translations-models/d7256ea9-7731-4f15-866c-62998eef93b9.bin",
-                        "sha256": "4aed7734152ae0045d1a69ae49c86cfda18f53c61f90e95e1d1de1c7c7c3b033",
-                        "size": 31561787
-                    },
-                    {
-                        "role": "lex",
-                        "name": "lex.50.50.esen.s2t.bin",
-                        "id": "521d7a12-4fa0-44cb-8fce-7364046dbdb2",
-                        "location": "main-workspace/translations-models/a55a9cf2-8a8c-4942-a528-91e93d081746.bin",
-                        "sha256": "e2610211d3b9577d012638fe7e7e74ed7b4b708ce96b9e792e67c282a6492daa",
-                        "size": 4636248
-                    },
-                    {
-                        "role": "vocab",
-                        "name": "vocab.esen.spm",
-                        "id": "c5072437-0234-48c1-ac78-dbe50715bcc8",
-                        "location": "main-workspace/translations-models/8695cc3d-7897-4c29-808b-bc983a93d1cd.spm",
-                        "sha256": "5ae254fa9b15aa182e70fd2a6186b1333c63a29a48043a9224c6aa4fcac058ad",
-                        "size": 816054
-                    }
-                ]
-            },
-            "en-it": {
-                "version": "2.1",
-                "files": [
-                    {
-                        "role": "model",
-                        "name": "model.enit.intgemm.alphas.bin",
-                        "id": "6288df07-41c1-4f9e-ac49-6f0ca27ef021",
-                        "location": "main-workspace/translations-models/29ae0d70-5e37-49e8-8da6-3e2c58da61d1.bin",
-                        "sha256": "248f47568788ecc351da7e5e07064d4153b4f71e011364ae2c931ffeec4d1cc2",
-                        "size": 31561787
-                    },
-                    {
-                        "role": "lex",
-                        "name": "lex.50.50.enit.s2t.bin",
-                        "id": "4bfeb523-1b89-48fa-b645-32d06bf43c37",
-                        "location": "main-workspace/translations-models/3730ff60-2291-4c87-888d-2dc4593b20db.bin",
-                        "sha256": "8b21914804625b2777dae7fdb636eb78f02a3eb8b7bceaa50f29ac740961da93",
-                        "size": 4133192
-                    },
-                    {
-                        "role": "vocab",
-                        "name": "vocab.enit.spm",
-                        "id": "993accf5-ec02-4e95-8d93-88fa8fa1b4e5",
-                        "location": "main-workspace/translations-models/d9d5ffa9-b919-4491-9ab6-3dec34459768.spm",
-                        "sha256": "3ef0211d4ae6db21440892f180f2019fe2bfc110a330ffa9d2eca9665e4f2bc5",
-                        "size": 812724
-                    }
-                ]
-            },
-            "it-en": {
-                "version": "2.0",
-                "files": [
-                    {
-                        "role": "model",
-                        "name": "model.iten.intgemm.alphas.bin",
-                        "id": "c6465a68-e22f-4cf3-ac49-b1a740ee98c7",
-                        "location": "main-workspace/translations-models/a6e3de84-6612-4546-a4ef-b658ee23ca08.bin",
-                        "sha256": "21b70978ce2f3b4da7a06b5de86a09abe3acd30b9eee1b2ebb3582b9bad790bf",
-                        "size": 31561787
-                    },
-                    {
-                        "role": "lex",
-                        "name": "lex.50.50.iten.s2t.bin",
-                        "id": "89c47e2d-0cb0-472c-8295-6e4b908b44e7",
-                        "location": "main-workspace/translations-models/122ac310-0f7b-40d5-b49d-bcee81077c85.bin",
-                        "sha256": "0700d6d70b30490e68ff9deca0b45b80310745b491855bde3a13e1692d0cbce1",
-                        "size": 4713616
-                    },
-                    {
-                        "role": "vocab",
-                        "name": "vocab.iten.spm",
-                        "id": "bc2ecd3b-3cdc-481c-8acb-ac44368e4c15",
-                        "location": "main-workspace/translations-models/51b5a437-9daa-481e-a9bc-311f2b3f490c.spm",
-                        "sha256": "3ef0211d4ae6db21440892f180f2019fe2bfc110a330ffa9d2eca9665e4f2bc5",
-                        "size": 812724
-                    }
-                ]
-            }
-        }
+  "//": "Pins for the Bergamot engine and its models. `engine.tag` and the binary hashes are set by the bergamot-engine workflow. Models come from Mozilla Remote Settings (collection translations-models). Attachments are served as they are: no compression. A file can set `compression: gzip` and the plugin decompresses it.",
+  "engine": {
+    "tag": "bergamot-engine-1",
+    "repository": "studiometa/foehn-framework",
+    "url": "https://github.com/studiometa/foehn-framework/releases/download/{tag}/{file}",
+    "binaries": {
+      "linux-x86_64": {
+        "file": "foehn-bergamot-linux-x86_64",
+        "sha256": "721ede756a2858adea2b6c943fc570f646e31415d814fe239d4b6d6ea1db5ff8"
+      },
+      "linux-arm64": {
+        "file": "foehn-bergamot-linux-arm64",
+        "sha256": "942eb2deb140ef5cf45dfcf5739d7213b5905259c6815e03c745ce9b23a4f401"
+      }
     }
+  },
+  "models": {
+    "source": "https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models/records",
+    "url": "https://firefox-settings-attachments.cdn.mozilla.net/{location}",
+    "pairs": {
+      "en-fr": {
+        "version": "2.0",
+        "files": [
+          {
+            "role": "model",
+            "name": "model.enfr.intgemm.alphas.bin",
+            "id": "32e897a1-335d-4479-b9d4-60e7b867931c",
+            "location": "main-workspace/translations-models/e0d7f3ee-163a-4b0a-8e44-8b208b39477d.bin",
+            "sha256": "6322e296d4fecfe395a8d5723da4ec37ecbe6d7613bb1dfcf4b28e2a47498b68",
+            "size": 31561787
+          },
+          {
+            "role": "lex",
+            "name": "lex.50.50.enfr.s2t.bin",
+            "id": "644b16c2-5314-4c3c-b3fd-b7ad82cdb060",
+            "location": "main-workspace/translations-models/293d1823-ff05-48c9-837b-cff8fd33f197.bin",
+            "sha256": "2585ed98d3af0bc949865aedeb390493d591f56870814376e73e4144c41ed059",
+            "size": 4372936
+          },
+          {
+            "role": "vocab",
+            "name": "vocab.enfr.spm",
+            "id": "9520d129-61b2-42dd-b823-bf012a4cb12b",
+            "location": "main-workspace/translations-models/c7c1bcf3-71f6-425a-a6ed-403bd9a0a759.spm",
+            "sha256": "783abf3abe075afdf8d85d233994bef2c3a064e935ab1bed946820aff6ac002a",
+            "size": 814404
+          }
+        ]
+      },
+      "fr-en": {
+        "version": "2.0",
+        "files": [
+          {
+            "role": "model",
+            "name": "model.fren.intgemm.alphas.bin",
+            "id": "c17f1314-6d24-477b-b253-66fcba910091",
+            "location": "main-workspace/translations-models/8ef78b1c-df6c-49fc-8cae-cf8c0c2a6630.bin",
+            "sha256": "15f997bc0d13808b0b0fbd0786e684a3c8a52adcd8071844b76123fdacbf2b90",
+            "size": 31561787
+          },
+          {
+            "role": "lex",
+            "name": "lex.50.50.fren.s2t.bin",
+            "id": "a39f1d28-96ab-4b7e-860b-ec53bd646b78",
+            "location": "main-workspace/translations-models/c4d99496-81bf-480f-b0bb-3aebacdcbe8e.bin",
+            "sha256": "87c6752ea908f5f0347c10ac0cf7d80d9c2f4f20c81c90168f3e8230b56d4440",
+            "size": 4824120
+          },
+          {
+            "role": "vocab",
+            "name": "vocab.fren.spm",
+            "id": "0aa86c2a-190c-4007-8e55-89ec6be82f93",
+            "location": "main-workspace/translations-models/11ecb9da-60dd-4b39-aa12-27883099294b.spm",
+            "sha256": "783abf3abe075afdf8d85d233994bef2c3a064e935ab1bed946820aff6ac002a",
+            "size": 814404
+          }
+        ]
+      },
+      "en-de": {
+        "version": "2.1",
+        "files": [
+          {
+            "role": "model",
+            "name": "model.ende.intgemm.alphas.bin",
+            "id": "3a513a7f-4454-4b28-9669-30545c0706d6",
+            "location": "main-workspace/translations-models/23db71e7-b6d9-45eb-a47d-0290d7d8ef63.bin",
+            "sha256": "8df29d9494d19f47fd5d97c6a73474c6f657e9f81c1a607c431d02befdf3810f",
+            "size": 31561787
+          },
+          {
+            "role": "lex",
+            "name": "lex.50.50.ende.s2t.bin",
+            "id": "a264afdc-1fee-4f1e-8ce1-37283a63e1ac",
+            "location": "main-workspace/translations-models/bc072b1a-7749-43f7-9fe0-34a6dff10c4a.bin",
+            "sha256": "7ed39f1cffbd68a27ddf05bbfe068de2060f1d7e69f1a20e27ae923551dd7393",
+            "size": 4347672
+          },
+          {
+            "role": "vocab",
+            "name": "vocab.ende.spm",
+            "id": "56e6bb15-475e-486b-866d-6efd41c9c709",
+            "location": "main-workspace/translations-models/261225ea-5a52-455b-981c-7d09c6e6da3c.spm",
+            "sha256": "69f730becafa48e3bb2c244eab66456877c08959a02f2bd5519b5a3088b62f9c",
+            "size": 810073
+          }
+        ]
+      },
+      "de-en": {
+        "version": "2.0",
+        "files": [
+          {
+            "role": "model",
+            "name": "model.deen.intgemm.alphas.bin",
+            "id": "37828762-4d80-43ad-9b46-497600ea1e7f",
+            "location": "main-workspace/translations-models/f44b1b1b-9df6-4ece-971e-0e5ce96fae54.bin",
+            "sha256": "3e6f7c2c2425d10824797270b382bee718ff34af2cab9308841c82ca46dc6f20",
+            "size": 31561787
+          },
+          {
+            "role": "lex",
+            "name": "lex.50.50.deen.s2t.bin",
+            "id": "f48d3fb9-4035-4c9a-bd82-3caa3b9bef16",
+            "location": "main-workspace/translations-models/d0e4efcb-6145-43db-a69e-568904cc2925.bin",
+            "sha256": "113b98460468360cca68c042e1cddf49c4e1931cbb975ed04349c9a3bd607010",
+            "size": 4945796
+          },
+          {
+            "role": "vocab",
+            "name": "vocab.deen.spm",
+            "id": "b0af2346-d6d0-4d01-8e01-7a31f462160a",
+            "location": "main-workspace/translations-models/8ad4d93e-21e6-4862-81d5-c1c3a7d0767b.spm",
+            "sha256": "69f730becafa48e3bb2c244eab66456877c08959a02f2bd5519b5a3088b62f9c",
+            "size": 810073
+          }
+        ]
+      },
+      "en-es": {
+        "version": "2.1",
+        "files": [
+          {
+            "role": "model",
+            "name": "model.enes.intgemm.alphas.bin",
+            "id": "d17ea90a-7f6d-47de-aa89-841071f4f663",
+            "location": "main-workspace/translations-models/a4ba0e94-16de-4058-9a44-5bbbbb3c8640.bin",
+            "sha256": "3b1c399511c01c84c36fae5c0524df44096288efdc8236e182b5c97d7ad2244c",
+            "size": 31561787
+          },
+          {
+            "role": "lex",
+            "name": "lex.50.50.enes.s2t.bin",
+            "id": "be70b2b3-f4de-4a7d-8f8f-938bfcb7169e",
+            "location": "main-workspace/translations-models/1834a61e-0331-4c4a-bbc0-dda02afa8188.bin",
+            "sha256": "7d51237c0a07027dcd61643cfbbb0f8c48597d19907ef53d2cae9d6bec2cf25c",
+            "size": 4198436
+          },
+          {
+            "role": "vocab",
+            "name": "vocab.enes.spm",
+            "id": "138002a2-9869-4ea3-8626-35a0b54adbd7",
+            "location": "main-workspace/translations-models/170634fd-511a-4a28-b723-0a1025c67feb.spm",
+            "sha256": "5ae254fa9b15aa182e70fd2a6186b1333c63a29a48043a9224c6aa4fcac058ad",
+            "size": 816054
+          }
+        ]
+      },
+      "es-en": {
+        "version": "2.0",
+        "files": [
+          {
+            "role": "model",
+            "name": "model.esen.intgemm.alphas.bin",
+            "id": "81134968-ebdb-41f0-bf23-bf95f796b491",
+            "location": "main-workspace/translations-models/d7256ea9-7731-4f15-866c-62998eef93b9.bin",
+            "sha256": "4aed7734152ae0045d1a69ae49c86cfda18f53c61f90e95e1d1de1c7c7c3b033",
+            "size": 31561787
+          },
+          {
+            "role": "lex",
+            "name": "lex.50.50.esen.s2t.bin",
+            "id": "521d7a12-4fa0-44cb-8fce-7364046dbdb2",
+            "location": "main-workspace/translations-models/a55a9cf2-8a8c-4942-a528-91e93d081746.bin",
+            "sha256": "e2610211d3b9577d012638fe7e7e74ed7b4b708ce96b9e792e67c282a6492daa",
+            "size": 4636248
+          },
+          {
+            "role": "vocab",
+            "name": "vocab.esen.spm",
+            "id": "c5072437-0234-48c1-ac78-dbe50715bcc8",
+            "location": "main-workspace/translations-models/8695cc3d-7897-4c29-808b-bc983a93d1cd.spm",
+            "sha256": "5ae254fa9b15aa182e70fd2a6186b1333c63a29a48043a9224c6aa4fcac058ad",
+            "size": 816054
+          }
+        ]
+      },
+      "en-it": {
+        "version": "2.1",
+        "files": [
+          {
+            "role": "model",
+            "name": "model.enit.intgemm.alphas.bin",
+            "id": "6288df07-41c1-4f9e-ac49-6f0ca27ef021",
+            "location": "main-workspace/translations-models/29ae0d70-5e37-49e8-8da6-3e2c58da61d1.bin",
+            "sha256": "248f47568788ecc351da7e5e07064d4153b4f71e011364ae2c931ffeec4d1cc2",
+            "size": 31561787
+          },
+          {
+            "role": "lex",
+            "name": "lex.50.50.enit.s2t.bin",
+            "id": "4bfeb523-1b89-48fa-b645-32d06bf43c37",
+            "location": "main-workspace/translations-models/3730ff60-2291-4c87-888d-2dc4593b20db.bin",
+            "sha256": "8b21914804625b2777dae7fdb636eb78f02a3eb8b7bceaa50f29ac740961da93",
+            "size": 4133192
+          },
+          {
+            "role": "vocab",
+            "name": "vocab.enit.spm",
+            "id": "993accf5-ec02-4e95-8d93-88fa8fa1b4e5",
+            "location": "main-workspace/translations-models/d9d5ffa9-b919-4491-9ab6-3dec34459768.spm",
+            "sha256": "3ef0211d4ae6db21440892f180f2019fe2bfc110a330ffa9d2eca9665e4f2bc5",
+            "size": 812724
+          }
+        ]
+      },
+      "it-en": {
+        "version": "2.0",
+        "files": [
+          {
+            "role": "model",
+            "name": "model.iten.intgemm.alphas.bin",
+            "id": "c6465a68-e22f-4cf3-ac49-b1a740ee98c7",
+            "location": "main-workspace/translations-models/a6e3de84-6612-4546-a4ef-b658ee23ca08.bin",
+            "sha256": "21b70978ce2f3b4da7a06b5de86a09abe3acd30b9eee1b2ebb3582b9bad790bf",
+            "size": 31561787
+          },
+          {
+            "role": "lex",
+            "name": "lex.50.50.iten.s2t.bin",
+            "id": "89c47e2d-0cb0-472c-8295-6e4b908b44e7",
+            "location": "main-workspace/translations-models/122ac310-0f7b-40d5-b49d-bcee81077c85.bin",
+            "sha256": "0700d6d70b30490e68ff9deca0b45b80310745b491855bde3a13e1692d0cbce1",
+            "size": 4713616
+          },
+          {
+            "role": "vocab",
+            "name": "vocab.iten.spm",
+            "id": "bc2ecd3b-3cdc-481c-8acb-ac44368e4c15",
+            "location": "main-workspace/translations-models/51b5a437-9daa-481e-a9bc-311f2b3f490c.spm",
+            "sha256": "3ef0211d4ae6db21440892f180f2019fe2bfc110a330ffa9d2eca9665e4f2bc5",
+            "size": 812724
+          }
+        ]
+      }
+    }
+  }
 }

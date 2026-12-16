@@ -16,10 +16,12 @@ it('reads the lock file of the package', function () {
     }
 });
 
-it('has no engine before a release', function () {
+it('pins a binary for each platform of the released engine', function () {
     $lock = Lock::fromFile(dirname(__DIR__, 2) . '/engine.lock.json');
 
-    expect($lock->engineTag())->toBeNull()->and($lock->binary('linux-x86_64'))->toBeNull();
+    expect($lock->engineTag())->toMatch('/^bergamot-engine-\d+$/')
+        ->and($lock->binary('linux-x86_64'))->not->toBeNull()
+        ->and($lock->binary('linux-arm64'))->not->toBeNull();
 });
 
 it('builds the URL of a binary from the tag', function () {
