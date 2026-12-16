@@ -25,13 +25,20 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
         options (the strings of Polylang and the translatable settings) are counted by kind. The menus are listed by theme location and language, with their status. They need Polylang.
 
         untranslated: there is no translation. translated: the translation is as the machine wrote it, and
-        the source did not change. outdated: the source changed since. edited: a person wrote or changed the
-        translation, and the command never overwrites it.
+        the source did not change. outdated: the source changed since. edited: Føhn wrote the translation and a person
+        changed it. unmanaged: Føhn never wrote the translation (a person or another tool did). The commands never
+        overwrite an edited or an unmanaged translation.
 
         ## OPTIONS
 
+        [--language=<code>]
+        : The language codes to show, as in TranslationConfig::$languages, separated by commas. Default: all.
+
         [--review]
-        : List the translations that need a person instead of counting them: a machine translation that nobody approved, and a translation that a person changed whose source changed since. Each row has the id, the title and the edit link. For the posts and the terms that a person changed whose source changed since, it shows the `--retranslate` command that translates them again and keeps the edits that still fit. It stores the review state of each post and term again. The menus and the options are listed when a person changed them and the source changed since.
+        : List the translations that need a person instead of counting them: a machine translation that nobody approved, and a translation that a person changed whose source changed since. Each item has one line, in a group for the posts, the terms, the menus and the options: the language, the type and the id, the title, the review state and the edit link (last, so that it can wrap alone). For the posts and the terms that a person changed whose source changed since, it shows the `--retranslate` command that translates them again and keeps the edits that still fit. It stores the review state of each post and term again. The menus and the options are listed when a person changed them and the source changed since.
+
+        [--format=<format>]
+        : With --review, print the items for a machine: `table`, `json`, `csv`, `yaml` or `count`, as WP-CLI does. Default: one line for each item.
 
         [--post-type=<type>]
         : The post type. Default: each translated public post type. With this option and no --taxonomy, the terms, the options and the menus are not shown.
@@ -44,6 +51,10 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
             wp foehn-translate status
 
             wp foehn-translate status --review --post-type=page
+
+            wp foehn-translate status --language=de
+
+            wp foehn-translate status --review --format=json
         DOC,
 )]
 final readonly class StatusCommand implements CliCommandInterface
@@ -64,10 +75,16 @@ final readonly class StatusCommand implements CliCommandInterface
     {
         $this->hooks?->warn($this->cli);
 
-        $targets = $this->config->targets();
-
-        if ($targets === []) {
+        if ($this->config->targets() === []) {
             $this->cli->warning('TranslationConfig has no language: there is nothing to translate.');
+
+            return;
+        }
+
+        try {
+            $targets = Languages::select($this->config, $assocArgs);
+        } catch (InvalidArgumentException $exception) {
+            $this->cli->error($exception->getMessage());
 
             return;
         }
@@ -81,7 +98,13 @@ final readonly class StatusCommand implements CliCommandInterface
         $showOptions = $showMenus;
 
         if (array_key_exists('review', $assocArgs)) {
-            $this->review($targets, $assocArgs, $showPosts, $showTerms, $showMenus);
+            new ReviewReport($this->cli, $this->items, $this->run)->print(
+                $targets,
+                $assocArgs,
+                $showPosts,
+                $showTerms,
+                $showMenus,
+            );
 
             return;
         }
@@ -127,54 +150,6 @@ final readonly class StatusCommand implements CliCommandInterface
 
         if ($showMenus) {
             $this->menus($menuStatuses);
-        }
-    }
-
-    /**
-     * List the translations that need a person.
-     *
-     * @param array<string, \Studiometa\Foehn\Translate\Config\TargetLanguage> $targets
-     * @param array<string, string> $assocArgs
-     */
-    private function review(array $targets, array $assocArgs, bool $showPosts, bool $showTerms, bool $showSite): void
-    {
-        try {
-            $rows = [
-                ...(
-                    $showPosts
-                        ? $this->items->posts($targets, $this->run->sources($assocArgs['post-type'] ?? null))
-                        : []
-                ),
-                ...(
-                    $showTerms
-                        ? $this->items->terms($targets, $this->run->termSources($assocArgs['taxonomy'] ?? null))
-                        : []
-                ),
-                ...($showSite ? $this->items->menus($targets, $this->run->menuSources()) : []),
-                ...($showSite ? $this->items->options($targets, $this->run->optionSources()) : []),
-            ];
-        } catch (InvalidArgumentException $exception) {
-            $this->cli->error($exception->getMessage());
-
-            return;
-        }
-
-        if ($rows === []) {
-            $this->cli->success('No translation needs a person.');
-
-            return;
-        }
-
-        $this->cli->log(sprintf(
-            '%d translation%s need%s a person.',
-            count($rows),
-            count($rows) === 1 ? '' : 's',
-            count($rows) === 1 ? 's' : '',
-        ));
-        $this->cli->table($rows, ['type', 'language', 'id', 'title', 'review', 'edit']);
-
-        foreach (ReviewItems::hints($rows) as $hint) {
-            $this->cli->log('To translate again with the edits of the person: ' . $hint);
         }
     }
 

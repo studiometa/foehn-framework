@@ -125,10 +125,11 @@ final class WpCli
      *
      * @param array<int, array<string, mixed>> $items Items to display
      * @param array<int, string> $fields Fields to display
+     * @param string $format A format of WP-CLI: `table`, `json`, `csv`, `yaml` or `count`.
      */
-    public function table(array $items, array $fields): void
+    public function table(array $items, array $fields, string $format = 'table'): void
     {
-        WP_CLI\Utils\format_items('table', $items, $fields);
+        WP_CLI\Utils\format_items($format, $items, $fields);
     }
 
     /**

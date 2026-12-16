@@ -28,8 +28,8 @@ use Studiometa\Foehn\Translate\Strings\StringsRunner;
 
     ## OPTIONS
 
-    [--locale=<code>]
-    : The language code to translate into, as in TranslationConfig::$languages. Default: all.
+    [--language=<code>]
+    : The language codes to translate into, as in TranslationConfig::$languages, separated by commas. Default: all. `--locale` is the old name of this option.
 
     [--from-memory]
     : Do not call the translator. Use only the translations that the memory has. For a deploy.
@@ -46,7 +46,7 @@ use Studiometa\Foehn\Translate\Strings\StringsRunner;
         wp foehn-translate strings --from-memory
 
         # One language
-        wp foehn-translate strings --locale=fr
+        wp foehn-translate strings --language=fr
     DOC)]
 final readonly class StringsCommand implements CliCommandInterface
 {
@@ -70,16 +70,19 @@ final readonly class StringsCommand implements CliCommandInterface
             return;
         }
 
-        $code = $assocArgs['locale'] ?? null;
+        // `--locale` is the old name of `--language`.
+        $assocArgs['language'] ??= $assocArgs['locale'] ?? null;
 
-        if ($code !== null) {
-            try {
-                $targets = [$code => $this->config->target($code)];
-            } catch (InvalidArgumentException $exception) {
-                $this->cli->error($exception->getMessage());
+        if ($assocArgs['language'] === null) {
+            unset($assocArgs['language']);
+        }
 
-                return;
-            }
+        try {
+            $targets = Languages::select($this->config, $assocArgs);
+        } catch (InvalidArgumentException $exception) {
+            $this->cli->error($exception->getMessage());
+
+            return;
         }
 
         $written = new StringsRunner($this->config, $this->translators)->run(

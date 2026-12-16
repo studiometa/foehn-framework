@@ -84,6 +84,20 @@ enum Review: string
     }
 
     /**
+     * The state in a few plain words, for a line of the command line.
+     */
+    public function plain(): string
+    {
+        return match ($this) {
+            self::Machine => 'machine translation, not approved',
+            self::Reviewed => 'reviewed',
+            self::Edited => 'edited',
+            self::Outdated => 'outdated',
+            self::EditedOutdated => 'edited and outdated',
+        };
+    }
+
+    /**
      * The name of the state for a person.
      */
     public function label(): string

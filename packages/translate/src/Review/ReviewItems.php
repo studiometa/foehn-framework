@@ -204,6 +204,75 @@ final readonly class ReviewItems
     }
 
     /**
+     * The group of a row: `posts`, `terms`, `menus` or `options`.
+     *
+     * @param array{type: string, language: string, id: int|string, title: string, review: string, edit: string, source: int, command: string} $row
+     */
+    public static function group(array $row): string
+    {
+        return match ($row['type']) {
+            'post' => 'posts',
+            'menu' => 'menus',
+            'string', 'setting' => 'options',
+            default => 'terms',
+        };
+    }
+
+    /**
+     * The lines of the report of the rows, in groups: the posts, the terms, the menus and the options. Under a group
+     * are the commands that translate its items again.
+     *
+     * @param list<array{type: string, language: string, id: int|string, title: string, review: string, edit: string, source: int, command: string}> $rows
+     *
+     * @return list<string>
+     */
+    public static function report(array $rows): array
+    {
+        $lines = [];
+
+        foreach (['posts', 'terms', 'menus', 'options'] as $group) {
+            $items = array_values(array_filter($rows, static fn(array $row): bool => self::group($row) === $group));
+
+            if ($items === []) {
+                continue;
+            }
+
+            $lines[] = '';
+            $lines[] = sprintf('%s (%d)', ucfirst($group), count($items));
+
+            foreach ($items as $item) {
+                $lines[] = '  ' . self::line($item);
+            }
+
+            foreach (self::hints($items) as $hint) {
+                $lines[] = '  To translate again with the edits of the person: ' . $hint;
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * A row on one line, with the edit link last so that it can wrap alone:
+     * `de  post 89  "About"  edited and outdated  https://example.test/wp-admin/post.php?post=89&action=edit`.
+     *
+     * @param array{type: string, language: string, id: int|string, title: string, review: string, edit: string, source: int, command: string} $row
+     */
+    public static function line(array $row): string
+    {
+        $what = self::group($row) === 'options'
+            ? 'option ' . $row['title']
+            : $row['type'] . ' ' . $row['id'] . '  "' . $row['title'] . '"';
+
+        return trim(implode('  ', [
+            $row['language'],
+            $what,
+            Review::from($row['review'])->plain(),
+            $row['edit'],
+        ]));
+    }
+
+    /**
      * @return array{type: string, language: string, id: int|string, title: string, review: string, edit: string, source: int, command: string}
      */
     private function row(

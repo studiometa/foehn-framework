@@ -18,6 +18,8 @@ final readonly class LocaleResult
      * @param int $rejected The texts that the engine translated and the validation refused.
      * @param int $untranslated The strings with no translation, which WordPress shows in the source language.
      * @param bool $timedOut Whether the time budget ended the run before the last batch.
+     * @param list<array{source: string, translation: string, reason: string}> $rejections The rejected texts, with the
+     *        translation of the engine and the reason.
      */
     public function __construct(
         public array $headers,
@@ -28,5 +30,6 @@ final readonly class LocaleResult
         public int $rejected,
         public int $untranslated,
         public bool $timedOut,
+        public array $rejections = [],
     ) {}
 }

@@ -11,6 +11,7 @@ use Studiometa\Foehn\Translate\Console\RunCommand;
 use Studiometa\Foehn\Translate\Console\StatusCommand;
 use Studiometa\Foehn\Translate\Console\TermsCommand;
 use Studiometa\Foehn\Translate\Content\ContentMeta;
+use Studiometa\Foehn\Translate\Review\ReviewItems;
 use Studiometa\Foehn\Translate\Run\RunLock;
 
 function commandPost(int $id, string $type = 'page'): WP_Post
@@ -106,8 +107,8 @@ describe('ContentCommand', function () {
         ($this->content)($this->config, ['post-type' => 'page', 'language' => 'fr', 'ids' => '1,x,0,3', 'limit' => '5']);
 
         expect(wp_stub_get_calls('get_posts')[0]['args']['args']['post__in'])->toBe([1, 3]);
-        expect(translateCliMessages('log'))->toBe(['1 post in the source language.', 'fr: post 1 created.']);
-        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
+        expect(translateCliMessages('log'))->toBe(['1 post in the source language.', 'fr: post 1 "Title 1" (page) created.']);
+        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 0 failed.']);
     });
 
     it('translates again with --retranslate, and needs --ids for it', function () {
@@ -120,7 +121,7 @@ describe('ContentCommand', function () {
         ($this->content)($this->config, ['retranslate' => true, 'ids' => '1']);
 
         expect(translateCliMessages('error'))->toBe([]);
-        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
+        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 0 failed.']);
     });
 
     it('says posts in the plural', function () {
@@ -170,8 +171,8 @@ describe('StatusCommand', function () {
 
         $table = wp_stub_get_calls('wp_cli_table')[0]['args'];
 
-        expect($table['fields'])->toBe(['language', 'untranslated', 'translated', 'outdated', 'edited']);
-        expect($table['items'])->toBe([['language' => 'fr', 'untranslated' => 0, 'translated' => 0, 'outdated' => 1, 'edited' => 0]]);
+        expect($table['fields'])->toBe(['language', 'untranslated', 'translated', 'outdated', 'edited', 'unmanaged']);
+        expect($table['items'])->toBe([['language' => 'fr', 'untranslated' => 0, 'translated' => 0, 'outdated' => 1, 'edited' => 0, 'unmanaged' => 0]]);
         expect(translateCliMessages('log'))->toBe(['1 post in the source language.', 'fr outdated: 1']);
     });
 
@@ -193,12 +194,16 @@ describe('StatusCommand --review', function () {
 
         ($this->status)($this->config, ['review' => true]);
 
-        $table = wp_stub_get_calls('wp_cli_table')[0]['args'];
-
-        expect($table['fields'])->toBe(['type', 'language', 'id', 'title', 'review', 'edit']);
-        expect(array_column($table['items'], 'type'))->toBe(['post', 'genre']);
-        expect(array_column($table['items'], 'review'))->toBe(['machine', 'machine']);
-        expect(translateCliMessages('log'))->toBe(['2 translations need a person.']);
+        expect(translateCliMessages('log'))->toBe([
+            '2 translations need a person.',
+            '',
+            'Posts (1)',
+            '  fr  post 100  "[fr] Source"  machine translation, not approved  http://example.com/wp/wp-admin/post.php?post=100&action=edit',
+            '',
+            'Terms (1)',
+            '  fr  genre 200  "[fr] Gardens"  machine translation, not approved  http://example.com/wp/wp-admin/term.php?taxonomy=genre&tag_ID=200',
+        ]);
+        expect(wp_stub_get_calls('wp_cli_table'))->toBe([]);
     });
 
     it('tells the command that translates again a post or a term that a person changed and whose source changed', function () {
@@ -209,12 +214,17 @@ describe('StatusCommand --review', function () {
 
         ($this->status)($this->config, ['review' => true]);
 
-        expect(array_column(wp_stub_get_calls('wp_cli_table')[0]['args']['items'], 'review'))->toBe(['edited_outdated', 'edited_outdated']);
-        expect(translateCliMessages('log'))->toBe([
-            '2 translations need a person.',
-            'To translate again with the edits of the person: wp foehn-translate content --ids=1 --language=fr --retranslate',
-            'To translate again with the edits of the person: wp foehn-translate terms --ids=5 --language=fr --retranslate',
+        $lines = translateCliMessages('log');
+
+        expect($lines[0])->toBe('2 translations need a person.');
+        expect($lines[3])->toContain('edited and outdated');
+        // The hint is under the items of its group.
+        expect(array_slice($lines, 4, 1))->toBe([
+            '  To translate again with the edits of the person: wp foehn-translate content --ids=1 --language=fr --retranslate',
         ]);
+        expect(end($lines))->toBe(
+            '  To translate again with the edits of the person: wp foehn-translate terms --ids=5 --language=fr --retranslate',
+        );
     });
 
     it('gives no command for a machine translation', function () {
@@ -223,7 +233,12 @@ describe('StatusCommand --review', function () {
 
         ($this->status)($this->config, ['review' => true, 'post-type' => 'page']);
 
-        expect(translateCliMessages('log'))->toBe(['1 translation needs a person.']);
+        expect(translateCliMessages('log'))->toBe([
+            '1 translation needs a person.',
+            '',
+            'Posts (1)',
+            '  fr  post 100  "[fr] Source"  machine translation, not approved  http://example.com/wp/wp-admin/post.php?post=100&action=edit',
+        ]);
     });
 
     it('says when nothing needs a person, and reads one post type', function () {
@@ -242,7 +257,12 @@ describe('StatusCommand --review', function () {
 
         ($this->status)($this->config, ['review' => true, 'post-type' => 'page']);
 
-        expect(translateCliMessages('log'))->toBe(['1 translation needs a person.']);
+        expect(translateCliMessages('log'))->toBe([
+            '1 translation needs a person.',
+            '',
+            'Posts (1)',
+            '  fr  post 100  "[fr] Source"  machine translation, not approved  http://example.com/wp/wp-admin/post.php?post=100&action=edit',
+        ]);
     });
 
     it('lists a menu that a person changed and whose source changed since', function () {
@@ -259,11 +279,46 @@ describe('StatusCommand --review', function () {
 
         ($this->status)($this->config, ['review' => true]);
 
-        $rows = wp_stub_get_calls('wp_cli_table')[0]['args']['items'];
+        expect(translateCliMessages('log'))->toBe([
+            '1 translation needs a person.',
+            '',
+            'Menus (1)',
+            '  fr  menu 201  "Mine"  edited and outdated  http://example.com/wp/wp-admin/nav-menus.php?action=edit&menu=201',
+        ]);
+    });
 
-        expect($rows)->toHaveCount(1);
-        expect($rows[0])->toMatchArray(['type' => 'menu', 'language' => 'fr', 'id' => 201, 'title' => 'Mine', 'review' => 'edited_outdated']);
-        expect($rows[0]['edit'])->toContain('nav-menus.php?action=edit&menu=201');
+    it('gives the items to a machine with --format', function () {
+        reviewMachine();
+        $GLOBALS['wp_stub_get_posts'] = [$GLOBALS['wp_stub_posts'][1]];
+
+        ($this->status)($this->config, ['review' => true, 'post-type' => 'page', 'format' => 'json']);
+
+        $table = wp_stub_get_calls('wp_cli_table')[0]['args'];
+
+        expect($table['format'])->toBe('json');
+        expect($table['fields'])->toBe(['type', 'language', 'id', 'title', 'review', 'edit', 'source', 'command']);
+        expect(array_column($table['items'], 'review'))->toBe(['machine']);
+        expect(translateCliMessages('log'))->toBe([]);
+    });
+
+    it('gives the error of a format that WP-CLI does not know here', function () {
+        ($this->status)($this->config, ['review' => true, 'format' => 'xml']);
+
+        expect(translateCliMessages('error'))->toBe(['The format "xml" is not known. Use table, json, csv, yaml, count.']);
+        expect(wp_stub_get_calls('wp_cli_table'))->toBe([]);
+    });
+
+    it('prints an option on one line', function () {
+        expect(ReviewItems::line([
+            'type' => 'setting',
+            'language' => 'fr',
+            'id' => 'setting:banner',
+            'title' => 'setting:banner',
+            'review' => 'edited_outdated',
+            'edit' => '',
+            'source' => 0,
+            'command' => '',
+        ]))->toBe('fr  option setting:banner  edited and outdated');
     });
 
     it('gives the error of a taxonomy that is not translated', function () {
@@ -275,11 +330,114 @@ describe('StatusCommand --review', function () {
     });
 });
 
+describe('The option --language', function () {
+    beforeEach(function () {
+        $GLOBALS['pll_stub_languages']['de'] = 'Deutsch';
+        $this->both = new TranslationConfig(
+            languages: ['fr' => ['locale' => 'fr_FR', 'driver' => 'fake'], 'de' => ['locale' => 'de_DE', 'driver' => 'fake']],
+            directory: $this->directory . '/languages',
+        );
+    });
+
+    it('limits the status of the posts to the given language', function () {
+        ($this->status)($this->both, ['language' => 'de', 'post-type' => 'page']);
+
+        $table = wp_stub_get_calls('wp_cli_table')[0]['args'];
+
+        expect(array_column($table['items'], 'language'))->toBe(['de']);
+    });
+
+    it('limits the status of the terms, the options and the menus to the given language', function () {
+        ($this->status)($this->both, ['language' => 'de']);
+
+        $languages = [];
+
+        foreach (wp_stub_get_calls('wp_cli_table') as $call) {
+            array_push($languages, ...array_column($call['args']['items'], 'language'));
+        }
+
+        expect($languages)->not->toBe([])->and(array_unique($languages))->toBe(['de']);
+    });
+
+    it('limits the review to the given language', function () {
+        reviewMachine();
+        $GLOBALS['wp_stub_get_posts'] = [$GLOBALS['wp_stub_posts'][1]];
+
+        ($this->status)($this->both, ['review' => true, 'language' => 'de']);
+
+        expect(translateCliMessages('success'))->toBe(['No translation needs a person.']);
+
+        ($this->status)($this->both, ['review' => true, 'language' => 'fr', 'post-type' => 'page']);
+
+        expect(translateCliMessages('log')[0])->toBe('1 translation needs a person.');
+    });
+
+    it('gives the error of a language that is not in the config, for the status and the run', function () {
+        ($this->status)($this->both, ['language' => 'xx']);
+        ($this->runCommand)($this->both, ['language' => 'xx']);
+
+        expect(translateCliMessages('error'))->toHaveCount(2);
+        expect(translateCliMessages('error')[1])->toContain('The language "xx" is not in TranslationConfig::$languages');
+        expect(translateCliMessages('success'))->toBe([]);
+    });
+
+    it('limits the run to the given language, in each step', function () {
+        ($this->runCommand)($this->both, ['language' => 'de']);
+
+        expect(is_file($this->directory . '/languages/themes/test-theme-de_DE.l10n.php'))->toBeTrue();
+        expect(is_file($this->directory . '/languages/themes/test-theme-fr_FR.l10n.php'))->toBeFalse();
+
+        $lines = implode("\n", translateCliMessages('log'));
+
+        expect($lines)->toContain('de: term 5')->toContain('de: post 1')->not->toContain('fr:');
+    });
+});
+
+describe('The review lines', function () {
+    it('group the items and keep the commands under their group', function () {
+        $row = static fn(string $type, string $id, string $review, string $command = '', int $source = 0): array => [
+            'type' => $type,
+            'language' => 'de',
+            'id' => $id,
+            'title' => 'T ' . $id,
+            'review' => $review,
+            'edit' => $type === 'menu' ? '' : 'https://example.test/edit/' . $id,
+            'source' => $source,
+            'command' => $command,
+        ];
+        $rows = [
+            $row('setting', 'setting:banner', 'edited_outdated'),
+            $row('menu', '12', 'edited_outdated'),
+            $row('category', '53', 'edited_outdated', 'terms', 5),
+            $row('post', '89', 'edited_outdated', 'content', 34),
+            $row('post', '90', 'machine'),
+        ];
+
+        expect(ReviewItems::report($rows))->toBe([
+            '',
+            'Posts (2)',
+            '  de  post 89  "T 89"  edited and outdated  https://example.test/edit/89',
+            '  de  post 90  "T 90"  machine translation, not approved  https://example.test/edit/90',
+            '  To translate again with the edits of the person: wp foehn-translate content --ids=34 --language=de --retranslate',
+            '',
+            'Terms (1)',
+            '  de  category 53  "T 53"  edited and outdated  https://example.test/edit/53',
+            '  To translate again with the edits of the person: wp foehn-translate terms --ids=5 --language=de --retranslate',
+            '',
+            'Menus (1)',
+            '  de  menu 12  "T 12"  edited and outdated',
+            '',
+            'Options (1)',
+            '  de  option T setting:banner  edited and outdated  https://example.test/edit/setting:banner',
+        ]);
+    });
+});
+
 describe('RunCommand', function () {
     it('translates the strings and the content with the time limit of the command', function () {
         ($this->runCommand)($this->config, ['time-limit' => '60']);
 
-        expect(translateCliMessages('success'))->toBe(['2 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
+        expect(translateCliMessages('success'))->toBe(['2 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 0 failed.']);
         expect(is_file($this->directory . '/languages/themes/test-theme-fr_FR.l10n.php'))->toBeTrue();
     });
 
@@ -310,7 +468,7 @@ describe('TermsCommand', function () {
         ($this->terms)($this->config, ['retranslate' => true, 'ids' => '5,x']);
 
         expect(translateCliMessages('error'))->toBe([]);
-        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
+        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 0 failed.']);
     });
 
     it('warns when the config has no language', function () {
@@ -333,8 +491,8 @@ describe('TermsCommand', function () {
 
         ($this->terms)($this->config, ['taxonomy' => 'genre', 'language' => 'fr', 'limit' => '5']);
 
-        expect(translateCliMessages('log'))->toBe(['1 term in the source language.', 'fr: term 5 created.']);
-        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
+        expect(translateCliMessages('log'))->toBe(['1 term in the source language.', 'fr: term 5 "Gardens" (genre) created.']);
+        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 0 failed.']);
     });
 
     it('says terms in the plural, and takes a negative limit as no limit', function () {
@@ -345,7 +503,7 @@ describe('TermsCommand', function () {
         ($this->terms)($this->config, ['limit' => '-3']);
 
         expect(translateCliMessages('log')[0])->toBe('2 terms in the source language.');
-        expect(translateCliMessages('success'))->toBe(['0 created, 0 updated, 0 up to date, 0 edited by a person, 2 failed.']);
+        expect(translateCliMessages('success'))->toBe(['0 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 2 failed.']);
     });
 
     it('gives the error for a taxonomy that is not translated or a language that is not configured', function () {
@@ -378,8 +536,8 @@ describe('StatusCommand for terms', function () {
 
         $table = wp_stub_get_calls('wp_cli_table')[0]['args'];
 
-        expect($table['fields'])->toBe(['taxonomy', 'language', 'untranslated', 'translated', 'outdated', 'edited']);
-        expect($table['items'])->toBe([['taxonomy' => 'genre', 'language' => 'fr', 'untranslated' => 0, 'translated' => 0, 'outdated' => 1, 'edited' => 0]]);
+        expect($table['fields'])->toBe(['taxonomy', 'language', 'untranslated', 'translated', 'outdated', 'edited', 'unmanaged']);
+        expect($table['items'])->toBe([['taxonomy' => 'genre', 'language' => 'fr', 'untranslated' => 0, 'translated' => 0, 'outdated' => 1, 'edited' => 0, 'unmanaged' => 0]]);
         expect(translateCliMessages('log'))->toBe(['1 term in the source language.', 'fr outdated genre terms: 5']);
     });
 
@@ -446,8 +604,8 @@ describe('MenusCommand', function () {
 
         ($this->menusCommand)($this->config, ['location' => 'header', 'language' => 'fr', 'limit' => '5']);
 
-        expect(translateCliMessages('log'))->toBe(['1 menu location with a menu in the source language.', 'fr: menu header created.']);
-        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
+        expect(translateCliMessages('log'))->toBe(['1 menu location with a menu in the source language.', 'fr: menu header "Main menu" created as menu 201.']);
+        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 0 failed.']);
         expect($options->values['nav_menus']['theme']['header']['fr'])->toBe(201);
         expect($options->saved)->toBe(1);
 
@@ -455,7 +613,7 @@ describe('MenusCommand', function () {
         $GLOBALS['wp_stub_calls'] = [];
         ($this->menusCommand)($this->config);
 
-        expect(translateCliMessages('success'))->toBe(['0 created, 0 updated, 1 up to date, 0 edited by a person, 0 failed.']);
+        expect(translateCliMessages('success'))->toBe(['0 created, 0 updated, 1 up to date, 0 edited by a person, 0 not managed by Føhn, 0 failed.']);
     });
 
     it('says locations in the plural, and takes a negative limit as no limit', function () {
@@ -466,7 +624,7 @@ describe('MenusCommand', function () {
         ($this->menusCommand)($this->config, ['limit' => '-3']);
 
         expect(translateCliMessages('log')[0])->toBe('2 menu locations with a menu in the source language.');
-        expect(translateCliMessages('success'))->toBe(['2 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
+        expect(translateCliMessages('success'))->toBe(['2 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 0 failed.']);
     });
 
     it('stops at the limit', function () {
@@ -476,7 +634,7 @@ describe('MenusCommand', function () {
 
         ($this->menusCommand)($this->config, ['limit' => '1']);
 
-        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
+        expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 0 failed.']);
         expect(translateCliMessages('warning')[0])->toContain('The limit of 1 translations is reached');
     });
 
@@ -510,8 +668,8 @@ describe('MenusCommand', function () {
 
         ($this->menusCommand)($this->config);
 
-        expect(translateCliMessages('success'))->toBe(['0 created, 0 updated, 0 up to date, 0 edited by a person, 1 failed.']);
-        expect(translateCliMessages('warning')[0])->toContain('fr: menu header failed: ');
+        expect(translateCliMessages('success'))->toBe(['0 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 1 failed.']);
+        expect(translateCliMessages('warning')[0])->toContain('fr: menu header "Main menu" failed: ');
 
         unset($GLOBALS['wp_stub_create_menu']);
     });
@@ -563,8 +721,8 @@ describe('RunCommand for menus', function () {
 
         ($this->runCommand)($this->config);
 
-        expect(translateCliMessages('success'))->toBe(['3 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
-        expect(translateCliMessages('log'))->toContain('fr: menu header created.');
+        expect(translateCliMessages('success'))->toBe(['3 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 0 failed.']);
+        expect(translateCliMessages('log'))->toContain('fr: menu header "Main menu" created as menu 201.');
     });
 });
 
@@ -628,7 +786,7 @@ describe('OptionsCommand', function () {
             'fr: option setting:banner created.',
         ]);
         expect(translateCliMessages('success'))->toBe([
-            '2 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.',
+            '2 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 0 failed.',
         ]);
     });
 
@@ -656,13 +814,13 @@ describe('OptionsCommand', function () {
         expect($GLOBALS['wp_stub_options'])->not->toHaveKey('banner_fr');
     });
 
-    it('counts the strings that a person changed', function () {
+    it('counts the strings that Føhn did not write', function () {
         $GLOBALS['pll_stub_mo']['fr'] = ['Gardens' => 'Jardins'];
 
         ($this->optionsCommand)($this->config);
 
         expect(translateCliMessages('success'))->toBe([
-            '1 created, 0 updated, 0 up to date, 1 edited by a person, 0 failed.',
+            '1 created, 0 updated, 0 up to date, 0 edited by a person, 1 not managed by Føhn, 0 failed.',
         ]);
     });
 });
@@ -685,7 +843,7 @@ describe('StatusCommand for options', function () {
         $tables = wp_stub_get_calls('wp_cli_table');
         $table = end($tables)['args'];
 
-        expect($table['fields'])->toBe(['kind', 'language', 'untranslated', 'translated', 'outdated', 'edited']);
+        expect($table['fields'])->toBe(['kind', 'language', 'untranslated', 'translated', 'outdated', 'edited', 'unmanaged']);
         expect($table['items'])->toBe([
             [
                 'kind' => 'string',
@@ -694,6 +852,7 @@ describe('StatusCommand for options', function () {
                 'translated' => 0,
                 'outdated' => 0,
                 'edited' => 0,
+                'unmanaged' => 0,
             ],
             [
                 'kind' => 'setting',
@@ -701,7 +860,8 @@ describe('StatusCommand for options', function () {
                 'untranslated' => 0,
                 'translated' => 0,
                 'outdated' => 0,
-                'edited' => 1,
+                'edited' => 0,
+                'unmanaged' => 1,
             ],
         ]);
         expect(translateCliMessages('log'))->toContain('2 options in the source language.');
@@ -732,10 +892,10 @@ describe('RunCommand for options', function () {
         )));
 
         expect($created)->toBe([
-            'fr: term 5 created.',
+            'fr: term 5 "Gardens" (genre) created.',
             'fr: option string:blogname created.',
             'fr: option setting:banner created.',
-            'fr: post 1 created.',
+            'fr: post 1 "Title 1" (page) created.',
         ]);
     });
 });

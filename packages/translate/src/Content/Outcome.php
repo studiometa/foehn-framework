@@ -14,9 +14,20 @@ enum Outcome: string
     /** The translation was fine, and it got the terms that it lacked. */
     case Completed = 'completed';
     case UpToDate = 'up to date';
+    /** Føhn wrote the translation, and a person changed it since. */
     case Edited = 'edited by a person';
     /** The translation could not be written, and nothing was recorded. */
     case Failed = 'failed';
+    /** Føhn never wrote the translation. */
+    case Unmanaged = 'not managed by Føhn';
+
+    /**
+     * The outcome for a translation that a person owns.
+     */
+    public static function leftAlone(Status $status): self
+    {
+        return $status === Status::Unmanaged ? self::Unmanaged : self::Edited;
+    }
 
     /**
      * Whether the run wrote a translation.

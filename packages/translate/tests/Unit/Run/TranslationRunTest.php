@@ -192,14 +192,8 @@ describe('TranslationRun content', function () {
         $report = $this->run->content($this->config->targets(), [$this->source], 0, Budget::unlimited(), $this->output);
 
         expect($report)->toBeInstanceOf(ContentReport::class);
-        expect([$report->created, $report->updated, $report->failed, $report->stopped, $report->locked])->toBe([
-            1,
-            0,
-            0,
-            false,
-            false,
-        ]);
-        expect($this->output->lines)->toBe(['fr: post 1 created.']);
+        expect([$report->created, $report->updated, $report->failed, $report->stopped, $report->locked])->toBe([1, 0, 0, false, false]);
+        expect($this->output->lines)->toBe(['fr: post 1 "Title" (page) created.']);
         expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr']['post_title'])->toBe('[fr] Title');
         expect($GLOBALS['wp_stub_options'][RunLock::OPTION] ?? null)->toBeNull();
     });
@@ -210,7 +204,7 @@ describe('TranslationRun content', function () {
         $report = $this->run->content($this->config->targets(), [$this->source], 0, Budget::unlimited(), $this->output);
 
         expect([$report->created, $report->updated])->toBe([0, 1]);
-        expect($this->output->lines)->toBe(['fr: post 1 updated.']);
+        expect($this->output->lines)->toBe(['fr: post 1 "Title" (page) updated in post 100.']);
     });
 
     it('counts the posts that are up to date and the posts that a person edited', function () {
@@ -223,6 +217,17 @@ describe('TranslationRun content', function () {
         $report = $this->run->content($this->config->targets(), [$this->source], 0, Budget::unlimited(), $this->output);
 
         expect($report->edited)->toBe(1);
+        expect($this->output->lines)->toBe([]);
+    });
+
+    it('counts a translation that Føhn never wrote apart from one that a person edited', function () {
+        runFrenchTranslation($this->source, 'old');
+        $GLOBALS['wp_stub_post_meta'][100] = [];
+
+        $report = $this->run->content($this->config->targets(), [$this->source], 0, Budget::unlimited(), $this->output);
+
+        expect([$report->edited, $report->unmanaged, $report->written()])->toBe([0, 1, 0]);
+        expect($report->summary())->toBe('0 created, 0 updated, 0 up to date, 0 edited by a person, 1 not managed by Føhn, 0 failed.');
         expect($this->output->lines)->toBe([]);
     });
 
@@ -267,7 +272,7 @@ describe('TranslationRun content', function () {
         );
 
         expect([$report->updated, $report->edited])->toBe([1, 0]);
-        expect($this->output->lines)->toContain('fr: post 1 updated.');
+        expect($this->output->lines)->toContain('fr: post 1 "Title" (page) updated in post 100.');
     });
 
     it('stops at the limit of translations', function () {
@@ -302,8 +307,7 @@ describe('TranslationRun content', function () {
         $report = $this->run->content($this->config->targets(), [$this->source], 0, Budget::unlimited(), $this->output);
 
         expect($report->failed)->toBe(1);
-        expect($this->output->lines[0])
-            ->toStartWith('Warning: fr: post 1 failed: WordPress did not save the translation of post 1 into "fr"');
+        expect($this->output->lines[0])->toStartWith('Warning: fr: post 1 "Title" (page) failed: WordPress did not save the translation of post 1 into "fr"');
     });
 
     it('skips a language whose driver is unknown', function () {
@@ -444,19 +448,9 @@ describe('TranslationRun terms', function () {
 
         $report = $this->run->terms($this->config->targets(), [$this->term], 0, Budget::unlimited(), $this->output);
 
-        expect([$report->created, $report->updated, $report->failed, $report->stopped, $report->locked])->toBe([
-            1,
-            0,
-            0,
-            false,
-            false,
-        ]);
-        expect($this->output->lines)->toBe(['fr: term 5 created.']);
-        expect(wp_stub_get_calls('pll_insert_term')[0]['args'])->toMatchArray([
-            'term' => '[fr] Gardens',
-            'taxonomy' => 'genre',
-            'language' => 'fr',
-        ]);
+        expect([$report->created, $report->updated, $report->failed, $report->stopped, $report->locked])->toBe([1, 0, 0, false, false]);
+        expect($this->output->lines)->toBe(['fr: term 5 "Gardens" (genre) created.']);
+        expect(wp_stub_get_calls('pll_insert_term')[0]['args'])->toMatchArray(['term' => '[fr] Gardens', 'taxonomy' => 'genre', 'language' => 'fr']);
         expect($GLOBALS['wp_stub_options'][RunLock::OPTION] ?? null)->toBeNull();
     });
 
@@ -466,8 +460,7 @@ describe('TranslationRun terms', function () {
         $report = $this->run->terms($this->config->targets(), [$this->term], 0, Budget::unlimited(), $this->output);
 
         expect($report->failed)->toBe(1);
-        expect($this->output->lines[0])
-            ->toBe('Warning: fr: term 5 failed: WordPress did not save the translation of term 5 into "fr": No.');
+        expect($this->output->lines[0])->toBe('Warning: fr: term 5 "Gardens" (genre) failed: WordPress did not save the translation of term 5 into "fr": No.');
     });
 
     it('stops at the limit and when the time budget is spent', function () {
@@ -528,8 +521,24 @@ describe('TranslationRun run', function () {
 
         expect($report?->created)->toBe(1);
         expect(is_file($this->directory . '/languages/themes/test-theme-fr_FR.l10n.php'))->toBeTrue();
-        expect($this->output->lines)->toContain('fr: post 1 created.');
+        expect($this->output->lines)->toContain('fr: post 1 "Title" (page) created.');
         expect($GLOBALS['wp_stub_options'][RunLock::OPTION] ?? null)->toBeNull();
+    });
+
+    it('translates only the languages that it is given', function () {
+        $GLOBALS['pll_stub_languages']['de'] = 'Deutsch';
+        $config = new TranslationConfig(
+            source: 'en',
+            languages: ['fr' => ['locale' => 'fr_FR', 'driver' => 'fake'], 'de' => ['locale' => 'de_DE', 'driver' => 'fake']],
+            directory: $this->directory . '/languages',
+        );
+
+        $report = translateRun($config)->run(Budget::unlimited(), $this->output, ['de' => $config->target('de')]);
+
+        expect($report?->created)->toBe(1);
+        expect(is_file($this->directory . '/languages/themes/test-theme-de_DE.l10n.php'))->toBeTrue();
+        expect(is_file($this->directory . '/languages/themes/test-theme-fr_FR.l10n.php'))->toBeFalse();
+        expect(implode("\n", $this->output->lines))->toContain('de: post 1')->not->toContain('fr:');
     });
 
     it('translates the strings and skips the content without a multilingual plugin', function () {
@@ -581,7 +590,7 @@ describe('TranslationRun run with terms', function () {
             'created',
         )));
 
-        expect($lines)->toBe(['fr: term 5 created.', 'fr: post 1 created.']);
+        expect($lines)->toBe(['fr: term 5 "Gardens" (genre) created.', 'fr: post 1 "Title" (page) created.']);
     });
 });
 
@@ -624,7 +633,7 @@ describe('TranslationRun menus', function () {
         $report = $this->run->menus($targets, ['header'], 0, Budget::unlimited(), $this->output);
 
         expect($report->created)->toBe(1);
-        expect($this->output->lines)->toContain('fr: menu header created.');
+        expect($this->output->lines)->toContain('fr: menu header "Main menu" created as menu 201.');
         expect($this->run->menuStatuses($targets, ['header']))->toBe(['header' => ['fr' => Status::Translated]]);
     });
 
