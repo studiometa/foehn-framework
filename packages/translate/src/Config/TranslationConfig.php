@@ -27,6 +27,11 @@ final readonly class TranslationConfig
     public const string DEFAULT_DRIVER = 'bergamot';
 
     /**
+     * The statuses that a new translation can have.
+     */
+    public const array POST_STATUSES = ['draft', 'pending', 'private', 'publish'];
+
+    /**
      * @param string $source The language code of the source strings of the theme.
      * @param array<string, array{locale: string, pair?: string, driver?: string}> $languages The languages to
      *        translate into, by code. `locale` is the WordPress locale. `pair` is the engine pair, and is
@@ -38,7 +43,7 @@ final readonly class TranslationConfig
      *        left stay untranslated until the next run. 0 is no limit.
      * @param string|null $directory The languages directory. Null is `WP_LANG_DIR`. The translation memory is
      *        in its `foehn-translate` directory, and the translated strings in its `themes` directory.
-     * @param string $postStatus The status of a new translation of a post: `draft`, `pending` or `private`.
+     * @param string $postStatus The status of a new translation of a post: `draft`, `pending`, `private` or `publish`.
      * @param bool $cron Whether a daily job runs `wp foehn-translate run` with the Action Scheduler of Føhn.
      * @param int $cronTimeBudget The seconds that the job may use. A job is short: it takes the next posts
      *        in the next run.
@@ -53,7 +58,15 @@ final readonly class TranslationConfig
         public string $postStatus = 'draft',
         public bool $cron = false,
         public int $cronTimeBudget = 20,
-    ) {}
+    ) {
+        if (!in_array($postStatus, self::POST_STATUSES, true)) {
+            throw new InvalidArgumentException(sprintf(
+                'The post status "%s" is not allowed in TranslationConfig::$postStatus (%s).',
+                $postStatus,
+                implode(', ', self::POST_STATUSES),
+            ));
+        }
+    }
 
     /**
      * The languages to translate into, by code.

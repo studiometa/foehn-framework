@@ -196,8 +196,113 @@ describe('ContentTranslator', function () {
     });
 
     it('takes the meta keys out of the meta that Polylang copies', function () {
-        $filtered = new ContentMeta()->excludeFromPolylang(['_thumbnail_id', ContentMeta::DIGEST, 'x', ContentMeta::AI_TRANSLATED, ContentMeta::SOURCE_DIGEST]);
+        $filtered = new ContentMeta()->excludeFromPolylang(['_thumbnail_id', ContentMeta::DIGEST, 'x', ContentMeta::AI_TRANSLATED, ContentMeta::SOURCE_DIGEST, ContentMeta::FIELDS]);
 
         expect($filtered)->toBe(['_thumbnail_id', 'x']);
+    });
+
+    it('asks the writer to copy the source into a new translation, with the comment and ping status', function () {
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        contentPost(2);
+        $this->source->comment_status = 'closed';
+        $this->source->ping_status = 'closed';
+
+        ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)());
+
+        $postarr = wp_stub_get_calls('wp_insert_post')[0]['args']['postarr'];
+
+        expect($this->multilingual->copies)->toBe([[1, 2, 'fr']]);
+        expect($postarr['comment_status'])->toBe('closed');
+        expect($postarr['ping_status'])->toBe('closed');
+    });
+
+    it('copies the source again when it updates a translation', function () {
+        $translator = ($this->translator)($this->multilingual);
+        frenchPost($this->multilingual);
+        $GLOBALS['wp_stub_post_meta'][2] = [
+            ContentMeta::DIGEST => ContentMeta::digest('[fr] Title', '[fr] Body', ''),
+            ContentMeta::SOURCE_DIGEST => ContentMeta::digest('Title', 'Old', 'Short'),
+        ];
+
+        $translator->translate($this->source, $this->language, ($this->segments)());
+
+        expect($this->multilingual->copies)->toBe([[1, 2, 'fr']]);
+    });
+
+    describe('translated fields', function () {
+        beforeEach(function () {
+            add_filter('pll_post_metas_to_export', static fn(array $keys): array => [...$keys, 'location' => 1]);
+            $GLOBALS['wp_stub_insert_post'] = 2;
+            $GLOBALS['wp_stub_post_meta'][1] = ['location' => 'Osaka', '_location' => 'field_loc'];
+            contentPost(2, '[fr] Title', 'Body', '[fr] Short');
+        });
+
+        it('writes the translated fields after the copy, with their ACF reference', function () {
+            ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)());
+
+            $meta = $GLOBALS['wp_stub_post_meta'][2];
+
+            expect($meta['location'])->toBe('[fr] Osaka');
+            expect($meta['_location'])->toBe('field_loc');
+            expect($meta[ContentMeta::FIELDS])->toBe('["location"]');
+            expect($meta[ContentMeta::DIGEST])->toBe(
+                ContentMeta::digest('[fr] Title', 'Body', '[fr] Short', ['location' => '[fr] Osaka']),
+            );
+            expect($meta[ContentMeta::SOURCE_DIGEST])->toBe(
+                ContentMeta::digest('Title', 'Body', 'Short', ['location' => 'Osaka']),
+            );
+        });
+
+        it('is edited when a person changes a translated field', function () {
+            $translator = ($this->translator)($this->multilingual);
+            $translator->translate($this->source, $this->language, ($this->segments)());
+
+            expect($translator->status($this->source, 'fr'))->toBe(Status::Translated);
+
+            $GLOBALS['wp_stub_post_meta'][2]['location'] = 'Ōsaka, Japon';
+
+            expect($translator->status($this->source, 'fr'))->toBe(Status::Edited);
+        });
+
+        it('is outdated when a translated field of the source changes', function () {
+            $translator = ($this->translator)($this->multilingual);
+            $translator->translate($this->source, $this->language, ($this->segments)());
+            $GLOBALS['wp_stub_post_meta'][1]['location'] = 'Kyoto';
+
+            expect($translator->status($this->source, 'fr'))->toBe(Status::Outdated);
+        });
+
+        it('translates the fields again when it updates a translation', function () {
+            $translator = ($this->translator)($this->multilingual);
+            $translator->translate($this->source, $this->language, ($this->segments)());
+            $GLOBALS['wp_stub_post_meta'][1]['location'] = 'Kyoto';
+
+            expect($translator->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::Updated);
+            expect($GLOBALS['wp_stub_post_meta'][2]['location'])->toBe('[fr] Kyoto');
+        });
+
+        it('forgets the fields of the digest when the source has none left', function () {
+            $translator = ($this->translator)($this->multilingual);
+            $translator->translate($this->source, $this->language, ($this->segments)());
+            $GLOBALS['wp_stub_post_meta'][1]['location'] = '';
+
+            $translator->translate($this->source, $this->language, ($this->segments)());
+
+            expect($GLOBALS['wp_stub_post_meta'][2])->not->toHaveKey(ContentMeta::FIELDS);
+            expect($translator->status($this->source, 'fr'))->toBe(Status::Translated);
+        });
+
+        it('does not see as edited a translation that has the digest of the previous version', function () {
+            $translator = ($this->translator)($this->multilingual);
+            frenchPost($this->multilingual);
+            $GLOBALS['wp_stub_post_meta'][2] = [
+                'location' => 'Osaka (copied)',
+                ContentMeta::DIGEST => ContentMeta::digest('[fr] Title', '[fr] Body', ''),
+                ContentMeta::SOURCE_DIGEST => ContentMeta::digest('Title', 'Body', 'Short'),
+            ];
+
+            // The digest has no field: the translation is as the previous version wrote it, and the source has a field now.
+            expect($translator->status($this->source, 'fr'))->toBe(Status::Outdated);
+        });
     });
 });
