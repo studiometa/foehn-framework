@@ -84,7 +84,7 @@ wp foehn-translate strings
 
 The command does these steps for each language:
 
-1. It finds the strings of the text domain in the PHP classes (`__()`, `_e()`, `_x()`, `_n()`, `_nx()`, `esc_html__()` and the other functions of WordPress) and in the Twig templates of the theme. It reads only literal arguments. The extraction is done once for all the languages.
+1. It finds the strings of the text domain in the PHP classes (`__()`, `_e()`, `_x()`, `_n()`, `_nx()`, `esc_html__()` and the other functions of WordPress) and in the Twig templates of the theme. It reads only literal arguments. The Twig filter `value|plural('%d cat', '%d cats')` counts as `_n()`, with the text domain of the theme. The media (attachments) are not translated. The extraction is done once for all the languages.
 2. It reads the translations that the theme ships (`languages/<domain>-<locale>.l10n.php` or `.mo`, or `languages/<locale>.l10n.php` or `.mo`). They are written by people, and they always win.
 3. For each string that they do not cover, it looks in the translation memory, and then asks the translator, in batches.
 4. It checks each translation (see [Checks](#checks)).
@@ -165,7 +165,7 @@ The command translates the published posts of the source language into each lang
 
 | Option              | Description                                                    |
 | ------------------- | -------------------------------------------------------------- |
-| `--post-type=<t>`   | One post type. Default: each translated public post type.      |
+| `--post-type=<t>`   | One post type. Default: each post type that Polylang translates. |
 | `--language=<code>` | One language code of `TranslationConfig`. Default: all.        |
 | `--limit=<n>`       | The most translations to write in this run. Default: no limit. |
 | `--ids=<ids>`       | Only these posts, as a comma-separated list of ids.            |

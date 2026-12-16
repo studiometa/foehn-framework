@@ -83,14 +83,6 @@ $(printf '%s\n' "$run_output" | grep -v Deprecated | tail -12)"
 grep -qE ' 0 failed\.' <<<"$run_output" || fail "the run has a failure
 $(printf '%s\n' "$run_output" | grep -v Deprecated | tail -20)"
 
-# `run` translates the public post types, and a testimonial is not public: it has no page of its
-# own, and the home page shows it.
-testimonials="$(ddev exec 'cd /var/www/html && wp foehn-translate content --post-type=testimonial' 2>&1)" ||
-	fail "wp foehn-translate content --post-type=testimonial failed
-$(printf '%s\n' "$testimonials" | grep -v Deprecated | tail -12)"
-grep -qE '[1-9][0-9]* created' <<<"$testimonials" || fail "no testimonial was translated
-$(printf '%s\n' "$testimonials" | grep -v Deprecated | tail -12)"
-
 after="$(state)"
 
 # French is the translation of a person, and the run never changes it.

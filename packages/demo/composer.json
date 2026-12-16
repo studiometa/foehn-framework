@@ -60,7 +60,8 @@
         },
         "foehn-bergamot": {
             "languages": [
-                "en-de"
+                "en-de",
+                "en-fr"
             ]
         },
         "wordpress-install-dir": "web/wp",

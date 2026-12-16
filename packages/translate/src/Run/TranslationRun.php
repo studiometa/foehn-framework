@@ -42,6 +42,11 @@ use function Studiometa\Foehn\multilingualWriter;
  */
 final readonly class TranslationRun
 {
+    /**
+     * Post types that are not content. The media are out of scope: a run does not translate attachments.
+     */
+    private const array IGNORED_POST_TYPES = ['attachment', 'revision', 'nav_menu_item'];
+
     public function __construct(
         private TranslationConfig $config,
         private Translators $translators,
@@ -67,6 +72,9 @@ final readonly class TranslationRun
     /**
      * The posts to translate: published, in the source language, of the translated post types.
      *
+     * A post type that is not public counts, as long as the multilingual plugin translates it. The media are
+     * not translated.
+     *
      * @param list<int>|null $ids Only these posts.
      *
      * @return list<WP_Post>
@@ -84,9 +92,14 @@ final readonly class TranslationRun
             ));
         }
 
-        $types = $postType !== null ? [$postType] : array_values(array_filter(array_map(strval(...), get_post_types([
-                'public' => true,
-            ])), static fn(string $type): bool => $type !== 'attachment' && $multilingual->isTranslatedPostType($type)));
+        $types = $postType !== null
+            ? [$postType]
+            : array_values(array_filter(
+                array_map(strval(...), get_post_types()),
+                static fn(string $type): bool => (
+                    !in_array($type, self::IGNORED_POST_TYPES, true) && $multilingual->isTranslatedPostType($type)
+                ),
+            ));
 
         if ($types === []) {
             return [];

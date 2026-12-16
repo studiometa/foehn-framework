@@ -111,8 +111,7 @@ if [ "$translate" = 1 ]; then
 	printf '→ translating into German, which takes about 30 seconds the first time\n'
 	started=$SECONDS
 	# A failed translation is a warning. The site is complete in English and in French.
-	# `run` translates the public post types. A testimonial is not public, so its own command follows.
-	if ddev exec 'cd /var/www/html && wp foehn-translate run --time-limit=0 && wp foehn-translate content --post-type=testimonial'; then
+	if ddev exec 'cd /var/www/html && wp foehn-translate run --time-limit=0'; then
 		printf '✓ German translated in %s s\n' "$((SECONDS - started))"
 	else
 		printf '! the translation did not finish: run "ddev exec wp foehn-translate run" to go on\n' >&2

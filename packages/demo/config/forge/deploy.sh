@@ -76,13 +76,8 @@ case "$installed" in
   # takes about a minute, and a run after a small change takes seconds. The time
   # limit stops the run cleanly, and the daily job goes on from there. A translation
   # that fails is logged and never fails the deploy: the site works without it.
-  #
-  # `run` translates the public post types. A testimonial is not public, so its
-  # own command follows.
   translation_status=0
   translation=$($FORGE_PHP "$WP_CLI" foehn-translate run --time-limit=600 2>&1) || translation_status=$?
-  translation="$translation
-$($FORGE_PHP "$WP_CLI" foehn-translate content --post-type=testimonial 2>&1)" || translation_status=$?
   printf '%s\n' "$translation"
   if [ "$translation_status" -ne 0 ]; then
     echo "The translation failed (status $translation_status): the deploy goes on." >&2

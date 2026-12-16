@@ -59,6 +59,15 @@ describe('TwigExtractor edge cases', function () {
         expect(extractedSingulars((new TwigExtractor())->extract($template, 'theme')))->toBe(['One', 'Two']);
     });
 
+    it('reads the plural filter of a theme, with the text domain of the theme', function () {
+        $template = "{{ n|plural('%d series', '%d series') }}{{ plural('%d no', '%d nos') }}{{ n|plural('%d one') }}{{ n|plural(a, b) }}{{ n.plural('%d dot', '%d dots') }}{{ n|plural }}";
+
+        $strings = (new TwigExtractor())->extract($template, 'theme');
+
+        expect(array_map(static fn(ExtractedString $s): array => [$s->singular, $s->plural], $strings))->toBe([['%d series', '%d series']]);
+        expect((new TwigExtractor())->extract("{{ plural('%d no', '%d nos') }}", 'theme'))->toBe([]);
+    });
+
     it('ignores a function name that is not called, and an argument that is not joined with the tilde', function () {
         $template = "{% set f = __ %}{{ __('A' ~ 'B', 'theme') }}{{ __('C' + 'D', 'theme') }}";
 
