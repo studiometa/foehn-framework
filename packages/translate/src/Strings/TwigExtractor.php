@@ -40,6 +40,12 @@ final class TwigExtractor
             $function = $this->function($tokens, $index);
 
             if ($function === null) {
+                $string = $this->pluralFilter($tokens, $index, $domain);
+
+                if ($string !== null) {
+                    $strings[] = $string;
+                }
+
                 continue;
             }
 
@@ -76,6 +82,31 @@ final class TwigExtractor
         }
 
         return (string) $token->getValue();
+    }
+
+    /**
+     * The string of a filter `value|plural('%d cat', '%d cats')`: the filter that a theme writes over `_n()`.
+     * Its arguments are the two forms, and its text domain is the one of the theme.
+     *
+     * @param list<Token> $tokens
+     */
+    private function pluralFilter(array $tokens, int $index, string $domain): ?ExtractedString
+    {
+        $token = $tokens[$index];
+
+        if (
+            !$token->test(Token::NAME_TYPE)
+            || $token->getValue() !== 'plural'
+            || $index === 0
+            || $tokens[$index - 1]->getValue() !== '|'
+            || ($tokens[$index + 1] ?? null)?->getValue() !== '('
+        ) {
+            return null;
+        }
+
+        $arguments = $this->arguments($tokens, $index + 2);
+
+        return GettextCall::string('_n', [$arguments[0] ?? null, $arguments[1] ?? null, null, $domain], $domain);
     }
 
     /**
