@@ -127,13 +127,31 @@ final readonly class PostFields
      * Copy the ACF references (`_<key>`) of the meta that a translation has, so that ACF reads them as fields.
      * Polylang does not copy a meta whose key starts with an underscore.
      *
+     * An ACF field to translate is not in the meta that Polylang copies. When the engine did not change it (its
+     * value is empty or the same in the two languages), the value of the source is copied here.
+     *
+     * @param positive-int $to
      * @param list<string> $translated The keys that were translated.
      */
     public function copyReferences(WP_Post $source, int $to, string $code, array $translated): void
     {
         $copied = apply_filters('pll_copy_post_metas', [], false, $source->ID, $to, $code);
 
-        foreach (array_unique([...$translated, ...(is_array($copied) ? $copied : [])]) as $name) {
+        $acf = $this->acf->keys($source);
+
+        foreach (array_diff($acf, $translated) as $key) {
+            $value = get_post_meta($source->ID, $key, true);
+
+            if ($value === '' || $value === [] || $value === null) {
+                delete_post_meta($to, $key);
+
+                continue;
+            }
+
+            update_post_meta($to, $key, wp_slash($value));
+        }
+
+        foreach (array_unique([...$translated, ...$acf, ...(is_array($copied) ? $copied : [])]) as $name) {
             $key = (string) $name;
             $reference = get_post_meta($source->ID, '_' . $key, true);
 
