@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.15.2 - 2026-12-16
+
+### Added
+
+- New package `studiometa/foehn-bergamot`: a Composer plugin that downloads a static Bergamot translation engine and its models into `vendor/`, and a `Bergamot` class that translates texts and HTML with it. List the pairs in `extra.foehn-bergamot.languages` and allow the plugin in `allow-plugins`. The engine release is not published yet: until then the plugin writes a warning and downloads nothing. ([#553])
+- `TextDomain` also loads `<domain>-<locale>.l10n.php` files, from `WP_LANG_DIR/plugins/` first and then from the package. ([#552])
+- `Multilingual::allTranslations()` gives the translations of a post or a term whatever their status. `translations()` still gives the published ones. A project that implements `Multilingual` itself must add the method. ([#552])
+- The `MultilingualWriter` contract and the `multilingualWriter()` helper set the language of a post or a term and link translations. Only Polylang implements it. ([#552])
+- Block attributes with the `text`, `textarea` or `richtext` control are translatable. Set `'translatable' => false` to opt out. `BlockAttributeSchema::translatableAttributes()` lists them. ([#552])
+- `wp foehn-translate content` translates the title, the excerpt and the blocks of the published posts into a draft for each language of `TranslationConfig`, with Polylang. It translates the `text`, `textarea` and `richtext` attributes of Føhn blocks, and the text and the image `alt` of the core paragraph, heading, list, quote, button and image blocks. Other blocks are copied as they are. ([#556])
+- A translation that Føhn wrote is updated when its source changes, and never when a person edited it. `wp foehn-translate status` shows the number of posts that are untranslated, translated, outdated or edited for each language, and the outdated ids. ([#556])
+- `wp foehn-translate run` translates the strings and the content within a time budget (`--time-limit`), one run at a time. A daily `#[AsCron]` job does the same for a few seconds when `TranslationConfig` has `cron: true`. ([#556])
+- `TranslationConfig` has `postStatus` (default `draft`), `cron` (default `false`) and `cronTimeBudget` (default `20`). ([#556])
+- New package `studiometa/foehn-translate`: the `Translator` contract with a `bergamot` and a `fake` driver, a translation memory in `WP_LANG_DIR/foehn-translate/`, and `TranslationConfig` (`app/translation.config.php`) with the source language and the locale of each language to translate into. ([#554])
+- `wp foehn-translate strings` translates the strings of the theme (PHP and Twig) that no human translation covers, checks that the placeholders and the HTML tags are kept, and writes `WP_LANG_DIR/themes/<domain>-<locale>.l10n.php`. `--from-memory` calls no engine, for a deploy. ([#554])
+
+[#552]: https://github.com/studiometa/foehn-framework/pull/552
+[#553]: https://github.com/studiometa/foehn-framework/pull/553
+[#554]: https://github.com/studiometa/foehn-framework/pull/554
+[#556]: https://github.com/studiometa/foehn-framework/pull/556
+
 ## 0.15.1 - 2026-12-15
 
 ### Fixed
