@@ -16,6 +16,11 @@
       <p class="banner label label--ink" role="note">{{ banner_text }}</p>
     {% endif %}
 
+    {# A page that foehn-translate translated by machine, and that nobody reviewed yet. A person who marks the translation as reviewed or fixes it by hand turns the notice off. See app/translation.config.php. #}
+    {% if fn('is_singular') and is_machine_translation(post) %}
+      <p class="banner label label--ink" role="note">{{ __('This page was translated by a machine.', 'demo-theme') }}</p>
+    {% endif %}
+
     {% block header %}
       {% include 'components/header.twig' %}
     {% endblock %}

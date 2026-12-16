@@ -28,6 +28,7 @@
         "spatie/schema-org": "^5.0",
         "studiometa/foehn": "0.15.4",
         "studiometa/foehn-acf": "0.15.4",
+        "studiometa/foehn-bergamot": "0.15.4",
         "studiometa/foehn-installer": "0.15.4",
         "studiometa/foehn-places": "0.15.4",
         "studiometa/foehn-search": "0.15.4",
@@ -57,6 +58,11 @@
         "foehn": {
             "theme-name": "demo-theme"
         },
+        "foehn-bergamot": {
+            "languages": [
+                "en-de"
+            ]
+        },
         "wordpress-install-dir": "web/wp",
         "installer-paths": {
             "web/wp-content/mu-plugins/{$name}/": [
@@ -75,7 +81,8 @@
             "johnpbloch/wordpress-core-installer": true,
             "composer/installers": true,
             "studiometa/ui": true,
-            "carthage-software/mago": true
+            "carthage-software/mago": true,
+            "studiometa/foehn-bergamot": true
         }
     },
     "minimum-stability": "stable",

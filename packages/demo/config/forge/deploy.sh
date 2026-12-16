@@ -69,6 +69,34 @@ case "$installed" in
   # so the first visitors after a deploy get cached pages.
   $FORGE_PHP "$WP_CLI" foehn deploy --warm
 
+  # German is a machine translation of the English site: the migrations above
+  # added the language, and this run translates the new and the changed content
+  # (theme/app/translation.config.php). The model of the engine is in vendor/,
+  # downloaded by studiometa/foehn-bergamot with `composer install`. A first run
+  # takes about a minute, and a run after a small change takes seconds. The time
+  # limit stops the run cleanly, and the daily job goes on from there. A translation
+  # that fails is logged and never fails the deploy: the site works without it.
+  #
+  # `run` translates the public post types. A testimonial is not public, so its
+  # own command follows.
+  translation_status=0
+  translation=$($FORGE_PHP "$WP_CLI" foehn-translate run --time-limit=600 2>&1) || translation_status=$?
+  translation="$translation
+$($FORGE_PHP "$WP_CLI" foehn-translate content --post-type=testimonial 2>&1)" || translation_status=$?
+  printf '%s\n' "$translation"
+  if [ "$translation_status" -ne 0 ]; then
+    echo "The translation failed (status $translation_status): the deploy goes on." >&2
+  fi
+
+  # The pages that the run did not write, such as the English pages with their
+  # language switcher, are in the page cache. Empty and warm it again, but only
+  # when the run wrote something: a deploy with nothing to translate keeps the
+  # cache that `foehn deploy --warm` just filled.
+  if printf '%s' "$translation" | grep -Eq '[1-9][0-9]* (created|updated)'; then
+    $FORGE_PHP "$WP_CLI" foehn cache:clear || echo 'The page cache could not be cleared after the translation.' >&2
+    $FORGE_PHP "$WP_CLI" foehn cache:warm --sync || echo 'The page cache could not be warmed after the translation.' >&2
+  fi
+
   # The page cache rules, from the configuration of this release, as the
   # `forge` user. `--skip-plugins`, so a plugin that fails does not cost the
   # rules, but not `--skip-themes`: Føhn lives in the theme, and without it the
