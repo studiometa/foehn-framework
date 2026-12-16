@@ -1,0 +1,138 @@
+# Builds the static binaries of the Bergamot engine (packages/bergamot/engine).
+#
+# On a pull request that changes the engine: build both binaries, test them, keep them as artifacts.
+# On a manual run: the same, then publish the release `bergamot-engine-<n>` with both binaries, the
+# MPL-2.0 licence and a NOTICE, and open a pull request that pins the tag and the SHA-256 of each
+# binary in packages/bergamot/engine.lock.json.
+#
+# The tags `bergamot-engine-<n>` are not semantic versions, so the release workflow (weareikko/changelog)
+# does not count them as a previous release.
+#
+# The repository setting "Allow GitHub Actions to create and approve pull requests" must be on for the
+# last step. A pull request that GITHUB_TOKEN opens starts no workflow: close and reopen it to run the checks.
+name: Bergamot engine
+
+on:
+  pull_request:
+    paths:
+      - "packages/bergamot/engine/**"
+      - ".github/workflows/bergamot-engine.yml"
+  workflow_dispatch:
+    inputs:
+      number:
+        description: "Release number n: the tag is bergamot-engine-n"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bergamot-engine-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: "linux-x86_64", runner: "ubuntu-24.04" }
+          - { platform: "linux-arm64", runner: "ubuntu-24.04-arm" }
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Check the release number
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          NUMBER: ${{ inputs.number }}
+        run: |
+          [[ "$NUMBER" =~ ^[0-9]+$ ]] || { echo "::error::The release number must be an integer."; exit 1; }
+          grep -q "$(. packages/bergamot/engine/ENGINE_REF && echo "$ENGINE_COMMIT")" packages/bergamot/NOTICE \
+            || { echo "::error::NOTICE does not name the commit of ENGINE_REF."; exit 1; }
+
+      # The container is Alpine, so the binary is linked with musl and runs everywhere.
+      - name: Build in Alpine
+        run: |
+          mkdir dist
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/dist:/out" alpine:3.21 sh /src/packages/bergamot/engine/build.sh /out
+          sudo chown -R "$USER" dist
+
+      - name: Test the binary with the en-fr model
+        run: packages/bergamot/engine/smoke-test.sh "dist/foehn-bergamot-${{ matrix.platform }}" packages/bergamot/engine.lock.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: foehn-bergamot-${{ matrix.platform }}
+          path: dist/foehn-bergamot-${{ matrix.platform }}
+          if-no-files-found: error
+
+  release:
+    name: Release
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUMBER: ${{ inputs.number }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: foehn-bergamot-*
+          merge-multiple: true
+          path: dist
+
+      - name: Publish the release
+        run: |
+          tag="bergamot-engine-$NUMBER"
+          . packages/bergamot/engine/ENGINE_REF
+          cat > notes.md <<NOTES
+          Static binaries of the Bergamot translation engine for \`studiometa/foehn-bergamot\`: Linux x86_64 and arm64.
+
+          Source of the engine (MPL-2.0): $ENGINE_REPOSITORY/tree/$ENGINE_COMMIT/inference
+
+          Our command-line program and the build scripts: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/packages/bergamot/engine
+
+          The licence text is in LICENSE-MPL. The NOTICE names the exact source.
+          NOTES
+          gh release create "$tag" dist/foehn-bergamot-linux-x86_64 dist/foehn-bergamot-linux-arm64 \
+            packages/bergamot/LICENSE-MPL packages/bergamot/NOTICE \
+            --target "$GITHUB_SHA" --title "Bergamot engine $NUMBER" --notes-file notes.md
+
+      - name: Open the pull request that pins the release
+        run: |
+          tag="bergamot-engine-$NUMBER"
+          branch="chore/$tag"
+          lock=packages/bergamot/engine.lock.json
+          x86=$(sha256sum dist/foehn-bergamot-linux-x86_64 | cut -d' ' -f1)
+          arm=$(sha256sum dist/foehn-bergamot-linux-arm64 | cut -d' ' -f1)
+
+          jq --arg tag "$tag" --arg x86 "$x86" --arg arm "$arm" \
+            '.engine.tag = $tag | .engine.binaries["linux-x86_64"].sha256 = $x86 | .engine.binaries["linux-arm64"].sha256 = $arm' \
+            "$lock" > lock.json
+          mv lock.json "$lock"
+
+          cat > ".changelog/$tag.md" <<FRAGMENT
+          ### Changed
+
+          - The Bergamot engine is the release \`$tag\`: \`composer install\` downloads this binary.
+          FRAGMENT
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add "$lock" ".changelog/$tag.md"
+          git commit -m "Pin the Bergamot engine $tag"
+          git push origin "$branch"
+
+          gh pr create --base main --head "$branch" --title "Pin the Bergamot engine $tag" \
+            --body "Pins the release $tag in engine.lock.json, with the SHA-256 of each binary. x86_64: $x86. arm64: $arm."

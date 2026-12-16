@@ -1,0 +1,4 @@
+# The engine source that the binaries are built from. Read by build.sh, the workflow and NOTICE.
+# Source: https://github.com/mozilla/translations, folder inference (release v0.6.0).
+ENGINE_REPOSITORY=https://github.com/mozilla/translations
+ENGINE_COMMIT=69c16b73f5e907466799d79e14b8df2241479c41

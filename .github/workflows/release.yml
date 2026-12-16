@@ -181,6 +181,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+      # The tags `bergamot-engine-<n>` (bergamot-engine.yml) are not semantic versions:
+      # the action finds the previous release among the tags that are, so it ignores them.
       - name: Release
         id: release
         uses: weareikko/changelog@fce59bfe7b620305dfcc222f1b150dda9c3cc157 # 0.1.3

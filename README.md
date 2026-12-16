@@ -20,6 +20,7 @@ This monorepo contains the following packages:
 | [`studiometa/foehn-acf`](packages/acf)                  | ACF integration — blocks, field groups, options pages            | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-acf)](https://packagist.org/packages/studiometa/foehn-acf)             |
 | [`studiometa/foehn-places`](packages/places)            | Place locator — post type, geocoder, map, spatial search         | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-places)](https://packagist.org/packages/studiometa/foehn-places)       |
 | [`studiometa/foehn-search`](packages/search)            | Native search with Loupe, in SQLite                              | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-search)](https://packagist.org/packages/studiometa/foehn-search)       |
+| [`studiometa/foehn-bergamot`](packages/bergamot)        | Composer plugin and runner — local translation engine            | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-bergamot)](https://packagist.org/packages/studiometa/foehn-bergamot)   |
 | [`studiometa/foehn-installer`](packages/installer)      | Composer plugin — generates web root, symlinks, wp-config        | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-installer)](https://packagist.org/packages/studiometa/foehn-installer) |
 | [`studiometa/foehn-scaffold`](packages/scaffold)        | Composer plugin — keeps the project files of packages up to date | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-scaffold)](https://packagist.org/packages/studiometa/foehn-scaffold)   |
 | [`studiometa/foehn-base`](packages/base)                | Base layer — Føhn, WP-CLI and the generic project files          | [![Latest](https://img.shields.io/packagist/v/studiometa/foehn-base)](https://packagist.org/packages/studiometa/foehn-base)           |
@@ -167,7 +168,7 @@ Contributions are welcome. Open an issue or a pull request on [GitHub](https://g
 
 ## License
 
-`studiometa/foehn`, `studiometa/foehn-acf`, `studiometa/foehn-places` and `studiometa/foehn-search` are released under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
+`studiometa/foehn`, `studiometa/foehn-acf`, `studiometa/foehn-places`, `studiometa/foehn-search` and `studiometa/foehn-bergamot` are released under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
 
 `studiometa/foehn-starter`, `studiometa/foehn-installer`, `studiometa/foehn-scaffold`, `studiometa/foehn-base`, `studiometa/foehn-base-dev`, `@studiometa/foehn-vite-plugin` and the demo are released under the MIT License, so the code that `composer create-project` copies into a project stays MIT.
 

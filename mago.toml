@@ -1,7 +1,7 @@
 php-version = "8.4"
 
 [source]
-paths = ["packages/foehn/src", "packages/acf/src", "packages/places/src", "packages/installer/src", "packages/scaffold/src", "packages/search/src", "packages/base/scaffold", "packages/starter/theme/app"]
+paths = ["packages/foehn/src", "packages/acf/src", "packages/places/src", "packages/installer/src", "packages/scaffold/src", "packages/search/src", "packages/bergamot/src", "packages/base/scaffold", "packages/starter/theme/app"]
 includes = ["vendor", "packages/foehn/stubs"]
 
 [formatter]
@@ -87,6 +87,11 @@ allow-from = ["Studiometa\\Foehn\\Search\\**", "Studiometa\\Foehn\\Places\\Searc
 reason = "Only studiometa/foehn-search and the optional integration of studiometa/foehn-places use its classes."
 
 [[guard.perimeter.restrictions]]
+dependency = "Studiometa\\Foehn\\Bergamot\\**"
+allow-from = ["Studiometa\\Foehn\\Bergamot\\**"]
+reason = "Only studiometa/foehn-bergamot uses its classes."
+
+[[guard.perimeter.restrictions]]
 dependency = "Studiometa\\FoehnInstaller\\**"
 allow-from = ["Studiometa\\FoehnInstaller\\**"]
 reason = "Only studiometa/foehn-installer uses its classes."
@@ -123,6 +128,11 @@ reason = "`Ttl` is internal to the cache of studiometa/foehn."
 namespace = "Studiometa\\FoehnInstaller\\"
 permit = ["@native", "Studiometa\\FoehnInstaller\\**", "Composer\\**"]
 reason = "studiometa/foehn-installer is a standalone Composer plugin."
+
+[[guard.perimeter.rules]]
+namespace = "Studiometa\\Foehn\\Bergamot\\"
+permit = ["@native", "Studiometa\\Foehn\\Bergamot\\**", "Composer\\**"]
+reason = "studiometa/foehn-bergamot is a standalone Composer plugin and runner: it requires only Composer."
 
 [[guard.perimeter.rules]]
 namespace = "Studiometa\\FoehnScaffold\\"

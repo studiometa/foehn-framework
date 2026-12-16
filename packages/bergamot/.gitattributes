@@ -1,0 +1,4 @@
+# The engine sources and the tests are not part of the package that Composer installs.
+/engine export-ignore
+/tests export-ignore
+/phpunit.xml export-ignore

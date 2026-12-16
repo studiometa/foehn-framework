@@ -1,0 +1,50 @@
+{
+    "name": "studiometa/foehn-bergamot",
+    "description": "Composer plugin and PHP runner for Bergamot, the local translation engine of Firefox. It downloads a static binary and the models into vendor/.",
+    "type": "composer-plugin",
+    "license": "GPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Studio Meta",
+            "email": "agence@studiometa.fr",
+            "homepage": "https://www.studiometa.fr"
+        }
+    ],
+    "keywords": [
+        "wordpress",
+        "translation",
+        "bergamot",
+        "composer-plugin",
+        "foehn"
+    ],
+    "homepage": "https://github.com/studiometa/foehn-framework",
+    "support": {
+        "issues": "https://github.com/studiometa/foehn-framework/issues",
+        "source": "https://github.com/studiometa/foehn-framework"
+    },
+    "require": {
+        "php": "^8.5",
+        "composer-plugin-api": "^2.0"
+    },
+    "require-dev": {
+        "composer/composer": "^2.10"
+    },
+    "autoload": {
+        "psr-4": {
+            "Studiometa\\Foehn\\Bergamot\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Studiometa\\Foehn\\Bergamot\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "class": "Studiometa\\Foehn\\Bergamot\\Plugin"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
