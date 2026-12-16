@@ -51,7 +51,7 @@ final readonly class Typography
             }
 
             if ($raw !== null) {
-                $raw = strtolower(substr($part, 0, strlen($raw) + 3)) === '</' . $raw . '>' ? null : $raw;
+                $raw = preg_match('/^<\/' . $raw . '\s*>$/i', $part) === 1 ? null : $raw;
 
                 continue;
             }

@@ -78,6 +78,14 @@ describe('Typography', function () {
         );
     });
 
+    it('closes a raw tag that has white space before its end', function () {
+        $html = "<code>a ? b</code ><p>Oui !</p><PRE>a ! b</pre\n><p>Non ?</p>";
+
+        expect(Typography::for('fr')->apply($html))->toBe(
+            "<code>a ? b</code ><p>Oui\u{202F}!</p><PRE>a ! b</pre\n><p>Non\u{202F}?</p>",
+        );
+    });
+
     it('spaces a mark that starts the text after a tag', function () {
         expect(Typography::for('fr')->apply('<a href="x">Où</a> ? <b>Note</b>: oui'))->toBe(
             "<a href=\"x\">Où</a>\u{202F}? <b>Note</b>\u{00A0}: oui",
