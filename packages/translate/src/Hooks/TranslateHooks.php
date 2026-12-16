@@ -11,7 +11,6 @@ use Studiometa\Foehn\Translate\Content\ContentMeta;
 use Studiometa\Foehn\Translate\Review\ReviewAdmin;
 use WP_Post;
 use WP_Query;
-use WP_Term;
 
 /**
  * Every WordPress hook of the translation package. Føhn does not discover the hooks of a package:
@@ -94,18 +93,6 @@ final readonly class TranslateHooks
     public function reviewPostRowActions(array $actions, WP_Post $post): array
     {
         return $this->review->postRowActions($actions, $post);
-    }
-
-    /**
-     * @param array<string, string> $actions
-     *
-     * @return array<string, string>
-     */
-    #[AsFilter('tag_row_actions', acceptedArgs: 2)]
-    #[AsFilter('category_row_actions', acceptedArgs: 2)]
-    public function reviewTermRowActions(array $actions, WP_Term $term): array
-    {
-        return $this->review->termRowActions($actions, $term);
     }
 
     #[AsAction('admin_post_' . ReviewAdmin::ACTION)]
