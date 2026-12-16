@@ -78,6 +78,31 @@ final readonly class MenuTranslator
     }
 
     /**
+     * The menu that Føhn wrote and a person changed, when the source menu changed since. Null for any other menu.
+     *
+     * A run never rebuilds it, so a person must check it.
+     */
+    public function editedOutdated(string $location, string $code): ?WP_Term
+    {
+        $target = $this->menu($this->writer->menu($location, $code));
+        $source = $this->menu($this->writer->menu($location, $this->source));
+
+        if ($target === null || $source === null) {
+            return null;
+        }
+
+        $written = (string) get_term_meta($target->term_id, ContentMeta::DIGEST, true);
+
+        if ($written === '' || $written === $this->ownDigest($target)) {
+            return null;
+        }
+
+        $sourceDigest = (string) get_term_meta($target->term_id, ContentMeta::SOURCE_DIGEST, true);
+
+        return $sourceDigest === self::digestOf($this->mapper->plan($source, $code)) ? null : $target;
+    }
+
+    /**
      * Create or rebuild the menu of a location in a language.
      *
      * @throws \Studiometa\Foehn\Translate\Exceptions\IncompleteException When the time budget ends or the memory lacks a text and there is no translator.

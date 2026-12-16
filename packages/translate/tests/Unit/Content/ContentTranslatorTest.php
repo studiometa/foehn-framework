@@ -101,6 +101,22 @@ describe('ContentTranslator', function () {
         expect($meta[ContentMeta::AI_TRANSLATED])->toBe('1');
         expect($meta[ContentMeta::SOURCE_DIGEST])->toBe(ContentMeta::digest('Title', 'Body', 'Short'));
         expect($meta[ContentMeta::DIGEST])->toBe(ContentMeta::digest('[fr] Title', 'Body', '[fr] Short'));
+        expect($meta[ContentMeta::REVIEW])->toBe('machine');
+    });
+
+    it('loses the review when the source changes and the post is translated again', function () {
+        $french = frenchPost($this->multilingual);
+        $GLOBALS['wp_stub_post_meta'][2] = [
+            ContentMeta::AI_TRANSLATED => '1',
+            ContentMeta::DIGEST => ContentMeta::digest($french->post_title, $french->post_content, $french->post_excerpt),
+            ContentMeta::SOURCE_DIGEST => 'old',
+            ContentMeta::REVIEWED => ContentMeta::digest($french->post_title, $french->post_content, $french->post_excerpt),
+            ContentMeta::REVIEW => 'outdated',
+        ];
+
+        expect(($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::Updated);
+        expect($GLOBALS['wp_stub_post_meta'][2])->not->toHaveKey(ContentMeta::REVIEWED);
+        expect($GLOBALS['wp_stub_post_meta'][2][ContentMeta::REVIEW])->toBe('machine');
     });
 
     it('uses the status of the config for a new translation', function () {

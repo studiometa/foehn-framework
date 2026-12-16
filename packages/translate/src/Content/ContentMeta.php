@@ -29,11 +29,30 @@ final class ContentMeta
     public const string FIELDS = '_foehn_translate_fields';
 
     /**
+     * The digest of the translation when a person approved it as it was. A translation is "reviewed" while its
+     * digest is this one. A new run of Føhn deletes the key.
+     */
+    public const string REVIEWED = '_foehn_translate_reviewed';
+
+    /**
+     * The review state of the translation ({@see Review}), kept up to date so that a list table filters on it
+     * with one meta query, without the digest of each row.
+     */
+    public const string REVIEW = '_foehn_translate_review';
+
+    /**
      * @return list<string>
      */
     public static function keys(): array
     {
-        return [self::SOURCE_DIGEST, self::DIGEST, self::AI_TRANSLATED, self::FIELDS];
+        return [
+            self::SOURCE_DIGEST,
+            self::DIGEST,
+            self::AI_TRANSLATED,
+            self::FIELDS,
+            self::REVIEWED,
+            self::REVIEW,
+        ];
     }
 
     /**

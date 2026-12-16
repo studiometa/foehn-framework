@@ -22,6 +22,8 @@ use Studiometa\Foehn\Hooks\YouTubeNoCookieHooks;
 use Studiometa\Foehn\Images\ContentImageHooks;
 use Studiometa\Foehn\Images\ImageCacheHooks;
 use Studiometa\Foehn\Places\Hooks\PlacesHooks;
+use Studiometa\Foehn\Translate\Content\ContentMeta;
+use Studiometa\Foehn\Translate\Review\ReviewAdmin;
 
 return new FoehnConfig(hooks: [
     // Removes empty paragraphs from content, and the "Category:" and "Series:"
@@ -78,4 +80,8 @@ return new FoehnConfig(hooks: [
     // The venue locator at /venues/: the place meta box, the search of the
     // archive, and the @places Twig namespaces. See app/places.config.php.
     PlacesHooks::class,
+    // The machine translation: keeps its meta out of the meta that Polylang copies,
+    // and adds the review column, filter and "Mark as reviewed" actions to the lists.
+    ContentMeta::class,
+    ReviewAdmin::class,
 ]);
