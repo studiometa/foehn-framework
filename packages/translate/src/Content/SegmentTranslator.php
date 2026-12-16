@@ -12,6 +12,7 @@ use Studiometa\Foehn\Translate\Format;
 use Studiometa\Foehn\Translate\Memory\TranslationMemory;
 use Studiometa\Foehn\Translate\Run\Budget;
 use Studiometa\Foehn\Translate\Typography\Typography;
+use Studiometa\Foehn\Translate\Validation\GuardedTranslation;
 use Studiometa\Foehn\Translate\Validation\TranslationValidator;
 
 /**
@@ -20,7 +21,8 @@ use Studiometa\Foehn\Translate\Validation\TranslationValidator;
  * The memory entries of a person ({@see \Studiometa\Foehn\Translate\Memory\TranslationMemory::HUMAN}) are used as any entry,
  * and they win over the translator.
  *
- * A translation that fails the checks (the placeholders and the tags of its source) is not kept: its
+ * A translation that fails the checks (the placeholders and the tags of its source) gets a second try with
+ * markers in place of the placeholders ({@see GuardedTranslation}). When it fails again, it is not kept: its
  * segment stays in the source language, and {@see self::$rejected} counts it. When the time budget ends
  * or the memory does not have a segment and there is no translator, the post is incomplete.
  */
@@ -65,6 +67,7 @@ final class SegmentTranslator
 
         $from = $this->language->from();
         $to = $this->language->to();
+        /** @var array<string, array<string, string>> $found */
         $found = [];
 
         foreach ($needed as $format => $set) {
@@ -94,12 +97,17 @@ final class SegmentTranslator
             }
         }
 
-        $typography = Typography::for($to);
+        return self::typed($found, Typography::for($to));
+    }
 
-        /** @var array<string, array<string, string>> $typed */
-        $typed = array_map(static fn(array $texts): array => array_map($typography->apply(...), $texts), $found);
-
-        return $typed;
+    /**
+     * @param array<string, array<string, string>> $found
+     *
+     * @return array<string, array<string, string>>
+     */
+    private static function typed(array $found, Typography $typography): array
+    {
+        return array_map(static fn(array $texts): array => array_map($typography->apply(...), $texts), $found);
     }
 
     /**
@@ -109,27 +117,9 @@ final class SegmentTranslator
      */
     private function batch(Translator $translator, array $batch, Format $format, string $from, string $to): array
     {
-        $translations = $translator->translate($batch, $from, $to, $format);
-
-        if (count($translations) !== count($batch)) {
-            throw new TranslatorException(sprintf(
-                'The translator gave %d translations for %d texts.',
-                count($translations),
-                count($batch),
-            ));
-        }
-
-        $valid = [];
-
-        foreach ($batch as $position => $source) {
-            if (!$this->validator->isValid($source, $translations[$position])) {
-                $this->rejected++;
-
-                continue;
-            }
-
-            $valid[$source] = $translations[$position];
-        }
+        $result = new GuardedTranslation($translator, $this->validator)->translate($batch, $from, $to, $format);
+        $valid = $result['valid'];
+        $this->rejected += count($result['rejected']);
 
         $this->memory->putMany($from, $to, $format, $valid, $translator->name(), $translator->version());
 

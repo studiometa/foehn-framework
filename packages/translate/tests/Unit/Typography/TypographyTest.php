@@ -17,6 +17,21 @@ describe('FrenchRule', function () {
         expect($rule->apply('Heure :'))->toBe("Heure\u{00A0}:");
     });
 
+    it('turns the apostrophe after a letter or a digit into the typographic apostrophe', function () {
+        $rule = new FrenchRule();
+
+        expect($rule->apply("L'image d'aujourd'hui, c'est l'an 2000'"))->toBe("L’image d’aujourd’hui, c’est l’an 2000’");
+        expect($rule->apply("Un mot 'entre guillemets' ici"))->toBe("Un mot 'entre guillemets’ ici");
+    });
+
+    it('keeps the apostrophe of URLs, entities, placeholders and when it is not after a letter', function () {
+        $rule = new FrenchRule();
+
+        expect($rule->apply("Voir https://example.com/l'a ici"))->toBe("Voir https://example.com/l'a ici");
+        expect($rule->apply("Tom &#039;s {name}'"))->toBe("Tom &#039;s {name}'");
+        expect($rule->apply("'début"))->toBe("'début");
+    });
+
     it('puts no-break spaces inside the guillemets', function () {
         $rule = new FrenchRule();
 
