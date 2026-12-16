@@ -10,13 +10,8 @@ use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Translate\Config\TranslationConfig;
 use Studiometa\Foehn\Translate\Drivers\Translators;
-use Studiometa\Foehn\Translate\Exceptions\TranslatorException;
-use Studiometa\Foehn\Translate\Exceptions\UnavailableException;
-use Studiometa\Foehn\Translate\Memory\TranslationMemory;
-use Studiometa\Foehn\Translate\Strings\L10nFile;
-use Studiometa\Foehn\Translate\Strings\ShippedTranslations;
-use Studiometa\Foehn\Translate\Strings\StringsTranslator;
-use Studiometa\Foehn\Translate\Strings\ThemeStrings;
+use Studiometa\Foehn\Translate\Run\Budget;
+use Studiometa\Foehn\Translate\Strings\StringsRunner;
 
 // This command writes only to the languages directory, and a deploy runs it with --from-memory, so it does
 // not declare `writes: true`: that would stop it in production.
@@ -87,78 +82,13 @@ final readonly class StringsCommand implements CliCommandInterface
             }
         }
 
-        $fromMemory = ($assocArgs['from-memory'] ?? null) !== null;
-        $theme = wp_get_theme();
-        $domain = $assocArgs['domain'] ?? ($theme->get('TextDomain') ?: $theme->get_stylesheet());
-
-        $extractor = new ThemeStrings();
-        $strings = $extractor->extract(get_stylesheet_directory(), $domain);
-
-        foreach ($extractor->problems as $problem) {
-            $this->cli->warning('Skipped ' . $problem);
-        }
-
-        $this->cli->log(sprintf(
-            '%d string%s of the text domain "%s".',
-            count($strings),
-            count($strings) === 1 ? '' : 's',
-            $domain,
-        ));
-
-        $shippedTranslations = new ShippedTranslations();
-        $stringsTranslator = new StringsTranslator(
-            new TranslationMemory($this->config->memoryDirectory()),
-            batchSize: $this->config->batchSize,
-            timeBudget: $this->config->timeBudget,
+        $written = new StringsRunner($this->config, $this->translators)->run(
+            $targets,
+            ($assocArgs['from-memory'] ?? null) !== null,
+            $assocArgs['domain'] ?? null,
+            Budget::seconds($this->config->timeBudget),
+            new CliOutput($this->cli),
         );
-        $written = 0;
-
-        foreach ($targets as $language) {
-            try {
-                $result = $stringsTranslator->translate(
-                    $strings,
-                    $shippedTranslations->read(get_stylesheet_directory() . '/languages', $domain, $language->locale),
-                    $language,
-                    $fromMemory ? null : $this->translators->for($language),
-                    $domain,
-                );
-            } catch (UnavailableException $exception) {
-                $this->cli->warning(sprintf('%s: skipped: %s', $language->code, $exception->getMessage()));
-
-                continue;
-            } catch (TranslatorException $exception) {
-                $this->cli->warning(sprintf('%s: failed: %s', $language->code, $exception->getMessage()));
-
-                continue;
-            }
-
-            $directory = $this->config->themesDirectory();
-            L10nFile::write(
-                $directory . '/' . $domain . '-' . $language->locale . '.l10n.php',
-                $result->headers,
-                $result->messages,
-            );
-            L10nFile::forget($directory);
-            $written++;
-
-            $this->cli->log(sprintf(
-                '%s (%s): %d from the theme, %d from the memory, %d translated, %d rejected, %d untranslated.',
-                $language->code,
-                $language->locale,
-                $result->shipped,
-                $result->remembered,
-                $result->translated,
-                $result->rejected,
-                $result->untranslated,
-            ));
-
-            if ($result->timedOut) {
-                $this->cli->warning(sprintf(
-                    '%s: the time budget ended the run. Run the command again for the rest.',
-                    $language->code,
-                ));
-            }
-        }
 
         if ($written === 0) {
             $this->cli->warning('No translation file written.');

@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+use Studiometa\Foehn\Translate\Config\TargetLanguage;
+use Studiometa\Foehn\Translate\Content\SegmentTranslator;
+use Studiometa\Foehn\Translate\Exceptions\IncompleteException;
+use Studiometa\Foehn\Translate\Format;
+use Studiometa\Foehn\Translate\Memory\TranslationMemory;
+use Studiometa\Foehn\Translate\Run\Budget;
+use Studiometa\Foehn\Translate\Tests\Support\RecordingTranslator;
+
+beforeEach(function () {
+    $this->directory = translateTempDirectory();
+    $this->memory = new TranslationMemory($this->directory);
+    $this->language = new TargetLanguage('fr', 'fr_FR', 'en-fr', 'fake');
+});
+
+afterEach(function () {
+    translateRemoveDirectory($this->directory);
+});
+
+describe('SegmentTranslator', function () {
+    it('translates what the memory does not have, in batches, and remembers it', function () {
+        $this->memory->put('en', 'fr', Format::Text, 'Known', 'Connu', 'fake', '1');
+        $engine = new RecordingTranslator();
+        $segments = new SegmentTranslator($this->memory, $engine, $this->language, Budget::unlimited(), batchSize: 2);
+
+        $found = $segments->translate([
+            [Format::Text, 'Known'],
+            [Format::Text, 'One'],
+            [Format::Text, 'Two'],
+            [Format::Text, 'Two'],
+            [Format::Text, 'Three'],
+            [Format::Html, '<p>Four</p>'],
+        ]);
+
+        expect($found['text'])->toBe(['Known' => 'Connu', 'One' => '[fr] One', 'Two' => '[fr] Two', 'Three' => '[fr] Three']);
+        expect($found['html'])->toBe(['<p>Four</p>' => '[fr] <p>Four</p>']);
+        expect($engine->calls)->toHaveCount(3);
+        expect($engine->calls[0][0])->toBe(['One', 'Two']);
+        expect($this->memory->get('en', 'fr', Format::Text, 'Three'))->toBe('[fr] Three');
+    });
+
+    it('does not call the translator when the memory has everything', function () {
+        $this->memory->put('en', 'fr', Format::Text, 'Known', 'Connu', 'fake', '1');
+        $engine = new RecordingTranslator();
+
+        $found = new SegmentTranslator($this->memory, $engine, $this->language, Budget::spent())->translate([
+            [Format::Text, 'Known'],
+        ]);
+
+        expect($found['text'])->toBe(['Known' => 'Connu']);
+        expect($engine->calls)->toBe([]);
+    });
+
+    it('rejects a translation that changes the placeholders or the tags, and does not remember it', function () {
+        $engine = new RecordingTranslator(static fn(string $text): string => str_contains($text, '%s') ? 'sans' : 'ok');
+        $segments = new SegmentTranslator($this->memory, $engine, $this->language, Budget::unlimited());
+
+        $found = $segments->translate([[Format::Text, 'By %s'], [Format::Text, 'Fine']]);
+
+        expect($found['text'])->toBe(['Fine' => 'ok']);
+        expect($segments->rejected)->toBe(1);
+        expect($this->memory->get('en', 'fr', Format::Text, 'By %s'))->toBeNull();
+    });
+
+    it('is incomplete when the budget is spent', function () {
+        $segments = new SegmentTranslator($this->memory, new RecordingTranslator(), $this->language, Budget::spent());
+
+        expect(fn() => $segments->translate([[Format::Text, 'One']]))->toThrow(IncompleteException::class, 'time budget');
+    });
+
+    it('is incomplete with no translator and a text that the memory lacks', function () {
+        $segments = new SegmentTranslator($this->memory, null, $this->language, Budget::unlimited());
+
+        expect(fn() => $segments->translate([[Format::Text, 'One']]))->toThrow(IncompleteException::class);
+    });
+});

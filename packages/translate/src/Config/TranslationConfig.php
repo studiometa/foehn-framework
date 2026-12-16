@@ -38,6 +38,10 @@ final readonly class TranslationConfig
      *        left stay untranslated until the next run. 0 is no limit.
      * @param string|null $directory The languages directory. Null is `WP_LANG_DIR`. The translation memory is
      *        in its `foehn-translate` directory, and the translated strings in its `themes` directory.
+     * @param string $postStatus The status of a new translation of a post: `draft`, `pending` or `private`.
+     * @param bool $cron Whether a daily job runs `wp foehn-translate run` with the Action Scheduler of Føhn.
+     * @param int $cronTimeBudget The seconds that the job may use. A job is short: it takes the next posts
+     *        in the next run.
      */
     public function __construct(
         public string $source = 'en',
@@ -46,6 +50,9 @@ final readonly class TranslationConfig
         public int $batchSize = 50,
         public int $timeBudget = 240,
         public ?string $directory = null,
+        public string $postStatus = 'draft',
+        public bool $cron = false,
+        public int $cronTimeBudget = 20,
     ) {}
 
     /**

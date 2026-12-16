@@ -2,6 +2,57 @@
 
 declare(strict_types=1);
 
+// The lock tests use the database double of the framework tests.
+require_once dirname(__DIR__, 2) . '/foehn/tests/helpers.php';
+
+require_once __DIR__ . '/Support/wp-cli-utils.php';
+require_once __DIR__ . '/Support/block-stubs.php';
+
+/**
+ * A discovery runner that holds the given discoveries, as if it had scanned already.
+ *
+ * @param array<class-string<\Tempest\Discovery\Discovery>, \Tempest\Discovery\Discovery> $discoveries
+ */
+function translateDiscoveryRunner(array $discoveries = []): \Studiometa\Foehn\Discovery\DiscoveryRunner
+{
+    $runner = testDiscoveryRunner(new \Tempest\Container\GenericContainer());
+
+    new ReflectionProperty(\Studiometa\Foehn\Discovery\DiscoveryRunner::class, 'discoveries')->setValue($runner, $discoveries);
+    new ReflectionProperty(\Studiometa\Foehn\Discovery\DiscoveryRunner::class, 'discovered')->setValue($runner, true);
+
+    return $runner;
+}
+
+/**
+ * A translation run, with no Føhn block.
+ */
+function translateRun(\Studiometa\Foehn\Translate\Config\TranslationConfig $config): \Studiometa\Foehn\Translate\Run\TranslationRun
+{
+    return new \Studiometa\Foehn\Translate\Run\TranslationRun(
+        $config,
+        new \Studiometa\Foehn\Translate\Drivers\Translators(),
+        new \Studiometa\Foehn\Translate\Content\FoehnBlocks(translateDiscoveryRunner()),
+    );
+}
+
+/**
+ * The messages that a command wrote to WP-CLI, by kind (log, success, warning, error).
+ *
+ * @return list<string>
+ */
+function translateCliMessages(string $kind): array
+{
+    $messages = [];
+
+    foreach ($GLOBALS['wp_stub_calls'] as $call) {
+        if ($call['function'] === 'wp_cli_' . $kind) {
+            $messages[] = $call['args']['message'];
+        }
+    }
+
+    return $messages;
+}
+
 /**
  * A new temporary directory.
  */

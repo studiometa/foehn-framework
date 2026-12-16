@@ -1,0 +1,122 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Studiometa\Foehn\Translate\Content;
+
+use Studiometa\Foehn\Translate\Config\TargetLanguage;
+use Studiometa\Foehn\Translate\Contracts\Translator;
+use Studiometa\Foehn\Translate\Exceptions\IncompleteException;
+use Studiometa\Foehn\Translate\Exceptions\TranslatorException;
+use Studiometa\Foehn\Translate\Format;
+use Studiometa\Foehn\Translate\Memory\TranslationMemory;
+use Studiometa\Foehn\Translate\Run\Budget;
+use Studiometa\Foehn\Translate\Validation\TranslationValidator;
+
+/**
+ * Translates the segments of a post into one language: the memory first, then the translator, in batches.
+ *
+ * A translation that fails the checks (the placeholders and the tags of its source) is not kept: its
+ * segment stays in the source language, and {@see self::$rejected} counts it. When the time budget ends
+ * or the memory does not have a segment and there is no translator, the post is incomplete.
+ */
+final class SegmentTranslator
+{
+    /**
+     * The segments that were rejected, over all the calls.
+     */
+    public int $rejected = 0;
+
+    public function __construct(
+        private readonly TranslationMemory $memory,
+        private readonly ?Translator $translator,
+        private readonly TargetLanguage $language,
+        private readonly Budget $budget,
+        private readonly TranslationValidator $validator = new TranslationValidator(),
+        private readonly int $batchSize = 50,
+    ) {}
+
+    /**
+     * @param list<array{Format, string}> $segments
+     *
+     * @return array<string, array<string, string>> The translation of each text, by format value.
+     *
+     * @throws IncompleteException When a segment has no translation and cannot get one in this run.
+     * @throws TranslatorException When the translator fails.
+     */
+    public function translate(array $segments): array
+    {
+        $needed = [Format::Text->value => [], Format::Html->value => []];
+
+        foreach ($segments as [$format, $text]) {
+            $needed[$format->value][$text] = true;
+        }
+
+        $from = $this->language->from();
+        $to = $this->language->to();
+        $found = [];
+
+        foreach ($needed as $format => $set) {
+            $texts = array_map(strval(...), array_keys($set));
+            $found[$format] = $this->memory->getMany($from, $to, Format::from($format), $texts);
+            $missing = array_values(array_filter(
+                $texts,
+                static fn(string $text): bool => !array_key_exists($text, $found[$format]),
+            ));
+
+            if ($missing === []) {
+                continue;
+            }
+
+            if ($this->translator === null) {
+                throw new IncompleteException(
+                    'The translation memory does not have all the texts, and there is no translator.',
+                );
+            }
+
+            foreach (array_chunk($missing, max(1, $this->batchSize)) as $batch) {
+                if ($this->budget->expired()) {
+                    throw new IncompleteException('The time budget ended.');
+                }
+
+                $found[$format] += $this->batch($this->translator, $batch, Format::from($format), $from, $to);
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param list<string> $batch
+     *
+     * @return array<string, string> The valid translations, by source text.
+     */
+    private function batch(Translator $translator, array $batch, Format $format, string $from, string $to): array
+    {
+        $translations = $translator->translate($batch, $from, $to, $format);
+
+        if (count($translations) !== count($batch)) {
+            throw new TranslatorException(sprintf(
+                'The translator gave %d translations for %d texts.',
+                count($translations),
+                count($batch),
+            ));
+        }
+
+        $valid = [];
+
+        foreach ($batch as $position => $source) {
+            if (!$this->validator->isValid($source, $translations[$position])) {
+                $this->rejected++;
+
+                continue;
+            }
+
+            $valid[$source] = $translations[$position];
+        }
+
+        $this->memory->putMany($from, $to, $format, $valid, $translator->name(), $translator->version());
+
+        return $valid;
+    }
+}

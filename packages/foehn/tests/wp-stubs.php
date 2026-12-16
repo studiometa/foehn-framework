@@ -372,6 +372,8 @@ if (!class_exists('WP_Post')) {
         public string $post_content = '';
         public string $post_excerpt = '';
         public string $post_password = '';
+        public int $post_parent = 0;
+        public int $menu_order = 0;
     }
 }
 
@@ -2353,6 +2355,18 @@ if (!function_exists('wp_insert_post')) {
         wp_stub_record('wp_insert_post', compact('postarr', 'wp_error'));
 
         return $GLOBALS['wp_stub_insert_post'] ?? $postarr['ID'] ?? 100;
+    }
+}
+
+if (!function_exists('wp_update_post')) {
+    /**
+     * Answers with the ID it updates, or with `$GLOBALS['wp_stub_insert_post']` when a test sets it.
+     */
+    function wp_update_post(array $postarr, bool $wp_error = false): int|WP_Error
+    {
+        wp_stub_record('wp_update_post', compact('postarr', 'wp_error'));
+
+        return $GLOBALS['wp_stub_insert_post'] ?? $postarr['ID'] ?? 0;
     }
 }
 

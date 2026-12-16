@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Studiometa\Foehn\Translate\Console;
+
+use Studiometa\Foehn\Attributes\AsCliCommand;
+use Studiometa\Foehn\Console\CliCommandInterface;
+use Studiometa\Foehn\Console\WpCli;
+use Studiometa\Foehn\Translate\Config\TranslationConfig;
+use Studiometa\Foehn\Translate\Run\Budget;
+use Studiometa\Foehn\Translate\Run\TranslationRun;
+
+#[AsCliCommand(
+    name: 'run',
+    description: 'Translate the strings and the content within a time budget',
+    longDescription: <<<'DOC'
+        ## DESCRIPTION
+
+        Translates the strings of the theme, then the content, with one time budget. It stops cleanly when
+        the budget is spent, and the next run goes on from there. Only one run works at a time.
+
+        Run it from a system cron. The content needs Polylang: with another plugin, only the strings are
+        translated.
+
+        ## OPTIONS
+
+        [--time-limit=<seconds>]
+        : The seconds after which the run stops. Default: TranslationConfig::$timeBudget. 0 is no limit.
+
+        ## EXAMPLES
+
+            wp foehn-translate run --time-limit=600
+        DOC,
+)]
+final readonly class RunCommand implements CliCommandInterface
+{
+    public function __construct(
+        private WpCli $cli,
+        private TranslationConfig $config,
+        private TranslationRun $run,
+    ) {}
+
+    /**
+     * @param array<int, string> $args
+     * @param array<string, string> $assocArgs
+     */
+    public function __invoke(array $args, array $assocArgs): void
+    {
+        $seconds = ($assocArgs['time-limit'] ?? null) !== null
+            ? max(0, (int) $assocArgs['time-limit'])
+            : $this->config->timeBudget;
+
+        $report = $this->run->run(Budget::seconds($seconds), new CliOutput($this->cli));
+
+        if ($report === null) {
+            return;
+        }
+
+        $this->cli->success(sprintf(
+            '%d created, %d updated, %d up to date, %d edited by a person, %d failed.',
+            $report->created,
+            $report->updated,
+            $report->upToDate,
+            $report->edited,
+            $report->failed,
+        ));
+    }
+}
