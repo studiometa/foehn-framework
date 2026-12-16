@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The fields of the demo that Polylang translates, or copies to a translation.
+
+  Polylang reads this file (the format of WPML), and studiometa/foehn-translate translates the fields
+  with action="translate". It is the only place that says which fields are translated.
+
+  The rule: a field is translated when a visitor reads it as a sentence or as a place name. It is copied when
+  it is a number, a link, a file, a code, a name of a product or a name of a person. Polylang keeps a copied
+  field the same as the English field, so a change of the English value reaches the translations.
+
+  Not here, on purpose:
+  - The "Banner text" setting is translated as a setting, with no entry in this file.
+  - The studio details (address, phone, Instagram) of Appearance > Customize are the same in each language.
+  - There is no <admin-texts>: the demo has no other option that holds text for a visitor.
+-->
+<wpml-config>
+  <custom-fields>
+    <!-- Project. These fields are text for the visitor. -->
+    <!-- "Self-initiated" is text. The engine leaves the name of a company as it is. -->
+    <custom-field action="translate">client</custom-field>
+    <custom-field action="translate">location</custom-field>
+    <!-- One person a line, with a role: "Prints: Atelier". The engine keeps the names. -->
+    <custom-field action="translate">credits</custom-field>
+
+    <!-- Project. The press quote, an ACF field group (see Demo\Fields\ProjectPressFields). -->
+    <custom-field action="translate">press_quote</custom-field>
+    <custom-field action="translate">press_source</custom-field>
+    <!-- The link is an array with a URL, a title and a target. Only the title is text (see below). -->
+    <custom-field action="translate">press_link_link</custom-field>
+    <custom-field action="copy">press_link_style</custom-field>
+    <custom-field action="copy">press_link</custom-field>
+
+    <!-- Project. Facts about the work that do not depend on the language. -->
+    <custom-field action="copy">year</custom-field>
+    <!-- A camera and a film stock are names of products, so the value is the same in each language. -->
+    <custom-field action="copy">camera</custom-field>
+    <!-- A key of the list of formats, and not a label. -->
+    <custom-field action="copy">capture_format</custom-field>
+    <!-- A YouTube or Vimeo URL. -->
+    <custom-field action="copy">film</custom-field>
+    <!-- The IDs of the photographs. A photograph has no language: the translation shows the same ones. -->
+    <custom-field action="copy">gallery</custom-field>
+    <custom-field action="copy">prints</custom-field>
+    <custom-field action="copy">prints_email</custom-field>
+    <custom-field action="copy">prints_phone</custom-field>
+    <!-- The featured image. -->
+    <custom-field action="copy">_thumbnail_id</custom-field>
+
+    <!-- Testimonial. A role is text. The name of a person, a company and the rating are not. -->
+    <custom-field action="translate">author_role</custom-field>
+    <custom-field action="copy">author_name</custom-field>
+    <custom-field action="copy">company</custom-field>
+    <custom-field action="copy">rating</custom-field>
+
+    <!-- Venue (studiometa/foehn-places). The days and the hours of a venue are text. -->
+    <custom-field action="translate">opening_hours</custom-field>
+    <!-- The name of a country is different in each language ("France", "Frankreich"). A city can be too. -->
+    <custom-field action="translate">city</custom-field>
+    <custom-field action="translate">country</custom-field>
+    <!-- A street, a postal code and a position are the address of the place. They do not change with the language. -->
+    <custom-field action="copy">street</custom-field>
+    <custom-field action="copy">postal_code</custom-field>
+    <custom-field action="copy">latitude</custom-field>
+    <custom-field action="copy">longitude</custom-field>
+    <custom-field action="copy">phone</custom-field>
+    <custom-field action="copy">email</custom-field>
+    <custom-field action="copy">website</custom-field>
+
+    <!-- Page. The template of a page is the same in each language. -->
+    <custom-field action="copy">_wp_page_template</custom-field>
+  </custom-fields>
+
+  <custom-fields-texts>
+    <!-- Of the array of press_link_link, only the title is translated: the URL and the target are not text. -->
+    <key name="press_link_link">
+      <key name="title" />
+    </key>
+  </custom-fields-texts>
+</wpml-config>

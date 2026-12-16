@@ -322,6 +322,20 @@ jobs:
           php-version: "8.5"
           tools: composer:v2
 
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      # The Composer cache also holds the downloads of studiometa/foehn-bergamot, in its
+      # `foehn-bergamot` directory: the binary of the engine and the model of the pair en-de,
+      # about 40 MB. The plugin keeps them by checksum, so a cache hit skips the download.
+      - name: Cache Composer dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-integration-demo-${{ hashFiles('**/composer.json', 'packages/bergamot/engine.lock.json') }}
+          restore-keys: ${{ runner.os }}-composer-integration-demo-
+
       # ddev mounts packages/demo alone, so Composer inside the container cannot
       # read path repositories pointing outside it. The install runs here instead,
       # and the container picks up the vendor directory that comes out of it.
@@ -332,7 +346,7 @@ jobs:
         working-directory: packages/demo
         run: |
           version="$(node -p 'require("../../package.json").version')"
-          for package in foehn:foehn foehn-installer:installer foehn-acf:acf foehn-places:places foehn-search:search foehn-translate:translate; do
+          for package in foehn:foehn foehn-installer:installer foehn-acf:acf foehn-places:places foehn-search:search foehn-translate:translate foehn-bergamot:bergamot; do
             name="${package%%:*}"
             directory="${package##*:}"
             composer config "repositories.$name" "{\"type\":\"path\",\"url\":\"../$directory\",\"options\":{\"symlink\":false,\"versions\":{\"studiometa/$name\":\"$version\"}}}"
@@ -368,10 +382,11 @@ jobs:
       # ddev's post-start hook installs WordPress and nothing else, so the demo would
       # be an empty site with a theme on it. This is also the only test the restore
       # path gets: if the dump, the photographs or the rewrite flush stop working,
-      # every page assertion below fails.
+      # every page assertion below fails. Without the translation: the smoke tests below
+      # run on the site of the dump, and German has its own step at the end.
       - name: Mount the demo site
         working-directory: packages/demo
-        run: ./database/restore.sh
+        run: ./database/restore.sh --no-translate
 
       - name: Run the smoke test
         working-directory: packages/demo
@@ -390,6 +405,16 @@ jobs:
         run: |
           ddev exec 'cd /var/www/html && wp foehn discovery:generate'
           ./tests/smoke/run.sh
+
+      # German is a machine translation of the whole demo, made by the local engine of
+      # studiometa/foehn-bergamot: no network, but the model of the pair en-de must be in
+      # vendor/ (the Composer install above downloaded it). The step is last because it
+      # changes the site, and the steps above seed it again. It runs the migrations, then
+      # `wp foehn-translate run`, then checks /de/, a German project with its notice, and
+      # that French did not change. The time of the run is in the log of the step.
+      - name: Translate the demo into German and test it
+        working-directory: packages/demo
+        run: ./tests/smoke/german.sh
 
   # The starter has almost nothing in it, which is the point — and exactly why it
   # needs its own run. What breaks a starting point is the boot, not a feature, and

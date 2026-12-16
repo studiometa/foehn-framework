@@ -6,7 +6,7 @@ It is a photographer's portfolio: a homepage, an index of six series, a page per
 
 This is the reference project, not the one to start from. It exists to be read, to be poked at, and to be tested: the framework's end-to-end and browser suites run against it, so every attribute here is exercised against a real WordPress rather than against function stubs.
 
-The database and the photographs are committed — see [`database/`](database/README.md) — so `./database/restore.sh` puts the whole site up in one step.
+The database and the photographs are committed — see [`database/`](database/README.md) — so `./database/restore.sh` puts the whole site up in one step, with its German translation.
 
 **Starting a project?** Use [`studiometa/foehn-starter`](https://github.com/studiometa/foehn-starter), which is the same theme with the demonstrations taken out.
 
@@ -36,7 +36,7 @@ A normal demo install uses the released `studiometa/foehn` packages. To run the 
 ```bash
 cp composer.json composer.monorepo.json
 version="$(node -p 'require("../../package.json").version')"
-for package in foehn:foehn foehn-installer:installer foehn-acf:acf foehn-places:places foehn-search:search foehn-translate:translate; do
+for package in foehn:foehn foehn-installer:installer foehn-acf:acf foehn-places:places foehn-search:search foehn-translate:translate foehn-bergamot:bergamot; do
   COMPOSER=composer.monorepo.json composer config "repositories.${package%%:*}" \
     "{\"type\":\"path\",\"url\":\"../${package##*:}\",\"options\":{\"symlink\":false,\"versions\":{\"studiometa/${package%%:*}\":\"$version\"}}}"
 done
@@ -54,7 +54,7 @@ COMPOSER=composer.monorepo.json composer reinstall 'studiometa/foehn*'
 
 ### Seeded content
 
-`wp foehn seed` writes the whole site in English and in French, with Polylang: thirty photographs, six projects, three testimonials, nine venues, the Home, About, Journal and Legal pages, three journal posts in the Notes category, the menus of each language and the theme settings. The journal post "Contact sheets for the studio" and its translation "Planches contact pour l’atelier" are protected by the password `foehn`. The draft page "Accessibility draft" has accessibility issues on purpose: open it and click Publish to see the Accessibility panel and the refused publication.
+`wp foehn seed` writes the whole site in English and in French, with Polylang (German is a machine translation, see [German](#german-a-machine-translation)): thirty photographs, six projects, three testimonials, nine venues, the Home, About, Journal and Legal pages, three journal posts in the Notes category, the menus of each language and the theme settings. The journal post "Contact sheets for the studio" and its translation "Planches contact pour l’atelier" are protected by the password `foehn`. The draft page "Accessibility draft" has accessibility issues on purpose: open it and click Publish to see the Accessibility panel and the refused publication.
 
 ## Where it runs
 
@@ -62,7 +62,7 @@ It is up at **<https://foehn-demo.ikko.dev>**, so the site can be looked at with
 
 Laravel Forge serves it from server `1288103`, behind the Studio Meta load balancer. `config/forge/production/site.json` is the configuration of the site, and `config/forge/deploy.sh` is its deploy script. The photographs are in a Tigris bucket, served under the domain of the site.
 
-Forge deploys the branch `main` of the mirror `studiometa/foehn-demo`. After each release, `.github/workflows/deploy-demo.yml` in the monorepo uploads the deploy script and starts the deploy. The script installs the release, builds the assets, runs the migrations, empties and warms the page cache, and runs `wp foehn verify --profile=production`.
+Forge deploys the branch `main` of the mirror `studiometa/foehn-demo`. After each release, `.github/workflows/deploy-demo.yml` in the monorepo uploads the deploy script and starts the deploy. The script installs the release, builds the assets, runs the migrations, empties and warms the page cache, translates the new content into German (see [German](#german-a-machine-translation)), and runs `wp foehn verify --profile=production`.
 
 ## What is demonstrated where
 
@@ -133,9 +133,26 @@ ACF runs on the free plugin, `wpackagist-plugin/advanced-custom-fields`, which C
 
 The cron jobs, the jobs and the warm-up of the page cache run on Action Scheduler, from the plugin `wpackagist-plugin/action-scheduler`. ddev and the image entrypoint activate it. Without it, Føhn schedules nothing and dispatches nothing. Locally, `DISABLE_WP_CRON` is on and nothing runs the real cron: run `ddev wp cron event run --due-now` or `ddev wp action-scheduler run` to run what is due.
 
-The site is in English and French with Polylang, from the plugin `wpackagist-plugin/polylang`. ddev and the image entrypoint activate it. `LanguageSeeder` runs first: it adds the two languages and makes the projects, the testimonials, the venues and their taxonomies translatable. Each other seeder writes its content in English and in French and links the two with `pll_save_post_translations()` and `pll_save_term_translations()` (see `theme/app/Seeders/Translations.php`), so the switcher of every page links its translation. The French site is under `/fr/`: `/fr/a-propos/`, `/fr/carnet/` (the journal), `/fr/projects/`, `/fr/venues/`. Free Polylang does not share a slug between two languages, so a French post whose title is the same as the English one has the English slug with `-fr` (`/fr/projects/osaka-fr/`). Each language has its own header, footer and legal menus, and the tagline is a Polylang string. The banner text is a translatable setting: Appearance > Theme settings edits the language selected in the admin bar. The draft page "Accessibility draft" is in English only.
+The site is in English, French and German with Polylang, from the plugin `wpackagist-plugin/polylang`. ddev and the image entrypoint activate it. `LanguageSeeder` runs first: it adds the three languages and makes the projects, the testimonials, the venues and their taxonomies translatable. Each other seeder writes its content in English and in French and links the two with `pll_save_post_translations()` and `pll_save_term_translations()` (see `theme/app/Seeders/Translations.php`), so the switcher of every page links its translation. The French site is under `/fr/`: `/fr/a-propos/`, `/fr/carnet/` (the journal), `/fr/projects/`, `/fr/venues/`. Free Polylang does not share a slug between two languages, so a French post whose title is the same as the English one has the English slug with `-fr` (`/fr/projects/osaka-fr/`). Each language has its own header, footer and legal menus, and the tagline is a Polylang string. The banner text is a translatable setting: Appearance > Theme settings edits the language selected in the admin bar. The draft page "Accessibility draft" is in English only.
 
 The theme strings use the `demo-theme` text domain: `__()` and `_n()` in PHP and in Twig, and the `plural` filter. `ThemeHooks` loads `theme/languages/<locale>.mo`, and Polylang sets the locale of each page. After a change to a string, run `ddev exec theme/languages/update.sh`: it writes `demo-theme.pot` from the PHP classes (WP-CLI) and from the Twig templates (xgettext), merges the new strings into `fr_FR.po` and compiles `fr_FR.mo`. Translate the new strings in `fr_FR.po`, then run it again. The templates of `studiometa/foehn-places` and the placeholder of a lazy section use the text domains of their packages, `foehn-places` and `foehn`: each package ships its French translation and loads it, so `/fr/venues/` shows "8 lieux", "Liste" and "Carte" with nothing in the theme. The script leaves these strings out of `demo-theme.pot`.
+
+### German, a machine translation
+
+German is the third language of the site, and nobody wrote it: `studiometa/foehn-translate` translated it with the local engine of `studiometa/foehn-bergamot`, and published it at once. No text leaves the server. English is the source, and French is the translation of a person, which the machine never changes. `theme/app/translation.config.php` is the configuration, and `theme/wpml-config.xml` says which fields are translated and which are copied.
+
+What the machine translates: the strings of the theme (written to `WP_LANG_DIR`, as the French file of a person wins over the machine), the terms, the pages, the projects, the journal posts, the testimonials and the venues with their fields, the menus, the tagline and the banner setting. Each German page shows the notice "This page was translated by a machine." in a `<p role="note">`: `templates/layouts/base.twig` prints it when `is_machine_translation(post)` is true.
+
+`ddev start` gives an empty site, and `./database/restore.sh` gives the site with German. The restore adds the language with `wp foehn migrate`, then runs `wp foehn-translate run --time-limit=0` and `wp foehn-translate content --post-type=testimonial` (`run` translates the public post types, and a testimonial is not public). The first run takes about 30 seconds on a laptop, with an empty translation memory (the restore also runs the migrations, which seed the site again), and the model of the engine (about 40 MB, the pair `en-de`) comes from `composer install`. Run `./database/restore.sh --no-translate` to skip the translation. A failed translation does not stop the restore: run `ddev exec wp foehn-translate run` again, and it goes on from where it stopped.
+
+To review the German, as the owner of the site does:
+
+- In the admin, each list of posts, pages, projects, testimonials and venues has a "Translation" column and a filter on the state of the translation. "Machine" is a text that nobody approved.
+- Open a German page and fix it in the editor. The state becomes "edited", Føhn never writes over it, and the notice disappears. The translation memory learns the fix: the same text is translated as the person wrote it in the next runs.
+- "Mark as reviewed" in the list, or the box of the editor, approves a machine translation as it is. The notice disappears too.
+- `ddev exec wp foehn-translate status --review` lists what needs a person, and prints the command for the translations that a person changed and whose English source changed since. `ddev exec wp foehn-translate content --ids=<ids> --retranslate` translates a post again and keeps the edits that still fit.
+
+The deploy (`config/forge/deploy.sh`) runs `wp foehn-translate run --time-limit=600` after the migrations, and a failure does not fail the deploy. `cron: true` also turns on a daily job for the content that an editor adds. The demo has the pair `en-de` only: add `en-fr` to `extra.foehn-bergamot.languages` in `composer.json` to let the machine translate a new French string too. The CI job "Integration - Demo in WordPress" runs the translation and checks it with `tests/smoke/german.sh`.
 
 ## Try the CLI
 

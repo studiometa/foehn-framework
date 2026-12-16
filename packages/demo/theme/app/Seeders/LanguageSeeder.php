@@ -9,19 +9,23 @@ use Studiometa\Foehn\Attributes\AsSeeder;
 use Studiometa\Foehn\Contracts\SeederInterface;
 
 /**
- * English and French with Polylang, and the content types Polylang translates.
+ * English, French and German with Polylang, and the content types Polylang translates.
  *
  * Runs first: the other seeders write each post and term in English and in French,
  * and link the two, so the languages must exist before them. Content an earlier
  * seed wrote without a language gets English, the default language.
+ *
+ * German has no content from the seeders. foehn-translate writes it by machine (see
+ * app/translation.config.php), and the languages exist here so that it has a place to write.
  */
-#[AsSeeder(order: 5, description: 'English and French with Polylang')]
+#[AsSeeder(order: 5, description: 'English, French and German with Polylang')]
 final class LanguageSeeder implements SeederInterface
 {
     /** Code, locale and name of each language, the default one first. */
     private const array LANGUAGES = [
         ['slug' => 'en', 'locale' => 'en_US', 'name' => 'English'],
         ['slug' => 'fr', 'locale' => 'fr_FR', 'name' => 'Français'],
+        ['slug' => 'de', 'locale' => 'de_DE', 'name' => 'Deutsch'],
     ];
 
     /**
@@ -32,7 +36,11 @@ final class LanguageSeeder implements SeederInterface
 
     private const array TAXONOMIES = ['project_category', 'project_tag', 'place_type', 'venue_region'];
 
-    public function run(): void
+    /**
+     * Add the languages that the site does not have. No content changes: a site that has a language
+     * keeps it, and a post or a term keeps its language.
+     */
+    public static function addLanguages(): void
     {
         if (!function_exists('PLL')) {
             throw new RuntimeException('Polylang is not active. Run `wp plugin activate polylang` first.');
@@ -47,6 +55,13 @@ final class LanguageSeeder implements SeederInterface
 
             $model->languages->add([...$language, 'term_group' => $order, 'no_default_cat' => true]);
         }
+    }
+
+    public function run(): void
+    {
+        self::addLanguages();
+
+        $model = PLL()->model;
 
         // Polylang saves its options at shutdown.
         $model->options->set('post_types', self::POST_TYPES);
