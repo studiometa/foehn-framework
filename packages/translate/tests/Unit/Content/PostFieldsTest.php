@@ -186,6 +186,36 @@ describe('PostFields', function () {
         expect($GLOBALS['wp_stub_post_meta'][2])->toBe(['_location' => 'field_abc', '_gallery' => 'field_def']);
     });
 
+    it('copies the value and the reference of an ACF field to translate that was not translated', function () {
+        $fields = new PostFields(new AcfFields(
+            static fn(): array => [['key' => 'g']],
+            static fn(): array => [
+                ['name' => 'location', 'type' => 'text', 'wpml_cf_preferences' => 2],
+                ['name' => 'client', 'type' => 'text', 'wpml_cf_preferences' => 2],
+                ['name' => 'note', 'type' => 'text', 'wpml_cf_preferences' => 2],
+            ],
+        ));
+        $GLOBALS['wp_stub_post_meta'][1] = [
+            'location' => 'Osaka',
+            '_location' => 'field_loc',
+            'client' => '',
+            '_client' => 'field_cli',
+            '_note' => 'field_note',
+            'note' => 'Translated',
+        ];
+        $GLOBALS['wp_stub_post_meta'][2] = ['client' => 'Stale', 'note' => 'Übersetzt'];
+
+        $fields->copyReferences($this->post, 2, 'de', ['note']);
+
+        expect($GLOBALS['wp_stub_post_meta'][2])->toEqualCanonicalizing([
+            'note' => 'Übersetzt',
+            'location' => 'Osaka',
+            '_location' => 'field_loc',
+            '_client' => 'field_cli',
+            '_note' => 'field_note',
+        ]);
+    });
+
     it('copies no reference when Polylang gives no key', function () {
         $this->fields->copyReferences($this->post, 2, 'de', []);
 
