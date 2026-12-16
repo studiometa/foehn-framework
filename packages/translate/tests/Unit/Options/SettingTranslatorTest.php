@@ -143,3 +143,34 @@ describe('SettingTranslator', function () {
         expect($GLOBALS['wp_stub_options'][SettingTranslator::RECORD]['fr']['banner']['source'])->toBe(sha1('Hello'));
     });
 });
+
+describe('SettingTranslator learning', function () {
+    it('learns what a person wrote in a setting that Føhn translated', function () {
+        $this->translator->translate('banner', $this->language, ($this->segments)());
+        $GLOBALS['wp_stub_options']['banner_fr'] = 'Bienvenue';
+        $segments = ($this->segments)();
+
+        expect($this->translator->translate('banner', $this->language, $segments))->toBe(Outcome::Edited);
+        expect($segments->harvest->learned)->toBe(1);
+        expect(new TranslationMemory($this->directory)->getEntries('en', 'fr', Studiometa\Foehn\Translate\Format::Text, ['Hello']))->toBe(['Hello' => ['Bienvenue', 'human']]);
+    });
+
+    it('learns nothing when the source changed since, or when a person wrote the translation', function () {
+        $GLOBALS['wp_stub_options']['banner_fr'] = 'Bonjour';
+        $segments = ($this->segments)();
+
+        $this->translator->translate('banner', $this->language, $segments);
+
+        expect($segments->harvest->learned)->toBe(0);
+
+        unset($GLOBALS['wp_stub_options']['banner_fr']);
+        $this->translator->translate('banner', $this->language, ($this->segments)());
+        $GLOBALS['wp_stub_options']['banner_fr'] = 'Bienvenue';
+        $GLOBALS['wp_stub_options']['banner'] = 'Welcome';
+        $segments = ($this->segments)();
+
+        $this->translator->translate('banner', $this->language, $segments);
+
+        expect($segments->harvest->learned)->toBe(0);
+    });
+});

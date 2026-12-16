@@ -249,7 +249,7 @@ Each text goes through the [checks](#checks) and the [translation memory](#trans
 
 ### Status of the translations
 
-Føhn stores four meta on a translation that it wrote: `_foehn_translate_source_digest` (a digest of the title, the content, the excerpt and the translated fields of the source), `_foehn_translate_digest` (a digest of what Føhn wrote), `_foehn_translate_ai_translated` (`1`) and `_foehn_translate_fields` (the keys of the translated fields that are in the digest, as JSON). Two more meta serve the [review](#review-the-translations): `_foehn_translate_reviewed` and `_foehn_translate_review`. A translation that an earlier version wrote has no `_foehn_translate_fields`: its digest is the digest of the title, the content and the excerpt, and Føhn does not see it as edited. The keys are taken out of the meta that Polylang copies and synchronizes (`pll_copy_post_metas`). A post has one status for each language:
+Føhn stores four meta on a translation that it wrote: `_foehn_translate_source_digest` (a digest of the title, the content, the excerpt and the translated fields of the source), `_foehn_translate_digest` (a digest of what Føhn wrote), `_foehn_translate_ai_translated` (`1`) and `_foehn_translate_fields` (the keys of the translated fields that are in the digest, as JSON). Three more meta serve the [review](#review-the-translations): `_foehn_translate_reviewed`, `_foehn_translate_review` and `_foehn_translate_segments` (the keys of the source segments that Føhn translated, as JSON, to [learn from an edit](#fix-a-translation-by-hand)). A translation that an earlier version wrote has no `_foehn_translate_fields`: its digest is the digest of the title, the content and the excerpt, and Føhn does not see it as edited. The keys are taken out of the meta that Polylang copies and synchronizes (`pll_copy_post_metas`). A post has one status for each language:
 
 | Status         | Meaning                                                                                                                 | What `content` does              |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
@@ -258,7 +258,7 @@ Føhn stores four meta on a translation that it wrote: `_foehn_translate_source_
 | `outdated`     | Føhn wrote the translation, and the source changed since.                                                               | Updates it.                      |
 | `edited`       | A person wrote the translation, or changed what Føhn wrote. Its digest is not the one that Føhn stored, or it has none. | Nothing. It never overwrites it. |
 
-The lookup of a translation ignores the status of the post, so a run finds its own drafts. To get a new machine translation of an `edited` post, delete the translation.
+The lookup of a translation ignores the status of the post, so a run finds its own drafts. To get a new machine translation of an `edited` post, use `--retranslate` (see [Fix a translation by hand](#fix-a-translation-by-hand)) or delete the translation.
 
 ```bash
 wp foehn-translate status [--post-type=<type>]
@@ -342,6 +342,36 @@ A site owner lets the machine translate the site, then reads the translations an
 
 "Mark as reviewed" stores `_foehn_translate_reviewed`, the digest of the translation at that time. The translation is `reviewed` while its digest is that digest. When a person changes the text later, it becomes `edited`. When the source changes, a translation that is `reviewed` and not edited is `outdated`, and the next run translates it again. The new translation has no `_foehn_translate_reviewed`, so it is `machine` again: **it loses its review**. On a translation that is `edited_outdated`, "Mark as reviewed" means "I checked it against the new source": the translation keeps the change of the person, and it is `edited`.
 
+### Fix a translation by hand
+
+A person fixes a machine translation. Føhn learns from the fix, so the same text is never translated wrong again. This is the practice of translation memories (TMX and XLIFF tools): the memory works by segment, and a text that a person wrote wins over a text of a machine.
+
+**Human entries.** An entry of the [translation memory](#translation-memory) has a driver. A fix is stored with the driver `human`. A write from a machine driver never replaces a `human` entry, and a read gives it before any engine call. The format of the file does not change: an old file is valid.
+
+**Harvest.** Føhn reads a fix in these cases:
+
+- A run (`run`, `content`, `terms`, `menus`, `options`, and the daily job) finds a translation of Føhn that a person changed (`edited` and `edited_outdated`).
+- A person clicks "Mark as reviewed". The segments that the person approved become human entries too, even when they are the text of the machine.
+- A person saves a post or a term that Føhn translated and that has a change. This one runs in the admin with `TranslateHooks`. It reads only the translations of Føhn that a person changed.
+
+It reads these texts: for a post, the title, the content, the excerpt and the translated fields. For a term, the name, the description and the translated term meta. For a menu, the labels of the items. For the strings of Polylang and the settings of Føhn, the text. A post is cut in segments with the same segmenter as the translation (blocks and their attributes). The other texts are plain text or HTML, as the translation reads them.
+
+Føhn pairs the segments of the source with the segments of the fix only when the structures are the same: the same number of segments, with the same formats, in the same order. When a person adds or removes a paragraph, Føhn learns nothing from that field, and a run says so (`nothing learned from post 12 content, because its structure is not the one of the source`). A pair is stored when its translation is not the one of the memory. A text that stayed in the source language, with no entry in the memory, is not stored: the checks of the translation rejected it, a person did not choose it.
+
+The source can change before Føhn reads the fix. So Føhn stores, with each translation, the keys of the source segments that it translated (`_foehn_translate_segments`). A segment of the fix is paired with the segment of the source that has its key. A segment of the source that changed since has no pair. A menu, a setting and a post that has no stored keys are read only while their source did not change.
+
+**Translate again.** A run never overwrites an `edited` translation, even when its source changed. To translate it again with the new source, and keep the fixes that still fit:
+
+```bash
+wp foehn-translate status --review
+wp foehn-translate content --ids=<ids> --retranslate [--language=<code>]
+wp foehn-translate terms --ids=<ids> --retranslate [--language=<code>]
+```
+
+`--ids` is required: translating again is a choice for each item. Føhn reads the fix first, then it translates the current source. A segment that did not change comes from the memory, with the text of the person. A segment that changed goes to the engine. The result is a machine translation again (`machine`): review it, and mark it as reviewed to keep it. `status --review` prints the command for each language that has an `edited_outdated` post or term.
+
+Menus and options have no `--retranslate`. Their fixes go to the memory, and the text is the person's until the person removes it.
+
 ### In the admin
 
 The review tools are in `TranslateHooks`. Add it to `FoehnConfig::$hooks` (see [Installation](#installation)). It keeps the meta of Føhn out of the meta that Polylang copies, registers the admin tools below and keeps the stored state up to date.
@@ -360,7 +390,7 @@ The filter uses one meta query on `_foehn_translate_review`, the state that Føh
 wp foehn-translate status --review [--post-type=<type>] [--taxonomy=<name>]
 ```
 
-The command lists the translations that need a person: the machine translations that nobody approved, and the translations that a person changed and whose source changed since. Each row has the type (`post`, the name of the taxonomy, `menu` or `setting`), the language, the id, the title, the state and the edit link. A menu or a setting has no approval: the command lists it only when a person changed it and the source changed since. It stores the state of each post and term again on the way.
+The command lists the translations that need a person: the machine translations that nobody approved, and the translations that a person changed and whose source changed since. Each row has the type (`post`, the name of the taxonomy, `menu` or `setting`), the language, the id, the title, the state and the edit link. A menu or a setting has no approval: the command lists it only when a person changed it and the source changed since. It stores the state of each post and term again on the way. For the posts and the terms that are `edited_outdated`, it prints the `--retranslate` command (see [Fix a translation by hand](#fix-a-translation-by-hand)).
 
 ### In the theme
 
@@ -407,7 +437,7 @@ The job does what `run` does, for `cronTimeBudget` seconds. It is short, so that
 
 ## Translation memory
 
-The memory is one PHP file for each pair, `WP_LANG_DIR/foehn-translate/memory-<from>-<to>.php`. It returns an array. The key is `sha1(<format> NUL <source>)`, where the format is `text` or `html`. The value is `[translation, driver, version, date]`. The file is written to a temporary file and renamed, under a lock, and the OPcache entry is cleared. Commit these files, or keep them on a shared disk, to translate a text once.
+The memory is one PHP file for each pair, `WP_LANG_DIR/foehn-translate/memory-<from>-<to>.php`. It returns an array. The key is `sha1(<format> NUL <source>)`, where the format is `text` or `html`. The value is `[translation, driver, version, date]`. A text that a person wrote or approved has the driver `human` (see [Fix a translation by hand](#fix-a-translation-by-hand)): the engines never replace it. The file is written to a temporary file and renamed, under a lock, and the OPcache entry is cleared. Commit these files, or keep them on a shared disk, to translate a text once.
 
 A text with a tag or an entity goes to the engine as HTML, and the others as plain text.
 

@@ -39,6 +39,13 @@ final class ContentMeta
     public const string REVIEW = '_foehn_translate_review';
 
     /**
+     * The memory keys of the source segments that Føhn translated, as JSON: a list for each field. A person edits
+     * a translation, and the source may change before Føhn reads the edit: the keys say which text each segment
+     * of the translation is the translation of ({@see Harvest}).
+     */
+    public const string SEGMENTS = '_foehn_translate_segments';
+
+    /**
      * @return list<string>
      */
     public static function keys(): array
@@ -50,6 +57,7 @@ final class ContentMeta
             self::FIELDS,
             self::REVIEWED,
             self::REVIEW,
+            self::SEGMENTS,
         ];
     }
 

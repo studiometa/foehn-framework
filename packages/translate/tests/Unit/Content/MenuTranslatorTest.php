@@ -515,3 +515,66 @@ describe('MenuTranslator', function () {
         );
     });
 });
+
+describe('MenuTranslator learning', function () {
+    beforeEach(function () {
+        $this->entry = fn(string $source): ?array => new TranslationMemory($this->directory)->getEntries('en', 'de', Studiometa\Foehn\Translate\Format::Text, [$source])[$source] ?? null;
+        // The title of an item of the translated menu, that a person changes.
+        $this->rename = function (string $from, string $to): void {
+            foreach ($GLOBALS['wp_stub_menu_items'][201] as $item) {
+                if ($item->post_title === $from) {
+                    $item->post_title = $to;
+                }
+            }
+        };
+    });
+
+    it('learns what a person wrote in the items of a menu of Føhn', function () {
+        menuSourceItems();
+        $this->translator->translate('header', $this->language, ($this->segments)());
+        ($this->rename)('[de] Projects', 'Vorhaben');
+        $segments = ($this->segments)();
+
+        expect($this->translator->translate('header', $this->language, $segments))->toBe(Outcome::Edited);
+        // The test double lists the items in the order of their creation, not in the order of the menu: the
+        // children that come before their parent in the source menu are paired with other items.
+        expect($segments->harvest->learned)->toBeGreaterThan(0);
+        expect(($this->entry)('Projects'))->toBe(['Vorhaben', 'human']);
+    });
+
+    it('learns nothing from a menu whose source changed since', function () {
+        menuSourceItems();
+        $this->translator->translate('header', $this->language, ($this->segments)());
+        ($this->rename)('[de] Projects', 'Vorhaben');
+        $GLOBALS['wp_stub_menu_items'][1][4]->post_title = 'Our projects';
+        $segments = ($this->segments)();
+
+        $this->translator->translate('header', $this->language, $segments);
+
+        expect($segments->harvest->learned)->toBe(0);
+        expect($segments->harvest->unaligned)->toBe(['menu header']);
+    });
+
+    it('learns nothing from a menu with another structure', function () {
+        menuSourceItems();
+        $this->translator->translate('header', $this->language, ($this->segments)());
+        ($this->rename)('[de] Projects', '');
+        $segments = ($this->segments)();
+
+        $this->translator->translate('header', $this->language, $segments);
+
+        expect($segments->harvest->unaligned)->toBe(['menu header']);
+    });
+
+    it('learns nothing from a menu that a person made', function () {
+        menuSourceItems();
+        $GLOBALS['wp_stub_menus'][50] = menuTerm(50, 'Handmade');
+        $this->multilingual->menus['header']['de'] = 50;
+        menuItem(50, 600, ['post_title' => 'Mine']);
+        $segments = ($this->segments)();
+
+        expect($this->translator->translate('header', $this->language, $segments))->toBe(Outcome::Edited);
+        expect($segments->harvest->learned)->toBe(0);
+        expect($segments->harvest->unaligned)->toBe([]);
+    });
+});

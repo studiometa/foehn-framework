@@ -31,7 +31,7 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
         ## OPTIONS
 
         [--review]
-        : List the translations that need a person instead of counting them: a machine translation that nobody approved, and a translation that a person changed whose source changed since. Each row has the id, the title and the edit link. It stores the review state of each post and term again. The menus and the options are listed when a person changed them and the source changed since.
+        : List the translations that need a person instead of counting them: a machine translation that nobody approved, and a translation that a person changed whose source changed since. Each row has the id, the title and the edit link. For the posts and the terms that a person changed whose source changed since, it shows the `--retranslate` command that translates them again and keeps the edits that still fit. It stores the review state of each post and term again. The menus and the options are listed when a person changed them and the source changed since.
 
         [--post-type=<type>]
         : The post type. Default: each translated public post type. With this option and no --taxonomy, the terms, the options and the menus are not shown.
@@ -172,6 +172,10 @@ final readonly class StatusCommand implements CliCommandInterface
             count($rows) === 1 ? 's' : '',
         ));
         $this->cli->table($rows, ['type', 'language', 'id', 'title', 'review', 'edit']);
+
+        foreach (ReviewItems::hints($rows) as $hint) {
+            $this->cli->log('To translate again with the edits of the person: ' . $hint);
+        }
     }
 
     /**

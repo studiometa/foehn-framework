@@ -32,6 +32,16 @@ final class Texts
     }
 
     /**
+     * The segments of a text, as a translation cuts it.
+     *
+     * @return list<array{Format, string}>
+     */
+    public static function segments(string $text): array
+    {
+        return PostFields::segmentsOf($text);
+    }
+
+    /**
      * Translate texts, with one call to the translator.
      *
      * @param list<string> $texts

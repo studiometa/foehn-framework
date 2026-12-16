@@ -70,6 +70,30 @@ final readonly class PostContent
     }
 
     /**
+     * The segments of the title, the content and the excerpt, in the order of {@see self::translate()}, by field.
+     *
+     * @return array{title: list<array{Format, string}>, content: list<array{Format, string}>, excerpt: list<array{Format, string}>}
+     */
+    public function segments(string $title, string $content, string $excerpt): array
+    {
+        $parse = $this->parse ?? self::parseBlocks(...);
+        /** @var list<array{Format, string}> $blocks */
+        $blocks = [];
+
+        $this->segmenter->map($parse($content), static function (string $text, Format $format) use (&$blocks): string {
+            $blocks[] = [$format, $text];
+
+            return $text;
+        });
+
+        $text = static fn(string $value): array => (
+            trim($value) === '' ? [] : [[Format::Text, Entities::decode($value)]]
+        );
+
+        return ['title' => $text($title), 'content' => $blocks, 'excerpt' => $text($excerpt)];
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     private static function parseBlocks(string $content): array

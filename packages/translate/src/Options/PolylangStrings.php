@@ -140,6 +140,15 @@ final class PolylangStrings
         $status = $this->status($string, $language->code);
 
         if ($status === Status::Edited) {
+            // A string that Føhn wrote teaches the memory when a person changes it.
+            if (array_key_exists(sha1($string->text), $this->record($language->code))) {
+                $segments->harvest->learn(
+                    'string ' . $string->name,
+                    Texts::segments($string->text),
+                    Texts::segments($this->mo($language->code)->translate_if_any($string->text)),
+                );
+            }
+
             return Outcome::Edited;
         }
 
