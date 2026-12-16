@@ -25,6 +25,13 @@ final class Plugin implements PluginInterface, EventSubscriberInterface
 
     private IOInterface $io;
 
+    /**
+     * @param string|null $directory The package directory, with engine.lock.json. Tests set it.
+     */
+    public function __construct(
+        private readonly ?string $directory = null,
+    ) {}
+
     public function activate(Composer $composer, IOInterface $io): void
     {
         $this->composer = $composer;
@@ -89,7 +96,7 @@ final class Plugin implements PluginInterface, EventSubscriberInterface
             return;
         }
 
-        $directory = dirname(__DIR__);
+        $directory = $this->directory ?? dirname(__DIR__);
 
         try {
             $downloader = $this->composer->getLoop()->getHttpDownloader();

@@ -74,12 +74,19 @@ it('does nothing without languages on install and update', function () {
 it('runs the installer for the languages of the root package without failing', function () {
     $io = new BufferIO();
     $composer = bergamotComposer(['foehn-bergamot' => ['languages' => ['en-fr']]]);
-    $plugin = new Plugin();
+    $directory = sys_get_temp_dir() . '/foehn-bergamot-plugin-' . uniqid();
+    mkdir($directory);
+    file_put_contents($directory . '/engine.lock.json', json_encode(bergamotLockData('binary', tag: null)));
+    $plugin = new Plugin($directory);
     $plugin->activate($composer, $io);
 
-    $plugin->onPostInstall(bergamotEvent($composer, $io, ScriptEvents::POST_INSTALL_CMD));
+    try {
+        $plugin->onPostInstall(bergamotEvent($composer, $io, ScriptEvents::POST_INSTALL_CMD));
 
-    expect($io->getOutput())->toContain('foehn-bergamot:');
+        expect($io->getOutput())->toContain('foehn-bergamot:');
+    } finally {
+        bergamotRemoveDirectory($directory);
+    }
 });
 
 it('writes a warning instead of failing when the installer breaks', function () {
