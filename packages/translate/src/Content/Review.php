@@ -68,6 +68,14 @@ enum Review: string
     }
 
     /**
+     * Whether a person changed the text.
+     */
+    public function hasEdit(): bool
+    {
+        return $this === self::Edited || $this === self::EditedOutdated;
+    }
+
+    /**
      * Whether the text is still the text of the machine, so that a theme can say so.
      */
     public function isMachine(): bool

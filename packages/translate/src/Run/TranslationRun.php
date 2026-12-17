@@ -13,6 +13,7 @@ use Studiometa\Foehn\Translate\Config\TranslationConfig;
 use Studiometa\Foehn\Translate\Content\BlockSegmenter;
 use Studiometa\Foehn\Translate\Content\ContentTranslator;
 use Studiometa\Foehn\Translate\Content\FoehnBlocks;
+use Studiometa\Foehn\Translate\Content\Harvest;
 use Studiometa\Foehn\Translate\Content\MenuTranslator;
 use Studiometa\Foehn\Translate\Content\Outcome;
 use Studiometa\Foehn\Translate\Content\PostContent;
@@ -125,9 +126,17 @@ final readonly class TranslationRun
      * @param array<string, TargetLanguage> $targets
      * @param list<WP_Post> $posts
      * @param int $limit The most translations to write. 0 is no limit.
+     * @param bool $retranslate Translate again the posts that a person edited: the memory learns the edit first,
+     *        so the new translation keeps the text of the person for each segment that did not change.
      */
-    public function content(array $targets, array $posts, int $limit, Budget $budget, Output $output): ContentReport
-    {
+    public function content(
+        array $targets,
+        array $posts,
+        int $limit,
+        Budget $budget,
+        Output $output,
+        bool $retranslate = false,
+    ): ContentReport {
         return (
             $this->locked(fn(): ContentReport => $this->translatePosts(
                 $targets,
@@ -135,6 +144,7 @@ final readonly class TranslationRun
                 $limit,
                 $budget,
                 $output,
+                $retranslate,
             ), $output) ?? $this->lockedReport()
         );
     }
@@ -161,9 +171,16 @@ final readonly class TranslationRun
      * @param array<string, TargetLanguage> $targets
      * @param list<WP_Term> $terms
      * @param int $limit The most translations to write. 0 is no limit.
+     * @param bool $retranslate Translate again the terms that a person edited. See {@see self::content()}.
      */
-    public function terms(array $targets, array $terms, int $limit, Budget $budget, Output $output): ContentReport
-    {
+    public function terms(
+        array $targets,
+        array $terms,
+        int $limit,
+        Budget $budget,
+        Output $output,
+        bool $retranslate = false,
+    ): ContentReport {
         return (
             $this->locked(fn(): ContentReport => $this->translateTerms(
                 $targets,
@@ -171,6 +188,7 @@ final readonly class TranslationRun
                 $limit,
                 $budget,
                 $output,
+                $retranslate,
             ), $output) ?? $this->lockedReport()
         );
     }
@@ -395,6 +413,7 @@ final readonly class TranslationRun
         int $limit,
         Budget $budget,
         Output $output,
+        bool $retranslate = false,
     ): ContentReport {
         $multilingual = multilingual() ?? throw new InvalidArgumentException('No multilingual plugin is active.');
         $translator = $this->translator($multilingual, multilingualWriter());
@@ -404,7 +423,11 @@ final readonly class TranslationRun
             $posts,
             'post',
             static fn(WP_Post $post): int => $post->ID,
-            $translator->translate(...),
+            static fn(
+                WP_Post $post,
+                TargetLanguage $language,
+                SegmentTranslator $segments,
+            ): Outcome => $translator->translate($post, $language, $segments, $retranslate),
             $limit,
             $budget,
             $output,
@@ -421,6 +444,7 @@ final readonly class TranslationRun
         int $limit,
         Budget $budget,
         Output $output,
+        bool $retranslate = false,
     ): ContentReport {
         $multilingual = multilingual() ?? throw new InvalidArgumentException('No multilingual plugin is active.');
         $translator = new TermTranslator($multilingual, multilingualWriter());
@@ -430,7 +454,11 @@ final readonly class TranslationRun
             $terms,
             'term',
             static fn(WP_Term $term): int => $term->term_id,
-            $translator->translate(...),
+            static fn(
+                WP_Term $term,
+                TargetLanguage $language,
+                SegmentTranslator $segments,
+            ): Outcome => $translator->translate($term, $language, $segments, $retranslate),
             $limit,
             $budget,
             $output,
@@ -545,6 +573,9 @@ final readonly class TranslationRun
                     break 2;
                 }
 
+                $learned = $segments->harvest->learned;
+                $unaligned = count($segments->harvest->unaligned);
+
                 try {
                     $outcome = $translate($item, $language, $segments);
                 } catch (IncompleteException $exception) {
@@ -573,6 +604,15 @@ final readonly class TranslationRun
                     continue;
                 }
 
+                $this->noteHarvest(
+                    $segments->harvest,
+                    $learned,
+                    $unaligned,
+                    $language,
+                    $label . ' ' . $idOf($item),
+                    $output,
+                );
+
                 match ($outcome) {
                     Outcome::Created => $report->created++,
                     Outcome::Updated, Outcome::Completed => $report->updated++,
@@ -596,6 +636,37 @@ final readonly class TranslationRun
         }
 
         return $report;
+    }
+
+    /**
+     * Say what the memory learned from an item, and what it could not learn.
+     */
+    private function noteHarvest(
+        Harvest $harvest,
+        int $learned,
+        int $unaligned,
+        TargetLanguage $language,
+        string $item,
+        Output $output,
+    ): void {
+        if ($harvest->learned > $learned) {
+            $output->log(sprintf(
+                '%s: %s: learned %d human segment%s from the edit of a person.',
+                $language->code,
+                $item,
+                $harvest->learned - $learned,
+                ($harvest->learned - $learned) === 1 ? '' : 's',
+            ));
+        }
+
+        foreach (array_slice($harvest->unaligned, $unaligned) as $field) {
+            $output->log(sprintf(
+                '%s: %s: nothing learned from %s, because its structure is not the one of the source.',
+                $language->code,
+                $item,
+                $field,
+            ));
+        }
     }
 
     private function translator(Multilingual $multilingual, ?MultilingualWriter $writer): ContentTranslator
