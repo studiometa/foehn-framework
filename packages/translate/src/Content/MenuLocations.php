@@ -21,7 +21,10 @@ final readonly class MenuLocations
     {
         $locations = array_map(strval(...), array_keys(get_registered_nav_menus()));
 
-        return array_values(array_unique([...$locations, ...self::stored(), ...self::assigned()]));
+        $all = array_values(array_unique([...$locations, ...self::stored(), ...self::assigned()]));
+
+        // Polylang keeps a location for each language, `<location>___<code>`: it is the location of a language, not a location of the theme.
+        return array_values(array_filter($all, static fn(string $location): bool => !str_contains($location, '___')));
     }
 
     /**
