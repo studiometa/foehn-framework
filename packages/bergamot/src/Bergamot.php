@@ -69,7 +69,8 @@ final class Bergamot
     }
 
     /**
-     * The files that the config of the pair lists under `models`, `vocabs` and `shortlist`.
+     * The files that the config of the pair lists under `models`, `vocabs` and `shortlist`. A relative name is
+     * in the directory of the config, as `relative-paths: true` tells the engine.
      *
      * @return list<string>
      */
@@ -93,7 +94,7 @@ final class Bergamot
             $value = trim((string) preg_replace('/^\s*-\s*/', '', $line, 1, $count));
 
             if ($count === 1 && $value !== '' && !in_array($value, ['true', 'false'], true) && !is_numeric($value)) {
-                $files[] = $value;
+                $files[] = str_starts_with($value, '/') ? $value : dirname($this->config($pair)) . '/' . $value;
             }
         }
 
