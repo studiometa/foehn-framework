@@ -8,6 +8,7 @@ use FilesystemIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
+use Studiometa\Foehn\Discovery\InstalledPackages;
 use Tempest\Container\Container;
 use Tempest\Discovery\DiscoveryLocation;
 
@@ -40,8 +41,14 @@ final readonly class ConfigLoader
         'production' => ['.production', '.prod'],
     ];
 
+    /**
+     * @param InstalledPackages|null $packages Tells which locations are packages, whatever their path. A package
+     *        installed from a path repository is outside `vendor/`, and `DiscoveryLocation::isVendor()` does not
+     *        see it.
+     */
     public function __construct(
         private Container $container,
+        private ?InstalledPackages $packages = null,
     ) {}
 
     /**
@@ -123,10 +130,20 @@ final readonly class ConfigLoader
     {
         usort(
             $locations,
-            static fn(DiscoveryLocation $a, DiscoveryLocation $b): int => (int) $a->isVendor() <=> (int) $b->isVendor(),
+            fn(DiscoveryLocation $a, DiscoveryLocation $b): int => (
+                (int) $this->isVendor($a) <=> (int) $this->isVendor($b)
+            ),
         );
 
         return array_reverse($locations);
+    }
+
+    /**
+     * Whether a location is a package: it is in `vendor/`, or Composer installed it from another directory.
+     */
+    private function isVendor(DiscoveryLocation $location): bool
+    {
+        return $location->isVendor() || $this->packages?->at($location) !== null;
     }
 
     /**

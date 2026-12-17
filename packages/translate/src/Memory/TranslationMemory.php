@@ -128,7 +128,9 @@ final class TranslationMemory
             $entries = PhpFile::read($path);
 
             foreach ($translations as $source => $translation) {
-                $key = self::key($format, $source);
+                // A source text that has only digits is an int key of the array: PHP casts it.
+                // @mago-expect analysis:redundant-cast
+                $key = self::key($format, (string) $source);
                 $current = $entries[$key] ?? null;
 
                 if ($driver !== self::HUMAN && is_array($current) && ($current[1] ?? null) === self::HUMAN) {

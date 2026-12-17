@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Studiometa\Foehn\Translate\Config\TargetLanguage;
 use Studiometa\Foehn\Translate\Content\ContentMeta;
+use Studiometa\Foehn\Translate\Content\MenuItem;
 use Studiometa\Foehn\Translate\Content\MenuTranslator;
 use Studiometa\Foehn\Translate\Content\Outcome;
 use Studiometa\Foehn\Translate\Content\SegmentTranslator;
@@ -315,6 +316,43 @@ describe('MenuTranslator', function () {
 
         expect($this->translator->translate('header', $this->language, ($this->segments)()))->toBe(Outcome::UpToDate);
         expect(wp_stub_get_calls('wp_update_nav_menu_item'))->toBe([]);
+    });
+
+    it('writes no menu when the target of each item is a draft, and says which items are left out', function () {
+        menuItem(1, 1, ['type' => 'post_type', 'object' => 'page', 'object_id' => 12, 'post_title' => 'Draft only']);
+        menuItem(1, 2, ['menu_item_parent' => '1', 'post_title' => 'Child of a draft']);
+
+        expect($this->translator->leftOut('header', 'de'))->toHaveCount(2);
+        expect($this->translator->leftOut('footer', 'de'))->toBe([]);
+        expect($this->translator->translate('header', $this->language, ($this->segments)()))->toBe(Outcome::Skipped);
+        expect(wp_stub_get_calls('wp_create_nav_menu'))->toBe([]);
+        expect($this->multilingual->menus['header'])->not->toHaveKey('de');
+        expect($this->recorder->calls)->toBe([]);
+    });
+
+    it('keeps a menu that has items in the language, and leaves out the items that have no target', function () {
+        menuItem(1, 1, ['type' => 'post_type', 'object' => 'page', 'object_id' => 10, 'post_title' => 'About']);
+        menuItem(1, 2, ['type' => 'post_type', 'object' => 'page', 'object_id' => 12, 'post_title' => 'Draft only']);
+
+        expect($this->translator->translate('header', $this->language, ($this->segments)()))->toBe(Outcome::Created);
+        expect(menuTitles(201))->toBe(['[de] About']);
+        expect(array_column(array_map(static fn(MenuItem $item): array => ['title' => $item->title], $this->translator->leftOut('header', 'de')), 'title'))->toBe(['Draft only']);
+    });
+
+    it('does not rewrite a menu that has the items of the plan, and says it is up to date', function () {
+        menuItem(1, 1, ['type' => 'post_type', 'object' => 'page', 'object_id' => 10, 'post_title' => 'About']);
+        menuItem(1, 2, ['menu_item_parent' => '1', 'post_title' => 'Team', 'classes' => ['a', 'b']]);
+        menuItem(1, 3, ['post_title' => 'Contact', 'target' => '_blank']);
+        $this->translator->translate('header', $this->language, ($this->segments)());
+        // A digest that does not match makes a run look at the menu again.
+        $GLOBALS['wp_stub_term_meta'][201][ContentMeta::SOURCE_DIGEST] = 'old';
+        $GLOBALS['wp_stub_calls'] = [];
+
+        expect($this->translator->status('header', 'de'))->toBe(Status::Outdated);
+        expect($this->translator->translate('header', $this->language, ($this->segments)()))->toBe(Outcome::UpToDate);
+        expect(wp_stub_get_calls('wp_update_nav_menu_item'))->toBe([]);
+        expect(wp_stub_get_calls('wp_delete_post'))->toBe([]);
+        expect($this->translator->status('header', 'de'))->toBe(Status::Translated);
     });
 
     it('does nothing when the location has no source menu', function () {

@@ -107,4 +107,36 @@ describe('GuardedTranslation', function () {
         );
         expect($engine->calls)->toBe([]);
     });
+
+    it('hides {name}, %s and %1$s from the engine from the first try, and puts them back', function () {
+        // The engine translates what it sees: a word of a placeholder would not survive.
+        $engine = new RecordingTranslator(static fn(string $text): string => str_replace('Hello', 'Bonjour', $text));
+        $sources = ['Hello {name}, you have %d posts', 'Hello %1$s and %2$s'];
+        $result = (new GuardedTranslation($engine, protectFirst: true))->translate($sources, 'en', 'fr', Format::Text);
+
+        expect($engine->calls)->toHaveCount(1);
+        expect($engine->calls[0][0])->toBe(['Hello [[1]], you have [[2]] posts', 'Hello [[1]] and [[2]]']);
+        expect($result['valid'])->toBe([
+            'Hello {name}, you have %d posts' => 'Bonjour {name}, you have %d posts',
+            'Hello %1$s and %2$s' => 'Bonjour %1$s and %2$s',
+        ]);
+        expect([$result['rejected'], $result['recovered']])->toBe([[], 0]);
+    });
+
+    it('rejects a text that lost a marker, with no second try that would be the same', function () {
+        $engine = new RecordingTranslator(static fn(string $text): string => str_replace('[[1]]', '', $text));
+        $result = (new GuardedTranslation($engine, protectFirst: true))->translate(['Hi {name}', 'Plain'], 'en', 'fr', Format::Text);
+
+        expect($result['valid'])->toBe(['Plain' => 'Plain']);
+        expect($result['rejected'])->toBe([['source' => 'Hi {name}', 'translation' => 'Hi ', 'reason' => 'a placeholder is lost']]);
+        expect($engine->calls)->toHaveCount(1);
+    });
+
+    it('rejects a text with a {name} that the engine changed, when the text has a marker already', function () {
+        $engine = new RecordingTranslator(static fn(string $text): string => str_replace('{name}', '{nom}', $text));
+        $result = (new GuardedTranslation($engine, protectFirst: true))->translate(['Hi {name} [[1]]'], 'en', 'fr', Format::Text);
+
+        expect($result['valid'])->toBe([]);
+        expect($result['rejected'][0]['reason'])->toBe('the placeholders differ');
+    });
 });

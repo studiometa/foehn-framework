@@ -198,6 +198,44 @@ describe('StatusCommand', function () {
     });
 });
 
+describe('StatusCommand kept in the source language', function () {
+    it('lists the texts that stay in the source language, in the whole view only', function () {
+        $kept = new Studiometa\Foehn\Translate\Memory\KeptInSource($this->config->memoryDirectory());
+        $texts = array_map(
+            static fn(int $number): array => ['source' => 'Text ' . $number . ' %s', 'translation' => 'sans', 'reason' => 'the placeholders differ'],
+            range(1, 52),
+        );
+        $kept->record('en', 'fr', Studiometa\Foehn\Translate\Format::Text, $texts);
+
+        ($this->status)($this->config, ['post-type' => 'page']);
+
+        expect(implode("\n", translateCliMessages('log')))->not->toContain('kept in the source language');
+
+        $GLOBALS['wp_stub_calls'] = [];
+        ($this->status)($this->config);
+
+        $log = translateCliMessages('log');
+
+        expect($log)->toContain('fr: 52 texts kept in the source language, because the translation of the engine failed the checks. Write their translation, or change the source text.');
+        expect($log)->toContain('  "Text 1 %s" (the placeholders differ)');
+        expect($log)->toContain('  and 2 more.');
+        expect(count(array_filter($log, static fn(string $line): bool => str_starts_with($line, '  "Text '))))->toBe(50);
+    });
+
+    it('says one text in the singular, and nothing when no text is kept', function () {
+        ($this->status)($this->config);
+
+        expect(implode("\n", translateCliMessages('log')))->not->toContain('kept in the source language');
+
+        $kept = new Studiometa\Foehn\Translate\Memory\KeptInSource($this->config->memoryDirectory());
+        $kept->record('en', 'fr', Studiometa\Foehn\Translate\Format::Html, [['source' => '<b>One</b>', 'translation' => 'x', 'reason' => 'the HTML tags differ']]);
+        $GLOBALS['wp_stub_calls'] = [];
+        ($this->status)($this->config);
+
+        expect(translateCliMessages('log'))->toContain('fr: 1 text kept in the source language, because the translation of the engine failed the checks. Write their translation, or change the source text.');
+    });
+});
+
 describe('StatusCommand --review', function () {
     it('lists the translations that need a person', function () {
         reviewMachine();
@@ -672,6 +710,7 @@ describe('MenusCommand', function () {
         expect(translateCliMessages('error'))->toHaveCount(2);
 
         $GLOBALS['wp_stub_registered_menus'] = [];
+        $GLOBALS['polylang']->options->values['nav_menus'] = [];
         ($this->menusCommand)($this->config, ['location' => 'sidebar']);
 
         expect(translateCliMessages('error')[2])->toContain('Its locations: none.');

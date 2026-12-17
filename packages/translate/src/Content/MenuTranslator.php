@@ -144,10 +144,27 @@ final readonly class MenuTranslator
         }
 
         $plan = $this->mapper->plan($source, $language->code);
+
+        // Every item of the source menu is left out: a menu with no item would be empty, and the menu of the source
+        // language stays the one that visitors see.
+        if ($plan === [] && $this->mapper->leftOut($source, $language->code) !== []) {
+            return Outcome::Skipped;
+        }
+
         $digest = self::digestOf($plan);
         // The texts come first: nothing is written when the budget ends here.
         $plan = $this->translated($plan, $segments);
         $existing = $this->menu($this->writer->menu($location, $language->code));
+
+        // The menu has these items already (a digest that does not match is the only reason for a rebuild): keep
+        // the digests, and write nothing.
+        if ($existing !== null && self::digestOf($plan, $existing->name) === $this->ownDigest($existing)) {
+            update_term_meta($existing->term_id, ContentMeta::SOURCE_DIGEST, $digest);
+            update_term_meta($existing->term_id, ContentMeta::DIGEST, $this->ownDigest($existing));
+
+            return Outcome::UpToDate;
+        }
+
         $id = $existing->term_id ?? $this->create($source, $location, $language->code);
         $old = $existing !== null ? array_map(static fn(MenuItem $item): int => $item->id, MenuItem::inMenu($id)) : [];
         $ids = [];
@@ -181,6 +198,19 @@ final readonly class MenuTranslator
         update_term_meta($id, ContentMeta::AI_TRANSLATED, '1');
 
         return $existing === null ? Outcome::Created : Outcome::Updated;
+    }
+
+    /**
+     * The items of the source menu that a translated menu leaves out, because their target has no published
+     * translation in the language.
+     *
+     * @return list<MenuItem>
+     */
+    public function leftOut(string $location, string $code): array
+    {
+        $source = $this->menu($this->writer->menu($location, $this->source));
+
+        return $source === null ? [] : $this->mapper->leftOut($source, $code);
     }
 
     /**

@@ -207,7 +207,27 @@ describe('AcfFields', function () {
         );
 
         expect($fields->keys(acfPost()))->toBe(['group_a', 'group_b']);
-        expect($asked[0])->toBe(['post_type' => 'project']);
+        expect($asked[0])->toMatchArray(['post_id' => 1, 'post_type' => 'project']);
+    });
+
+    it('gives the ID and the template of the post, so that a group placed by a template is found', function () {
+        $GLOBALS['wp_stub_post_meta'][7]['_wp_page_template'] = 'templates/landing.php';
+        $asked = [];
+        $fields = new AcfFields(
+            static function (array $filter) use (&$asked): array {
+                $asked[] = $filter;
+
+                return [];
+            },
+            static fn(): array => [],
+        );
+
+        $fields->keys(acfPost(7));
+        $fields->keys(acfPost(8));
+
+        expect($asked[0])->toMatchArray(['post_id' => 7, 'page_template' => 'templates/landing.php']);
+        expect($asked[1])->toMatchArray(['post_id' => 8]);
+        expect($asked[1])->not->toHaveKey('page_template');
     });
 
     it('reads the ACF functions when no closure is given', function () {
