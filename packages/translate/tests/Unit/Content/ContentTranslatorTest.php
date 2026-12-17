@@ -180,6 +180,32 @@ describe('ContentTranslator', function () {
         expect($translator->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::Edited);
     });
 
+    it('gives a translation the terms that it lacks, and says it completed it', function () {
+        $translator = ($this->translator)($this->multilingual);
+        $french = frenchPost($this->multilingual);
+        $GLOBALS['wp_stub_post_meta'][2] = [
+            ContentMeta::DIGEST => ContentMeta::digest($french->post_title, $french->post_content, ''),
+            ContentMeta::SOURCE_DIGEST => ContentMeta::digest('Title', 'Body', 'Short'),
+        ];
+        $this->multilingual->assignsTerms = true;
+
+        expect($translator->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::Completed);
+        expect($this->multilingual->missingTerms)->toBe([[1, 2, 'fr']]);
+        expect(wp_stub_get_calls('wp_update_post'))->toBe([]);
+
+        $this->multilingual->assignsTerms = false;
+
+        expect($translator->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::UpToDate);
+    });
+
+    it('gives the terms that it lacks to a translation that a person edited, and leaves its text', function () {
+        frenchPost($this->multilingual);
+        $this->multilingual->assignsTerms = true;
+
+        expect(($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::Completed);
+        expect(wp_stub_get_calls('wp_update_post'))->toBe([]);
+    });
+
     it('needs a writer', function () {
         $translator = ($this->translator)(null);
 

@@ -158,6 +158,67 @@ final readonly class Polylang implements Multilingual, MultilingualWriter
         }
     }
 
+    public function copyMissingTerms(WP_Post $from, WP_Post $to, string $code): bool
+    {
+        $assigned = false;
+
+        foreach (get_post_taxonomies($from->ID) as $taxonomy) {
+            if (!pll_is_translated_taxonomy($taxonomy)) {
+                continue;
+            }
+
+            $has = wp_get_object_terms($to->ID, $taxonomy, ['fields' => 'ids']);
+
+            if (!is_array($has) || $has !== []) {
+                continue;
+            }
+
+            $ids = [];
+
+            $terms = get_the_terms($from->ID, $taxonomy);
+
+            foreach (is_array($terms) ? $terms : [] as $term) {
+                $translation = pll_get_term($term->term_id, $code);
+
+                if (is_int($translation) && $translation > 0) {
+                    $ids[] = $translation;
+                }
+            }
+
+            if ($ids === []) {
+                continue;
+            }
+
+            wp_set_object_terms($to->ID, $ids, $taxonomy);
+            $assigned = true;
+        }
+
+        return $assigned;
+    }
+
+    public function insertTerm(string $name, string $taxonomy, string $code, array $args = []): int|\WP_Error
+    {
+        $term = pll_insert_term($name, $taxonomy, $code, $args);
+
+        return is_array($term) ? (int) $term['term_id'] : $term;
+    }
+
+    public function copyTerm(WP_Term $from, WP_Term $to, string $code): void
+    {
+        /** @var object{sync?: object{term_metas: object}}|null $polylang */
+        $polylang = function_exists('PLL') ? PLL() : null;
+        $sync = $polylang->sync ?? null;
+
+        // Polylang copies the term meta that its filter `pll_copy_term_metas` lists. It does it itself in Polylang Pro
+        // only, so Føhn asks the same object.
+        if (!is_object($sync)) {
+            return;
+        }
+
+        // @mago-expect analysis:ambiguous-object-method-access
+        $sync->term_metas->copy($from->term_id, $to->term_id, $code);
+    }
+
     public function url(string $language): string
     {
         return pll_home_url($language);

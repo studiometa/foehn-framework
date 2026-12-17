@@ -9,6 +9,14 @@ use Studiometa\Foehn\Integrations\Polylang\Polylang;
 use function Studiometa\Foehn\multilingual;
 use function Studiometa\Foehn\multilingualWriter;
 
+function pllTerm(int $id): WP_Term
+{
+    $term = new WP_Term();
+    $term->term_id = $id;
+
+    return $term;
+}
+
 beforeEach(function () {
     wp_stub_reset();
     $GLOBALS['pll_stub_languages'] = ['en' => 'English', 'fr' => 'Français'];
@@ -137,6 +145,103 @@ describe('Polylang', function () {
         $this->polylang->copyPost($post, $post, 'fr');
 
         expect(wp_stub_get_calls('wp_update_post'))->toBe([]);
+
+        unset($GLOBALS['polylang']);
+    });
+
+    it('assigns the translated terms of a post to a translation that has none in a taxonomy', function () {
+        $from = new WP_Post();
+        $from->ID = 10;
+        $to = new WP_Post();
+        $to->ID = 11;
+        $fr = new WP_Term();
+        $fr->term_id = 6;
+        $en = pllTerm(...);
+        $GLOBALS['wp_stub_post_taxonomies'][10] = ['genre', 'secret', 'tag', 'plain'];
+        $GLOBALS['pll_stub_untranslated_taxonomies'] = ['secret'];
+        $GLOBALS['wp_stub_post_terms'][10] = [
+            'genre' => [$en(5), $en(7)],
+            'tag' => [$en(8)],
+            'plain' => [$en(9)],
+        ];
+        // The translation has a tag already, so the plugin keeps it.
+        $GLOBALS['wp_stub_post_terms'][11] = ['tag' => [$fr]];
+        $GLOBALS['pll_stub_term_translations'][5] = ['en' => 5, 'fr' => 6];
+        $GLOBALS['pll_stub_term_translations'][7] = ['en' => 7];
+
+        expect($this->polylang->copyMissingTerms($from, $to, 'fr'))->toBeTrue();
+
+        $calls = wp_stub_get_calls('wp_set_object_terms');
+
+        expect($calls)->toHaveCount(1);
+        expect($calls[0]['args'])->toBe(['post' => 11, 'terms' => [6], 'taxonomy' => 'genre']);
+    });
+
+    it('assigns no term when there is nothing to assign', function () {
+        $from = new WP_Post();
+        $from->ID = 10;
+        $GLOBALS['wp_stub_post_taxonomies'][10] = ['genre'];
+        $GLOBALS['wp_stub_post_terms'][10] = ['genre' => [pllTerm(5)]];
+
+        expect($this->polylang->copyMissingTerms($from, $from, 'fr'))->toBeFalse();
+        expect(wp_stub_get_calls('wp_set_object_terms'))->toBe([]);
+
+        $GLOBALS['wp_stub_post_terms'] = [];
+
+        expect($this->polylang->copyMissingTerms($from, $from, 'fr'))->toBeFalse();
+    });
+
+    it('adds a term in a language, and gives its id or the error', function () {
+        $GLOBALS['pll_stub_insert_term'] = 42;
+
+        expect($this->polylang->insertTerm('Gardens', 'genre', 'fr', ['parent' => 3]))->toBe(42);
+        expect(wp_stub_get_calls('pll_insert_term')[0]['args'])->toBe([
+            'term' => 'Gardens',
+            'taxonomy' => 'genre',
+            'language' => 'fr',
+            'args' => ['parent' => 3],
+        ]);
+
+        $error = new WP_Error('bad', 'No.');
+        $GLOBALS['pll_stub_insert_term'] = $error;
+
+        expect($this->polylang->insertTerm('Gardens', 'genre', 'fr'))->toBe($error);
+    });
+
+    it('copies the meta of a term as Polylang does', function () {
+        $copies = [];
+        $copier = new class($copies) {
+            public function __construct(
+                private array &$copies,
+            ) {}
+
+            public function copy(int $from, int $to, string $lang): void
+            {
+                $this->copies[] = [$from, $to, $lang];
+            }
+        };
+        $GLOBALS['polylang'] = (object) ['sync' => (object) ['term_metas' => $copier]];
+        $from = new WP_Term();
+        $from->term_id = 5;
+        $to = new WP_Term();
+        $to->term_id = 6;
+
+        $this->polylang->copyTerm($from, $to, 'fr');
+
+        expect($copies)->toBe([[5, 6, 'fr']]);
+
+        unset($GLOBALS['polylang']);
+    });
+
+    it('copies no term meta when Polylang has no synchronization', function () {
+        unset($GLOBALS['polylang']);
+        $term = new WP_Term();
+
+        $this->polylang->copyTerm($term, $term, 'fr');
+        $GLOBALS['polylang'] = (object) [];
+        $this->polylang->copyTerm($term, $term, 'fr');
+
+        expect(true)->toBeTrue();
 
         unset($GLOBALS['polylang']);
     });
