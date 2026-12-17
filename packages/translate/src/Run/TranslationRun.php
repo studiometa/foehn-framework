@@ -13,6 +13,7 @@ use Studiometa\Foehn\Translate\Config\TranslationConfig;
 use Studiometa\Foehn\Translate\Content\BlockSegmenter;
 use Studiometa\Foehn\Translate\Content\ContentTranslator;
 use Studiometa\Foehn\Translate\Content\FoehnBlocks;
+use Studiometa\Foehn\Translate\Content\MenuTranslator;
 use Studiometa\Foehn\Translate\Content\Outcome;
 use Studiometa\Foehn\Translate\Content\PostContent;
 use Studiometa\Foehn\Translate\Content\SegmentTranslator;
@@ -199,7 +200,72 @@ final readonly class TranslationRun
     }
 
     /**
-     * Translate the strings, then the terms, then the content, within one budget.
+     * The theme locations that have a menu in the source language, whose menu a run translates.
+     *
+     * @return list<string>
+     *
+     * @throws InvalidArgumentException When Polylang is not active, or the location does not exist in the theme.
+     */
+    public function menuSources(?string $location = null): array
+    {
+        $translator = $this->menuTranslator();
+        $registered = array_map(strval(...), array_keys(get_registered_nav_menus()));
+
+        if ($location !== null && !in_array($location, $registered, true)) {
+            throw new InvalidArgumentException(sprintf(
+                'The theme has no menu location "%s". Its locations: %s.',
+                $location,
+                $registered === [] ? 'none' : implode(', ', $registered),
+            ));
+        }
+
+        return array_values(array_filter($location !== null ? [$location] : $registered, $translator->hasSource(...)));
+    }
+
+    /**
+     * Translate the menus of theme locations into languages, within a budget.
+     *
+     * @param array<string, TargetLanguage> $targets
+     * @param list<string> $locations
+     * @param int $limit The most translations to write. 0 is no limit.
+     */
+    public function menus(array $targets, array $locations, int $limit, Budget $budget, Output $output): ContentReport
+    {
+        return (
+            $this->locked(fn(): ContentReport => $this->translateMenus(
+                $targets,
+                $locations,
+                $limit,
+                $budget,
+                $output,
+            ), $output) ?? $this->lockedReport()
+        );
+    }
+
+    /**
+     * The status of the menus in each language.
+     *
+     * @param array<string, TargetLanguage> $targets
+     * @param list<string> $locations
+     *
+     * @return array<string, array<string, Status>> The status, by location and language code.
+     */
+    public function menuStatuses(array $targets, array $locations): array
+    {
+        $translator = $this->menuTranslator();
+        $statuses = [];
+
+        foreach ($locations as $location) {
+            foreach ($targets as $code => $language) {
+                $statuses[$location][$code] = $translator->status($location, $language->code);
+            }
+        }
+
+        return $statuses;
+    }
+
+    /**
+     * Translate the strings, then the terms, then the content, then the menus, within one budget.
      *
      * @return ContentReport|null The report of the content, or null when the content was skipped.
      */
@@ -228,6 +294,9 @@ final readonly class TranslationRun
                 // The terms come first, so that a new translation of a post gets the translated terms of its source.
                 $report = $this->translateTerms($targets, $this->termSources(), 0, $budget, $output);
                 $report->add($this->translatePosts($targets, $this->sources(), 0, $budget, $output));
+
+                // The menus come last: their items need the translated posts and terms.
+                $report->add($this->translateMenus($targets, $this->menuSources(), 0, $budget, $output));
 
                 return $report;
             },
@@ -313,10 +382,45 @@ final readonly class TranslationRun
     }
 
     /**
-     * @template T of WP_Post|WP_Term
+     * @param array<string, TargetLanguage> $targets
+     * @param list<string> $locations
+     */
+    private function translateMenus(
+        array $targets,
+        array $locations,
+        int $limit,
+        Budget $budget,
+        Output $output,
+    ): ContentReport {
+        $translator = $this->menuTranslator();
+
+        return $this->translateItems(
+            $targets,
+            $locations,
+            'menu',
+            static fn(string $location): string => $location,
+            $translator->translate(...),
+            $limit,
+            $budget,
+            $output,
+        );
+    }
+
+    private function menuTranslator(): MenuTranslator
+    {
+        $multilingual = multilingual() ?? throw new InvalidArgumentException('No multilingual plugin is active.');
+        $writer = multilingualWriter() ?? throw new InvalidArgumentException(
+            'Translating menus needs Polylang. The active multilingual plugin cannot write translations.',
+        );
+
+        return new MenuTranslator($multilingual, $writer, $this->config->source);
+    }
+
+    /**
+     * @template T of WP_Post|WP_Term|string
      * @param array<string, TargetLanguage> $targets
      * @param list<T> $items
-     * @param Closure(T): int $idOf
+     * @param Closure(T): (int|string) $idOf
      * @param Closure(T, TargetLanguage, SegmentTranslator): Outcome $translate
      */
     private function translateItems(
@@ -378,7 +482,7 @@ final readonly class TranslationRun
                 } catch (TranslatorException $exception) {
                     $report->failed++;
                     $output->warning(sprintf(
-                        '%s: %s %d failed: %s',
+                        '%s: %s %s failed: %s',
                         $language->code,
                         $label,
                         $idOf($item),
@@ -396,7 +500,7 @@ final readonly class TranslationRun
                 };
 
                 if ($outcome === Outcome::Created || $outcome === Outcome::Updated || $outcome === Outcome::Completed) {
-                    $output->log(sprintf('%s: %s %d %s.', $language->code, $label, $idOf($item), $outcome->value));
+                    $output->log(sprintf('%s: %s %s %s.', $language->code, $label, $idOf($item), $outcome->value));
                 }
             }
 

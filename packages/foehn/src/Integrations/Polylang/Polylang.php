@@ -219,6 +219,21 @@ final readonly class Polylang implements Multilingual, MultilingualWriter
         $sync->term_metas->copy($from->term_id, $to->term_id, $code);
     }
 
+    public function menu(string $location, string $code): int
+    {
+        return new Menus($this->defaultLanguage())->menu($location, $code);
+    }
+
+    public function setMenu(string $location, string $code, int $menuId): bool
+    {
+        return new Menus($this->defaultLanguage())->setMenu($location, $code, $menuId);
+    }
+
+    public function urlIn(string $url, string $code): string
+    {
+        return new Menus($this->defaultLanguage())->urlIn($url, $code);
+    }
+
     public function url(string $language): string
     {
         return pll_home_url($language);

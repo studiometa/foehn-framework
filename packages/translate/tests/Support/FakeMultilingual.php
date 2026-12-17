@@ -166,6 +166,49 @@ final class FakeMultilingual implements Multilingual, MultilingualWriter
         $this->termCopies[] = [$from->term_id, $to->term_id, $code];
     }
 
+    /**
+     * @var array<string, array<string, int>> The menu of each location, by location and language code.
+     */
+    public array $menus = [];
+
+    /**
+     * Whether setMenu stores the menu.
+     */
+    public bool $storesMenus = true;
+
+    public function menu(string $location, string $code): int
+    {
+        return $this->menus[$location][$code] ?? 0;
+    }
+
+    /**
+     * What a test runs when setMenu is called, before it stores the menu.
+     */
+    public ?\Closure $onSetMenu = null;
+
+    public function setMenu(string $location, string $code, int $menuId): bool
+    {
+        if ($this->onSetMenu !== null) {
+            ($this->onSetMenu)($menuId);
+        }
+
+        if ($this->storesMenus) {
+            $this->menus[$location][$code] = $menuId;
+        }
+
+        return $this->storesMenus;
+    }
+
+    /**
+     * @var array<string, string> The URL in another language, by source URL. Other URLs stay as they are.
+     */
+    public array $urlsIn = [];
+
+    public function urlIn(string $url, string $code): string
+    {
+        return $this->urlsIn[$url] ?? $url;
+    }
+
     public function linkTranslations(array $codeToId, string $type): void
     {
         foreach ($codeToId as $id) {

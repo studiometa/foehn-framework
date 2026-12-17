@@ -321,6 +321,131 @@ describe('Polylang', function () {
         expect($this->polylang->translations($term))->toBe(['en' => 5, 'fr' => 6]);
     });
 
+it('gives the menu that Polylang stores for a location and a language', function () {
+        $GLOBALS['polylang'] = (object) ['options' => ['nav_menus' => ['theme' => ['header' => ['fr' => 12, 'en' => '11']]]]];
+
+        expect($this->polylang->menu('header', 'fr'))->toBe(12);
+        expect($this->polylang->menu('header', 'en'))->toBe(11);
+        expect($this->polylang->menu('header', 'de'))->toBe(0);
+        expect($this->polylang->menu('footer', 'fr'))->toBe(0);
+
+        unset($GLOBALS['polylang']);
+    });
+
+    it('gives the menu of WordPress for the default language until Polylang stores one', function () {
+        $GLOBALS['wp_stub_nav_menu_locations'] = ['header' => 7, 'footer' => 'x'];
+
+        expect($this->polylang->menu('header', 'en'))->toBe(7);
+        expect($this->polylang->menu('footer', 'en'))->toBe(0);
+        expect($this->polylang->menu('legal', 'en'))->toBe(0);
+        expect($this->polylang->menu('header', 'fr'))->toBe(0);
+    });
+
+    it('reads no stored menu when the option is not an array', function () {
+        $GLOBALS['polylang'] = (object) ['options' => ['nav_menus' => 'broken']];
+
+        expect($this->polylang->menu('header', 'fr'))->toBe(0);
+
+        unset($GLOBALS['polylang']);
+    });
+
+    it('stores the menu of a location in the Polylang options and saves them', function () {
+        $options = new class {
+            public array $values = ['nav_menus' => ['theme' => ['header' => ['en' => 11]]]];
+
+            public int $saved = 0;
+
+            public function get(string $key): mixed
+            {
+                return $this->values[$key];
+            }
+
+            public function set(string $key, mixed $value): WP_Error
+            {
+                $this->values[$key] = $value;
+
+                return new WP_Error();
+            }
+
+            public function save(): bool
+            {
+                $this->saved++;
+
+                return true;
+            }
+        };
+        $GLOBALS['polylang'] = (object) ['options' => $options];
+
+        expect($this->polylang->setMenu('header', 'fr', 12))->toBeTrue();
+        expect($options->values['nav_menus'])->toBe(['theme' => ['header' => ['en' => 11, 'fr' => 12]]]);
+        expect($options->saved)->toBe(1);
+
+        $options->values['nav_menus'] = 'broken';
+
+        expect($this->polylang->setMenu('footer', 'fr', 13))->toBeTrue();
+        expect($options->values['nav_menus'])->toBe(['theme' => ['footer' => ['fr' => 13]]]);
+
+        unset($GLOBALS['polylang']);
+    });
+
+    it('does not store a menu that Polylang refuses', function () {
+        $options = new class {
+            public function get(string $key): mixed
+            {
+                return [];
+            }
+
+            public function set(string $key, mixed $value): WP_Error
+            {
+                return new WP_Error('pll_invalid', 'No.');
+            }
+
+            public function save(): bool
+            {
+                return false;
+            }
+        };
+        $GLOBALS['polylang'] = (object) ['options' => $options];
+
+        expect($this->polylang->setMenu('header', 'fr', 12))->toBeFalse();
+
+        unset($GLOBALS['polylang']);
+    });
+
+    it('stores no menu without the options of Polylang', function () {
+        unset($GLOBALS['polylang']);
+
+        expect($this->polylang->setMenu('header', 'fr', 12))->toBeFalse();
+    });
+
+    it('gives a URL in another language with the links model of Polylang', function () {
+        $model = new class {
+            public function get_language(string $code): ?object
+            {
+                return $code === 'fr' ? (object) ['slug' => 'fr'] : null;
+            }
+        };
+        $links = new class {
+            public string $answer = 'http://example.com/fr/projects/';
+
+            public function switch_language_in_link(string $url, object $language): string
+            {
+                return $this->answer;
+            }
+        };
+        $GLOBALS['polylang'] = (object) ['model' => $model, 'links_model' => $links];
+
+        expect($this->polylang->urlIn('http://example.com/projects/', 'fr'))->toBe('http://example.com/fr/projects/');
+        expect($this->polylang->urlIn('http://example.com/projects/', 'de'))->toBe('http://example.com/projects/');
+
+        $links->answer = '';
+
+        expect($this->polylang->urlIn('http://example.com/projects/', 'fr'))->toBe('http://example.com/projects/');
+
+        unset($GLOBALS['polylang']);
+        expect($this->polylang->urlIn('http://example.com/projects/', 'fr'))->toBe('http://example.com/projects/');
+    });
+
     it('gives the home page of a language', function () {
         expect($this->polylang->url('fr'))->toBe('http://example.com/fr/');
         expect($this->polylang->url('en'))->toBe('http://example.com/');
