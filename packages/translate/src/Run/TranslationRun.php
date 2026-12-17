@@ -13,7 +13,6 @@ use Studiometa\Foehn\Translate\Config\TranslationConfig;
 use Studiometa\Foehn\Translate\Content\BlockSegmenter;
 use Studiometa\Foehn\Translate\Content\ContentTranslator;
 use Studiometa\Foehn\Translate\Content\FoehnBlocks;
-use Studiometa\Foehn\Translate\Content\Harvest;
 use Studiometa\Foehn\Translate\Content\MenuTranslator;
 use Studiometa\Foehn\Translate\Content\Outcome;
 use Studiometa\Foehn\Translate\Content\PostContent;
@@ -353,11 +352,13 @@ final readonly class TranslationRun
     /**
      * Translate the strings, then the terms, then the options, then the content, then the menus, within one budget.
      *
+     * @param array<string, TargetLanguage>|null $targets The languages to translate into. Null is all of them.
+     *
      * @return ContentReport|null The report of the content, or null when the content was skipped.
      */
-    public function run(Budget $budget, Output $output): ?ContentReport
+    public function run(Budget $budget, Output $output, ?array $targets = null): ?ContentReport
     {
-        $targets = $this->config->targets();
+        $targets ??= $this->config->targets();
 
         if ($targets === []) {
             $output->warning('TranslationConfig has no language: there is nothing to translate.');
@@ -444,6 +445,8 @@ final readonly class TranslationRun
             $limit,
             $budget,
             $output,
+            static fn(WP_Post $post): string => ItemLabel::detail($post->post_title, $post->post_type),
+            static fn(WP_Post $post, string $code): ?int => $multilingual->allTranslations($post)[$code] ?? null,
         );
     }
 
@@ -475,6 +478,8 @@ final readonly class TranslationRun
             $limit,
             $budget,
             $output,
+            static fn(WP_Term $term): string => ItemLabel::detail($term->name, $term->taxonomy),
+            static fn(WP_Term $term, string $code): ?int => $multilingual->allTranslations($term)[$code] ?? null,
         );
     }
 
@@ -525,6 +530,12 @@ final readonly class TranslationRun
             $limit,
             $budget,
             $output,
+            static fn(string $location): string => ItemLabel::detail($translator->name($location)),
+            static function (string $location, string $code) use ($translator): ?int {
+                $id = $translator->menuId($location, $code);
+
+                return $id > 0 ? $id : null;
+            },
         );
     }
 
@@ -544,6 +555,8 @@ final readonly class TranslationRun
      * @param list<T> $items
      * @param Closure(T): (int|string) $idOf
      * @param Closure(T, TargetLanguage, SegmentTranslator): Outcome $translate
+     * @param (Closure(T): string)|null $detail What a person knows the item by, such as `"About" (page)`.
+     * @param (Closure(T, string): (int|null))|null $targetOf The id of the translation of an item in a language.
      */
     private function translateItems(
         array $targets,
@@ -554,7 +567,11 @@ final readonly class TranslationRun
         int $limit,
         Budget $budget,
         Output $output,
+        ?Closure $detail = null,
+        ?Closure $targetOf = null,
     ): ContentReport {
+        $detail ??= static fn(mixed $item): string => '';
+        $targetOf ??= static fn(mixed $item, string $code): ?int => null;
         $report = new ContentReport();
         $memory = new TranslationMemory($this->config->memoryDirectory());
 
@@ -607,17 +624,16 @@ final readonly class TranslationRun
                 } catch (TranslatorException $exception) {
                     $report->failed++;
                     $output->warning(sprintf(
-                        '%s: %s %s failed: %s',
+                        '%s: %s failed: %s',
                         $language->code,
-                        $label,
-                        $idOf($item),
+                        ItemLabel::name($label, $idOf($item), $detail($item)),
                         $exception->getMessage(),
                     ));
 
                     continue;
                 }
 
-                $this->noteHarvest(
+                ItemLabel::noteHarvest(
                     $segments->harvest,
                     $learned,
                     $unaligned,
@@ -631,10 +647,17 @@ final readonly class TranslationRun
                     Outcome::Updated, Outcome::Completed => $report->updated++,
                     Outcome::UpToDate => $report->upToDate++,
                     Outcome::Edited => $report->edited++,
+                    Outcome::Unmanaged => $report->unmanaged++,
                 };
 
                 if ($outcome === Outcome::Created || $outcome === Outcome::Updated || $outcome === Outcome::Completed) {
-                    $output->log(sprintf('%s: %s %s %s.', $language->code, $label, $idOf($item), $outcome->value));
+                    $output->log(sprintf(
+                        '%s: %s %s%s.',
+                        $language->code,
+                        ItemLabel::name($label, $idOf($item), $detail($item)),
+                        $outcome->value,
+                        ItemLabel::target($outcome, $label, $targetOf($item, $language->code)),
+                    ));
                 }
             }
 
@@ -649,37 +672,6 @@ final readonly class TranslationRun
         }
 
         return $report;
-    }
-
-    /**
-     * Say what the memory learned from an item, and what it could not learn.
-     */
-    private function noteHarvest(
-        Harvest $harvest,
-        int $learned,
-        int $unaligned,
-        TargetLanguage $language,
-        string $item,
-        Output $output,
-    ): void {
-        if ($harvest->learned > $learned) {
-            $output->log(sprintf(
-                '%s: %s: learned %d human segment%s from the edit of a person.',
-                $language->code,
-                $item,
-                $harvest->learned - $learned,
-                ($harvest->learned - $learned) === 1 ? '' : 's',
-            ));
-        }
-
-        foreach (array_slice($harvest->unaligned, $unaligned) as $field) {
-            $output->log(sprintf(
-                '%s: %s: nothing learned from %s, because its structure is not the one of the source.',
-                $language->code,
-                $item,
-                $field,
-            ));
-        }
     }
 
     private function translator(Multilingual $multilingual, ?MultilingualWriter $writer): ContentTranslator

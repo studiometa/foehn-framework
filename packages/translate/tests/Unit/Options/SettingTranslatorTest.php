@@ -99,8 +99,8 @@ describe('SettingTranslator', function () {
     it('never overwrites a translation that a person wrote', function () {
         $GLOBALS['wp_stub_options']['banner_fr'] = 'Bonjour';
 
-        expect($this->translator->status('banner', 'fr'))->toBe(Status::Edited);
-        expect($this->translator->translate('banner', $this->language, ($this->segments)()))->toBe(Outcome::Edited);
+        expect($this->translator->status('banner', 'fr'))->toBe(Status::Unmanaged);
+        expect($this->translator->translate('banner', $this->language, ($this->segments)()))->toBe(Outcome::Unmanaged);
         expect($GLOBALS['wp_stub_options']['banner_fr'])->toBe('Bonjour');
     });
 

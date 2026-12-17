@@ -86,7 +86,7 @@ final class StringsTranslator
         }
 
         $remembered = $this->covered($strings, $shipped['entries'], $found, 2);
-        $rejected = 0;
+        $rejected = [];
         $timedOut = false;
 
         if ($translator !== null) {
@@ -118,8 +118,14 @@ final class StringsTranslator
                     $valid = [];
 
                     foreach ($batch as $position => $source) {
-                        if (!$this->validator->isValid($source, $translations[$position])) {
-                            $rejected++;
+                        $problem = $this->validator->problem($source, $translations[$position]);
+
+                        if ($problem !== null) {
+                            $rejected[] = [
+                                'source' => $source,
+                                'translation' => $translations[$position],
+                                'reason' => $problem,
+                            ];
 
                             continue;
                         }
@@ -170,9 +176,10 @@ final class StringsTranslator
             $humanCount,
             $remembered,
             $translatedHere - $remembered,
-            $rejected,
+            count($rejected),
             $untranslated,
             $timedOut,
+            $rejected,
         );
     }
 

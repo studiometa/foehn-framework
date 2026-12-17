@@ -51,8 +51,12 @@ final readonly class ContentTranslator
         $written = (string) get_post_meta($translation->ID, ContentMeta::DIGEST, true);
         $current = $this->currentDigest($translation);
 
-        // No digest: a person wrote the translation. A different digest: a person changed it.
-        if ($written === '' || $written !== $current) {
+        // No digest: Føhn never wrote the translation. A different digest: a person changed it.
+        if ($written === '') {
+            return Status::Unmanaged;
+        }
+
+        if ($written !== $current) {
             return Status::Edited;
         }
 
@@ -151,20 +155,21 @@ final readonly class ContentTranslator
         $savedId = $this->multilingual->allTranslations($source)[$language->code] ?? null;
         $saved = $savedId !== null ? get_post($savedId) : null;
 
-        if ($status === Status::Edited && $saved !== null) {
-            $this->learnEdit($source, $saved, $segments->harvest, $retranslate);
+        // Only a translation that Føhn wrote and a person changed can be translated again. Føhn never overwrites
+        // a translation that it did not write (unmanaged).
+        $again = $retranslate && $status === Status::Edited;
+
+        if ($status->isHuman() && $saved !== null) {
+            $this->learnEdit($source, $saved, $segments->harvest, $again);
         }
 
-        if (
-            ($status === Status::Translated || $status === Status::Edited)
-            && !($retranslate && $status === Status::Edited)
-        ) {
+        if (($status === Status::Translated || $status->isHuman()) && !$again) {
             // A translation that was written before the translations of its terms has none: give it the terms that exist now.
             if ($saved !== null && $writer->copyMissingTerms($source, $saved, $language->code)) {
                 return Outcome::Completed;
             }
 
-            return $status === Status::Edited ? Outcome::Edited : Outcome::UpToDate;
+            return $status->isHuman() ? Outcome::leftAlone($status) : Outcome::UpToDate;
         }
 
         $fields = $this->content->translate(

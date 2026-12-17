@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Translate\Console;
 
+use InvalidArgumentException;
 use Studiometa\Foehn\Attributes\AsCliCommand;
 use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
@@ -29,12 +30,17 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
 
         ## OPTIONS
 
+        [--language=<code>]
+        : The language codes to translate into, as in TranslationConfig::$languages, separated by commas. Default: all.
+
         [--time-limit=<seconds>]
         : The seconds after which the run stops. Default: TranslationConfig::$timeBudget. 0 is no limit.
 
         ## EXAMPLES
 
             wp foehn-translate run --time-limit=600
+
+            wp foehn-translate run --language=de
         DOC,
 )]
 final readonly class RunCommand implements CliCommandInterface
@@ -58,19 +64,20 @@ final readonly class RunCommand implements CliCommandInterface
             ? max(0, (int) $assocArgs['time-limit'])
             : $this->config->timeBudget;
 
-        $report = $this->run->run(Budget::seconds($seconds), new CliOutput($this->cli));
+        try {
+            $targets = Languages::select($this->config, $assocArgs);
+        } catch (InvalidArgumentException $exception) {
+            $this->cli->error($exception->getMessage());
+
+            return;
+        }
+
+        $report = $this->run->run(Budget::seconds($seconds), new CliOutput($this->cli), $targets);
 
         if ($report === null) {
             return;
         }
 
-        $this->cli->success(sprintf(
-            '%d created, %d updated, %d up to date, %d edited by a person, %d failed.',
-            $report->created,
-            $report->updated,
-            $report->upToDate,
-            $report->edited,
-            $report->failed,
-        ));
+        $this->cli->success($report->summary());
     }
 }

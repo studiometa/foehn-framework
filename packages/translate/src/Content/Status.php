@@ -18,6 +18,17 @@ enum Status: string
     /** Føhn translated the post, and the source changed since. */
     case Outdated = 'outdated';
 
-    /** A person wrote or changed the translation. Føhn never overwrites it. */
+    /** Føhn wrote the translation, and a person changed it since. Føhn never overwrites it. */
     case Edited = 'edited';
+
+    /** Føhn never wrote the translation: a person or another tool did. Føhn never overwrites it. */
+    case Unmanaged = 'unmanaged';
+
+    /**
+     * Whether a person owns the translation, so that Føhn leaves it alone.
+     */
+    public function isHuman(): bool
+    {
+        return $this === self::Edited || $this === self::Unmanaged;
+    }
 }

@@ -102,6 +102,39 @@ describe('StringsCommand', function () {
         expect(stringsCommandMessages('success'))->toBe(['1 translation file written.']);
     });
 
+    it('translates one language with --language, and keeps --locale as its old name', function () {
+        $config = new TranslationConfig(
+            languages: ['fr' => ['locale' => 'fr_FR', 'driver' => 'fake'], 'de' => ['locale' => 'de_DE', 'driver' => 'fake']],
+            directory: $this->languages,
+        );
+
+        runStringsCommand($config, ['language' => 'de']);
+
+        expect(glob($this->languages . '/themes/*.l10n.php'))->toBe([$this->languages . '/themes/test-theme-de_DE.l10n.php']);
+
+        runStringsCommand($config, ['locale' => 'fr']);
+
+        expect(glob($this->languages . '/themes/*.l10n.php'))->toHaveCount(2);
+        expect(stringsCommandMessages('log'))->toContain('de (de_DE): 0 from the theme, 0 from the memory, 2 translated, 0 rejected, 0 untranslated.');
+        expect(implode("\n", stringsCommandMessages('log')))->toContain('fr (fr_FR)');
+    });
+
+    it('names each rejected string with the reason', function () {
+        // The pair puts a placeholder in the text of the fake translator, so that the check refuses each translation.
+        $config = new TranslationConfig(
+            languages: ['fr' => ['locale' => 'fr_FR', 'driver' => 'fake', 'pair' => 'en-%s']],
+            directory: $this->languages,
+        );
+
+        runStringsCommand($config, ['language' => 'fr']);
+
+        expect(stringsCommandMessages('log')[1])->toBe('fr (fr_FR): 0 from the theme, 0 from the memory, 0 translated, 2 rejected, 2 untranslated.');
+        expect(stringsCommandMessages('warning'))->toBe([
+            'fr: kept in the source language: "Bye" was translated as "[%s] Bye", but the placeholders differ.',
+            'fr: kept in the source language: "Hello" was translated as "[%s] Hello", but the placeholders differ.',
+        ]);
+    });
+
     it('does not call the translator with --from-memory, and writes the file anyway', function () {
         $config = new TranslationConfig(languages: ['fr' => ['locale' => 'fr_FR', 'driver' => 'deepl']], directory: $this->languages);
 

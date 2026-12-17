@@ -92,9 +92,7 @@ final readonly class OptionsCommand implements CliCommandInterface
         }
 
         try {
-            if (($assocArgs['language'] ?? null) !== null) {
-                $targets = [$assocArgs['language'] => $this->config->target($assocArgs['language'])];
-            }
+            $targets = Languages::select($this->config, $assocArgs);
         } catch (InvalidArgumentException $exception) {
             $this->cli->error($exception->getMessage());
 
@@ -117,13 +115,6 @@ final readonly class OptionsCommand implements CliCommandInterface
             return;
         }
 
-        $this->cli->success(sprintf(
-            '%d created, %d updated, %d up to date, %d edited by a person, %d failed.',
-            $report->created,
-            $report->updated,
-            $report->upToDate,
-            $report->edited,
-            $report->failed,
-        ));
+        $this->cli->success($report->summary());
     }
 }
