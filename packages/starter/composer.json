@@ -20,7 +20,7 @@
     "require": {
         "php": "^8.5",
         "johnpbloch/wordpress": "^7.0",
-        "nette/php-generator": "4.2.3 as 4.2.1",
+        "nette/php-generator": "4.2.5 as 4.2.1",
         "spatie/schema-org": "^5.0",
         "studiometa/foehn": "0.15.3",
         "studiometa/foehn-base": "0.15.3",
