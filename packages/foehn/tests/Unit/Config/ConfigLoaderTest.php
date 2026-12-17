@@ -99,6 +99,39 @@ describe('ConfigLoader', function () {
         }
     });
 
+    it('lets the project override a package that Composer installed outside vendor', function () {
+        $root = testComposerRoot(['acme/shipped' => ['symlink' => true]]);
+
+        try {
+            file_put_contents(
+                $root . '/packages/acme/shipped/src/timber.config.php',
+                "<?php return new \\Studiometa\\Foehn\\Config\\TimberConfig(templatesDir: ['package-views']);",
+            );
+            file_put_contents(
+                $root . '/app/timber.config.php',
+                "<?php return new \\Studiometa\\Foehn\\Config\\TimberConfig(templatesDir: ['app-views']);",
+            );
+
+            $discovered = new \Studiometa\Foehn\Discovery\DiscoveryLocations($root . '/app');
+            $package = new DiscoveryLocation('Acme\\', (string) realpath($root . '/packages/acme/shipped/src'));
+            $app = new DiscoveryLocation('App\\', (string) realpath($root . '/app'));
+
+            // The package is outside vendor/: its path says nothing, Composer's installed data does.
+            expect($package->isVendor())->toBeFalse();
+
+            $loader = new ConfigLoader($this->container, new \Studiometa\Foehn\Discovery\InstalledPackages($discovered));
+            $loader->load([$package, $app]);
+
+            expect($this->container->get(TimberConfig::class)->templatesDir)->toBe(['app-views']);
+            expect($loader->find([$package, $app]))->toBe([
+                (string) realpath($root . '/packages/acme/shipped/src/timber.config.php'),
+                (string) realpath($root . '/app/timber.config.php'),
+            ]);
+        } finally {
+            removeTestComposerRoot($root);
+        }
+    });
+
     it('finds nothing in a directory that does not exist', function () {
         expect($this->loader->find([new DiscoveryLocation('App\\', testAppPath())]))->toBe([]);
     });

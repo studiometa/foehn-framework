@@ -44,6 +44,7 @@ use Studiometa\Foehn\Discovery\BootCache;
 use Studiometa\Foehn\Discovery\DiscoveryFingerprint;
 use Studiometa\Foehn\Discovery\DiscoveryLocations;
 use Studiometa\Foehn\Discovery\DiscoveryRunner;
+use Studiometa\Foehn\Discovery\InstalledPackages;
 use Studiometa\Foehn\Errors\BrowserErrorScript;
 use Studiometa\Foehn\Errors\BrowserErrorStore;
 use Studiometa\Foehn\Errors\EntryBuilder;
@@ -319,7 +320,7 @@ final class Kernel
         // it is off.
         $locations = $this->container->get(DiscoveryLocations::class);
         $bootCache = $this->container->get(BootCache::class);
-        $loader = new ConfigLoader($this->container);
+        $loader = new ConfigLoader($this->container, new InstalledPackages($locations));
         $cached = $bootCache->read();
 
         if ($cached !== null) {

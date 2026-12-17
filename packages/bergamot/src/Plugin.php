@@ -96,7 +96,7 @@ final class Plugin implements PluginInterface, EventSubscriberInterface
             return;
         }
 
-        $directory = $this->directory ?? dirname(__DIR__);
+        $directory = $this->directory ?? PackageDirectory::installing($this->composer);
 
         try {
             $downloader = $this->composer->getLoop()->getHttpDownloader();
