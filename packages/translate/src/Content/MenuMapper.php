@@ -140,7 +140,7 @@ final readonly class MenuMapper
     /**
      * The URL of a custom link in a language.
      *
-     * The home page gives the home page of the language, a page of the site gives its translation, and the archive
+     * The home page gives the home page of the language (its query and its fragment stay), a page of the site gives its translation, and the archive
      * of a translated post type gives the archive in the language. Another URL stays as it is.
      */
     private function url(string $url, string $code): string
@@ -154,8 +154,14 @@ final readonly class MenuMapper
             return $url;
         }
 
-        if (in_array($key, [rtrim(home_url(), '/'), rtrim($this->multilingual->url($this->source), '/')], true)) {
-            return $this->multilingual->url($code) . $fragment;
+        // The home page, with or without a query: the query stays on the home page of the language.
+        $path = rtrim(explode('?', $base, 2)[0], '/');
+
+        if (in_array($path, [rtrim(home_url(), '/'), rtrim($this->multilingual->url($this->source), '/')], true)) {
+            $query = str_contains($base, '?') ? substr($base, (int) strpos($base, '?') + 1) : '';
+            $home = $this->multilingual->url($code);
+
+            return $home . ($query === '' ? '' : (str_contains($home, '?') ? '&' : '?') . $query) . $fragment;
         }
 
         $post = $this->page($base, $key);

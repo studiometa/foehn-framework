@@ -193,6 +193,8 @@ function menuSourceItems(): void
     $GLOBALS['wp_stub_permalinks'] = [14 => 'http://example.com/journal/', 114 => 'http://example.com/de/zeitschrift/'];
     menuItem(1, 27, ['url' => 'http://example.com/journal/', 'post_title' => 'Journal']);
     menuItem(1, 26, ['url' => 'http://example.com/unknown/', 'post_title' => 'Unknown page']);
+    menuItem(1, 30, ['url' => 'http://example.com/?campaign=summer', 'post_title' => 'Campaign']);
+    menuItem(1, 31, ['url' => 'http://example.com/?a=1&b=2#top', 'post_title' => 'Campaign anchor']);
     $GLOBALS['wp_stub_menu_items'][1][9]->db_id = 509;
     $GLOBALS['wp_stub_menu_items'][1][9]->ID = 509;
     $GLOBALS['wp_stub_menu_items'][1][9]->menu_order = 9;
@@ -250,6 +252,8 @@ describe('MenuTranslator', function () {
             '[de] Empty URL',
             '[de] Journal',
             '[de] Unknown page',
+            '[de] Campaign',
+            '[de] Campaign anchor',
         ]);
 
         // A post item with no title of its own keeps none, and points to the translated post.
@@ -263,6 +267,8 @@ describe('MenuTranslator', function () {
         // Custom links: archive, home, translated page with its fragment, and an external link that is untouched.
         expect($byTitle['[de] Projects']->url)->toBe('http://example.com/de/projects/#top');
         expect($byTitle['[de] Home']->url)->toBe('/de/');
+        expect($byTitle['[de] Campaign']->url)->toBe('/de/?campaign=summer');
+        expect($byTitle['[de] Campaign anchor']->url)->toBe('/de/?a=1&b=2#top');
         expect($byTitle['[de] About us']->url)->toBe('http://example.com/de/ueber-uns/#team');
         expect($byTitle['[de] Visit']->url)->toBe('https://example.org/x#frag');
         expect($byTitle['[de] Visit']->attr_title)->toBe('[de] Go there');
