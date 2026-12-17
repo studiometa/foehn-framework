@@ -169,7 +169,8 @@ final class Settings
 
     /**
      * Save the translation of a translatable setting in a language, as a person does on its settings page: the
-     * sanitiser of the setting runs.
+     * sanitiser of the setting runs. `update_option()` calls `sanitize_option()`, which runs the callback that
+     * `register_setting()` adds to the `sanitize_option_{$option}` filter, so Føhn does not call it a second time.
      *
      * @return bool Whether the setting is translatable and its option changed.
      */
