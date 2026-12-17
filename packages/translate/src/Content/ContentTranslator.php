@@ -226,10 +226,10 @@ final readonly class ContentTranslator
 
         // What Polylang copies when a person adds a translation, then the fields that Føhn translates over it.
         // Polylang copies the fields that are copied once or translated again: the owned ones are put back.
-        $owned = $this->fields->owned($source);
-        $kept = $existing === null ? [] : $this->fields->snapshot($id, $owned);
+        $owned = $existing === null ? [] : $this->fields->owned($source);
+        $kept = $this->fields->snapshot($id, $owned);
         $writer->copyPost($source, $saved, $language->code);
-        $this->fields->restore($id, $kept);
+        $this->fields->restore($id, $kept, $owned);
 
         foreach ($meta as $key => $value) {
             update_post_meta($id, $key, wp_slash($value));

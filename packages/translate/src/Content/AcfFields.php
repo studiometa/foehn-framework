@@ -111,6 +111,10 @@ final readonly class AcfFields
 
             $acf[] = $field->key;
 
+            if ($field->container) {
+                $this->copyLayoutMeta($source->ID, $to, $field->key);
+            }
+
             // A translated key has its value already. A copied key is a key of a row, or Polylang copies it.
             $copy = $field->mode->translatesText() ? !in_array($field->key, $translated, true) : $field->row;
 
@@ -129,4 +133,189 @@ final readonly class AcfFields
         }
     }
 
+    /**
+     * ACF Pro saves the disabled and the renamed layouts of a flexible content in `_<key>_layout_meta`.
+     */
+    private function copyLayoutMeta(int $from, int $to, string $key): void
+    {
+        $meta = get_post_meta($from, '_' . $key . '_layout_meta', true);
 
+        if (is_array($meta)) {
+            update_post_meta($to, '_' . $key . '_layout_meta', wp_slash($meta));
+
+            return;
+        }
+
+        // @mago-expect analysis:possibly-invalid-argument
+        delete_post_meta($to, '_' . $key . '_layout_meta');
+    }
+
+    private function copyValue(int $from, int $to, string $key): void
+    {
+        $value = get_post_meta($from, $key, true);
+
+        if ($value === '' || $value === [] || $value === null) {
+            // @mago-expect analysis:possibly-invalid-argument
+            delete_post_meta($to, $key);
+
+            return;
+        }
+
+        update_post_meta($to, $key, wp_slash($value));
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $fields
+     *
+     * @return list<FieldMode>
+     */
+    private function walk(int $id, array $fields, string $prefix, bool $row, ?TranslationMode $implicit): array
+    {
+        $modes = [];
+
+        foreach ($fields as $field) {
+            $name = (string) ($field['name'] ?? '');
+
+            if ($name === '') {
+                continue;
+            }
+
+            $modes = [...$modes, ...$this->fieldModes($id, $field, $prefix . $name, $row, $implicit)];
+        }
+
+        return $modes;
+    }
+
+    /**
+     * @param array<string, mixed> $field
+     *
+     * @return list<FieldMode>
+     */
+    private function fieldModes(int $id, array $field, string $key, bool $row, ?TranslationMode $implicit): array
+    {
+        /** @var array<int, array<string, mixed>> $children */
+        $children = is_array($field['sub_fields'] ?? null) ? $field['sub_fields'] : [];
+        $type = (string) ($field['type'] ?? '');
+        $mode = TranslationMode::fromSetting($field['translation'] ?? null) ?? TranslationMode::fromWpmlPreference(
+            $field['wpml_cf_preferences'] ?? null,
+        );
+
+        // A group has no value: its sub fields have the modes. ACF still needs the reference of the group
+        // (`_<group>`) to read the group, so the group is a field that is copied (once, in a part that the translation owns).
+        if ($type === 'group') {
+            $inside = $this->walk($id, $children, $key . '_', $row, $implicit);
+            $own =
+                $mode === TranslationMode::Ignore || $inside === []
+                    ? []
+                    : [new FieldMode($key, OwnedModes::group($mode, $implicit), true, false, $row)];
+
+            return [...$own, ...$inside];
+        }
+
+        // A field in a row with no mode goes with the structure: it is copied, once when the structure is copied once.
+        $mode ??= $row ? $implicit : null;
+
+        // The translation owns the text in the rows of a structure that it owns.
+        $mode = OwnedModes::inRow($mode, $implicit, $row);
+
+        $inside = match (true) {
+            $mode === null => $implicit,
+            $mode === TranslationMode::Ignore => null,
+            default => $mode->isOnce() ? TranslationMode::CopyOnce : TranslationMode::Copy,
+        };
+
+        $own = $mode === null
+            ? []
+            : [
+                new FieldMode(
+                    $key,
+                    $mode,
+                    $type === 'link' ? ['title' => true] : true,
+                    in_array($type, ['repeater', 'flexible_content'], true),
+                    $row,
+                ),
+            ];
+
+        return match ($type) {
+            'repeater' => [...$own, ...$this->rows($id, $children, $key, $inside)],
+            'flexible_content' => [...$own, ...$this->flexible($id, $field, $key, $inside)],
+            default => $own,
+        };
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $children
+     *
+     * @return list<FieldMode>
+     */
+    private function rows(int $id, array $children, string $key, ?TranslationMode $implicit): array
+    {
+        $modes = [];
+
+        for ($row = 0, $rows = (int) get_post_meta($id, $key, true); $row < $rows; $row++) {
+            $modes = [...$modes, ...$this->walk($id, $children, $key . '_' . $row . '_', true, $implicit)];
+        }
+
+        return $modes;
+    }
+
+    /**
+     * ACF Pro saves the layout name of each row in the meta of the field (`update_value` of the flexible content
+     * field), and the sub fields in `<key>_<row>_<name>`. A repeater saves a row count instead.
+     *
+     * @param array<string, mixed> $field
+     *
+     * @return list<FieldMode>
+     */
+    private function flexible(int $id, array $field, string $key, ?TranslationMode $implicit): array
+    {
+        $rows = get_post_meta($id, $key, true);
+        $layouts = [];
+
+        foreach (is_array($field['layouts'] ?? null) ? $field['layouts'] : [] as $layout) {
+            $layouts[(string) ($layout['name'] ?? '')] = is_array($layout['sub_fields'] ?? null)
+                ? $layout['sub_fields']
+                : [];
+        }
+
+        $modes = [];
+
+        foreach (is_array($rows) ? array_values($rows) : [] as $row => $name) {
+            /** @var array<int, array<string, mixed>> $children */
+            $children = $layouts[(string) $name] ?? [];
+            $modes = [...$modes, ...$this->walk($id, $children, $key . '_' . $row . '_', true, $implicit)];
+        }
+
+        return $modes;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function groups(WP_Post $post): array
+    {
+        $filter = ['post_type' => $post->post_type];
+
+        if ($this->groups !== null) {
+            return ($this->groups)($filter);
+        }
+
+        // @mago-expect analysis:less-specific-return-statement
+        return function_exists('acf_get_field_groups') ? acf_get_field_groups($filter) : [];
+    }
+
+    /**
+     * @param array<string, mixed> $group
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function fields(array $group): array
+    {
+        if ($this->fields !== null) {
+            return ($this->fields)($group);
+        }
+
+        // @mago-expect analysis:less-specific-return-statement
+        return function_exists('acf_get_fields') ? acf_get_fields($group) : [];
+    }
+}

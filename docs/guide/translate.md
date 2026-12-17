@@ -307,7 +307,9 @@ The command writes `wpml-config.xml` in the folder of the active theme. A projec
 
 This is the same choice as the "Same fields across languages" and the "Different fields across languages" of WPML ACFML. Pick the first one for a FAQ, and the second one for a page builder. When you pick `TranslateOnce`, tell the editors that the translation does not follow the source after its creation.
 
-When the mode of the container is `TranslateOnce`, the sub fields that declare `TranslateOnce` are translated at creation. Declare the sub fields that are text with `TranslateOnce` too, and the images with `Copy`: a sub field with `Copy` is written once with the structure, and then the translation owns it.
+When the mode of the container is `TranslateOnce` (or `CopyOnce`), the translation owns all its rows. A sub field that declares `Translate` is translated at creation and then owned, and a sub field that declares `Copy`, or no mode, is copied at creation and then owned. A row of the source is not the row of the translation after an editor moved it, so a run never writes in a row again. The same is true for the structure itself and for each field that is `CopyOnce`: Polylang copies them again at each run, and Føhn puts the translation's value back.
+
+A group field has no value, but ACF needs its reference to read the group. Føhn copies the reference of a group that has a sub field with a mode, and the `_<field>_layout_meta` of a flexible content (the disabled and the renamed layouts of ACF Pro).
 
 ### Translated fields
 

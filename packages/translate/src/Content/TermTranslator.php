@@ -206,7 +206,7 @@ final readonly class TermTranslator
         $owned = $this->fields->owned($source);
         $kept = $existing === null ? [] : $this->fields->snapshot($id, $owned);
         $writer->copyTerm($source, $saved, $language->code);
-        $this->fields->restore($id, $kept);
+        $this->fields->restore($id, $kept, $existing === null ? [] : $owned);
 
         foreach ($meta as $key => $value) {
             update_term_meta($id, $key, wp_slash($value));

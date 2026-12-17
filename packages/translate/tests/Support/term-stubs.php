@@ -19,6 +19,10 @@ if (!function_exists('get_term')) {
 if (!function_exists('get_term_meta')) {
     function get_term_meta(int $termId, string $key = '', bool $single = false): mixed
     {
+        if ($key === '') {
+            return $GLOBALS['wp_stub_term_meta'][$termId] ?? [];
+        }
+
         return $GLOBALS['wp_stub_term_meta'][$termId][$key] ?? '';
     }
 }
