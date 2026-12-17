@@ -87,3 +87,46 @@ describe('Settings, translatable', function () {
         expect(Settings::has('phone_fr'))->toBeFalse();
     });
 });
+
+describe('Settings, translatable settings for a machine translation', function () {
+    it('lists the translatable settings only', function () {
+        expect(array_keys(Settings::translatable()))->toBe(['tagline']);
+    });
+
+    it('reads the value of the default language, whatever the current language', function () {
+        $GLOBALS['pll_stub_current'] = 'fr';
+
+        expect(Settings::source('tagline'))->toBe('Hello');
+    });
+
+    it('reads the declared default of a setting that was never saved', function () {
+        Settings::declare(['motto' => Setting::string(default: 'Keep going', translatable: true)]);
+
+        expect(Settings::source('motto'))->toBe('Keep going');
+    });
+
+    it('reads a value that is not text as an empty text', function () {
+        $GLOBALS['wp_stub_options']['tagline'] = ['a'];
+
+        expect(Settings::source('tagline'))->toBe('');
+    });
+
+    it('stores the translation in the option of the language', function () {
+        expect(Settings::store('tagline', 'de', 'Hallo'))->toBeTrue();
+        expect($GLOBALS['wp_stub_options']['tagline_de'])->toBe('Hallo');
+        expect($GLOBALS['wp_stub_options']['tagline'])->toBe('Hello');
+    });
+
+    it('runs the sanitiser of the setting on the translation it stores', function () {
+        add_filter('sanitize_option_tagline_de', static fn(mixed $value): string => strtoupper((string) $value));
+
+        expect(Settings::store('tagline', 'de', 'Hallo'))->toBeTrue();
+        expect($GLOBALS['wp_stub_options']['tagline_de'])->toBe('HALLO');
+    });
+
+    it('does not store the translation of a setting that is not translatable', function () {
+        expect(Settings::store('phone', 'de', '0304'))->toBeFalse();
+        expect(Settings::store('unknown', 'de', 'x'))->toBeFalse();
+        expect($GLOBALS['wp_stub_options'])->not->toHaveKey('phone_de');
+    });
+});

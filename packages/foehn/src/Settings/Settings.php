@@ -143,6 +143,47 @@ final class Settings
     }
 
     /**
+     * The translatable settings that hold a text, by name.
+     *
+     * A translatable setting is always a string without options. Føhn translates these when a person asks for
+     * a machine translation.
+     *
+     * @return array<string, Setting>
+     */
+    public static function translatable(): array
+    {
+        return array_filter(self::$declared, static fn(Setting $setting): bool => $setting->translatable);
+    }
+
+    /**
+     * The value of a setting in the default language, as text, without the fallback of get().
+     *
+     * It is the text that the translations of a translatable setting translate.
+     */
+    public static function source(string $name): string
+    {
+        $value = get_option($name, self::$declared[$name]->default ?? '');
+
+        return is_scalar($value) ? (string) $value : '';
+    }
+
+    /**
+     * Save the translation of a translatable setting in a language, as a person does on its settings page: the
+     * sanitiser of the setting runs. `update_option()` calls `sanitize_option()`, which runs the callback that
+     * `register_setting()` adds to the `sanitize_option_{$option}` filter, so Føhn does not call it a second time.
+     *
+     * @return bool Whether the setting is translatable and its option changed.
+     */
+    public static function store(string $name, string $language, string $value): bool
+    {
+        if (!(self::$declared[$name]->translatable ?? false)) {
+            return false;
+        }
+
+        return update_option(self::option($name, $language), $value);
+    }
+
+    /**
      * The language a translatable setting is read and edited in, or null for the
      * default language.
      *

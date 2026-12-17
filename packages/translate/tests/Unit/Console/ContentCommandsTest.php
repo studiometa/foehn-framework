@@ -167,7 +167,7 @@ describe('StatusCommand', function () {
 
         ($this->status)($this->config);
 
-        expect(translateCliMessages('log'))->toBe(['2 posts in the source language.', '1 term in the source language.']);
+        expect(translateCliMessages('log'))->toBe(['2 posts in the source language.', '1 term in the source language.', '0 options in the source language.']);
     });
 });
 
@@ -448,5 +448,177 @@ describe('RunCommand for menus', function () {
 
         expect(translateCliMessages('success'))->toBe(['3 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.']);
         expect(translateCliMessages('log'))->toContain('fr: menu header created.');
+    });
+});
+
+/**
+ * One string of Polylang and one translatable setting, as options to translate into French.
+ */
+function optionsCommandFixture(): void
+{
+    stringStubsReset();
+    Studiometa\Foehn\Settings\Settings::clear();
+    stringStub('blogname', 'Gardens');
+    $GLOBALS['wp_stub_options']['banner'] = 'Hello';
+    Studiometa\Foehn\Settings\Settings::declare([
+        'banner' => Studiometa\Foehn\Settings\Setting::string(translatable: true),
+    ]);
+}
+
+describe('OptionsCommand', function () {
+    beforeEach(function () {
+        $this->optionsCommand = fn(
+            TranslationConfig $config,
+            array $args = [],
+        ) => new Studiometa\Foehn\Translate\Console\OptionsCommand(new WpCli(), $config, translateRun($config))(
+            [],
+            $args,
+        );
+        optionsCommandFixture();
+    });
+
+    afterEach(function () {
+        stringStubsReset();
+        Studiometa\Foehn\Settings\Settings::clear();
+    });
+
+    it('warns when the config has no language', function () {
+        ($this->optionsCommand)($this->empty);
+
+        expect(translateCliMessages('warning'))->toBe([
+            'TranslationConfig has no language: there is nothing to translate.',
+        ]);
+    });
+
+    it('gives the error when the options cannot be translated', function () {
+        $GLOBALS['pll_stub_languages'] = [];
+
+        ($this->optionsCommand)($this->config);
+
+        expect(translateCliMessages('error'))->toBe([
+            'No multilingual plugin is active. Translating content needs Polylang.',
+        ]);
+    });
+
+    it('translates the strings and the settings, and writes the report', function () {
+        ($this->optionsCommand)($this->config, ['language' => 'fr', 'limit' => '5']);
+
+        expect($GLOBALS['pll_stub_mo']['fr'])->toBe(['Gardens' => '[fr] Gardens']);
+        expect($GLOBALS['wp_stub_options']['banner_fr'])->toBe('[fr] Hello');
+        expect(translateCliMessages('log'))->toBe([
+            '2 options in the source language.',
+            'fr: option string:blogname created.',
+            'fr: option setting:banner created.',
+        ]);
+        expect(translateCliMessages('success'))->toBe([
+            '2 created, 0 updated, 0 up to date, 0 edited by a person, 0 failed.',
+        ]);
+    });
+
+    it('says option in the singular, and takes a negative limit as no limit', function () {
+        stringStubsReset();
+
+        ($this->optionsCommand)($this->config, ['limit' => '-1']);
+
+        expect(translateCliMessages('log')[0])->toBe('1 option in the source language.');
+    });
+
+    it('gives the error for a language that is not configured', function () {
+        ($this->optionsCommand)($this->config, ['language' => 'xx']);
+
+        expect(translateCliMessages('error'))->not->toBe([]);
+        expect($GLOBALS['wp_stub_options'])->not->toHaveKey('banner_xx');
+    });
+
+    it('does nothing while another run holds the lock', function () {
+        new RunLock()->acquire(time());
+
+        ($this->optionsCommand)($this->config);
+
+        expect(translateCliMessages('success'))->toBe([]);
+        expect($GLOBALS['wp_stub_options'])->not->toHaveKey('banner_fr');
+    });
+
+    it('counts the strings that a person changed', function () {
+        $GLOBALS['pll_stub_mo']['fr'] = ['Gardens' => 'Jardins'];
+
+        ($this->optionsCommand)($this->config);
+
+        expect(translateCliMessages('success'))->toBe([
+            '1 created, 0 updated, 0 up to date, 1 edited by a person, 0 failed.',
+        ]);
+    });
+});
+
+describe('StatusCommand for options', function () {
+    beforeEach(function () {
+        optionsCommandFixture();
+    });
+
+    afterEach(function () {
+        stringStubsReset();
+        Studiometa\Foehn\Settings\Settings::clear();
+    });
+
+    it('counts the strings and the settings by kind and language', function () {
+        $GLOBALS['wp_stub_options']['banner_fr'] = 'Bonjour';
+
+        ($this->status)($this->config);
+
+        $tables = wp_stub_get_calls('wp_cli_table');
+        $table = end($tables)['args'];
+
+        expect($table['fields'])->toBe(['kind', 'language', 'untranslated', 'translated', 'outdated', 'edited']);
+        expect($table['items'])->toBe([
+            [
+                'kind' => 'string',
+                'language' => 'fr',
+                'untranslated' => 1,
+                'translated' => 0,
+                'outdated' => 0,
+                'edited' => 0,
+            ],
+            [
+                'kind' => 'setting',
+                'language' => 'fr',
+                'untranslated' => 0,
+                'translated' => 0,
+                'outdated' => 0,
+                'edited' => 1,
+            ],
+        ]);
+        expect(translateCliMessages('log'))->toContain('2 options in the source language.');
+    });
+
+    it('does not show the options with a post type or a taxonomy', function () {
+        ($this->status)($this->config, ['post-type' => 'page']);
+        ($this->status)($this->config, ['taxonomy' => 'genre']);
+
+        expect(implode(' ', translateCliMessages('log')))->not->toContain('options in the source');
+    });
+});
+
+describe('RunCommand for options', function () {
+    afterEach(function () {
+        stringStubsReset();
+        Studiometa\Foehn\Settings\Settings::clear();
+    });
+
+    it('translates the options after the terms and before the content', function () {
+        optionsCommandFixture();
+
+        ($this->runCommand)($this->config);
+
+        $created = array_values(array_filter(translateCliMessages('log'), static fn(string $line): bool => str_contains(
+            $line,
+            'created',
+        )));
+
+        expect($created)->toBe([
+            'fr: term 5 created.',
+            'fr: option string:blogname created.',
+            'fr: option setting:banner created.',
+            'fr: post 1 created.',
+        ]);
     });
 });
