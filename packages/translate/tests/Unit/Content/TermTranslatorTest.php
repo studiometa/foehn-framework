@@ -183,6 +183,11 @@ describe('TermTranslator', function () {
 
         expect($translator->status($this->source, 'de'))->toBe(Status::Unmanaged);
         expect($translator->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::Unmanaged);
+
+        // Not even when a person asks to translate it again.
+        expect($translator->translate($this->source, $this->language, ($this->segments)(), true))->toBe(Outcome::Unmanaged);
+        expect(wp_stub_get_calls('wp_update_term'))->toBe([]);
+        expect($this->multilingual->insertedTerms)->toBe([]);
     });
 
     it('says untranslated for a translation that is not readable', function () {

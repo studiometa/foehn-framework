@@ -155,11 +155,15 @@ final readonly class ContentTranslator
         $savedId = $this->multilingual->allTranslations($source)[$language->code] ?? null;
         $saved = $savedId !== null ? get_post($savedId) : null;
 
+        // Only a translation that Føhn wrote and a person changed can be translated again. Føhn never overwrites
+        // a translation that it did not write (unmanaged).
+        $again = $retranslate && $status === Status::Edited;
+
         if ($status->isHuman() && $saved !== null) {
-            $this->learnEdit($source, $saved, $segments->harvest, $retranslate);
+            $this->learnEdit($source, $saved, $segments->harvest, $again);
         }
 
-        if (($status === Status::Translated || $status->isHuman()) && !($retranslate && $status->isHuman())) {
+        if (($status === Status::Translated || $status->isHuman()) && !$again) {
             // A translation that was written before the translations of its terms has none: give it the terms that exist now.
             if ($saved !== null && $writer->copyMissingTerms($source, $saved, $language->code)) {
                 return Outcome::Completed;
