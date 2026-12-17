@@ -219,6 +219,17 @@ final class PostMetaDiscovery implements Discovery
             ];
         }
 
+        if ($attribute->translation !== null && !in_array($attribute->objectType, ['post', 'term'], true)) {
+            return [
+                'reason' => sprintf(
+                    '%s declares a translation mode, but a %s has no translation, so the mode has no effect.',
+                    $subject,
+                    $attribute->objectType,
+                ),
+                'fix' => 'Remove `translation`: only post meta and term meta are translated.',
+            ];
+        }
+
         if (
             $attribute->showInRest
             && $attribute->schema === []

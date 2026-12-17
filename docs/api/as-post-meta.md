@@ -31,6 +31,7 @@ final readonly class AsPostMeta
         public ?string $control = null,
         public string $label = '',
         public array $options = [],
+        public ?TranslationMode $translation = null,
     ) {}
 }
 ```
@@ -53,6 +54,7 @@ final readonly class AsPostMeta
 | `control`       | `?string`           | `null`         | The field in the meta box: `text`, `textarea`, `email`, `url`, `tel`, `number`, `select` or `checkbox`. No field when `null` |
 | `label`         | `string`            | `''`           | The field label. The key when it is empty                                                                                    |
 | `options`       | `array`             | `[]`           | The values a `select` offers, as value => label                                                                              |
+| `translation`   | `?TranslationMode`   | `null`         | How the key is translated. `null` is not declared. See [How the key is translated](#how-the-key-is-translated) |
 
 ## Usage
 
@@ -89,6 +91,17 @@ Term meta needs `objectType: 'term'`. With the default `objectType: 'post'`, a k
 Each control edits some types only: the text controls a `string`, `number` an `integer` or a `number`, `select` a `string` or an `integer`, `checkbox` a `boolean`. The key must be single post meta with a post type. Føhn reports any other declaration and does not register the key. See [The Fields meta box](/guide/post-types#the-fields-meta-box) for the save rules.
 
 Do not give a `control` to a key that a block edits through a `core/post-meta` binding. The block editor saves the bound value through REST, then posts the meta box form, which still holds the value from page load: the save writes the old value back, and the change made in the block is lost. Edit such a key in one place only.
+
+## How the key is translated
+
+`translation` says how the key is handled when its post or term is translated with Polylang: `TranslationMode::Translate`, `Copy`, `CopyOnce`, `Ignore` or `TranslateOnce`. `null` means "not declared". Only post meta and term meta are translated, so Føhn reports a mode on `user` or `comment` meta. `studiometa/foehn-translate` writes `wpml-config.xml` from these declarations. See [Declare how each field is translated](/guide/translate#declare-how-each-field-is-translated).
+
+```php
+use Studiometa\Foehn\Translations\TranslationMode;
+
+#[AsPostMeta(key: 'subtitle', translation: TranslationMode::Translate)]
+#[AsPostMeta(key: 'sku', translation: TranslationMode::Copy)]
+```
 
 ## Sanitisers are method names, never closures
 

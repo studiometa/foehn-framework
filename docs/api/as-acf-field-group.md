@@ -22,6 +22,7 @@ final readonly class AsAcfFieldGroup
         public string $labelPlacement = 'top',
         public string $instructionPlacement = 'label',
         public array $hideOnScreen = [],
+        public ?TranslationMode $translation = null,
     ) {}
 }
 ```
@@ -39,6 +40,18 @@ final readonly class AsAcfFieldGroup
 | `labelPlacement`       | `string`   | `'top'`     | Label placement: `top`, `left`                                                                                 |
 | `instructionPlacement` | `string`   | `'label'`   | Instruction placement: `label`, `field`                                                                        |
 | `hideOnScreen`         | `string[]` | `[]`        | Elements to hide: `the_content`, `excerpt`, etc.                                                               |
+| `translation`           | `?TranslationMode` | `null`    | The translation mode of the fields that declare none. See [Translation modes](#translation-modes)             |
+
+## Translation modes
+
+A field says how it is translated with the setting `translation`, as the enum or as its string (`'translate'`, `'copy'`, `'copy-once'`, `'ignore'`, `'translate-once'`). Føhn stores the string in the field. The setting works in groups, repeaters, flexible content layouts and fragments. The parameter `translation` of the attribute is the mode of the fields that declare none, and a group field gives its mode to its own sub fields.
+
+```php
+$fields->addText('subtitle', ['translation' => TranslationMode::Translate]);
+$fields->addImage('photo', ['translation' => 'copy']);
+```
+
+`studiometa/foehn-translate` writes `wpml-config.xml` from these settings. See [Declare how each field is translated](/guide/translate#declare-how-each-field-is-translated).
 
 ## Location Syntax
 

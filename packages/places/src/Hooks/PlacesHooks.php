@@ -11,6 +11,7 @@ use Studiometa\Foehn\Places\Config\PlacesConfig;
 use Studiometa\Foehn\Places\Models\Place;
 use Studiometa\Foehn\Places\Search\PlaceSearch;
 use Studiometa\Foehn\Translations\TextDomain;
+use Studiometa\Foehn\Translations\TranslationMode;
 use WP_Query;
 
 /**
@@ -78,6 +79,34 @@ final readonly class PlacesHooks
                 'auth_callback' => static fn(): bool => current_user_can('edit_posts'),
             ]);
         }
+    }
+
+    /**
+     * Say how the contact keys are translated, for studiometa/foehn-translate, when the configuration turns them on.
+     * An attribute cannot say it: the keys are not always registered. A phone number, an email address and a URL are
+     * the same in each language.
+     *
+     * @param list<array<string, mixed>> $fields
+     *
+     * @return list<array<string, mixed>>
+     */
+    #[AsFilter('foehn/translation/fields')]
+    public function translationFields(array $fields): array
+    {
+        if (!$this->config->contactFields) {
+            return $fields;
+        }
+
+        foreach (['phone' => 'tel', 'email' => 'email', 'website' => 'url'] as $key => $type) {
+            $fields[] = [
+                'key' => $key,
+                'mode' => TranslationMode::Copy,
+                'type' => $type,
+                'subtype' => Place::POST_TYPE,
+            ];
+        }
+
+        return $fields;
     }
 
     #[AsAction('add_meta_boxes_place')]

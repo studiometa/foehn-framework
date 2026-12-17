@@ -172,9 +172,10 @@ final readonly class TermTranslator
         }
 
         [$name, $description] = $this->texts($source, $segments);
-        $meta = $this->fields->translate($source, $segments);
         $translations = $this->multilingual->allTranslations($source);
         $existing = $translations[$language->code] ?? null;
+        // The fields that the translation owns are translated when it is created, and never after.
+        $meta = $this->fields->translate($source, $segments, $existing === null);
         $parent = $this->parent($source, $language->code);
 
         $id = $existing !== null
@@ -201,13 +202,18 @@ final readonly class TermTranslator
         ));
 
         // What Polylang copies when a person adds a translation, then the fields that Føhn translates over it.
+        // Polylang copies the fields that are copied once or translated again: the owned ones are put back.
+        $owned = $this->fields->owned($source);
+        $kept = $existing === null ? [] : $this->fields->snapshot($id, $owned);
         $writer->copyTerm($source, $saved, $language->code);
+        $this->fields->restore($id, $kept, $existing === null ? [] : $owned);
 
         foreach ($meta as $key => $value) {
             update_term_meta($id, $key, wp_slash($value));
         }
 
-        $names = array_keys($meta);
+        // The digests do not have the owned fields: a change of one is not a change of the translation.
+        $names = array_values(array_diff(array_keys($meta), $owned));
 
         // @mago-expect analysis:possibly-invalid-argument
         delete_term_meta($id, ContentMeta::FIELDS);
@@ -357,7 +363,7 @@ final readonly class TermTranslator
             $source->name,
             $source->description,
             '',
-            $this->fields->values($source->term_id, array_keys($this->fields->rules($source))),
+            $this->fields->values($source->term_id, $this->fields->tracked($source)),
         );
     }
 

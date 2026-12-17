@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Attributes;
 
 use Attribute;
+use Studiometa\Foehn\Translations\TranslationMode;
 
 /**
  * Register a class as an ACF Field Group.
@@ -24,6 +25,8 @@ final readonly class AsAcfFieldGroup
      * @param string $labelPlacement Label placement: 'top', 'left'
      * @param string $instructionPlacement Instruction placement: 'label', 'field'
      * @param string[] $hideOnScreen Elements to hide: 'the_content', 'excerpt', etc.
+     * @param TranslationMode|null $translation The translation mode of the fields that declare none, for
+     *   studiometa/foehn-translate. A field says its own mode with the `translation` setting. Null is no default
      */
     public function __construct(
         public string $name,
@@ -35,5 +38,6 @@ final readonly class AsAcfFieldGroup
         public string $labelPlacement = 'top',
         public string $instructionPlacement = 'label',
         public array $hideOnScreen = [],
+        public ?TranslationMode $translation = null,
     ) {}
 }

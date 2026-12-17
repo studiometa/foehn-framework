@@ -109,7 +109,25 @@ final class FakeMultilingual implements Multilingual, MultilingualWriter
     public function copyPost(WP_Post $from, WP_Post $to, string $code): void
     {
         $this->copies[] = [$from->ID, $to->ID, $code];
+
+        if ($this->onCopyPost !== null) {
+            ($this->onCopyPost)($from, $to);
+        }
     }
+
+    /**
+     * What Polylang does when it copies a post, for a test of the meta that it copies: given the source and the translation.
+     *
+     * @var (\Closure(WP_Post, WP_Post): void)|null
+     */
+    public ?\Closure $onCopyPost = null;
+
+    /**
+     * What Polylang does when it copies a term: given the source and the translation.
+     *
+     * @var (\Closure(WP_Term, WP_Term): void)|null
+     */
+    public ?\Closure $onCopyTerm = null;
 
     /**
      * @var list<array{int, int, string}> The posts that got the terms of their source, as [from, to, code].
@@ -164,6 +182,10 @@ final class FakeMultilingual implements Multilingual, MultilingualWriter
     public function copyTerm(WP_Term $from, WP_Term $to, string $code): void
     {
         $this->termCopies[] = [$from->term_id, $to->term_id, $code];
+
+        if ($this->onCopyTerm !== null) {
+            ($this->onCopyTerm)($from, $to);
+        }
     }
 
     /**

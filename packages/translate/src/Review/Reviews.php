@@ -12,8 +12,10 @@ use Studiometa\Foehn\Translate\Content\ContentTranslator;
 use Studiometa\Foehn\Translate\Content\FoehnBlocks;
 use Studiometa\Foehn\Translate\Content\Harvest;
 use Studiometa\Foehn\Translate\Content\PostContent;
+use Studiometa\Foehn\Translate\Content\PostFields;
 use Studiometa\Foehn\Translate\Content\Review;
 use Studiometa\Foehn\Translate\Content\TermTranslator;
+use Studiometa\Foehn\Translate\Wpml\DeclaredFields;
 use WP_Post;
 use WP_Term;
 
@@ -35,6 +37,7 @@ final readonly class Reviews
     public function __construct(
         private TranslationConfig $config,
         private ?FoehnBlocks $blocks = null,
+        private ?DeclaredFields $declared = null,
     ) {}
 
     /**
@@ -90,7 +93,12 @@ final readonly class Reviews
 
         $source = $this->sourceTerm($multilingual, $translation);
 
-        return $source === null ? null : new TermTranslator($multilingual, null)->refresh($translation, $source);
+        return $source === null
+            ? null
+            : new TermTranslator($multilingual, null, PostFields::ofTerms($this->declared))->refresh(
+                $translation,
+                $source,
+            );
     }
 
     /**
@@ -200,7 +208,7 @@ final readonly class Reviews
         return $translation !== null
         && $multilingual !== null
         && $source !== null
-        && new TermTranslator($multilingual, null)->approve(
+        && new TermTranslator($multilingual, null, PostFields::ofTerms($this->declared))->approve(
             $translation,
             $source,
             Harvest::forLanguage($this->config, $multilingual->language($translation)),
@@ -252,6 +260,7 @@ final readonly class Reviews
                     $this->blocks !== null ? $this->blocks->translatable(...) : static fn(): array => [],
                 ),
             ),
+            PostFields::ofPosts($this->declared),
         );
     }
 

@@ -5,22 +5,21 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Translate\Content;
 
 use Closure;
+use Studiometa\Foehn\Translations\TranslationMode;
 use WP_Post;
 
 /**
- * The ACF fields that the project marks "translate", as meta keys.
+ * The ACF fields that a project gives a translation mode, as meta keys.
  *
- * ACF has no translation setting of its own. WPML gives each field the key `wpml_cf_preferences`: 0 ignores the
- * field, 1 copies it, 2 translates it and 3 copies it once. Føhn reads that key when ACF is active, so a project
- * that uses it needs no `wpml-config.xml` entry for these fields.
+ * The mode of a field is its `translation` setting ({@see TranslationMode}), which Føhn gives to the fields of a
+ * field group. When there is none, the WPML preference of ACF is the mode: the key `wpml_cf_preferences` is 0 to
+ * ignore the field, 1 to copy it, 2 to translate it and 3 to copy it once. A project that uses it needs no change.
  *
  * A field and its meta key do not have the same name when the field is in a group, a repeater or a flexible
  * content: ACF stores a row as `<name>_<row>_<sub name>`, and a group sub field as `<group>_<sub name>`.
  */
 final readonly class AcfFields
 {
-    private const int TRANSLATE = 2;
-
     /**
      * @param Closure(array<string, mixed>): array<int, array<string, mixed>>|null $groups `acf_get_field_groups()`.
      * @param Closure(array<string, mixed>): array<int, array<string, mixed>>|null $fields `acf_get_fields()`.
@@ -31,7 +30,7 @@ final readonly class AcfFields
     ) {}
 
     /**
-     * The meta keys of the fields to translate, as the post stores them.
+     * The meta keys of the fields whose text is translated, as the post stores them.
      *
      * @return list<string>
      */
@@ -39,11 +38,31 @@ final readonly class AcfFields
     {
         $keys = [];
 
-        foreach ($this->groups($post) as $group) {
-            $keys = [...$keys, ...$this->walk($post->ID, $this->fields($group), '')];
+        foreach ($this->modes($post) as $mode) {
+            if (!(!$mode->container && $mode->mode->translatesText())) {
+                continue;
+            }
+
+            $keys[] = $mode->key;
         }
 
         return array_values(array_unique($keys));
+    }
+
+    /**
+     * The mode of each field that has one, with a key for each row of a repeater or of a flexible content.
+     *
+     * @return list<FieldMode>
+     */
+    public function modes(WP_Post $post): array
+    {
+        $modes = [];
+
+        foreach ($this->groups($post) as $group) {
+            $modes = [...$modes, ...$this->walk($post->ID, $this->fields($group), '', false, null)];
+        }
+
+        return $modes;
     }
 
     /**
@@ -62,13 +81,97 @@ final readonly class AcfFields
     }
 
     /**
+     * Copy the ACF references (`_<key>`) of the meta that a translation has, so that ACF reads them as fields.
+     * Polylang does not copy a meta whose key starts with an underscore.
+     *
+     * An ACF field to translate is not in the meta that Polylang copies. When the engine did not change it (its
+     * value is empty or the same in the two languages), the value of the source is copied here. The fields in a
+     * row of a repeater or of a flexible content are not in the meta that Polylang copies either, because the key
+     * has the number of the row: the fields to copy are copied here, and so is the structure of the field.
+     *
+     * A field that the translation owns (copy once, translate once) is written only when the translation is created.
+     *
+     * @param positive-int $to
+     * @param list<string> $translated The keys that were translated.
+     */
+    public function copyReferences(
+        WP_Post $source,
+        int $to,
+        string $code,
+        array $translated,
+        bool $creating = true,
+    ): void {
+        $copied = apply_filters('pll_copy_post_metas', [], false, $source->ID, $to, $code);
+        $acf = [];
+
+        foreach ($this->modes($source) as $field) {
+            if ($field->mode === TranslationMode::Ignore || $field->mode->isOnce() && !$creating) {
+                continue;
+            }
+
+            $acf[] = $field->key;
+
+            if ($field->container) {
+                $this->copyLayoutMeta($source->ID, $to, $field->key);
+            }
+
+            // A translated key has its value already. A copied key is a key of a row, or Polylang copies it.
+            $copy = $field->mode->translatesText() ? !in_array($field->key, $translated, true) : $field->row;
+
+            if ($copy) {
+                $this->copyValue($source->ID, $to, $field->key);
+            }
+        }
+
+        foreach (array_unique([...$translated, ...$acf, ...(is_array($copied) ? $copied : [])]) as $name) {
+            $key = (string) $name;
+            $reference = get_post_meta($source->ID, '_' . $key, true);
+
+            if (is_string($reference) && str_starts_with($reference, 'field_')) {
+                update_post_meta($to, '_' . $key, $reference);
+            }
+        }
+    }
+
+    /**
+     * ACF Pro saves the disabled and the renamed layouts of a flexible content in `_<key>_layout_meta`.
+     */
+    private function copyLayoutMeta(int $from, int $to, string $key): void
+    {
+        $meta = get_post_meta($from, '_' . $key . '_layout_meta', true);
+
+        if (is_array($meta)) {
+            update_post_meta($to, '_' . $key . '_layout_meta', wp_slash($meta));
+
+            return;
+        }
+
+        // @mago-expect analysis:possibly-invalid-argument
+        delete_post_meta($to, '_' . $key . '_layout_meta');
+    }
+
+    private function copyValue(int $from, int $to, string $key): void
+    {
+        $value = get_post_meta($from, $key, true);
+
+        if ($value === '' || $value === [] || $value === null) {
+            // @mago-expect analysis:possibly-invalid-argument
+            delete_post_meta($to, $key);
+
+            return;
+        }
+
+        update_post_meta($to, $key, wp_slash($value));
+    }
+
+    /**
      * @param array<int, array<string, mixed>> $fields
      *
-     * @return list<string>
+     * @return list<FieldMode>
      */
-    private function walk(int $id, array $fields, string $prefix): array
+    private function walk(int $id, array $fields, string $prefix, bool $row, ?TranslationMode $implicit): array
     {
-        $keys = [];
+        $modes = [];
 
         foreach ($fields as $field) {
             $name = (string) ($field['name'] ?? '');
@@ -77,44 +180,83 @@ final readonly class AcfFields
                 continue;
             }
 
-            $keys = [...$keys, ...$this->fieldKeys($id, $field, $prefix . $name)];
+            $modes = [...$modes, ...$this->fieldModes($id, $field, $prefix . $name, $row, $implicit)];
         }
 
-        return $keys;
+        return $modes;
     }
 
     /**
      * @param array<string, mixed> $field
      *
-     * @return list<string>
+     * @return list<FieldMode>
      */
-    private function fieldKeys(int $id, array $field, string $key): array
+    private function fieldModes(int $id, array $field, string $key, bool $row, ?TranslationMode $implicit): array
     {
         /** @var array<int, array<string, mixed>> $children */
         $children = is_array($field['sub_fields'] ?? null) ? $field['sub_fields'] : [];
+        $type = (string) ($field['type'] ?? '');
+        $mode = TranslationMode::fromSetting($field['translation'] ?? null) ?? TranslationMode::fromWpmlPreference(
+            $field['wpml_cf_preferences'] ?? null,
+        );
 
-        return match ((string) ($field['type'] ?? '')) {
-            'group' => $this->walk($id, $children, $key . '_'),
-            'repeater' => $this->rows($id, $children, $key),
-            'flexible_content' => $this->flexible($id, $field, $key),
-            default => (int) ($field['wpml_cf_preferences'] ?? 0) === self::TRANSLATE ? [$key] : [],
+        // A group has no value: its sub fields have the modes. ACF still needs the reference of the group
+        // (`_<group>`) to read the group, so the group is a field that is copied (once, in a part that the translation owns).
+        if ($type === 'group') {
+            $inside = $this->walk($id, $children, $key . '_', $row, $implicit);
+            $own =
+                $mode === TranslationMode::Ignore || $inside === []
+                    ? []
+                    : [new FieldMode($key, OwnedModes::group($mode, $implicit), true, false, $row)];
+
+            return [...$own, ...$inside];
+        }
+
+        // A field in a row with no mode goes with the structure: it is copied, once when the structure is copied once.
+        $mode ??= $row ? $implicit : null;
+
+        // The translation owns the text in the rows of a structure that it owns.
+        $mode = OwnedModes::inRow($mode, $implicit, $row);
+
+        $inside = match (true) {
+            $mode === null => $implicit,
+            $mode === TranslationMode::Ignore => null,
+            default => $mode->isOnce() ? TranslationMode::CopyOnce : TranslationMode::Copy,
+        };
+
+        $own = $mode === null
+            ? []
+            : [
+                new FieldMode(
+                    $key,
+                    $mode,
+                    $type === 'link' ? ['title' => true] : true,
+                    in_array($type, ['repeater', 'flexible_content'], true),
+                    $row,
+                ),
+            ];
+
+        return match ($type) {
+            'repeater' => [...$own, ...$this->rows($id, $children, $key, $inside)],
+            'flexible_content' => [...$own, ...$this->flexible($id, $field, $key, $inside)],
+            default => $own,
         };
     }
 
     /**
      * @param array<int, array<string, mixed>> $children
      *
-     * @return list<string>
+     * @return list<FieldMode>
      */
-    private function rows(int $id, array $children, string $key): array
+    private function rows(int $id, array $children, string $key, ?TranslationMode $implicit): array
     {
-        $keys = [];
+        $modes = [];
 
         for ($row = 0, $rows = (int) get_post_meta($id, $key, true); $row < $rows; $row++) {
-            $keys = [...$keys, ...$this->walk($id, $children, $key . '_' . $row . '_')];
+            $modes = [...$modes, ...$this->walk($id, $children, $key . '_' . $row . '_', true, $implicit)];
         }
 
-        return $keys;
+        return $modes;
     }
 
     /**
@@ -123,9 +265,9 @@ final readonly class AcfFields
      *
      * @param array<string, mixed> $field
      *
-     * @return list<string>
+     * @return list<FieldMode>
      */
-    private function flexible(int $id, array $field, string $key): array
+    private function flexible(int $id, array $field, string $key, ?TranslationMode $implicit): array
     {
         $rows = get_post_meta($id, $key, true);
         $layouts = [];
@@ -136,15 +278,15 @@ final readonly class AcfFields
                 : [];
         }
 
-        $keys = [];
+        $modes = [];
 
         foreach (is_array($rows) ? array_values($rows) : [] as $row => $name) {
             /** @var array<int, array<string, mixed>> $children */
             $children = $layouts[(string) $name] ?? [];
-            $keys = [...$keys, ...$this->walk($id, $children, $key . '_' . $row . '_')];
+            $modes = [...$modes, ...$this->walk($id, $children, $key . '_' . $row . '_', true, $implicit)];
         }
 
-        return $keys;
+        return $modes;
     }
 
     /**

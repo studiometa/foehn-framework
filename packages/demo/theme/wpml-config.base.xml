@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  What Føhn does not generate in wpml-config.xml. The fields of the demo are declared on the fields
+  (see the "translation" of each field), and `wp foehn-translate config` merges this file in.
+
+  Not here, on purpose:
+  - The "Banner text" setting is translated as a setting, with no entry in this file.
+  - The studio details (address, phone, Instagram) of Appearance > Customize are the same in each language.
+  - There is no <admin-texts>: the demo has no other option that holds text for a visitor.
+-->
+<wpml-config>
+  <custom-fields>
+    <!-- The IDs of the photographs of a project. A photograph has no language: the translation shows the same ones. -->
+    <custom-field action="copy">gallery</custom-field>
+    <!-- The featured image. -->
+    <custom-field action="copy">_thumbnail_id</custom-field>
+    <!-- Page. The template of a page is the same in each language. -->
+    <custom-field action="copy">_wp_page_template</custom-field>
+  </custom-fields>
+</wpml-config>
