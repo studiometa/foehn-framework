@@ -21,6 +21,25 @@ afterEach(function () {
 });
 
 describe('SegmentTranslator', function () {
+    it('applies the typography of the target language to the translations, and to the memory', function () {
+        $this->memory->put('en', 'fr', Format::Text, 'Known', 'Connu !', 'fake', '1');
+        $engine = new RecordingTranslator(static fn(string $text): string => $text . ' : ok ?');
+        $found = new SegmentTranslator($this->memory, $engine, $this->language, Budget::unlimited())->translate([
+            [Format::Text, 'Known'],
+            [Format::Html, 'New'],
+        ]);
+
+        expect($found['text']['Known'])->toBe("Connu\u{202F}!");
+        expect($found['html']['New'])->toBe("New\u{00A0}: ok\u{202F}?");
+    });
+
+    it('keeps the translations of a language that has no rule', function () {
+        $language = new TargetLanguage('de', 'de_DE', 'en-de', 'fake');
+        $found = new SegmentTranslator($this->memory, new RecordingTranslator(static fn(string $t): string => $t . ' !'), $language, Budget::unlimited())->translate([[Format::Text, 'A']]);
+
+        expect($found['text']['A'])->toBe('A !');
+    });
+
     it('translates what the memory does not have, in batches, and remembers it', function () {
         $this->memory->put('en', 'fr', Format::Text, 'Known', 'Connu', 'fake', '1');
         $engine = new RecordingTranslator();

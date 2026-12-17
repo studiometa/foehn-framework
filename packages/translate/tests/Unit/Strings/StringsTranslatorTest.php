@@ -73,6 +73,13 @@ afterEach(function () {
     translateRemoveDirectory($this->directory);
 });
 
+it('applies the French typography to the strings', function () {
+    $translator = recordingTranslator(static fn(string $text): string => 'Vraiment ? ' . $text . ' :');
+    $result = ($this->translate)([new ExtractedString('Hello %s')], $translator);
+
+    expect($result->messages)->toBe(['Hello %s' => "Vraiment\u{202F}? Hello %s\u{00A0}:"]);
+});
+
 it('translates the strings that no human translation covers, and counts them', function () {
     $translator = recordingTranslator();
     $result = ($this->translate)([new ExtractedString('Hello'), new ExtractedString('Bye')], $translator);

@@ -44,6 +44,9 @@ final readonly class PostContent
 
         $this->segmenter->map($blocks, $collect);
 
+        $title = Entities::decode($title);
+        $excerpt = Entities::decode($excerpt);
+
         foreach ([$title, $excerpt] as $text) {
             if (trim($text) === '') {
                 continue;
