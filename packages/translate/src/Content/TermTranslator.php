@@ -49,12 +49,7 @@ final readonly class TermTranslator
         }
 
         $written = (string) get_term_meta($translation->term_id, ContentMeta::DIGEST, true);
-        $current = ContentMeta::digest(
-            $translation->name,
-            $translation->description,
-            '',
-            $this->fields->values($translation->term_id, $this->writtenFields($translation->term_id)),
-        );
+        $current = $this->currentDigest($translation);
 
         // No digest: a person wrote the translation. A different digest: a person changed it.
         if ($written === '' || $written !== $current) {
@@ -64,6 +59,63 @@ final readonly class TermTranslator
         $sourceDigest = (string) get_term_meta($translation->term_id, ContentMeta::SOURCE_DIGEST, true);
 
         return $sourceDigest === $this->digestOf($source) ? Status::Translated : Status::Outdated;
+    }
+
+    /**
+     * The review state of a translation, or null when Føhn did not translate it.
+     */
+    public function review(WP_Term $translation, WP_Term $source): ?Review
+    {
+        $id = $translation->term_id;
+
+        if ((string) get_term_meta($id, ContentMeta::AI_TRANSLATED, true) === '') {
+            return null;
+        }
+
+        $written = (string) get_term_meta($id, ContentMeta::DIGEST, true);
+        $current = $this->currentDigest($translation);
+        $edited = $written === '' || $written !== $current;
+        $outdated = (string) get_term_meta($id, ContentMeta::SOURCE_DIGEST, true) !== $this->digestOf($source);
+        $reviewed = !$edited && (string) get_term_meta($id, ContentMeta::REVIEWED, true) === $current;
+
+        return Review::of($edited, $outdated, $reviewed);
+    }
+
+    /**
+     * Store the review state of a translation.
+     */
+    public function refresh(WP_Term $translation, WP_Term $source): ?Review
+    {
+        $review = $this->review($translation, $source);
+
+        if ($review !== null) {
+            update_term_meta($translation->term_id, ContentMeta::REVIEW, $review->value);
+        }
+
+        return $review;
+    }
+
+    /**
+     * Mark a translation as reviewed. See {@see ContentTranslator::approve()}.
+     *
+     * @return bool False when the translation has nothing to approve.
+     */
+    public function approve(WP_Term $translation, WP_Term $source): bool
+    {
+        $id = $translation->term_id;
+        $review = $this->review($translation, $source);
+
+        if ($review === Review::Machine) {
+            update_term_meta($id, ContentMeta::REVIEWED, $this->currentDigest($translation));
+        } elseif ($review === Review::EditedOutdated) {
+            update_term_meta($id, ContentMeta::SOURCE_DIGEST, $this->digestOf($source));
+        } else {
+            return false;
+        }
+
+        $this->refresh($translation, $source);
+
+        return true;
     }
 
     /**
@@ -142,6 +194,10 @@ final readonly class TermTranslator
             ContentMeta::digest($saved->name, $saved->description, '', $this->fields->values($id, $names)),
         );
         update_term_meta($id, ContentMeta::AI_TRANSLATED, '1');
+        // A new translation of the text is not the text that a person approved.
+        // @mago-expect analysis:possibly-invalid-argument
+        delete_term_meta($id, ContentMeta::REVIEWED);
+        update_term_meta($id, ContentMeta::REVIEW, Review::Machine->value);
 
         return $existing === null ? Outcome::Created : Outcome::Updated;
     }
@@ -192,6 +248,19 @@ final readonly class TermTranslator
             $source->description,
             '',
             $this->fields->values($source->term_id, array_keys($this->fields->rules($source))),
+        );
+    }
+
+    /**
+     * The digest of a translation as it is now.
+     */
+    private function currentDigest(WP_Term $translation): string
+    {
+        return ContentMeta::digest(
+            $translation->name,
+            $translation->description,
+            '',
+            $this->fields->values($translation->term_id, $this->writtenFields($translation->term_id)),
         );
     }
 

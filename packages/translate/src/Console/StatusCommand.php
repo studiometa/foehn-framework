@@ -10,6 +10,8 @@ use Studiometa\Foehn\Console\CliCommandInterface;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\Translate\Config\TranslationConfig;
 use Studiometa\Foehn\Translate\Content\Status;
+use Studiometa\Foehn\Translate\Hooks\HooksCheck;
+use Studiometa\Foehn\Translate\Review\ReviewItems;
 use Studiometa\Foehn\Translate\Run\TranslationRun;
 
 #[AsCliCommand(
@@ -28,6 +30,9 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
 
         ## OPTIONS
 
+        [--review]
+        : List the translations that need a person instead of counting them: a machine translation that nobody approved, and a translation that a person changed whose source changed since. Each row has the id, the title and the edit link. It stores the review state of each post and term again. The menus and the options are listed when a person changed them and the source changed since.
+
         [--post-type=<type>]
         : The post type. Default: each translated public post type. With this option and no --taxonomy, the terms, the options and the menus are not shown.
 
@@ -37,6 +42,8 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
         ## EXAMPLES
 
             wp foehn-translate status
+
+            wp foehn-translate status --review --post-type=page
         DOC,
 )]
 final readonly class StatusCommand implements CliCommandInterface
@@ -45,6 +52,8 @@ final readonly class StatusCommand implements CliCommandInterface
         private WpCli $cli,
         private TranslationConfig $config,
         private TranslationRun $run,
+        private ReviewItems $items,
+        private ?HooksCheck $hooks = null,
     ) {}
 
     /**
@@ -53,6 +62,8 @@ final readonly class StatusCommand implements CliCommandInterface
      */
     public function __invoke(array $args, array $assocArgs): void
     {
+        $this->hooks?->warn($this->cli);
+
         $targets = $this->config->targets();
 
         if ($targets === []) {
@@ -68,6 +79,12 @@ final readonly class StatusCommand implements CliCommandInterface
             && ($assocArgs['taxonomy'] ?? null) === null
             && $this->run->contentProblem() === null;
         $showOptions = $showMenus;
+
+        if (array_key_exists('review', $assocArgs)) {
+            $this->review($targets, $assocArgs, $showPosts, $showTerms, $showMenus);
+
+            return;
+        }
 
         try {
             $posts = $showPosts ? $this->run->sources($assocArgs['post-type'] ?? null) : [];
@@ -111,6 +128,50 @@ final readonly class StatusCommand implements CliCommandInterface
         if ($showMenus) {
             $this->menus($menuStatuses);
         }
+    }
+
+    /**
+     * List the translations that need a person.
+     *
+     * @param array<string, \Studiometa\Foehn\Translate\Config\TargetLanguage> $targets
+     * @param array<string, string> $assocArgs
+     */
+    private function review(array $targets, array $assocArgs, bool $showPosts, bool $showTerms, bool $showSite): void
+    {
+        try {
+            $rows = [
+                ...(
+                    $showPosts
+                        ? $this->items->posts($targets, $this->run->sources($assocArgs['post-type'] ?? null))
+                        : []
+                ),
+                ...(
+                    $showTerms
+                        ? $this->items->terms($targets, $this->run->termSources($assocArgs['taxonomy'] ?? null))
+                        : []
+                ),
+                ...($showSite ? $this->items->menus($targets, $this->run->menuSources()) : []),
+                ...($showSite ? $this->items->options($targets, $this->run->optionSources()) : []),
+            ];
+        } catch (InvalidArgumentException $exception) {
+            $this->cli->error($exception->getMessage());
+
+            return;
+        }
+
+        if ($rows === []) {
+            $this->cli->success('No translation needs a person.');
+
+            return;
+        }
+
+        $this->cli->log(sprintf(
+            '%d translation%s need%s a person.',
+            count($rows),
+            count($rows) === 1 ? '' : 's',
+            count($rows) === 1 ? 's' : '',
+        ));
+        $this->cli->table($rows, ['type', 'language', 'id', 'title', 'review', 'edit']);
     }
 
     /**
