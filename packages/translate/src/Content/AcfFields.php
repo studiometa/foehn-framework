@@ -111,6 +111,10 @@ final readonly class AcfFields
 
             $acf[] = $field->key;
 
+            if ($field->container) {
+                $this->copyLayoutMeta($source->ID, $to, $field->key);
+            }
+
             // A translated key has its value already. A copied key is a key of a row, or Polylang copies it.
             $copy = $field->mode->translatesText() ? !in_array($field->key, $translated, true) : $field->row;
 
@@ -127,6 +131,23 @@ final readonly class AcfFields
                 update_post_meta($to, '_' . $key, $reference);
             }
         }
+    }
+
+    /**
+     * ACF Pro saves the disabled and the renamed layouts of a flexible content in `_<key>_layout_meta`.
+     */
+    private function copyLayoutMeta(int $from, int $to, string $key): void
+    {
+        $meta = get_post_meta($from, '_' . $key . '_layout_meta', true);
+
+        if (is_array($meta)) {
+            update_post_meta($to, '_' . $key . '_layout_meta', wp_slash($meta));
+
+            return;
+        }
+
+        // @mago-expect analysis:possibly-invalid-argument
+        delete_post_meta($to, '_' . $key . '_layout_meta');
     }
 
     private function copyValue(int $from, int $to, string $key): void
@@ -179,13 +200,24 @@ final readonly class AcfFields
             $field['wpml_cf_preferences'] ?? null,
         );
 
-        // A group has no value: its sub fields have the modes.
+        // A group has no value: its sub fields have the modes. ACF still needs the reference of the group
+        // (`_<group>`) to read the group, so the group is a field that is copied (once, in a part that the translation owns).
         if ($type === 'group') {
-            return $this->walk($id, $children, $key . '_', $row, $implicit);
+            $inside = $this->walk($id, $children, $key . '_', $row, $implicit);
+            $own =
+                $mode === TranslationMode::Ignore || $inside === []
+                    ? []
+                    : [new FieldMode($key, OwnedModes::group($mode, $implicit), true, false, $row)];
+
+            return [...$own, ...$inside];
         }
 
         // A field in a row with no mode goes with the structure: it is copied, once when the structure is copied once.
         $mode ??= $row ? $implicit : null;
+
+        // The translation owns the text in the rows of a structure that it owns.
+        $mode = OwnedModes::inRow($mode, $implicit, $row);
+
         $inside = match (true) {
             $mode === null => $implicit,
             $mode === TranslationMode::Ignore => null,

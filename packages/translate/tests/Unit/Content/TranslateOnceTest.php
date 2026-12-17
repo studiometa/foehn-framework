@@ -207,7 +207,8 @@ describe('PostFields with declarations', function () {
         expect($rules['cta']['paths'])->toBe(['title' => true]);
         expect($rules['faq_0_question']['once'])->toBeFalse();
         expect($rules['sections_0_quote']['once'])->toBeTrue();
-        expect($fields->owned($this->post))->toBe(['lead', 'sections_0_quote']);
+        // The structure of the flexible content is owned too: Polylang copies it again each time.
+        expect($fields->owned($this->post))->toBe(['lead', 'sections_0_quote', 'sections']);
     });
 
     it('does not translate the owned fields when the translation exists', function () {
@@ -258,6 +259,23 @@ describe('PostFields with declarations', function () {
         expect($GLOBALS['wp_stub_post_meta'][3])->toBe(['a' => 'one']);
         expect($GLOBALS['wp_stub_term_meta'][4])->toBe(['a' => 'two']);
         expect(new OwnedMeta()->snapshot(3, ['a']))->toBe(['a' => 'one']);
+    });
+
+    it('puts aside the rows of a structure, and deletes the rows that were added, for a post and a term', function () {
+        foreach (['post' => 'wp_stub_post_meta', 'term' => 'wp_stub_term_meta'] as $type => $store) {
+            $GLOBALS[$store][5] = ['blocks' => ['text'], 'blocks_0_body' => 'Mine', 'blocks_10_body' => 'Ten', 'blocks_x' => 'Not a row', 'blocksfoo_1_a' => 'No'];
+            $meta = new OwnedMeta($type);
+
+            $snapshot = $meta->snapshot(5, ['blocks']);
+
+            expect($snapshot)->toBe(['blocks' => ['text'], 'blocks_0_body' => 'Mine', 'blocks_10_body' => 'Ten']);
+
+            $GLOBALS[$store][5] = ['blocks' => ['text', 'text'], 'blocks_0_body' => 'Changed', 'blocks_1_body' => 'Added', 'blocks_x' => 'Not a row'];
+            $meta->restore(5, $snapshot, ['blocks']);
+
+            expect($GLOBALS[$store][5])->toBe(['blocks' => ['text'], 'blocks_0_body' => 'Mine', 'blocks_x' => 'Not a row', 'blocks_10_body' => 'Ten']);
+        }
+        expect(new OwnedMeta()->snapshot(5, []))->toBe([]);
     });
 });
 
@@ -312,7 +330,8 @@ describe('AcfFields modes', function () {
             'sections' => ['translate-once', true, false],
             'sections_0_quote' => ['translate-once', false, true],
             'sections_0_by' => ['copy-once', false, true],
-            'sections_1_file' => ['copy', false, true],
+            // A copy in the rows of a structure that the translation owns is owned too.
+            'sections_1_file' => ['copy-once', false, true],
         ]);
         expect($this->fields->modes($this->post)[3])->toEqual(new FieldMode('e', TranslationMode::TranslateOnce, ['title' => true]));
         expect($this->fields->keys($this->post))->toBe(['a', 'e', 'faq_0_question', 'sections_0_quote']);
@@ -385,5 +404,128 @@ describe('AcfFields modes', function () {
         $this->fields->copyReferences($this->post, 2, 'fr', [], true);
 
         expect($GLOBALS['wp_stub_post_meta'][2])->not->toHaveKey('faq_0_icon');
+    });
+});
+
+describe('translate once, on the structure of a flexible content', function () {
+    beforeEach(function () {
+        $this->source = contentPost(1, 'Title', 'Body', 'Short');
+        $this->source->post_type = 'project';
+        // ACF Pro: the layout names in the field, and each sub field in <field>_<row>_<name>.
+        $GLOBALS['wp_stub_post_meta'][1] = [
+            'client' => 'Acme',
+            'blocks' => ['text', 'quote'],
+            'blocks_0_body' => 'Hello',
+            'blocks_1_quote' => 'Light',
+            'blocks_1_author' => 'Ansel',
+            '_blocks' => 'field_blocks',
+            'hero' => '',
+            '_hero' => 'field_hero',
+            'hero_title' => 'Welcome',
+            '_hero_title' => 'field_hero_title',
+        ];
+        $this->multilingual->languageOf[1] = 'en';
+        $acf = new AcfFields(static fn(): array => [['key' => 'g']], static fn(): array => [
+            ['name' => 'blocks', 'type' => 'flexible_content', 'translation' => 'translate-once', 'layouts' => [
+                ['name' => 'text', 'sub_fields' => [['name' => 'body', 'type' => 'wysiwyg', 'translation' => 'translate']]],
+                ['name' => 'quote', 'sub_fields' => [
+                    ['name' => 'quote', 'type' => 'textarea', 'translation' => 'translate'],
+                    ['name' => 'author', 'type' => 'text', 'translation' => 'copy'],
+                ]],
+            ]],
+            ['name' => 'hero', 'type' => 'group', 'sub_fields' => [['name' => 'title', 'type' => 'text', 'translation' => 'translate']]],
+        ]);
+        $this->translator = new ContentTranslator(
+            new TranslationConfig(source: 'en', languages: ['fr' => ['locale' => 'fr_FR']]),
+            $this->multilingual,
+            $this->multilingual,
+            new PostContent(new BlockSegmenter(static fn(): array => []), static fn(): array => [], static fn(): string => ''),
+            new PostFields($acf, declared: declaredFields()),
+        );
+        // Polylang copies each public meta of the source, the rows of a flexible content too, and deletes the meta
+        // of the translation that the source does not have (see PLL_Sync_Metas::copy()).
+        $this->multilingual->onCopyPost = static function (WP_Post $from, WP_Post $to): void {
+            $source = $GLOBALS['wp_stub_post_meta'][$from->ID];
+            $target = $GLOBALS['wp_stub_post_meta'][$to->ID] ?? [];
+
+            foreach (array_keys($source + $target) as $key) {
+                if (str_starts_with((string) $key, '_')) {
+                    continue;
+                }
+
+                if (isset($source[$key])) {
+                    update_post_meta($to->ID, (string) $key, $source[$key]);
+                } else {
+                    delete_post_meta($to->ID, (string) $key);
+                }
+            }
+        };
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        contentPost(2, '[fr] Title', 'Body', '[fr] Short');
+    });
+
+    it('translates the rows and copies the references of the group and of the fields when it creates the translation', function () {
+        $this->translator->translate($this->source, $this->language, ($this->segments)());
+        $meta = $GLOBALS['wp_stub_post_meta'][2];
+
+        expect($meta['blocks'])->toBe(['text', 'quote']);
+        expect($meta['blocks_0_body'])->toBe('[fr] Hello');
+        expect($meta['blocks_1_quote'])->toBe('[fr] Light');
+        expect($meta['blocks_1_author'])->toBe('Ansel');
+        expect($meta['hero_title'])->toBe('[fr] Welcome');
+        expect($meta['_hero'])->toBe('field_hero');
+        expect($meta['_hero_title'])->toBe('field_hero_title');
+        expect($meta['_blocks'])->toBe('field_blocks');
+    });
+
+    it('keeps the structure and the rows of the translation when a person changed them and the source changes', function () {
+        $this->translator->translate($this->source, $this->language, ($this->segments)());
+
+        // A person reorders the layouts of the translation, and writes in a row.
+        $GLOBALS['wp_stub_post_meta'][2]['blocks'] = ['quote', 'text'];
+        $GLOBALS['wp_stub_post_meta'][2]['blocks_0_quote'] = 'Licht';
+        $GLOBALS['wp_stub_post_meta'][2]['blocks_1_body'] = 'Hallo';
+        unset($GLOBALS['wp_stub_post_meta'][2]['blocks_0_body'], $GLOBALS['wp_stub_post_meta'][2]['blocks_1_quote']);
+        // The source reorders its layouts and changes a text, and a translated field of the post changes.
+        $GLOBALS['wp_stub_post_meta'][1]['blocks'] = ['quote', 'text', 'text'];
+        $GLOBALS['wp_stub_post_meta'][1]['blocks_0_quote'] = 'New light';
+        $GLOBALS['wp_stub_post_meta'][1]['blocks_1_body'] = 'New hello';
+        $GLOBALS['wp_stub_post_meta'][1]['client'] = 'Globex';
+
+        expect($this->translator->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::Updated);
+
+        $meta = $GLOBALS['wp_stub_post_meta'][2];
+
+        expect($meta['client'])->toBe('[fr] Globex');
+        expect($meta['blocks'])->toBe(['quote', 'text']);
+        expect($meta['blocks_0_quote'])->toBe('Licht');
+        expect($meta['blocks_1_body'])->toBe('Hallo');
+        expect($meta)->not->toHaveKey('blocks_2_body');
+        expect($meta['blocks_1_author'])->toBe('Ansel');
+    });
+
+    it('puts back the rows of a translation that Polylang deleted or changed, and deletes the ones that it added', function () {
+        $this->translator->translate($this->source, $this->language, ($this->segments)());
+        // The translation has a layout that the source does not have, and the source has a row that the translation does not.
+        $GLOBALS['wp_stub_post_meta'][2]['blocks'] = ['quote'];
+        $GLOBALS['wp_stub_post_meta'][2]['blocks_0_quote'] = 'Licht';
+        unset($GLOBALS['wp_stub_post_meta'][2]['blocks_0_body'], $GLOBALS['wp_stub_post_meta'][2]['blocks_1_quote'], $GLOBALS['wp_stub_post_meta'][2]['blocks_1_author']);
+        $GLOBALS['wp_stub_post_meta'][1]['client'] = 'Globex';
+
+        $this->translator->translate($this->source, $this->language, ($this->segments)());
+        $meta = $GLOBALS['wp_stub_post_meta'][2];
+
+        expect($meta['blocks'])->toBe(['quote']);
+        expect($meta['blocks_0_quote'])->toBe('Licht');
+        expect(array_values(array_filter(array_keys($meta), static fn(string $key): bool => str_starts_with($key, 'blocks_'))))->toBe(['blocks_0_quote']);
+    });
+
+    it('owns the structure of the flexible content, and the group that is copied once', function () {
+        $fields = new PostFields(new AcfFields(static fn(): array => [['key' => 'g']], static fn(): array => [
+            ['name' => 'blocks', 'type' => 'flexible_content', 'translation' => 'copy-once', 'layouts' => []],
+            ['name' => 'hero', 'type' => 'group', 'translation' => 'copy-once', 'sub_fields' => [['name' => 'image', 'type' => 'image', 'translation' => 'copy-once']]],
+        ]), declared: declaredFields());
+
+        expect($fields->owned($this->source))->toBe(['notes', 'blocks', 'hero', 'hero_image']);
     });
 });

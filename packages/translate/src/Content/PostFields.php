@@ -6,6 +6,7 @@ namespace Studiometa\Foehn\Translate\Content;
 
 use Studiometa\Foehn\Translate\Format;
 use Studiometa\Foehn\Translate\Wpml\DeclaredFields;
+use Studiometa\Foehn\Translations\TranslationMode;
 use WP_Post;
 use WP_Term;
 
@@ -82,7 +83,28 @@ final readonly class PostFields
      */
     public function owned(WP_Post|WP_Term $object): array
     {
-        return array_keys(array_filter($this->rules($object), static fn(array $rule): bool => $rule['once']));
+        $keys = array_keys(array_filter($this->rules($object), static fn(array $rule): bool => $rule['once']));
+        $subtype = $object instanceof WP_Post ? $object->post_type : $object->taxonomy;
+
+        // A field that is only copied once is owned too: Polylang copies it again each time, unless it is put back.
+        foreach ($this->declared?->meta($this->type, $subtype) ?? [] as $key => $declaration) {
+            if ($declaration->mode !== TranslationMode::CopyOnce) {
+                continue;
+            }
+
+            $keys[] = $key;
+        }
+
+        // The structure of a repeater or of a flexible content that is owned, and the fields that are not in a row.
+        foreach ($object instanceof WP_Post ? $this->acf->modes($object) : [] as $field) {
+            if (!$field->mode->isOnce() || $field->row) {
+                continue;
+            }
+
+            $keys[] = $field->key;
+        }
+
+        return array_values(array_unique($keys));
     }
 
     /**
@@ -101,10 +123,11 @@ final readonly class PostFields
      * Put back the meta of {@see self::snapshot()}.
      *
      * @param array<string, mixed> $snapshot
+     * @param list<string> $owned The keys that were put aside.
      */
-    public function restore(int $id, array $snapshot): void
+    public function restore(int $id, array $snapshot, array $owned = []): void
     {
-        new OwnedMeta($this->type)->restore($id, $snapshot);
+        new OwnedMeta($this->type)->restore($id, $snapshot, $owned);
     }
 
     /**
