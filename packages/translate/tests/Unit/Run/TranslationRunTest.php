@@ -629,6 +629,14 @@ describe('TranslationRun menus', function () {
         expect($this->run->menuSources())->toBe(['header']);
     });
 
+    it('leaves out the locations that Polylang makes for a language', function () {
+        $GLOBALS['wp_stub_registered_menus'] = ['header' => 'Header'];
+        $GLOBALS['wp_stub_nav_menu_locations'] = ['header' => 1, 'header___de' => 2, 'footer___fr' => 3];
+        $GLOBALS['polylang']->options->values['nav_menus']['theme']['header___de']['en'] = 2;
+
+        expect($this->run->menuSources())->toBe(['header']);
+    });
+
     it('reads no location from a Polylang that has no options', function () {
         $GLOBALS['wp_stub_registered_menus'] = [];
         $GLOBALS['polylang'] = (object) [];
