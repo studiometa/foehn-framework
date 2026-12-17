@@ -13,7 +13,7 @@ namespace Studiometa\Foehn\Translate\Typography;
  */
 final readonly class Typography
 {
-    private const string TOKENS = '/(<!--.*?-->|<\/?[a-zA-Z][^>]*>)/s';
+    private const string TOKENS = '/(<!--.*?-->|<\/?[a-zA-Z](?:"[^"]*"|\'[^\']*\'|[^>"\'])*+>)/s';
 
     private const string RAW_TAGS = '/^<(script|style|code|pre|textarea)\b/i';
 

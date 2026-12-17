@@ -92,6 +92,14 @@ describe('Typography', function () {
         );
     });
 
+    it('keeps a tag whose quoted attribute holds a greater-than sign', function () {
+        $html = '<a href="/search?q=a>b" title=\'x > y ?\'>Oui !</a>';
+
+        expect(Typography::for('fr')->apply($html))->toBe(
+            "<a href=\"/search?q=a>b\" title='x > y ?'>Oui\u{202F}!</a>",
+        );
+    });
+
     it('accepts a rule of its own', function () {
         $rule = new class implements Rule {
             public function apply(string $text): string
