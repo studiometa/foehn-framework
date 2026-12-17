@@ -95,6 +95,7 @@ final readonly class ContentTranslator
             $source->post_excerpt,
             $segments,
         );
+        $rules = $this->fields->rules($source);
         $meta = $this->fields->translate($source, $segments);
         $translations = $this->multilingual->allTranslations($source);
         $existing = $translations[$language->code] ?? null;
@@ -147,8 +148,11 @@ final readonly class ContentTranslator
             update_post_meta($id, $key, wp_slash($value));
         }
 
-        $names = array_keys($meta);
-        $this->fields->copyReferences($source, $id, $language->code, $names);
+        $this->fields->copyReferences($source, $id, $language->code, array_keys($meta));
+
+        // The digest has each field to translate, also a field that is empty or that the engine did not change.
+        // So a person who fills in or changes one of them makes the translation "edited".
+        $names = array_keys($rules);
 
         delete_post_meta($id, ContentMeta::FIELDS);
 
