@@ -374,6 +374,8 @@ if (!class_exists('WP_Post')) {
         public string $post_password = '';
         public int $post_parent = 0;
         public int $menu_order = 0;
+        public string $comment_status = 'open';
+        public string $ping_status = 'open';
     }
 }
 

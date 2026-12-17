@@ -19,7 +19,9 @@ use WP_Post;
  *
  * The translations of a post are found in any status, so a run finds its own drafts. A new translation has
  * the status of {@see TranslationConfig::$postStatus}, the post type and the author of its source, and the
- * translation of the parent when there is one. Føhn stores three meta on it ({@see ContentMeta}).
+ * translation of the parent when there is one. Polylang then copies what it copies when a person adds a translation
+ * (the terms, the featured image, the page template, the date and the meta it is set to copy), and Føhn translates the
+ * meta that `wpml-config.xml` marks "translate" ({@see PostFields}). Føhn stores meta on it too ({@see ContentMeta}).
  *
  * A translation is updated only while it is as Føhn wrote it. When a person changed it, or wrote it, it is
  * "edited" and Føhn leaves it alone, even when the source changed since.
@@ -31,6 +33,7 @@ final readonly class ContentTranslator
         private Multilingual $multilingual,
         private ?MultilingualWriter $writer,
         private PostContent $content,
+        private PostFields $fields = new PostFields(),
     ) {}
 
     /**
@@ -50,6 +53,7 @@ final readonly class ContentTranslator
             $translation->post_title,
             $translation->post_content,
             $translation->post_excerpt,
+            $this->fields->values($translation->ID, $this->writtenFields($translation->ID)),
         );
 
         // No digest: a person wrote the translation. A different digest: a person changed it.
@@ -59,7 +63,7 @@ final readonly class ContentTranslator
 
         $sourceDigest = (string) get_post_meta($translation->ID, ContentMeta::SOURCE_DIGEST, true);
 
-        return $sourceDigest === self::sourceDigest($source) ? Status::Translated : Status::Outdated;
+        return $sourceDigest === $this->digestOf($source) ? Status::Translated : Status::Outdated;
     }
 
     /**
@@ -91,6 +95,8 @@ final readonly class ContentTranslator
             $source->post_excerpt,
             $segments,
         );
+        $rules = $this->fields->rules($source);
+        $meta = $this->fields->translate($source, $segments);
         $translations = $this->multilingual->allTranslations($source);
         $existing = $translations[$language->code] ?? null;
         $postarr = [
@@ -109,6 +115,8 @@ final readonly class ContentTranslator
                     'post_author' => (int) $source->post_author,
                     'post_parent' => $this->parent($source, $language->code),
                     'menu_order' => $source->menu_order,
+                    'comment_status' => $source->comment_status,
+                    'ping_status' => $source->ping_status,
                 ],
                 true,
             );
@@ -133,21 +141,73 @@ final readonly class ContentTranslator
             $writer->linkTranslations([...$translations, $language->code => $id], 'post');
         }
 
+        // What Polylang copies when a person adds a translation, then the fields that Føhn translates over it.
+        $writer->copyPost($source, $saved, $language->code);
+
+        foreach ($meta as $key => $value) {
+            update_post_meta($id, $key, wp_slash($value));
+        }
+
+        $this->fields->copyReferences($source, $id, $language->code, array_keys($meta));
+
+        // The digest has each field to translate, also a field that is empty or that the engine did not change.
+        // So a person who fills in or changes one of them makes the translation "edited".
+        $names = array_keys($rules);
+
+        delete_post_meta($id, ContentMeta::FIELDS);
+
+        if ($names !== []) {
+            update_post_meta($id, ContentMeta::FIELDS, wp_slash((string) wp_json_encode($names)));
+        }
+
         // The digest is of the post as WordPress stored it, which can differ from what was given to it.
-        update_post_meta($id, ContentMeta::SOURCE_DIGEST, self::sourceDigest($source));
+        update_post_meta($id, ContentMeta::SOURCE_DIGEST, $this->digestOf($source));
         update_post_meta(
             $id,
             ContentMeta::DIGEST,
-            ContentMeta::digest($saved->post_title, $saved->post_content, $saved->post_excerpt),
+            ContentMeta::digest(
+                $saved->post_title,
+                $saved->post_content,
+                $saved->post_excerpt,
+                $this->fields->values($id, $names),
+            ),
         );
         update_post_meta($id, ContentMeta::AI_TRANSLATED, '1');
 
         return $existing === null ? Outcome::Created : Outcome::Updated;
     }
 
-    public static function sourceDigest(WP_Post $source): string
+    /**
+     * The digest of a source post, with or without its translated fields.
+     *
+     * @param array<string, mixed> $fields
+     */
+    public static function sourceDigest(WP_Post $source, array $fields = []): string
     {
-        return ContentMeta::digest($source->post_title, $source->post_content, $source->post_excerpt);
+        return ContentMeta::digest($source->post_title, $source->post_content, $source->post_excerpt, $fields);
+    }
+
+    /**
+     * The digest of a source post, with the fields that Føhn translates.
+     */
+    private function digestOf(WP_Post $source): string
+    {
+        return self::sourceDigest($source, $this->fields->values(
+            $source->ID,
+            array_keys($this->fields->rules($source)),
+        ));
+    }
+
+    /**
+     * The keys of the translated fields that the digest of a translation has.
+     *
+     * @return list<string>
+     */
+    private function writtenFields(int $id): array
+    {
+        $keys = json_decode((string) get_post_meta($id, ContentMeta::FIELDS, true), true);
+
+        return is_array($keys) ? array_values(array_map(strval(...), $keys)) : [];
     }
 
     /**

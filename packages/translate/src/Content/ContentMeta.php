@@ -23,19 +23,37 @@ final class ContentMeta
     public const string AI_TRANSLATED = '_foehn_translate_ai_translated';
 
     /**
+     * The keys of the translated fields that are in the digest, as JSON. A translation that was written before
+     * Føhn translated fields has no such meta: its digest is the digest of its title, content and excerpt.
+     */
+    public const string FIELDS = '_foehn_translate_fields';
+
+    /**
      * @return list<string>
      */
     public static function keys(): array
     {
-        return [self::SOURCE_DIGEST, self::DIGEST, self::AI_TRANSLATED];
+        return [self::SOURCE_DIGEST, self::DIGEST, self::AI_TRANSLATED, self::FIELDS];
     }
 
     /**
-     * The digest of the text of a post.
+     * The digest of the text of a post: its title, its content, its excerpt and its translated fields.
+     *
+     * With no field, the digest is the one that Føhn wrote before it translated fields.
+     *
+     * @param array<string, mixed> $fields The value of each translated field, by meta key.
      */
-    public static function digest(string $title, string $content, string $excerpt): string
+    public static function digest(string $title, string $content, string $excerpt, array $fields = []): string
     {
-        return sha1($title . "\0" . $content . "\0" . $excerpt);
+        $digest = sha1($title . "\0" . $content . "\0" . $excerpt);
+
+        if ($fields === []) {
+            return $digest;
+        }
+
+        ksort($fields);
+
+        return sha1($digest . "\0" . serialize($fields));
     }
 
     /**

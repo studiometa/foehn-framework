@@ -40,7 +40,7 @@ Each language has a code, a WordPress locale, an engine pair and a driver. The p
 | `batchSize`      | `int`              | `50`         | The most texts that one call of the engine translates.                                                        |
 | `timeBudget`     | `int`              | `240`        | The seconds after which a command stops calling the engine. 0 is no limit.                                    |
 | `directory`      | `string` or `null` | `null`       | The languages directory. `null` is `WP_LANG_DIR`.                                                             |
-| `postStatus`     | `string`           | `'draft'`    | The status of a new translation of a post: `draft`, `pending` or `private`.                                   |
+| `postStatus`     | `string`           | `'draft'`    | The status of a new translation of a post: `draft`, `pending`, `private` or `publish`.                      |
 | `cron`           | `bool`             | `false`      | Run [the daily job](#daily-job).                                                                              |
 | `cronTimeBudget` | `int`              | `20`         | The seconds that the daily job may use.                                                                       |
 
@@ -111,7 +111,7 @@ To add a language, write a class that implements `Studiometa\Foehn\Translate\Typ
 wp foehn-translate content [--post-type=<type>] [--language=<code>] [--limit=<n>] [--ids=<ids>]
 ```
 
-The command translates the published posts of the source language into each language of `TranslationConfig`. Each translation is a post of its own, linked to its source, with the status `postStatus` (a draft by default), the post type and the author of its source, and the translation of the parent when there is one. A person reviews it and publishes it.
+The command translates the published posts of the source language into each language of `TranslationConfig`. Each translation is a post of its own, linked to its source, with the status `postStatus` (a draft by default), the post type and the author of its source, and the translation of the parent when there is one. With the default status, a person reviews the translation and publishes it. Set `postStatus: 'publish'` to publish the translations at once: a machine translation is then public before a person reads it.
 
 | Option              | Description                                                    |
 | ------------------- | -------------------------------------------------------------- |
@@ -135,11 +135,71 @@ Føhn writes translations through the `MultilingualWriter` of [Polylang](/guide/
 
 The engine reads characters, not entities. Føhn decodes the entities of a text before it goes to the engine (`visitor&#8217;s` becomes `visitor’s`, `&nbsp;` becomes a no-break space). The four entities that HTML needs stay as they are: `&amp;`, `&lt;`, `&gt;` and `&quot;`.
 
+### What is copied
+
+A new translation is complete, as a translation that Polylang creates from the admin. After Føhn links the translation, it runs the same copy as the "+" of the language box (`PLL_Sync_Tax::copy()` and `PLL_Sync_Post_Metas::copy()`):
+
+- The terms of the source, in their translation when a translation exists. A term with no translation is not assigned.
+- The post format, the featured image (its translation when the media have translations), the page template and the menu order.
+- The comment and ping status, and the date when the synchronization of the date is on in Polylang.
+- The meta that Polylang copies: the public meta when Polylang is set to synchronize the meta, and the keys of `pll_copy_post_metas`, which include the keys of `wpml-config.xml` with `action="copy"`, `action="copy-once"` and `action="translate"`. A key with `action="ignore"` is not copied. The meta of Føhn (see [status](#status-of-the-translations)) are never copied.
+
+The copy runs again when Føhn updates an outdated translation.
+
+### Translated fields
+
+`wpml-config.xml` is the only place where a project says which fields to translate. Polylang reads the file of the theme, the child theme, the plugins and the mu-plugins. A key with `action="translate"` is translated by Føhn:
+
+```xml
+<!-- theme/wpml-config.xml -->
+<wpml-config>
+    <custom-fields>
+        <custom-field action="translate">location</custom-field>
+        <custom-field action="translate">press_quote</custom-field>
+        <custom-field action="translate" encoding="json">credits</custom-field>
+        <custom-field action="translate">testimonials</custom-field>
+        <custom-field action="copy">camera</custom-field>
+        <custom-field action="copy">gallery</custom-field>
+    </custom-fields>
+    <custom-fields-texts>
+        <key name="testimonials">
+            <key name="author_role" />
+        </key>
+    </custom-fields-texts>
+</wpml-config>
+```
+
+Føhn does not parse the file. It reads the keys from the `pll_post_metas_to_export` filter and the encodings from the `pll_post_meta_encodings` filter, which Polylang fills from the file (a plugin can add keys to the same filters).
+
+- A value that is a string is translated as it is. A value with HTML tags goes to the engine as HTML (a WYSIWYG field), and any other value as plain text.
+- A value that is an array (WordPress serializes it) is translated by its string leaves. When `<custom-fields-texts>` names sub keys, only these sub keys are translated. When a value is a list of rows, the sub keys apply to each row.
+- With `encoding="json"`, Føhn decodes the JSON, translates it as an array and encodes it again. Føhn skips a value with another encoding.
+- Føhn never translates a value that is not a string, is numeric, is a URL, is an email address or is empty.
+
+#### ACF
+
+Polylang free has no ACF integration, but an ACF field is a post meta, so `wpml-config.xml` covers it. When ACF is active, Føhn also reads the WPML setting of each field: a field with `wpml_cf_preferences` set to `2` (translate) in its field array is translated, with no entry in `wpml-config.xml`. Føhn maps the name of the field to the meta key of ACF: `<group>_<sub>` for a group, and `<name>_<row>_<sub>` for each row of a repeater or a flexible content. The reference meta of ACF (`_<key>`) is copied to the translation, so that ACF reads the translated value as a field.
+
+```php
+acf_add_local_field_group([
+    'key' => 'group_project',
+    'title' => 'Project',
+    'fields' => [
+        ['key' => 'field_location', 'name' => 'location', 'type' => 'text', 'wpml_cf_preferences' => 2],
+    ],
+    'location' => [[['param' => 'post_type', 'operator' => '==', 'value' => 'project']]],
+]);
+```
+
+A field that ACF translates is kept out of the meta that Polylang synchronizes (`pll_copy_post_metas`), so a translation never overwrites its source.
+
+The translated fields are in the digests of the [status](#status-of-the-translations): a person who changes one of them makes the translation `edited`, and a change of a translated field of the source makes the translation `outdated`.
+
 Each text goes through the [checks](#checks) and the [translation memory](#translation-memory), so a text that is already translated costs no engine call. A text that fails a check stays in the source language, and the command says how many.
 
 ### Status of the translations
 
-Føhn stores three meta on a translation that it wrote: `_foehn_translate_source_digest` (a digest of the title, the content and the excerpt of the source), `_foehn_translate_digest` (a digest of what Føhn wrote) and `_foehn_translate_ai_translated` (`1`). The keys are taken out of the meta that Polylang copies and synchronizes (`pll_copy_post_metas`). A post has one status for each language:
+Føhn stores four meta on a translation that it wrote: `_foehn_translate_source_digest` (a digest of the title, the content, the excerpt and the translated fields of the source), `_foehn_translate_digest` (a digest of what Føhn wrote), `_foehn_translate_ai_translated` (`1`) and `_foehn_translate_fields` (the keys of the translated fields that are in the digest, as JSON). A translation that an earlier version wrote has no `_foehn_translate_fields`: its digest is the digest of the title, the content and the excerpt, and Føhn does not see it as edited. The keys are taken out of the meta that Polylang copies and synchronizes (`pll_copy_post_metas`). A post has one status for each language:
 
 | Status         | Meaning                                                                                                                 | What `content` does              |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
