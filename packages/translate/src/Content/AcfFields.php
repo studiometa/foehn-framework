@@ -120,6 +120,9 @@ final readonly class AcfFields
     }
 
     /**
+     * ACF Pro saves the layout name of each row in the meta of the field (`update_value` of the flexible content
+     * field), and the sub fields in `<key>_<row>_<name>`. A repeater saves a row count instead.
+     *
      * @param array<string, mixed> $field
      *
      * @return list<string>

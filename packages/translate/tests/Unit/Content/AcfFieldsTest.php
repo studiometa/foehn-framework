@@ -80,6 +80,18 @@ describe('AcfFields', function () {
         expect($fields->keys(acfPost()))->toBe(['sections_0_body', 'sections_1_caption', 'sections_3_body']);
     });
 
+    it('reads the layouts as ACF Pro stores them: the layout names in the meta of the field, never a row count', function () {
+        // ACF Pro saves `['text', 'image']` in `sections` and each sub field in `sections_<row>_<name>`.
+        $GLOBALS['wp_stub_post_meta'][1]['sections'] = 2;
+        $fields = acfFields([
+            ['name' => 'sections', 'type' => 'flexible_content', 'layouts' => [
+                ['name' => 'text', 'sub_fields' => [['name' => 'body', 'type' => 'wysiwyg', 'wpml_cf_preferences' => 2]]],
+            ]],
+        ]);
+
+        expect($fields->keys(acfPost()))->toBe([]);
+    });
+
     it('gives nothing without a field group', function () {
         $fields = new AcfFields(static fn(): array => [], static fn(): array => [['name' => 'a', 'type' => 'text', 'wpml_cf_preferences' => 2]]);
 
