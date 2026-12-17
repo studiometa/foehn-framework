@@ -267,6 +267,10 @@ msgstr ""
 msgid "Skip to content"
 msgstr ""
 
+#: templates/layouts/base.twig
+msgid "This page was translated by a machine."
+msgstr ""
+
 #: templates/pages/404.twig
 msgid "Not found"
 msgstr ""

@@ -3,6 +3,7 @@
 # Mount the demo site: database, photographs, rewrite rules.
 #
 #     ./database/restore.sh
+#     ./database/restore.sh --no-translate
 #
 # Run from packages/demo with ddev started. Takes a site that has WordPress
 # installed and nothing else, and leaves it serving the portfolio.
@@ -16,6 +17,15 @@
 #
 # and the search indexes, which are files derived from the content.
 #
+# German is a machine translation (theme/app/translation.config.php), and it is in no
+# dump. So the last step runs `wp foehn-translate run`, which translates the strings,
+# the terms, the posts, the menus and the settings, and takes about 30 seconds the
+# first time on a laptop, with the model of the engine in vendor/. The dump has English and French only, so `wp foehn migrate` adds the
+# language first, as the deploy does. `--no-translate` skips both: CI does that, and
+# tests the translation in its own step. A translation that fails does not fail the
+# restore: the site works in English and in French, and the same command goes on from
+# where it stopped.
+#
 # Whatever the URL of the site the dump came from, the site is served at whatever
 # this ddev configuration answers on, so both `.env` and the database are moved onto
 # it first.
@@ -26,6 +36,17 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+translate=1
+for argument in "$@"; do
+	case "$argument" in
+	--no-translate) translate=0 ;;
+	*)
+		printf 'Unknown option: %s\nUsage: ./database/restore.sh [--no-translate]\n' "$argument" >&2
+		exit 2
+		;;
+	esac
+done
 
 dump="database/demo.sql.gz"
 
@@ -53,7 +74,9 @@ if ! grep -qx "WP_HOME=$primary" .env; then
 	printf '✓ WP_HOME set to %s\n' "$primary"
 fi
 
+imported=0
 if [ -f "$dump" ]; then
+	imported=1
 	printf '→ importing %s\n' "$dump"
 	ddev import-db --file="$dump" >/dev/null
 	printf '✓ database imported\n'
@@ -75,6 +98,25 @@ ddev exec 'cd /var/www/html && wp eval-file database/fix-urls.php'
 # The bucket is not in the repository, so the originals are copied back to whatever
 # path each attachment claims and the sub-sizes are rebuilt from them.
 ddev exec 'cd /var/www/html && wp eval-file database/restore-media.php'
+
+if [ "$translate" = 1 ]; then
+	# A dump has the languages of the release that made it. The migrations of the
+	# release add what is missing: German, and French for an older dump. A site seeded
+	# from scratch has all of them already, so it needs no migration.
+	if [ "$imported" = 1 ]; then
+		ddev exec 'cd /var/www/html && wp foehn migrate' >/dev/null
+		printf '✓ migrations run\n'
+	fi
+
+	printf '→ translating into German, which takes about 30 seconds the first time\n'
+	started=$SECONDS
+	# A failed translation is a warning. The site is complete in English and in French.
+	if ddev exec 'cd /var/www/html && wp foehn-translate run --time-limit=0'; then
+		printf '✓ German translated in %s s\n' "$((SECONDS - started))"
+	else
+		printf '! the translation did not finish: run "ddev exec wp foehn-translate run" to go on\n' >&2
+	fi
+fi
 
 # Registered rules do nothing until WordPress has flushed them once, and a freshly
 # imported database has whatever the dump's site had.

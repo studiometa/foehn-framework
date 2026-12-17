@@ -108,7 +108,7 @@ The shape follows `MigratesUp` of `tempest/database`: a name with the date first
 
 ## The demo
 
-The [demo](/guide/demo) has two migrations.
+The [demo](/guide/demo) has three migrations.
 
 `Demo\Migrations\AddFrenchTranslation` (`2026-12-01_add_french_translation`) brings a site seeded by an earlier release to the French translation of the demo:
 
@@ -117,6 +117,8 @@ The [demo](/guide/demo) has two migrations.
 3. It deletes the `rewrite_rules` option. Polylang reads the post types it translates at `init`, before the seeders changed that list, so rules built in the same process have no `/fr/` for a single project. WordPress builds the rules again on the next request.
 
 `Demo\Migrations\MeasurePlaceholderColors` (`2026-12-02_measure_placeholder_colors`) dispatches one [job](/guide/jobs) for each image that has no placeholder color yet. A hook measures the color of each new upload, but it does not see the images uploaded before it existed. The jobs then run on the next cron passes, so the deploy does not wait for them. A second run finds every color measured, and dispatches nothing.
+
+`Demo\Migrations\AddGermanLanguage` (`2026-12-16_add_german_language`) adds German to a site that has English and French. German is a [machine translation](/guide/translate), so the migration only adds the language, with `LanguageSeeder::addLanguages()`, and deletes the `rewrite_rules` option for the rules of `/de/`. It changes no content, and a second run changes nothing. `wp foehn-translate run` writes the German content after it: the deploy script runs it.
 
 The demo site was seeded once. It gets the content of a new release through the migrations of the deploy.
 

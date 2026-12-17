@@ -918,10 +918,17 @@ if (!function_exists('get_post_types')) {
     /**
      * Core's public post types, and the ones a test adds to
      * $GLOBALS['wp_stub_public_post_types'], keyed by name as WordPress gives them.
+     *
+     * A call without `public` also gives the types that are not public: the ones a test adds to
+     * $GLOBALS['wp_stub_private_post_types'], and the internal `revision` and `nav_menu_item`.
      */
     function get_post_types(array|string $args = [], string $output = 'names', string $operator = 'and'): array
     {
         $types = ['post', 'page', 'attachment', ...($GLOBALS['wp_stub_public_post_types'] ?? [])];
+
+        if (!is_array($args) || ($args['public'] ?? null) !== true && !array_key_exists('show_ui', $args)) {
+            $types = [...$types, 'revision', 'nav_menu_item', ...($GLOBALS['wp_stub_private_post_types'] ?? [])];
+        }
 
         return array_combine($types, $types);
     }

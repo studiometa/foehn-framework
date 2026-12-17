@@ -173,6 +173,14 @@ it('translates the singular and the plural of a plural string, and fills the for
     expect($result->messages)->toBe(['%d cat' => "[fr] %d cat\0[fr] %d cats"]);
 });
 
+it('keeps a plural string whose singular and plural are the same text', function () {
+    $translator = recordingTranslator();
+    $result = ($this->translate)([new ExtractedString('%d series', '%d series')], $translator);
+
+    expect($result->messages)->toBe(['%d series' => "[fr] %d series\0[fr] %d series"]);
+    expect($translator->calls[0][0])->toBe(['%d series']);
+});
+
 it('fills every extra form of a language with more forms with the plural', function () {
     $this->language = new TargetLanguage('ru', 'ru_RU', 'en-ru', 'fake');
     $result = ($this->translate)([new ExtractedString('%d cat', '%d cats')], new FakeTranslator(), ['headers' => [], 'entries' => []]);
