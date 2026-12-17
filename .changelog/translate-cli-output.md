@@ -13,3 +13,4 @@
 
 - `wp foehn-translate run --language=de` translates only German. Before, it translated each language of the config.
 - A translation that Føhn never wrote is counted as "not managed by Føhn", not as "edited by a person".
+- `--retranslate` never translates again a translation that Føhn did not write. It skips it and says so. It translates again only a translation that a person changed.

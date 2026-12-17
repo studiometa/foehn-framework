@@ -155,14 +155,18 @@ final readonly class TermTranslator
         }
 
         if ($status->isHuman()) {
+            // Only a translation that Føhn wrote and a person changed can be translated again. Føhn never
+            // overwrites a translation that it did not write (unmanaged).
+            $again = $retranslate && $status === Status::Edited;
+
             // What a person wrote teaches the memory, so the next translation of the same texts keeps it.
             $edited = $this->translation($source, $language->code);
 
-            if ($edited !== null && ($retranslate || $this->review($edited, $source) !== null)) {
+            if ($edited !== null && ($again || $this->review($edited, $source) !== null)) {
                 $this->learn($source, $edited, $segments->harvest);
             }
 
-            if (!$retranslate) {
+            if (!$again) {
                 return Outcome::leftAlone($status);
             }
         }

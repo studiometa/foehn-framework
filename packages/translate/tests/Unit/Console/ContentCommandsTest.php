@@ -124,6 +124,19 @@ describe('ContentCommand', function () {
         expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 0 failed.']);
     });
 
+    it('warns that --retranslate skips a translation that Føhn did not write', function () {
+        commandPost(100);
+        $GLOBALS['pll_stub_post_translations'][1] = $GLOBALS['pll_stub_post_translations'][100] = ['en' => 1, 'fr' => 100];
+
+        ($this->content)($this->config, ['retranslate' => true, 'ids' => '1', 'language' => 'fr']);
+
+        expect(wp_stub_get_calls('wp_update_post'))->toBe([]);
+        expect(translateCliMessages('warning'))->toBe([
+            '1 translation(s) were not written by Føhn. --retranslate never overwrites them: it translates again only the ones that a person changed.',
+        ]);
+        expect(translateCliMessages('success'))->toBe(['0 created, 0 updated, 0 up to date, 0 edited by a person, 1 not managed by Føhn, 0 failed.']);
+    });
+
     it('says posts in the plural', function () {
         $GLOBALS['wp_stub_get_posts'] = [$this->source, commandPost(3)];
 
@@ -469,6 +482,17 @@ describe('TermsCommand', function () {
 
         expect(translateCliMessages('error'))->toBe([]);
         expect(translateCliMessages('success'))->toBe(['1 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 0 failed.']);
+    });
+
+    it('warns that --retranslate skips a translation that Føhn did not write', function () {
+        $GLOBALS['pll_stub_term_translations'][5] = ['en' => 5, 'fr' => 100];
+
+        ($this->terms)($this->config, ['retranslate' => true, 'ids' => '5', 'language' => 'fr']);
+
+        expect(wp_stub_get_calls('wp_update_term'))->toBe([]);
+        expect(translateCliMessages('warning'))->toBe([
+            '1 translation(s) were not written by Føhn. --retranslate never overwrites them: it translates again only the ones that a person changed.',
+        ]);
     });
 
     it('warns when the config has no language', function () {

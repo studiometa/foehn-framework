@@ -129,6 +129,13 @@ final readonly class TermsCommand implements CliCommandInterface
             return;
         }
 
+        if ($retranslate && $report->unmanaged > 0) {
+            $this->cli->warning(sprintf(
+                '%d translation(s) were not written by Føhn. --retranslate never overwrites them: it translates again only the ones that a person changed.',
+                $report->unmanaged,
+            ));
+        }
+
         $this->cli->success($report->summary());
     }
 }
