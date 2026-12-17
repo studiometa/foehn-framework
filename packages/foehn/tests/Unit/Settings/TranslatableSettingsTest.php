@@ -117,6 +117,13 @@ describe('Settings, translatable settings for a machine translation', function (
         expect($GLOBALS['wp_stub_options']['tagline'])->toBe('Hello');
     });
 
+    it('runs the sanitiser of the setting on the translation it stores', function () {
+        add_filter('sanitize_option_tagline_de', static fn(mixed $value): string => strtoupper((string) $value));
+
+        expect(Settings::store('tagline', 'de', 'Hallo'))->toBeTrue();
+        expect($GLOBALS['wp_stub_options']['tagline_de'])->toBe('HALLO');
+    });
+
     it('does not store the translation of a setting that is not translatable', function () {
         expect(Settings::store('phone', 'de', '0304'))->toBeFalse();
         expect(Settings::store('unknown', 'de', 'x'))->toBeFalse();
