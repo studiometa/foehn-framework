@@ -15,7 +15,7 @@ final readonly class Typography
 {
     private const string TOKENS = '/(<!--.*?-->|<\/?[a-zA-Z](?:"[^"]*"|\'[^\']*\'|[^>"\'])*+>)/s';
 
-    private const string RAW_TAGS = '/^<(script|style|code|pre|textarea)\b/i';
+    private const string RAW_TAGS = '/^<(script|style|code|pre|kbd|samp|textarea)\b/i';
 
     public function __construct(
         private ?Rule $rule = null,

@@ -1,7 +1,7 @@
 ### Changed
 
 - A custom menu link to a page of the site is left out of a translated menu when the page has no published translation, as a menu item that points to the page is. The menu has the item again when the translation is published.
-- The French typography turns the apostrophe into the typographic apostrophe (U+2019).
+- The French typography turns the apostrophe into the typographic apostrophe (U+2019), but never in `code`, `pre`, `kbd`, `samp`, `script` and `style`.
 
 ### Fixed
 

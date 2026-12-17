@@ -14,6 +14,7 @@ namespace Studiometa\Foehn\Translate\Typography;
  * A mark changes only when it ends a word: it is followed by a space, by a closing mark or by the end of
  * the text. So a URL, a time like `10:30`, an entity, a placeholder like `%s` or `{name}` stays as it is.
  * The same holds for the apostrophe, so a quote at the start of a word (`'word'`) is not changed.
+ * The content of `script`, `style`, `code`, `pre`, `kbd`, `samp` and `textarea` is code: it stays as it is.
  */
 final readonly class FrenchRule implements Rule
 {
@@ -25,7 +26,29 @@ final readonly class FrenchRule implements Rule
 
     private const string KEEP = '&#?\w+;|https?:\/\/[^\s<>"]+|mailto:\S+|%(?:\d+\$)?[-+ 0#]*\d*(?:\.\d+)?[a-zA-Z%]|\{\{.*?\}\}|%?\{[^{}\s]*\}';
 
+    /**
+     * The elements whose content is code or preformatted text, so the rule does not change it.
+     */
+    private const string RAW = '/(<(script|style|code|pre|kbd|samp|textarea)\b[^>]*>.*?<\/\2\s*>)/is';
+
     public function apply(string $text): string
+    {
+        // With the two groups of RAW, the parts are: text, element, tag name, text, element, tag name...
+        $parts = (array) preg_split(self::RAW, $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $result = '';
+
+        foreach ($parts as $index => $part) {
+            $result .= match ($index % 3) {
+                0 => $this->text((string) $part),
+                1 => (string) $part,
+                default => '',
+            };
+        }
+
+        return $result;
+    }
+
+    private function text(string $text): string
     {
         $text = (string) preg_replace_callback(
             '/(?<keep>'
