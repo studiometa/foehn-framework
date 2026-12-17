@@ -34,6 +34,36 @@ final readonly class MenuMapper
      */
     public function plan(WP_Term $menu, string $code): array
     {
+        [$items, $mapped, $kept] = $this->resolve($menu, $code);
+        $index = array_flip($kept);
+        $plan = [];
+
+        foreach ($kept as $id) {
+            $plan[] = $mapped[$id]?->withParent($index[$items[$id]->parent] ?? -1);
+        }
+
+        return array_values(array_filter($plan));
+    }
+
+    /**
+     * The items of the source menu that the plan leaves out: the target of the item, or of one of its parents, has no
+     * published translation. A person may want to publish that translation.
+     *
+     * @return list<MenuItem>
+     */
+    public function leftOut(WP_Term $menu, string $code): array
+    {
+        [$items, , $kept] = $this->resolve($menu, $code);
+
+        return array_values(array_filter($items, static fn(MenuItem $item): bool => !in_array($item->id, $kept, true)));
+    }
+
+    /**
+     * @return array{array<int, MenuItem>, array<int, MenuItem|null>, list<int>} The items of the source menu, the
+     *     items as they are in the language, and the ids of the items that are in the plan.
+     */
+    private function resolve(WP_Term $menu, string $code): array
+    {
         $items = [];
         $mapped = [];
 
@@ -47,14 +77,8 @@ final readonly class MenuMapper
             $items,
             $mapped,
         )));
-        $index = array_flip($kept);
-        $plan = [];
 
-        foreach ($kept as $id) {
-            $plan[] = $mapped[$id]?->withParent($index[$items[$id]->parent] ?? -1);
-        }
-
-        return array_values(array_filter($plan));
+        return [$items, $mapped, $kept];
     }
 
     /**

@@ -14,6 +14,8 @@ enum Outcome: string
     /** The translation was fine, and it got the terms that it lacked. */
     case Completed = 'completed';
     case UpToDate = 'up to date';
+    /** There was nothing to write: a menu with no item that can be translated. */
+    case Skipped = 'skipped';
     /** Føhn wrote the translation, and a person changed it since. */
     case Edited = 'edited by a person';
     /** Føhn never wrote the translation. */

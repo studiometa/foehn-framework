@@ -34,6 +34,14 @@ final readonly class ItemLabel
     }
 
     /**
+     * A text for one line of the output: on one line, and not longer than 60 characters.
+     */
+    public static function short(string $text): string
+    {
+        return mb_strimwidth(trim((string) preg_replace('/\s+/u', ' ', $text)), 0, 60, '…');
+    }
+
+    /**
      * A title and a type for a line: `"About" (page)`. A long title is cut.
      */
     public static function detail(string $title, string $type = ''): string

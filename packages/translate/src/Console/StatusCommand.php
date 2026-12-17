@@ -12,6 +12,7 @@ use Studiometa\Foehn\Translate\Config\TranslationConfig;
 use Studiometa\Foehn\Translate\Content\Status;
 use Studiometa\Foehn\Translate\Hooks\HooksCheck;
 use Studiometa\Foehn\Translate\Review\ReviewItems;
+use Studiometa\Foehn\Translate\Run\ItemLabel;
 use Studiometa\Foehn\Translate\Run\TranslationRun;
 
 #[AsCliCommand(
@@ -21,7 +22,9 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
         ## DESCRIPTION
 
         Counts the published posts and the terms of the source language by status in each language of
-        TranslationConfig, and lists the ids of the outdated posts and terms. The terms are counted by taxonomy. The
+        TranslationConfig, and lists the ids of the outdated posts and terms. It also lists the texts that stay in the
+        source language, because the translation of the engine lost a placeholder or changed a tag: a person writes
+        their translation, in the review screen or in the translation memory. The terms are counted by taxonomy. The
         options (the strings of Polylang and the translatable settings) are counted by kind. The menus are listed by theme location and language, with their status. They need Polylang.
 
         untranslated: there is no translation. translated: the translation is as the machine wrote it, and
@@ -59,6 +62,9 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
 )]
 final readonly class StatusCommand implements CliCommandInterface
 {
+    /** The most texts that the command names for a language. */
+    private const int KEPT_LINES = 50;
+
     public function __construct(
         private WpCli $cli,
         private TranslationConfig $config,
@@ -150,6 +156,40 @@ final readonly class StatusCommand implements CliCommandInterface
 
         if ($showMenus) {
             $this->menus($menuStatuses);
+        }
+
+        // The whole view only: a view of one post type or one taxonomy is about that content.
+        if (($assocArgs['post-type'] ?? null) === null && ($assocArgs['taxonomy'] ?? null) === null) {
+            $this->kept($this->run->keptInSource($targets));
+        }
+    }
+
+    /**
+     * Name the texts that stay in the source language, so that a person can write their translation.
+     *
+     * @param array<string, list<array{source: string, translation: string, reason: string}>> $kept
+     */
+    private function kept(array $kept): void
+    {
+        foreach ($kept as $code => $texts) {
+            if ($texts === []) {
+                continue;
+            }
+
+            $this->cli->log(sprintf(
+                '%s: %d text%s kept in the source language, because the translation of the engine failed the checks. Write their translation, or change the source text.',
+                $code,
+                count($texts),
+                count($texts) === 1 ? '' : 's',
+            ));
+
+            foreach (array_slice($texts, 0, self::KEPT_LINES) as $text) {
+                $this->cli->log(sprintf('  "%s" (%s)', ItemLabel::short($text['source']), $text['reason']));
+            }
+
+            if (count($texts) > self::KEPT_LINES) {
+                $this->cli->log(sprintf('  and %d more.', count($texts) - self::KEPT_LINES));
+            }
         }
     }
 

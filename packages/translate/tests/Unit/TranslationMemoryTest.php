@@ -19,6 +19,21 @@ it('has no translation at first', function () {
     expect($this->memory->getMany('en', 'fr', Format::Text, ['Hello']))->toBe([]);
 });
 
+it('keeps the translation of a source text that has only digits', function () {
+    $this->memory->put('en', 'fr', Format::Text, '2024', 'deux mille vingt-quatre', 'fake', '1');
+    $this->memory->putMany('en', 'fr', Format::Text, ['10' => 'dix', 'Hello' => 'Bonjour'], 'fake', '1');
+
+    $memory = new TranslationMemory($this->directory . '/foehn-translate');
+
+    expect($memory->getMany('en', 'fr', Format::Text, ['2024', '10', 'Hello']))->toBe([
+        2024 => 'deux mille vingt-quatre',
+        10 => 'dix',
+        'Hello' => 'Bonjour',
+    ]);
+    expect($memory->get('en', 'fr', Format::Text, '2024'))->toBe('deux mille vingt-quatre');
+    expect($memory->getEntries('en', 'fr', Format::Text, ['10']))->toBe([10 => ['dix', 'fake']]);
+});
+
 it('keeps translations in one file for each pair, keyed by the hash of the format and the source', function () {
     $this->memory->put('en', 'fr', Format::Text, 'Hello', 'Bonjour', 'fake', '1');
 

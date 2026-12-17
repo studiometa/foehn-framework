@@ -6,6 +6,7 @@ use Studiometa\Foehn\Translate\Config\TargetLanguage;
 use Studiometa\Foehn\Translate\Content\SegmentTranslator;
 use Studiometa\Foehn\Translate\Exceptions\IncompleteException;
 use Studiometa\Foehn\Translate\Format;
+use Studiometa\Foehn\Translate\Memory\KeptInSource;
 use Studiometa\Foehn\Translate\Memory\TranslationMemory;
 use Studiometa\Foehn\Translate\Run\Budget;
 use Studiometa\Foehn\Translate\Tests\Support\RecordingTranslator;
@@ -93,6 +94,30 @@ describe('SegmentTranslator', function () {
         expect($found['text'])->toBe(['Fine' => 'ok']);
         expect($segments->rejected)->toBe(1);
         expect($this->memory->get('en', 'fr', Format::Text, 'By %s'))->toBeNull();
+    });
+
+    it('lists the rejected segments, and keeps them for the status command', function () {
+        $engine = new RecordingTranslator(static fn(string $text): string => str_contains($text, '<p>') ? $text : (str_contains($text, '[[') ? 'sans' : 'ok'));
+        $kept = new KeptInSource($this->directory);
+        $segments = new SegmentTranslator($this->memory, $engine, $this->language, Budget::unlimited(), kept: $kept);
+
+        $segments->translate([[Format::Text, 'Hello {name}'], [Format::Html, '<p>Fine</p>']]);
+
+        expect($segments->keptInSource)->toBe([
+            ['source' => 'Hello {name}', 'translation' => 'sans', 'reason' => 'a placeholder is lost'],
+        ]);
+        expect($kept->pending($this->memory, 'en', 'fr'))->toBe($segments->keptInSource);
+    });
+
+    it('keeps a {name} placeholder out of the engine, and puts it back', function () {
+        $engine = new RecordingTranslator(static fn(string $text): string => str_replace('Hello', 'Bonjour', $text));
+        $segments = new SegmentTranslator($this->memory, $engine, $this->language, Budget::unlimited());
+
+        $found = $segments->translate([[Format::Text, 'Hello {name}, you have %1$s posts']]);
+
+        expect($engine->calls[0][0])->toBe(['Hello [[1]], you have [[2]] posts']);
+        expect($found['text']['Hello {name}, you have %1$s posts'])->toBe('Bonjour {name}, you have %1$s posts');
+        expect($segments->keptInSource)->toBe([]);
     });
 
     it('is incomplete when the budget is spent', function () {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Translate\Wpml;
 
+use Closure;
 use Studiometa\Foehn\Translations\TranslationMode;
 use Throwable;
 
@@ -100,6 +101,40 @@ final class AcfDeclarations
     }
 
     /**
+     * The declarations of the field groups that the ACF registry has, with their fields: the groups that classes
+     * declare, the groups that the editor of ACF saves, and the groups that a plugin or a theme registers in code.
+     *
+     * @param list<array<string, mixed>> $groups The result of `acf_get_field_groups()`.
+     * @param Closure(array<string, mixed>): array<array-key, mixed> $fields `acf_get_fields()`.
+     *
+     * @return list<Declaration>
+     */
+    public function readRegistry(array $groups, Closure $fields): array
+    {
+        $declarations = [];
+
+        foreach ($groups as $group) {
+            $location = $group['location'] ?? [];
+            $objectType = self::objectType(is_array($location) ? $location : []);
+
+            if ($objectType === null) {
+                continue;
+            }
+
+            $name = (string) ($group['title'] ?? $group['key'] ?? '');
+            $default = TranslationMode::fromSetting($group['translation'] ?? null);
+
+            $list = $fields($group);
+            $declarations = [
+                ...$declarations,
+                ...$this->walk($list, $objectType, '', false, $default, 'ACF field group "' . $name . '"'),
+            ];
+        }
+
+        return $declarations;
+    }
+
+    /**
      * @param array<array-key, mixed> $fields
      * @param 'post'|'term' $objectType
      *
@@ -124,7 +159,10 @@ final class AcfDeclarations
             }
 
             /** @var array<string, mixed> $field */
-            $mode = TranslationMode::fromSetting($field['translation'] ?? null) ?? $inherit;
+            $mode =
+                TranslationMode::fromSetting($field['translation'] ?? null)
+                ?? TranslationMode::fromWpmlPreference($field['wpml_cf_preferences'] ?? null)
+                ?? $inherit;
             $key = $prefix . $name;
             $children = is_array($field['sub_fields'] ?? null) ? $field['sub_fields'] : [];
 

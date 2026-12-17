@@ -28,6 +28,11 @@ final class ContentReport
     public int $failed = 0;
 
     /**
+     * The items that had nothing to write: a menu with no item that can be translated.
+     */
+    public int $skipped = 0;
+
+    /**
      * Whether the run stopped before the last post, because the budget ended or a text had no translation.
      */
     public bool $stopped = false;
@@ -48,6 +53,7 @@ final class ContentReport
         $this->edited += $other->edited;
         $this->unmanaged += $other->unmanaged;
         $this->failed += $other->failed;
+        $this->skipped += $other->skipped;
         $this->stopped = $this->stopped || $other->stopped;
         $this->locked = $this->locked || $other->locked;
     }
@@ -58,13 +64,14 @@ final class ContentReport
     public function summary(): string
     {
         return sprintf(
-            '%d created, %d updated, %d up to date, %d edited by a person, %d not managed by Føhn, %d failed.',
+            '%d created, %d updated, %d up to date, %d edited by a person, %d not managed by Føhn, %d failed%s.',
             $this->created,
             $this->updated,
             $this->upToDate,
             $this->edited,
             $this->unmanaged,
             $this->failed,
+            $this->skipped > 0 ? sprintf(', %d skipped', $this->skipped) : '',
         );
     }
 
