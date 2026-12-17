@@ -14,8 +14,10 @@ use WP_Term;
  *
  * An item that points to a post or a term points to its translation, and an item whose target has no published
  * translation is left out, with its children. A post or a term that has no language is the same in every
- * language. A custom link keeps its URL, unless it points to the home page, to a page that has a translation, or
- * to the archive of a post type: it then points to the page in the language.
+ * language. A custom link keeps its URL, unless it points to the home page, to a page of the site, or to the
+ * archive of a translated post type: it then points to the page in the language. A custom link to a page of the
+ * site that has no published translation is left out, as an item that points to that page would be. The plan
+ * has the item again when the translation is published, so the digest of the plan shows the change.
  */
 final readonly class MenuMapper
 {
@@ -93,9 +95,14 @@ final readonly class MenuMapper
         return match ($item->type) {
             'post_type' => $this->withTarget($item, $this->postTarget($item->objectId, $code)),
             'taxonomy' => $this->withTarget($item, $this->termTarget($item->objectId, $item->object, $code)),
-            'custom' => $item->withUrl($this->url($item->url, $code)),
+            'custom' => $this->withUrl($item, $this->url($item->url, $code)),
             default => $item,
         };
+    }
+
+    private function withUrl(MenuItem $item, ?string $url): ?MenuItem
+    {
+        return $url === null ? null : $item->withUrl($url);
     }
 
     private function withTarget(MenuItem $item, ?int $target): ?MenuItem
@@ -138,12 +145,13 @@ final readonly class MenuMapper
     }
 
     /**
-     * The URL of a custom link in a language.
+     * The URL of a custom link in a language, or null when the link points to a page of the site that has no
+     * published translation.
      *
      * The home page gives the home page of the language (its query and its fragment stay), a page of the site gives its translation, and the archive
      * of a translated post type gives the archive in the language. Another URL stays as it is.
      */
-    private function url(string $url, string $code): string
+    private function url(string $url, string $code): ?string
     {
         $parts = explode('#', $url, 2);
         $base = $parts[0];
@@ -169,7 +177,7 @@ final readonly class MenuMapper
         if ($post instanceof WP_Post) {
             $target = $this->postTarget($post->ID, $code);
 
-            return $target !== null ? (string) get_permalink($target) . $fragment : $url;
+            return $target !== null ? (string) get_permalink($target) . $fragment : null;
         }
 
         return $this->archive($key, $base, $code) . $fragment;

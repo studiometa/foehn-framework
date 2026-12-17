@@ -10,6 +10,8 @@ use Studiometa\Foehn\Translate\Exceptions\TranslatorException;
 use Studiometa\Foehn\Translate\Format;
 use Studiometa\Foehn\Translate\Memory\TranslationMemory;
 use Studiometa\Foehn\Translate\Typography\Typography;
+use Studiometa\Foehn\Translate\Validation\GuardedTranslation;
+use Studiometa\Foehn\Translate\Validation\Placeholders;
 use Studiometa\Foehn\Translate\Validation\TranslationValidator;
 
 /**
@@ -21,7 +23,10 @@ use Studiometa\Foehn\Translate\Validation\TranslationValidator;
  * A plural string is two texts for the translator: the singular and the plural. The translation of
  * the singular fills the first form, and the translation of the plural fills all the others. That is
  * exact for a language with two forms, and a simplification for one with more: the extra forms
- * read as the plural.
+ * read as the plural. A form that has one placeholder goes to the translator with a sample number in its
+ * place (1 for the singular, 2 for the plural), so that the two forms are two phrases that agree
+ * ("1 minute de lecture", "2 minutes de lecture"). Føhn never mixes the languages: when a form has no valid
+ * translation, the whole string stays untranslated, and the rejection is reported.
  */
 final class StringsTranslator
 {
@@ -61,6 +66,9 @@ final class StringsTranslator
         // The texts that no human translation covers, by format.
         $needed = [Format::Text->value => [], Format::Html->value => []];
         $humanCount = 0;
+        $samples = [];
+        /** @var array<string, array{string, string}> $twins The sampled plural text and its placeholder, by text. */
+        $twins = [];
 
         foreach ($strings as $key => $string) {
             if (array_key_exists($key, $shipped['entries'])) {
@@ -69,12 +77,26 @@ final class StringsTranslator
                 continue;
             }
 
-            foreach ([$string->singular, $string->plural] as $text) {
+            foreach ([$string->singular, $string->plural] as $form => $text) {
                 if ($text === null) {
                     continue;
                 }
 
                 $needed[Format::of($text)->value][$text] = true;
+
+                if ($string->plural === null) {
+                    continue;
+                }
+
+                $samples[$text] ??= $form + 1;
+
+                // Two forms with one text cannot have two translations: the plural form is a text of its own.
+                $twin = $form === 1 && $text === $string->singular ? Placeholders::sample($text, 2) : null;
+
+                if ($twin !== null) {
+                    $needed[Format::of($twin[0])->value][$twin[0]] = true;
+                    $twins[$text] = $twin;
+                }
             }
         }
 
@@ -85,7 +107,7 @@ final class StringsTranslator
             $found[$format] = $this->memory->getMany($from, $to, Format::from($format), self::texts($set));
         }
 
-        $remembered = $this->covered($strings, $shipped['entries'], $found, 2);
+        $remembered = $this->covered($strings, $shipped['entries'], $found, 2, $twins);
         $rejected = [];
         $timedOut = false;
 
@@ -105,34 +127,16 @@ final class StringsTranslator
                         break 2;
                     }
 
-                    $translations = $translator->translate($batch, $from, $to, Format::from($format));
-
-                    if (count($translations) !== count($batch)) {
-                        throw new TranslatorException(sprintf(
-                            'The translator gave %d translations for %d texts.',
-                            count($translations),
-                            count($batch),
-                        ));
-                    }
-
-                    $valid = [];
-
-                    foreach ($batch as $position => $source) {
-                        $problem = $this->validator->problem($source, $translations[$position]);
-
-                        if ($problem !== null) {
-                            $rejected[] = [
-                                'source' => $source,
-                                'translation' => $translations[$position],
-                                'reason' => $problem,
-                            ];
-
-                            continue;
-                        }
-
-                        $valid[$source] = $translations[$position];
-                        $found[$format][$source] = $translations[$position];
-                    }
+                    $result = new GuardedTranslation($translator, $this->validator)->translate(
+                        $batch,
+                        $from,
+                        $to,
+                        Format::from($format),
+                        $samples,
+                    );
+                    $valid = $result['valid'];
+                    $rejected = [...$rejected, ...$result['rejected']];
+                    $found[$format] = array_replace($found[$format], $valid);
 
                     $this->memory->putMany(
                         $from,
@@ -158,10 +162,15 @@ final class StringsTranslator
                 continue;
             }
 
-            $message = $this->message($string, $found, $forms);
+            $message = $this->message($string, $found, $forms, $twins);
 
             if ($message === null) {
                 $untranslated++;
+                $lost = $this->lostTwin($string, $found, $twins);
+
+                if ($lost !== null) {
+                    $rejected[] = $lost;
+                }
 
                 continue;
             }
@@ -207,13 +216,14 @@ final class StringsTranslator
      * @param array<string, ExtractedString> $strings
      * @param array<string, string> $shipped
      * @param array<string, array<string, string>> $found
+     * @param array<string, array{string, string}> $twins
      */
-    private function covered(array $strings, array $shipped, array $found, int $forms): int
+    private function covered(array $strings, array $shipped, array $found, int $forms, array $twins): int
     {
         $count = 0;
 
         foreach ($strings as $key => $string) {
-            if (!(!array_key_exists($key, $shipped) && $this->message($string, $found, $forms) !== null)) {
+            if (!(!array_key_exists($key, $shipped) && $this->message($string, $found, $forms, $twins) !== null)) {
                 continue;
             }
 
@@ -224,12 +234,56 @@ final class StringsTranslator
     }
 
     /**
+     * The plural form of a string whose two forms are one text: the translation of the text with the number 2, with
+     * the placeholder back. Null when there is none, or when the number is lost.
+     *
+     * @param array<string, array<string, string>> $found
+     * @param array<string, array{string, string}> $twins
+     */
+    private function twin(string $text, array $found, array $twins): ?string
+    {
+        [$sampled, $placeholder] = $twins[$text];
+        $translation = $found[Format::of($sampled)->value][$sampled] ?? null;
+
+        return $translation === null ? null : Placeholders::unsample($translation, $placeholder, 2);
+    }
+
+    /**
+     * The rejection of a plural form that has a translation, whose number is lost. Null for any other string.
+     *
+     * @param array<string, array<string, string>> $found
+     * @param array<string, array{string, string}> $twins
+     *
+     * @return array{source: string, translation: string, reason: string}|null
+     */
+    private function lostTwin(ExtractedString $string, array $found, array $twins): ?array
+    {
+        if (
+            $string->plural === null
+            || $string->plural !== $string->singular
+            || !array_key_exists($string->plural, $twins)
+        ) {
+            return null;
+        }
+
+        $sampled = $twins[$string->plural][0];
+        $translation = $found[Format::of($sampled)->value][$sampled] ?? null;
+
+        if ($translation === null || $this->twin($string->plural, $found, $twins) !== null) {
+            return null;
+        }
+
+        return ['source' => $sampled, 'translation' => $translation, 'reason' => 'the number of the sample is lost'];
+    }
+
+    /**
      * The message of a string: its translation, or the forms of a plural joined with NUL. Null when a text
      * of the string has no translation.
      *
      * @param array<string, array<string, string>> $found
+     * @param array<string, array{string, string}> $twins
      */
-    private function message(ExtractedString $string, array $found, int $forms): ?string
+    private function message(ExtractedString $string, array $found, int $forms, array $twins): ?string
     {
         $singular = $found[Format::of($string->singular)->value][$string->singular] ?? null;
 
@@ -242,6 +296,10 @@ final class StringsTranslator
         }
 
         $plural = $found[Format::of($string->plural)->value][$string->plural] ?? null;
+
+        if (array_key_exists($string->plural, $twins) && $string->plural === $string->singular) {
+            $plural = $this->twin($string->plural, $found, $twins);
+        }
 
         if ($plural === null) {
             return null;

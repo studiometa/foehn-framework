@@ -17,10 +17,34 @@ describe('FrenchRule', function () {
         expect($rule->apply('Heure :'))->toBe("Heure\u{00A0}:");
     });
 
+    it('turns the apostrophe after a letter or a digit into the typographic apostrophe', function () {
+        $rule = new FrenchRule();
+
+        expect($rule->apply("L'image d'aujourd'hui, c'est l'an 2000'"))->toBe("L’image d’aujourd’hui, c’est l’an 2000’");
+        expect($rule->apply("Un mot 'entre guillemets' ici"))->toBe("Un mot 'entre guillemets’ ici");
+    });
+
+    it('keeps the apostrophe of URLs, entities, placeholders and when it is not after a letter', function () {
+        $rule = new FrenchRule();
+
+        expect($rule->apply("Voir https://example.com/l'a ici"))->toBe("Voir https://example.com/l'a ici");
+        expect($rule->apply("Tom &#039;s {name}'"))->toBe("Tom &#039;s {name}'");
+        expect($rule->apply("'début"))->toBe("'début");
+    });
+
     it('puts no-break spaces inside the guillemets', function () {
         $rule = new FrenchRule();
 
         expect($rule->apply('Il dit «bonjour» puis « salut ».'))->toBe("Il dit «\u{00A0}bonjour\u{00A0}» puis «\u{00A0}salut\u{00A0}».");
+    });
+
+    it('keeps the content of code elements as it is', function () {
+        $rule = new FrenchRule();
+        $html = "Mon l'ami ! <code>l'amour ? a : b</code> et <PRE class=\"x\">l'eau !\n« x »</PRE><kbd>l'a</kbd><samp>l'a</samp> l'été <script>var a = 'l'b;</script><style>a:b{}</style>";
+
+        expect($rule->apply($html))->toBe(
+            "Mon l\u{2019}ami\u{202F}! <code>l'amour ? a : b</code> et <PRE class=\"x\">l'eau !\n« x »</PRE><kbd>l'a</kbd><samp>l'a</samp> l\u{2019}été <script>var a = 'l'b;</script><style>a:b{}</style>",
+        );
     });
 
     it('is idempotent', function () {
@@ -83,6 +107,12 @@ describe('Typography', function () {
 
         expect(Typography::for('fr')->apply($html))->toBe(
             "<code>a ? b</code ><p>Oui\u{202F}!</p><PRE>a ! b</pre\n><p>Non\u{202F}?</p>",
+        );
+    });
+
+    it('skips the content of kbd and samp', function () {
+        expect(Typography::for('fr')->apply("<kbd>l'a ?</kbd> l'a ?<samp>l'a !</samp>"))->toBe(
+            "<kbd>l'a ?</kbd> l\u{2019}a\u{202F}?<samp>l'a !</samp>",
         );
     });
 
