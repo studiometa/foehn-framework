@@ -281,15 +281,30 @@ describe('ContentTranslator', function () {
             expect($GLOBALS['wp_stub_post_meta'][2]['location'])->toBe('[fr] Kyoto');
         });
 
-        it('forgets the fields of the digest when the source has none left', function () {
+        it('keeps a field in the digest when the source has no value for it any more', function () {
             $translator = ($this->translator)($this->multilingual);
             $translator->translate($this->source, $this->language, ($this->segments)());
             $GLOBALS['wp_stub_post_meta'][1]['location'] = '';
 
             $translator->translate($this->source, $this->language, ($this->segments)());
 
-            expect($GLOBALS['wp_stub_post_meta'][2])->not->toHaveKey(ContentMeta::FIELDS);
+            expect($GLOBALS['wp_stub_post_meta'][2][ContentMeta::FIELDS])->toBe('["location"]');
             expect($translator->status($this->source, 'fr'))->toBe(Status::Translated);
+        });
+
+        it('is edited when a person fills in a field that the engine left empty or unchanged', function () {
+            add_filter('pll_post_metas_to_export', static fn(array $keys): array => [...$keys, 'phone' => 1]);
+            $GLOBALS['wp_stub_post_meta'][1]['location'] = '';
+            $GLOBALS['wp_stub_post_meta'][1]['phone'] = '+81 6 1234 5678';
+            $translator = ($this->translator)($this->multilingual);
+            $translator->translate($this->source, $this->language, ($this->segments)());
+
+            expect($GLOBALS['wp_stub_post_meta'][2][ContentMeta::FIELDS])->toBe('["location","phone"]');
+            expect($translator->status($this->source, 'fr'))->toBe(Status::Translated);
+
+            $GLOBALS['wp_stub_post_meta'][2]['location'] = 'Osaka';
+
+            expect($translator->status($this->source, 'fr'))->toBe(Status::Edited);
         });
 
         it('does not see as edited a translation that has the digest of the previous version', function () {
