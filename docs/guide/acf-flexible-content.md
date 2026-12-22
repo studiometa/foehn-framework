@@ -183,6 +183,18 @@ ACF stores the layout name in each row (`acf_fc_layout`), and the values under t
 - **Change the `name` of a layout**: the rows of the old name are lost. ACF does not show them, and `flexible()` skips them. Keep the name, and change the `title` to change what the editor sees.
 - **An `#[AsAcfLayout]` and an `#[AsAcfBlock]` with the same name**: the `#[AsAcfLayout]` class renders the rows.
 
+## Translate the layouts
+
+A flexible content field has a translation mode of its own, and so has each field of a layout. The mode of the field is for the structure: `TranslationMode::Translate` mirrors the rows and the layouts of the source in each translation, and `TranslationMode::TranslateOnce` copies and translates them when the translation is created, and then leaves them to the translation. See [Repeaters and flexible content](/guide/translate#repeaters-and-flexible-content).
+
+```php
+$fields
+    ->addFlexibleContent('sections', ['translation' => TranslationMode::TranslateOnce])
+    ->addLayouts(AcfLayouts::of(HeroBlock::class, QuoteLayout::class));
+```
+
+The fields of a layout declare their own mode with the `translation` setting, as any other ACF field.
+
 ## Discovery and cache
 
 `AcfLayoutDiscovery` finds the `#[AsAcfLayout]` and `#[AsAcfBlock]` classes on `init`, and keeps the class of each layout name for `flexible()`. It registers nothing with WordPress: the field group that lists the layouts registers the fields. The [discovery cache](./discovery-cache) keeps the layouts as it keeps the other items, so a new layout class needs `wp foehn discovery:generate` where the cache is on.

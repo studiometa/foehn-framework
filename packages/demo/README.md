@@ -139,7 +139,7 @@ The theme strings use the `demo-theme` text domain: `__()` and `_n()` in PHP and
 
 ### German, a machine translation
 
-German is the third language of the site, and nobody wrote it: `studiometa/foehn-translate` translated it with the local engine of `studiometa/foehn-bergamot`, and published it at once. No text leaves the server. English is the source, and French is the translation of a person, which the machine never changes. `theme/app/translation.config.php` is the configuration, and `theme/wpml-config.xml` says which fields are translated and which are copied.
+German is the third language of the site, and nobody wrote it: `studiometa/foehn-translate` translated it with the local engine of `studiometa/foehn-bergamot`, and published it at once. No text leaves the server. English is the source, and French is the translation of a person, which the machine never changes. `theme/app/translation.config.php` is the configuration, and each field says how it is translated (`translation: TranslationMode::Translate`, `Copy` or `TranslateOnce`), and `wp foehn-translate config` writes `theme/wpml-config.xml` from these declarations. `theme/wpml-config.base.xml` holds the keys that no field declares.
 
 What the machine translates: the strings of the theme (written to `WP_LANG_DIR`, as the French file of a person wins over the machine), the terms, the pages, the projects, the journal posts, the testimonials and the venues with their fields, the menus, the tagline and the banner setting. Each German page shows the notice "This page was translated by a machine." in a `<p role="note">`: `templates/layouts/base.twig` prints it when `is_machine_translation(post)` is true.
 

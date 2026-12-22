@@ -12,6 +12,7 @@ require_once __DIR__ . '/Support/term-stubs.php';
 require_once __DIR__ . '/Support/menu-stubs.php';
 require_once __DIR__ . '/Support/strings-stubs.php';
 require_once __DIR__ . '/Support/review-stubs.php';
+require_once __DIR__ . '/Support/declared-fields.php';
 
 /**
  * A discovery runner that holds the given discoveries, as if it had scanned already.

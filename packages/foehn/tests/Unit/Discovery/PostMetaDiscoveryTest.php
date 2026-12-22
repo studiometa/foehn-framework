@@ -21,7 +21,10 @@ use Tests\Fixtures\PostMeta\Product;
 use Tests\Fixtures\PostMeta\RepeatableControl;
 use Tests\Fixtures\PostMeta\SchemalessArray;
 use Tests\Fixtures\PostMeta\SelectWithoutOptions;
+use Tests\Fixtures\PostMeta\TranslatedProduct;
+use Tests\Fixtures\PostMeta\TranslatedUserMeta;
 use Tests\Fixtures\PostMeta\UnknownControl;
+use Studiometa\Foehn\Translations\TranslationMode;
 use Tests\Fixtures\PostTypeFixture;
 
 /**
@@ -37,6 +40,25 @@ function discoveredMeta(string $fixture): array
 }
 
 describe('PostMetaDiscovery', function () {
+    it('keeps the translation mode of a key on the item', function () {
+        $items = discoveredMeta(TranslatedProduct::class);
+
+        expect($items)->toHaveCount(2);
+        expect($items[0]['attribute']->translation)->toBe(TranslationMode::Translate);
+        expect($items[1]['attribute']->translation)->toBeNull();
+    });
+
+    it('reports a translation mode on meta that is not post or term meta', function () {
+        $problems = rejectedProblems(
+            fn(DiscoveryProblems $problems) => new PostMetaDiscovery($problems),
+            TranslatedUserMeta::class,
+        );
+
+        expect($problems)->toHaveCount(1);
+        expect($problems[0]['reason'])->toContain('has no translation');
+        expect($problems[0]['fix'])->toContain('only post meta and term meta');
+    });
+
     it('discovers one item per attribute', function () {
         expect(discoveredMeta(Product::class))->toHaveCount(3);
     });

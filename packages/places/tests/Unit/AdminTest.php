@@ -192,6 +192,19 @@ describe('PlacesHooks', function () {
         expect(wp_stub_get_calls('register_meta'))->toBe([]);
     });
 
+    it('declares the contact keys as copied, when they are on', function () {
+        $fields = ($this->hooks)(new PlacesConfig())->translationFields([['key' => 'other', 'mode' => \Studiometa\Foehn\Translations\TranslationMode::Copy]]);
+
+        expect(array_column($fields, 'key'))->toBe(['other', 'phone', 'email', 'website']);
+        expect($fields[1])->toBe([
+            'key' => 'phone',
+            'mode' => \Studiometa\Foehn\Translations\TranslationMode::Copy,
+            'type' => 'tel',
+            'subtype' => 'place',
+        ]);
+        expect(($this->hooks)(new PlacesConfig(contactFields: false))->translationFields([]))->toBe([]);
+    });
+
     it('answers the option with the config value, and keeps the stored option on save', function () {
         $hooks = ($this->hooks)(new PlacesConfig(accessToken: 'pk.config'));
 

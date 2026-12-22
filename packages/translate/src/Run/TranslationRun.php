@@ -16,6 +16,7 @@ use Studiometa\Foehn\Translate\Content\FoehnBlocks;
 use Studiometa\Foehn\Translate\Content\MenuTranslator;
 use Studiometa\Foehn\Translate\Content\Outcome;
 use Studiometa\Foehn\Translate\Content\PostContent;
+use Studiometa\Foehn\Translate\Content\PostFields;
 use Studiometa\Foehn\Translate\Content\SegmentTranslator;
 use Studiometa\Foehn\Translate\Content\Status;
 use Studiometa\Foehn\Translate\Content\TermTranslator;
@@ -26,6 +27,7 @@ use Studiometa\Foehn\Translate\Exceptions\UnavailableException;
 use Studiometa\Foehn\Translate\Memory\TranslationMemory;
 use Studiometa\Foehn\Translate\Options\OptionsTranslator;
 use Studiometa\Foehn\Translate\Strings\StringsRunner;
+use Studiometa\Foehn\Translate\Wpml\DeclaredFields;
 use WP_Post;
 use WP_Term;
 
@@ -45,6 +47,7 @@ final readonly class TranslationRun
         private TranslationConfig $config,
         private Translators $translators,
         private FoehnBlocks $blocks,
+        private ?DeclaredFields $declared = null,
     ) {}
 
     /**
@@ -208,7 +211,7 @@ final readonly class TranslationRun
     public function termStatuses(array $targets, array $terms): array
     {
         $multilingual = multilingual() ?? throw new InvalidArgumentException('No multilingual plugin is active.');
-        $translator = new TermTranslator($multilingual, null);
+        $translator = new TermTranslator($multilingual, null, PostFields::ofTerms($this->declared));
         $statuses = [];
 
         foreach ($terms as $term) {
@@ -455,7 +458,7 @@ final readonly class TranslationRun
         bool $retranslate = false,
     ): ContentReport {
         $multilingual = multilingual() ?? throw new InvalidArgumentException('No multilingual plugin is active.');
-        $translator = new TermTranslator($multilingual, multilingualWriter());
+        $translator = new TermTranslator($multilingual, multilingualWriter(), PostFields::ofTerms($this->declared));
 
         return $this->translateItems(
             $targets,
@@ -676,6 +679,7 @@ final readonly class TranslationRun
             $multilingual,
             $writer,
             new PostContent(new BlockSegmenter($this->blocks->translatable(...))),
+            PostFields::ofPosts($this->declared),
         );
     }
 

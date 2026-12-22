@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Discovery;
 
+use Studiometa\Foehn\Acf\FieldTranslation;
 use Studiometa\Foehn\Attributes\AsAcfFieldGroup;
 use Studiometa\Foehn\Attributes\AsDiscovery;
 use Studiometa\Foehn\Contracts\AcfFieldGroupInterface;
@@ -124,7 +125,9 @@ final class AcfFieldGroupDiscovery implements Discovery
         }
 
         // Build the field group config
-        $config = $fields->build();
+        /** @var array<string, mixed> $built */
+        $built = $fields->build();
+        $config = FieldTranslation::apply($built, $attribute->translation);
 
         // Override settings from attribute
         $config['title'] = $attribute->title;

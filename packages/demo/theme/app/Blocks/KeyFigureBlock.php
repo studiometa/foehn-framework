@@ -33,8 +33,15 @@ final readonly class KeyFigureBlock implements AcfBlockInterface
     public static function fields(): FieldsBuilder
     {
         $fields = new FieldsBuilder('key_figure');
-        $fields->addText('figure', ['label' => 'Figure', 'instructions' => 'For example 120 or 1 200 km.']);
-        $fields->addText('caption', ['label' => 'What it counts']);
+        // The settings `translation` are strings: this class is an ACF block too, and ACF gets the fields as they are.
+        // The caption is text. The German page gets a translation when it is created, and then owns it (see
+        // PageSectionsFields). The figure, like "1 200 km", is copied with it.
+        $fields->addText('figure', [
+            'label' => 'Figure',
+            'instructions' => 'For example 120 or 1 200 km.',
+            'translation' => 'copy-once',
+        ]);
+        $fields->addText('caption', ['label' => 'What it counts', 'translation' => 'translate-once']);
 
         return $fields;
     }
