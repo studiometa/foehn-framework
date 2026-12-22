@@ -141,6 +141,54 @@ describe('DeclaredFields', function () {
         expect(declaredFields([], [])->all())->toBe([]);
     });
 
+    describe('with the ACF registry', function () {
+        afterEach(function () {
+            unset($GLOBALS['acf_stub_groups'], $GLOBALS['acf_stub_fields']);
+        });
+
+        it('reports the fields that no class declares, with the mode that the field already has', function () {
+            $GLOBALS['acf_stub_groups'] = [
+                ['key' => 'group_a', 'title' => 'Landing', 'location' => [[['param' => 'page_template', 'operator' => '==', 'value' => 'landing.php']]]],
+                ['key' => 'group_b', 'title' => 'Settings', 'location' => [[['param' => 'options_page', 'operator' => '==', 'value' => 'settings']]]],
+            ];
+            $GLOBALS['acf_stub_fields'] = [
+                ['name' => 'hero_title', 'type' => 'text'],
+                ['name' => 'hero_count', 'type' => 'number', 'wpml_cf_preferences' => 1],
+                ['name' => 'press_quote', 'type' => 'text'],
+                ['name' => 'rows', 'type' => 'repeater', 'sub_fields' => [['name' => 'label', 'type' => 'text']]],
+            ];
+            $declared = declaredFields([], [PressFields::class]);
+            $modes = modesOf($declared);
+
+            expect($modes)->toMatchArray([
+                'post:hero_title' => null,
+                'post:hero_count' => 'copy',
+                'post:rows' => null,
+                'post:rows_*_label' => null,
+                // A class declares it: the registry does not give it again, and does not change its mode.
+                'post:press_quote' => 'translate',
+            ]);
+            expect(count(array_filter($declared->all(), static fn($d): bool => $d->key === 'press_quote')))->toBe(1);
+
+            $found = array_values(array_filter($declared->all(), static fn($d): bool => $d->key === 'hero_title'));
+
+            // The group of an options page has no post meta: it is made once, for the group of the page template.
+            expect($found)->toHaveCount(1);
+            expect($found[0]->source)->toBe('ACF field group "Landing", field "hero_title"');
+        });
+
+        it('has no registry without ACF', function () {
+            expect(declaredFields([], [])->all())->toBe([]);
+        });
+
+        it('reads the groups on a taxonomy as term meta, and the translation setting of a field', function () {
+            $GLOBALS['acf_stub_groups'] = [['key' => 'group_t', 'title' => 'Term', 'location' => [[['param' => 'taxonomy', 'operator' => '==', 'value' => 'genre']]]]];
+            $GLOBALS['acf_stub_fields'] = [['name' => 'accent', 'type' => 'text', 'translation' => 'translate']];
+
+            expect(modesOf(declaredFields([], [])))->toBe(['term:accent' => 'translate']);
+        });
+    });
+
     it('has nothing when discovery has nothing', function () {
         expect(new DeclaredFields()->all())->toBe([]);
         expect(declaredFields([], [])->all())->toBe([]);

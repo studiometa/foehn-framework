@@ -15,7 +15,9 @@ use Studiometa\Foehn\Translations\TranslationMode;
  *
  * A post meta has its mode in `#[AsPostMeta(translation: ...)]`. An ACF field has it in its `translation`
  * setting, or in the `translation` of its `#[AsAcfFieldGroup]`: the field groups are read from the classes that
- * discovery found, so the ACF plugin does not have to be active.
+ * discovery found, so the ACF plugin does not have to be active. When ACF is active, its registry is read too, so
+ * that a field that no class declares (an ACF field group saved in the admin, or registered by a plugin) is
+ * known, and shows in the list of the fields that have no mode.
  */
 final class DeclaredFields
 {
@@ -44,7 +46,27 @@ final class DeclaredFields
      */
     public function all(): array
     {
-        return $this->all ??= [...$this->postMeta(), ...$this->acf()];
+        if ($this->all !== null) {
+            return $this->all;
+        }
+
+        $declarations = [...$this->postMeta(), ...$this->acf()];
+        $known = [];
+
+        foreach ($declarations as $declaration) {
+            $known[$declaration->objectType . ':' . $declaration->key] = true;
+        }
+
+        // The fields that no class declares: the ACF registry knows them too.
+        foreach ($this->registry() as $declaration) {
+            if (isset($known[$declaration->objectType . ':' . $declaration->key])) {
+                continue;
+            }
+
+            $declarations[] = $declaration;
+        }
+
+        return $this->all = $declarations;
     }
 
     /**
@@ -155,6 +177,24 @@ final class DeclaredFields
         $this->warnings = [...$this->warnings, ...$acf->warnings()];
 
         return $declarations;
+    }
+
+    /**
+     * The fields of the ACF registry: the groups and the fields that ACF has, whoever declared them.
+     *
+     * @return list<Declaration>
+     */
+    private function registry(): array
+    {
+        if (!function_exists('acf_get_field_groups') || !function_exists('acf_get_fields')) {
+            return [];
+        }
+
+        /** @var list<array<string, mixed>> $groups */
+        $groups = array_values(acf_get_field_groups());
+        $fields = static fn(array $group): array => acf_get_fields($group) ?: [];
+
+        return new AcfDeclarations()->readRegistry($groups, $fields);
     }
 
     /**

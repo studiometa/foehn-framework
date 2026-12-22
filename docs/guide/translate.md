@@ -121,6 +121,15 @@ de: kept in the source language: "See all %s" was translated as "Alle % ansehen"
 
 A person can then add the translation to the `.l10n.php` or `.mo` file of the theme: a human translation always wins.
 
+**Placeholders in the content.** In the content, a placeholder (`{name}`, `%s`, `%1$s`) is hidden from the engine from the first try: Føhn sends a marker in its place, and puts the placeholder back in the result. The engine then never changes it. When the translation lost a marker, the text is rejected, because a second try would be the same.
+
+**Texts that stay in the source language.** A run prints the texts that the checks rejected, with the reason, up to ten for each language, and `wp foehn-translate status` lists them all (up to 50 for each language). Føhn keeps the list in `kept-<from>-<to>.php`, next to the translation memory. A text leaves the list when the memory has a translation of it: a person wrote it, or a later run got a valid one.
+
+```text
+fr: 2 texts kept in the source language, because the translation of the engine failed the checks. Write their translation, or change the source text.
+  "See all %s" (the placeholders differ)
+```
+
 ### Change each translated text
 
 Føhn applies the WordPress filter `foehn/translate/text` to each translated text, for the strings and for the content, before it writes the text. The filter gets the text and the target language code. The text can hold HTML. It also comes from the translation memory, so a person's fix goes through the filter too. Føhn has no rule for a language: a theme adds its own.
@@ -286,7 +295,7 @@ The command writes `wpml-config.xml` in the folder of the active theme. A projec
 - A hand-written `wpml-config.base.xml` next to the file is merged in. Put in it what Føhn does not manage: `<admin-texts>`, `<shortcodes>`, entries of `<custom-fields>`. When a field is in the base file and is declared, the declaration wins and the command warns.
 - `--check` does not write. It exits with status 1, prints the lines that differ and says how many, when the file is not what the declarations give. It fails when a field has no mode too.
 
-**Fields with no mode.** The command lists the fields of `#[AsPostMeta]` and of ACF that have no mode, and the mode that fits their type. It never applies the suggestion. `--strict` (and `--check`) exit with status 1 when the list is not empty, so a new field must get a decision.
+**Fields with no mode.** The command lists the fields of `#[AsPostMeta]` and of ACF that have no mode, and the mode that fits their type. For ACF, it reads the field groups that classes declare, and it reads the ACF registry too: a field group that an editor saved in the admin, or that a plugin registers, is in the list. A field of the registry that has a `translation` setting or a `wpml_cf_preferences` key has its mode. A field group of an options page, of a block or of a user has no post meta or term meta, so it is not in the list. It never applies the suggestion. `--strict` (and `--check`) exit with status 1 when the list is not empty, so a new field must get a decision.
 
 | Field type                                                                     | Suggested mode | Why                                                                                                                               |
 | ------------------------------------------------------------------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -428,6 +437,10 @@ For each location and language, Føhn makes a new menu, and gives it to the loca
 | A custom link to the archive of a translated post type | A link to the archive in the language, with the language that Polylang adds to the path.                                                                             |
 | Another custom link                                    | The same URL.                                                                                                                                                        |
 | The language switcher of Polylang                      | The same item, with its options.                                                                                                                                     |
+
+The run warns about each item that is left out (`fr: menu header: the item "About" is left out, because its target has no published translation.`). When no item is left, Føhn does not write a menu: the location keeps the menu of the source language, and the summary counts the menu as "skipped". A menu whose items are the ones that Føhn would write is not written again, and the run counts it as up to date.
+
+The locations of the theme are the ones that it registers with `register_nav_menus()`. A theme may register them on `admin_init`, which WP-CLI does not fire. Føhn then reads the locations that Polylang stores for the theme in its option `nav_menus`, and the locations that have a menu in WordPress.
 
 An item that is left out takes its children with it. A later run puts it back when its target is published: the digest of the menu has the items that are in it, so a change of the published targets makes the menu "outdated". The title, the title attribute and the description of an item are translated, when the item has them. An item with no title of its own shows the title of its target, and that title is already translated, so Føhn leaves it empty. The classes, the link target and the XFN of an item are copied.
 

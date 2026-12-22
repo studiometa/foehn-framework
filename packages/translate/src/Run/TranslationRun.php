@@ -13,6 +13,7 @@ use Studiometa\Foehn\Translate\Config\TranslationConfig;
 use Studiometa\Foehn\Translate\Content\BlockSegmenter;
 use Studiometa\Foehn\Translate\Content\ContentTranslator;
 use Studiometa\Foehn\Translate\Content\FoehnBlocks;
+use Studiometa\Foehn\Translate\Content\MenuLocations;
 use Studiometa\Foehn\Translate\Content\MenuTranslator;
 use Studiometa\Foehn\Translate\Content\Outcome;
 use Studiometa\Foehn\Translate\Content\PostContent;
@@ -24,6 +25,7 @@ use Studiometa\Foehn\Translate\Drivers\Translators;
 use Studiometa\Foehn\Translate\Exceptions\IncompleteException;
 use Studiometa\Foehn\Translate\Exceptions\TranslatorException;
 use Studiometa\Foehn\Translate\Exceptions\UnavailableException;
+use Studiometa\Foehn\Translate\Memory\KeptInSource;
 use Studiometa\Foehn\Translate\Memory\TranslationMemory;
 use Studiometa\Foehn\Translate\Options\OptionsTranslator;
 use Studiometa\Foehn\Translate\Strings\StringsRunner;
@@ -289,7 +291,7 @@ final readonly class TranslationRun
     public function menuSources(?string $location = null): array
     {
         $translator = $this->menuTranslator();
-        $registered = array_map(strval(...), array_keys(get_registered_nav_menus()));
+        $registered = MenuLocations::all();
 
         if ($location !== null && !in_array($location, $registered, true)) {
             throw new InvalidArgumentException(sprintf(
@@ -342,6 +344,27 @@ final readonly class TranslationRun
         }
 
         return $statuses;
+    }
+
+    /**
+     * The texts that stay in the source language, by language code: the translation of the engine failed the
+     * checks, and nobody wrote a translation since.
+     *
+     * @param array<string, TargetLanguage> $targets
+     *
+     * @return array<string, list<array{source: string, translation: string, reason: string}>>
+     */
+    public function keptInSource(array $targets): array
+    {
+        $kept = new KeptInSource($this->config->memoryDirectory());
+        $memory = new TranslationMemory($this->config->memoryDirectory());
+        $found = [];
+
+        foreach ($targets as $code => $language) {
+            $found[$code] = $kept->pending($memory, $language->from(), $language->to());
+        }
+
+        return $found;
     }
 
     /**
@@ -521,7 +544,11 @@ final readonly class TranslationRun
             $locations,
             'menu',
             static fn(string $location): string => $location,
-            $translator->translate(...),
+            static fn(
+                string $location,
+                TargetLanguage $language,
+                SegmentTranslator $segments,
+            ): Outcome => ItemNotes::menu($translator, $location, $language, $segments, $output),
             $limit,
             $budget,
             $output,
@@ -569,6 +596,7 @@ final readonly class TranslationRun
         $targetOf ??= static fn(mixed $item, string $code): ?int => null;
         $report = new ContentReport();
         $memory = new TranslationMemory($this->config->memoryDirectory());
+        $kept = new KeptInSource($this->config->memoryDirectory());
 
         foreach ($targets as $language) {
             try {
@@ -578,6 +606,7 @@ final readonly class TranslationRun
                     $language,
                     $budget,
                     batchSize: $this->config->batchSize,
+                    kept: $kept,
                 );
             } catch (TranslatorException $exception) {
                 $output->warning(sprintf('%s: failed: %s', $language->code, $exception->getMessage()));
@@ -659,14 +688,7 @@ final readonly class TranslationRun
                 }
             }
 
-            if ($segments->rejected > 0) {
-                $output->warning(sprintf(
-                    '%s: %d text%s kept in the source language: the translation changed its placeholders or its tags.',
-                    $language->code,
-                    $segments->rejected,
-                    $segments->rejected === 1 ? '' : 's',
-                ));
-            }
+            ItemNotes::kept($segments, $language, $output);
         }
 
         return $report;

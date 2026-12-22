@@ -610,6 +610,40 @@ describe('TranslationRun menus', function () {
         expect($this->run->menuSources('footer'))->toBe([]);
     });
 
+    it('finds the locations of the theme in the options of Polylang when the theme registers none', function () {
+        // A theme that registers its locations on admin_init: WP-CLI does not fire it.
+        $GLOBALS['wp_stub_registered_menus'] = [];
+        $GLOBALS['wp_stub_menus'][2] = menuTerm(2, 'Footer menu');
+        $GLOBALS['polylang']->options->values['nav_menus']['theme']['footer']['en'] = 2;
+        $GLOBALS['polylang']->options->values['nav_menus']['other-theme']['sidebar']['en'] = 3;
+
+        expect($this->run->menuSources())->toBe(['header', 'footer']);
+        expect($this->run->menuSources('footer'))->toBe(['footer']);
+    });
+
+    it('finds the locations that WordPress assigned a menu to, when Polylang stores none', function () {
+        $GLOBALS['wp_stub_registered_menus'] = [];
+        $GLOBALS['polylang'] = (object) ['options' => new Studiometa\Foehn\Translate\Tests\Support\FakePolylangOptions([])];
+        $GLOBALS['wp_stub_nav_menu_locations'] = ['header' => 1];
+
+        expect($this->run->menuSources())->toBe(['header']);
+    });
+
+    it('leaves out the locations that Polylang makes for a language', function () {
+        $GLOBALS['wp_stub_registered_menus'] = ['header' => 'Header'];
+        $GLOBALS['wp_stub_nav_menu_locations'] = ['header' => 1, 'header___de' => 2, 'footer___fr' => 3];
+        $GLOBALS['polylang']->options->values['nav_menus']['theme']['header___de']['en'] = 2;
+
+        expect($this->run->menuSources())->toBe(['header']);
+    });
+
+    it('reads no location from a Polylang that has no options', function () {
+        $GLOBALS['wp_stub_registered_menus'] = [];
+        $GLOBALS['polylang'] = (object) [];
+
+        expect($this->run->menuSources())->toBe([]);
+    });
+
     it('refuses a location that the theme does not register', function () {
         expect(fn() => $this->run->menuSources('sidebar'))
             ->toThrow(
@@ -643,6 +677,85 @@ describe('TranslationRun menus', function () {
         $report = $this->run->menus($this->config->targets(), ['header'], 0, Budget::unlimited(), $this->output);
 
         expect($report->locked)->toBeTrue();
+    });
+
+    it('warns about the items that are left out, and writes no menu when none is left', function () {
+        runPost(5);
+        $draft = runPost(105);
+        $draft->post_status = 'draft';
+        $GLOBALS['pll_stub_post_translations'][5] = $GLOBALS['pll_stub_post_translations'][105] = ['en' => 5, 'fr' => 105];
+        $GLOBALS['wp_stub_menus'][2] = menuTerm(2, 'Draft menu');
+        $GLOBALS['polylang']->options->values['nav_menus']['theme']['footer']['en'] = 2;
+        menuItem(2, 20, ['type' => 'post_type', 'object' => 'page', 'object_id' => 5, 'post_title' => 'Draft page']);
+        menuItem(2, 21, ['type' => 'post_type', 'object' => 'page', 'object_id' => 5, 'post_title' => '']);
+
+        $report = $this->run->menus($this->config->targets(), ['footer'], 0, Budget::unlimited(), $this->output);
+
+        expect([$report->created, $report->skipped])->toBe([0, 1]);
+        expect($report->summary())->toBe('0 created, 0 updated, 0 up to date, 0 edited by a person, 0 not managed by Føhn, 0 failed, 1 skipped.');
+        expect($this->output->lines)->toBe([
+            'Warning: fr: menu footer: the item "Draft page" is left out, because its target has no published translation.',
+            'Warning: fr: menu footer: the item "Title" is left out, because its target has no published translation.',
+            'Warning: fr: menu footer: no item has a published translation, so no menu was written.',
+        ]);
+        expect(wp_stub_get_calls('wp_create_nav_menu'))->toBe([]);
+        expect($this->run->menuStatuses($this->config->targets(), ['footer']))->toBe(['footer' => ['fr' => Status::Untranslated]]);
+    });
+
+    it('names the texts that stay in the source language, and lists them in the status', function () {
+        $this->source->post_title = 'By %s';
+        $this->source->post_content = '<p>Hello {name}</p>';
+        $engine = new Studiometa\Foehn\Translate\Tests\Support\RecordingTranslator(
+            static fn(string $text): string => str_contains($text, 'By') ? 'sans' : '[fr] ' . $text,
+        );
+        $run = new Studiometa\Foehn\Translate\Run\TranslationRun(
+            $this->config,
+            new Studiometa\Foehn\Translate\Drivers\Translators(['fake' => $engine]),
+            new Studiometa\Foehn\Translate\Content\FoehnBlocks(translateDiscoveryRunner()),
+        );
+
+        $run->content($this->config->targets(), [$this->source], 0, Budget::unlimited(), $this->output);
+
+        expect($this->output->lines)->toContain(
+            'Warning: fr: 1 text kept in the source language: the translation changed its placeholders or its tags.',
+        );
+        expect($this->output->lines)->toContain('fr: kept in the source language: "By %s" (a placeholder is lost).');
+        expect($run->keptInSource($this->config->targets()))->toBe([
+            'fr' => [['source' => 'By %s', 'translation' => 'sans', 'reason' => 'a placeholder is lost']],
+        ]);
+
+        // A translation in the memory ends the list.
+        new Studiometa\Foehn\Translate\Memory\TranslationMemory($this->config->memoryDirectory())->put(
+            'en',
+            'fr',
+            Studiometa\Foehn\Translate\Format::Text,
+            'By %s',
+            'Par %s',
+            'human',
+            '',
+        );
+
+        expect($run->keptInSource($this->config->targets()))->toBe(['fr' => []]);
+    });
+
+    it('names at most ten texts of a language', function () {
+        foreach (range(1, 12) as $number) {
+            menuItem(1, 100 + $number, ['post_title' => 'Link ' . $number . ' %s']);
+        }
+
+        $engine = new Studiometa\Foehn\Translate\Tests\Support\RecordingTranslator(static fn(): string => 'sans');
+        $run = new Studiometa\Foehn\Translate\Run\TranslationRun(
+            $this->config,
+            new Studiometa\Foehn\Translate\Drivers\Translators(['fake' => $engine]),
+            new Studiometa\Foehn\Translate\Content\FoehnBlocks(translateDiscoveryRunner()),
+        );
+
+        $run->menus($this->config->targets(), ['header'], 0, Budget::unlimited(), $this->output);
+
+        $kept = array_filter($this->output->lines, static fn(string $line): bool => str_contains($line, ': kept in the source language: "'));
+
+        expect(count($kept))->toBe(10);
+        expect($this->output->lines)->toContain('fr: and 2 more. "wp foehn-translate status" lists them all.');
     });
 });
 

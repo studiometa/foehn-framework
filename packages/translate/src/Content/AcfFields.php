@@ -295,7 +295,14 @@ final readonly class AcfFields
      */
     private function groups(WP_Post $post): array
     {
-        $filter = ['post_type' => $post->post_type];
+        // The post ID lets ACF read the template, the terms, the parent and the format of the post itself: a
+        // field group placed by a rule that is not the post type is found with it.
+        $filter = ['post_id' => $post->ID, 'post_type' => $post->post_type, 'post_status' => $post->post_status];
+        $template = function_exists('get_page_template_slug') ? get_page_template_slug($post) : false;
+
+        if (is_string($template) && $template !== '') {
+            $filter['page_template'] = $template;
+        }
 
         if ($this->groups !== null) {
             return ($this->groups)($filter);
