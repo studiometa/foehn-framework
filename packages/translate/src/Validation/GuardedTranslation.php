@@ -169,6 +169,20 @@ final readonly class GuardedTranslation
         $rejected = [];
 
         foreach ($result['rejected'] as $failure) {
+            $clean = HtmlPieces::withoutPasteSpans($failure['source']);
+
+            if ($clean !== $failure['source']) {
+                $whole = $this->translate([$clean], $from, $to, Format::Html);
+
+                if (array_key_exists($clean, $whole['valid'])) {
+                    $result['valid'][$failure['source']] = $whole['valid'][$clean];
+                    $result['recovered']++;
+                    $rejected = [...$rejected, ...$whole['rejected']];
+
+                    continue;
+                }
+            }
+
             $pieces = HtmlPieces::split($failure['source']);
             $texts = array_values(array_unique(array_filter($pieces, HtmlPieces::isTranslatable(...))));
 

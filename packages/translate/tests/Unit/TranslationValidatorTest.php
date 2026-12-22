@@ -61,6 +61,15 @@ it('rejects a link that the translator cut in two', function () {
         ->toBe('the HTML tags differ');
 });
 
+it('rejects a translation that lost all the words', function () {
+    expect($this->validator->problem('Winners %s', '%s'))->toBe('the words are lost');
+    expect($this->validator->problem('<b>Winners</b> %d', '<b></b> %d'))->toBe('the words are lost');
+});
+
+it('accepts a translation that left out an article', function () {
+    expect($this->validator->isValid('Le %s', '%s'))->toBeTrue();
+});
+
 it('rejects an empty translation', function () {
     expect($this->validator->problem('Hello', '  '))->toBe('the translation is empty');
 });

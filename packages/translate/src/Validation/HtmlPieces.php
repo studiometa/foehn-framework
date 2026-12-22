@@ -15,6 +15,11 @@ final class HtmlPieces
      */
     private const string BOUNDARY = '#(\R+|</?(?:p|div|ul|ol|li|h[1-6]|blockquote|table|thead|tbody|tr|td|th|br|hr|figure|figcaption)\b[^>]*>)#i';
 
+    /**
+     * The attributes of a span that only comes from a paste.
+     */
+    private const string PASTE_ATTRIBUTES = '#^(?:\s+data-[a-z0-9-]+(?:="[^"]*")?|\s+style="(?:\s*font-(?:size|family|weight)\s*:[^;"]*;?)*\s*")*\s*$#i';
+
     private const array VOID_TAGS = ['area', 'embed', 'img', 'input', 'source', 'track', 'wbr'];
 
     /**
@@ -27,6 +32,31 @@ final class HtmlPieces
         $pieces = preg_split(self::BOUNDARY, $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
 
         return $pieces === false || $pieces === [] ? [$text] : $pieces;
+    }
+
+    /**
+     * A text without the `<span>` tags that a paste from a word processor or a mail client leaves: a span with
+     * no other attribute than `data-*` and a `style` of font. Such a span can cut a word in two, and an engine
+     * then loses a tag. A span with a class, an ID or a colour stays.
+     */
+    public static function withoutPasteSpans(string $text): string
+    {
+        $dropped = [];
+
+        return (string) preg_replace_callback(
+            '#<(/?)span\b([^>]*)>#i',
+            static function (array $match) use (&$dropped): string {
+                if ($match[1] !== '') {
+                    return array_pop($dropped) === true ? '' : $match[0];
+                }
+
+                $drop = preg_match(self::PASTE_ATTRIBUTES, $match[2]) === 1;
+                $dropped[] = $drop;
+
+                return $drop ? '' : $match[0];
+            },
+            $text,
+        );
     }
 
     /**

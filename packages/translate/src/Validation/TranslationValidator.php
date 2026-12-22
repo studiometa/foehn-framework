@@ -36,12 +36,35 @@ final class TranslationValidator
             return 'the HTML tags differ';
         }
 
+        if (self::hasWord($source) && !self::hasLetter($translation)) {
+            return 'the words are lost';
+        }
+
         return null;
     }
 
     public function isValid(string $source, string $translation): bool
     {
         return $this->problem($source, $translation) === null;
+    }
+
+    /**
+     * Whether a text has a word, without its placeholders, tags and entities. A word has four letters or more:
+     * an engine can leave out an article, like "Le %s".
+     */
+    private static function hasWord(string $text): bool
+    {
+        return preg_match('/\p{L}{4,}/u', self::prose($text)) === 1;
+    }
+
+    private static function hasLetter(string $text): bool
+    {
+        return preg_match('/\p{L}/u', self::prose($text)) === 1;
+    }
+
+    private static function prose(string $text): string
+    {
+        return (string) preg_replace([self::PLACEHOLDER, '/<[^>]*>/', '/&#?[a-zA-Z0-9]+;/'], ' ', $text);
     }
 
     /**

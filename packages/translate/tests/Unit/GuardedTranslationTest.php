@@ -72,6 +72,18 @@ describe('GuardedTranslation', function () {
         expect(array_column($result['rejected'], 'source'))->toBe(['<b>bad</b>']);
     });
 
+    it('translates a rejected HTML text without the spans of a paste', function () {
+        // The engine loses a tag when a span cuts a word.
+        $engine = new RecordingTranslator(static fn(string $text): string => str_contains($text, 'data-x') || str_contains($text, 'font-size')
+            ? strip_tags($text)
+            : '[fr] ' . $text);
+        $source = '<span data-x>H</span>ello <span style="font-size: 1rem;">there <span class="a">friend</span></span>';
+        $result = (new GuardedTranslation($engine))->translate([$source], 'en', 'fr', Format::Html);
+
+        expect($result['valid'])->toBe([$source => '[fr] Hello there <span class="a">friend</span>']);
+        expect([$result['rejected'], $result['recovered']])->toBe([[], 1]);
+    });
+
     it('does not try again a text that has no placeholder', function () {
         $engine = new RecordingTranslator(static fn(string $text): string => str_replace('</b>', '', $text));
         $result = (new GuardedTranslation($engine))->translate(['A <b>x</b>'], 'en', 'fr', Format::Html);

@@ -143,7 +143,7 @@ describe('ContentTranslator', function () {
         $GLOBALS['wp_stub_insert_post'] = 2;
         contentPost(2);
 
-        ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)(static fn(): string => '!!!'));
+        ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)(static fn(): string => 'Ω'));
 
         expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr']['post_name'])->toBe('');
     });
