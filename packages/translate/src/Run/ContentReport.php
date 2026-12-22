@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Translate\Run;
 
+use Studiometa\Foehn\Translate\Content\Outcome;
+
 /**
  * What a content run did.
  */
@@ -28,6 +30,20 @@ final class ContentReport
      * Whether another run held the lock, so this one did nothing.
      */
     public bool $locked = false;
+
+    /**
+     * Count the outcome of one item.
+     */
+    public function count(Outcome $outcome): void
+    {
+        match ($outcome) {
+            Outcome::Created => $this->created++,
+            Outcome::Updated, Outcome::Completed => $this->updated++,
+            Outcome::UpToDate => $this->upToDate++,
+            Outcome::Edited => $this->edited++,
+            Outcome::Failed => $this->failed++,
+        };
+    }
 
     /**
      * Add the counts of another report.

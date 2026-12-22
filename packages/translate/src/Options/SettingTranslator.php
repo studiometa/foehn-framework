@@ -83,7 +83,13 @@ final readonly class SettingTranslator
         $source = Settings::source($name);
         $translation = Texts::translate([$source], $segments)[$source];
 
-        Settings::store($name, $language->code, $translation);
+        // A write that changes nothing returns false too: it is a failure only when the value is not the translation.
+        if (
+            !Settings::store($name, $language->code, $translation)
+            && $this->value($name, $language->code) !== $translation
+        ) {
+            return Outcome::Failed;
+        }
 
         // The digest is of the value as WordPress stored it: the sanitiser of the setting can change it.
         $record = $this->record();

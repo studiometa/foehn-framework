@@ -573,14 +573,18 @@ final readonly class TranslationRun
                     continue;
                 }
 
-                match ($outcome) {
-                    Outcome::Created => $report->created++,
-                    Outcome::Updated, Outcome::Completed => $report->updated++,
-                    Outcome::UpToDate => $report->upToDate++,
-                    Outcome::Edited => $report->edited++,
-                };
+                $report->count($outcome);
 
-                if ($outcome === Outcome::Created || $outcome === Outcome::Updated || $outcome === Outcome::Completed) {
+                if ($outcome === Outcome::Failed) {
+                    $output->warning(sprintf(
+                        '%s: %s %s failed: the translation could not be written.',
+                        $language->code,
+                        $label,
+                        $idOf($item),
+                    ));
+                }
+
+                if ($outcome->isWritten()) {
                     $output->log(sprintf('%s: %s %s %s.', $language->code, $label, $idOf($item), $outcome->value));
                 }
             }

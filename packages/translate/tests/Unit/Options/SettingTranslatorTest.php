@@ -48,6 +48,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
+    unset($GLOBALS['wp_stub_failing_options']);
     Settings::clear();
     translateRemoveDirectory($this->directory);
 });
@@ -91,6 +92,22 @@ describe('SettingTranslator', function () {
 
         expect($this->translator->translate('banner', $this->language, ($this->segments)()))->toBe(Outcome::Edited);
         expect($GLOBALS['wp_stub_options']['banner_fr'])->toBe('Bonjour');
+    });
+
+    it('fails and records nothing when the setting cannot be written', function () {
+        $GLOBALS['wp_stub_failing_options'] = ['banner_fr'];
+
+        expect($this->translator->translate('banner', $this->language, ($this->segments)()))->toBe(Outcome::Failed);
+        expect($GLOBALS['wp_stub_options'])->not->toHaveKey(SettingTranslator::RECORD);
+        expect($GLOBALS['wp_stub_options'])->not->toHaveKey('banner_fr');
+    });
+
+    it('is not a failure when the write changes nothing because the value is the translation', function () {
+        $GLOBALS['wp_stub_options']['banner_fr'] = '[fr] Hello';
+
+        expect($this->translator->translate('banner', $this->language, ($this->segments)()))
+            ->not
+            ->toBe(Outcome::Failed);
     });
 
     it('takes a value that is not text as an empty translation', function () {

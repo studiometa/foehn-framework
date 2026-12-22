@@ -15,4 +15,14 @@ enum Outcome: string
     case Completed = 'completed';
     case UpToDate = 'up to date';
     case Edited = 'edited by a person';
+    /** The translation could not be written, and nothing was recorded. */
+    case Failed = 'failed';
+
+    /**
+     * Whether the run wrote a translation.
+     */
+    public function isWritten(): bool
+    {
+        return $this === self::Created || $this === self::Updated || $this === self::Completed;
+    }
 }
