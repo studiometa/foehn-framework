@@ -1,0 +1,9 @@
+### Added
+
+- `TranslationConfig::$textDomains` names the text domains that `wp foehn-translate strings` and `run` translate, for a theme whose strings are not in its own text domain.
+- `wp foehn-translate strings` warns when the filter `translation_file_format` asks for `.mo` files for a text domain: WordPress then does not read the files of the command.
+
+### Fixed
+
+- With `postStatus: 'publish'`, a translation is never more public than its source: a translation of a draft, private or scheduled post keeps that status.
+- A translation gets the password and the date of its source. A translation of a password-protected post was public, and each new translation was dated on the day of the run.

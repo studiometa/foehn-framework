@@ -67,6 +67,28 @@ describe('StringsCommand', function () {
         expect(is_dir($this->languages))->toBeFalse();
     });
 
+    it('translates each text domain of the config', function () {
+        file_put_contents($this->theme . '/Other.php', "<?php __('Search', 'other-domain');");
+        $config = new TranslationConfig(
+            languages: ['fr' => ['locale' => 'fr_FR', 'driver' => 'fake']],
+            directory: $this->languages,
+            textDomains: ['test-theme', 'other-domain'],
+        );
+
+        runStringsCommand($config);
+
+        expect(PhpFile::read($this->languages . '/themes/other-domain-fr_FR.l10n.php')['messages'])->toBe(['Search' => '[fr] Search']);
+        expect(is_file($this->languages . '/themes/test-theme-fr_FR.l10n.php'))->toBeTrue();
+    });
+
+    it('warns when WordPress does not read the format of the files of a text domain', function () {
+        add_filter('translation_file_format', static fn(): string => 'mo');
+
+        runStringsCommand(new TranslationConfig(languages: ['fr' => ['locale' => 'fr_FR', 'driver' => 'fake']], directory: $this->languages));
+
+        expect(stringsCommandMessages('warning')[0])->toContain('asks for ".mo" files');
+    });
+
     it('translates the strings of the theme and writes one file for each language', function () {
         $config = new TranslationConfig(
             languages: ['fr' => ['locale' => 'fr_FR', 'driver' => 'fake'], 'de' => ['locale' => 'de_DE', 'driver' => 'fake']],

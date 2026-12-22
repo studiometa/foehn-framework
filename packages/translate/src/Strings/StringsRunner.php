@@ -36,8 +36,24 @@ final readonly class StringsRunner
     public function run(array $targets, bool $fromMemory, ?string $domain, Budget $budget, Output $output): int
     {
         $theme = wp_get_theme();
-        $domain ??= $theme->get('TextDomain') ?: $theme->get_stylesheet();
+        $domains = $domain !== null ? [$domain] : $this->config->textDomains;
+        $domains = $domains ?: [$theme->get('TextDomain') ?: $theme->get_stylesheet()];
+        $written = 0;
 
+        foreach ($domains as $name) {
+            $written += $this->domain($targets, $fromMemory, $name, $budget, $output);
+        }
+
+        return $written;
+    }
+
+    /**
+     * @param array<string, TargetLanguage> $targets
+     *
+     * @return int The number of translation files written.
+     */
+    private function domain(array $targets, bool $fromMemory, string $domain, Budget $budget, Output $output): int
+    {
         $extractor = new ThemeStrings();
         $strings = $extractor->extract(get_stylesheet_directory(), $domain);
 
@@ -51,6 +67,14 @@ final readonly class StringsRunner
             count($strings) === 1 ? '' : 's',
             $domain,
         ));
+
+        // A theme can ask WordPress for ".mo" files only: it then never reads the files that this run writes.
+        if (apply_filters('translation_file_format', 'php', $domain) !== 'php') {
+            $output->warning(sprintf(
+                'The filter "translation_file_format" asks for ".mo" files for the text domain "%s": WordPress does not read the ".l10n.php" files of this command.',
+                $domain,
+            ));
+        }
 
         $shippedTranslations = new ShippedTranslations();
         $memory = new TranslationMemory($this->config->memoryDirectory());
