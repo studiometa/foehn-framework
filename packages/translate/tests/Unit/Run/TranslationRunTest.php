@@ -111,6 +111,22 @@ describe('TranslationRun sources', function () {
         expect($query)->not->toHaveKey('post__in');
     });
 
+    it('gives the translated post types that are not public, and leaves out the media and the internal types', function () {
+        $GLOBALS['wp_stub_private_post_types'] = ['testimonial'];
+
+        $this->run->sources();
+
+        $query = wp_stub_get_calls('get_posts')[0]['args']['args'];
+
+        expect($query['post_type'])->toBe(['post', 'page', 'testimonial']);
+
+        $GLOBALS['pll_stub_untranslated_post_types'] = ['testimonial'];
+        $this->run->sources();
+
+        expect(wp_stub_get_calls('get_posts')[1]['args']['args']['post_type'])->toBe(['post', 'page']);
+        unset($GLOBALS['wp_stub_private_post_types']);
+    });
+
     it('reads one post type and some ids', function () {
         $this->run->sources('page', [1, 3]);
 
@@ -125,6 +141,10 @@ describe('TranslationRun sources', function () {
 
         $this->run->sources('book');
     })->throws(InvalidArgumentException::class, 'The post type "book" is not translated');
+
+    it('stops for a post type that is not content, also when it is asked for', function (string $type) {
+        $this->run->sources($type);
+    })->with(['attachment', 'revision', 'nav_menu_item'])->throws(InvalidArgumentException::class, 'is not content');
 
     it('gives nothing when no post type is translated', function () {
         $GLOBALS['pll_stub_untranslated_post_types'] = ['post', 'page'];
@@ -237,7 +257,14 @@ describe('TranslationRun content', function () {
     it('translates an edited post again when it is asked', function () {
         runFrenchTranslation($this->source, 'old', edited: true);
 
-        $report = $this->run->content($this->config->targets(), [$this->source], 0, Budget::unlimited(), $this->output, true);
+        $report = $this->run->content(
+            $this->config->targets(),
+            [$this->source],
+            0,
+            Budget::unlimited(),
+            $this->output,
+            true,
+        );
 
         expect([$report->updated, $report->edited])->toBe([1, 0]);
         expect($this->output->lines)->toContain('fr: post 1 updated.');

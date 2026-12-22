@@ -80,7 +80,7 @@ The [demo](/guide/demo) writes its whole portfolio with ten seeders in `theme/ap
 
 | Order | Seeder              | Writes                                                                          |
 | ----- | ------------------- | ------------------------------------------------------------------------------- |
-| 5     | `LanguageSeeder`    | English and French, with Polylang                                               |
+| 5     | `LanguageSeeder`    | English, French and German, with Polylang                                       |
 | 10    | `MediaSeeder`       | The photographs, found again by their Unsplash ID                               |
 | 20    | `ProjectSeeder`     | The projects, with the photographs of each as a gallery                         |
 | 25    | `PressSeeder`       | Press quotes on two projects, in ACF fields                                     |

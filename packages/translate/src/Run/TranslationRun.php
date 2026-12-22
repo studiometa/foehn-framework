@@ -67,6 +67,9 @@ final readonly class TranslationRun
     /**
      * The posts to translate: published, in the source language, of the translated post types.
      *
+     * A post type that is not public counts, as long as the multilingual plugin translates it. The media are
+     * not translated.
+     *
      * @param list<int>|null $ids Only these posts.
      *
      * @return list<WP_Post>
@@ -77,16 +80,18 @@ final readonly class TranslationRun
     {
         $multilingual = multilingual() ?? throw new InvalidArgumentException('No multilingual plugin is active.');
 
-        if ($postType !== null && !$multilingual->isTranslatedPostType($postType)) {
-            throw new InvalidArgumentException(sprintf(
-                'The post type "%s" is not translated by the multilingual plugin.',
-                $postType,
-            ));
+        if ($postType !== null) {
+            PostTypes::assertTranslatable($postType, $multilingual);
         }
 
-        $types = $postType !== null ? [$postType] : array_values(array_filter(array_map(strval(...), get_post_types([
-                'public' => true,
-            ])), static fn(string $type): bool => $type !== 'attachment' && $multilingual->isTranslatedPostType($type)));
+        $types = $postType !== null
+            ? [$postType]
+            : array_values(array_filter(
+                array_map(strval(...), get_post_types()),
+                static fn(string $type): bool => (
+                    !PostTypes::ignored($type) && $multilingual->isTranslatedPostType($type)
+                ),
+            ));
 
         if ($types === []) {
             return [];
