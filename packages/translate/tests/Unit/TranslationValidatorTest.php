@@ -45,6 +45,22 @@ it('rejects a translation that changes a tag', function (string $source, string 
     'other tag' => ['<em>Hi</em>', '<i>Salut</i>'],
 ]);
 
+it('accepts a tag of emphasis that the translator cut or joined', function (string $source, string $translation) {
+    expect($this->validator->isValid($source, $translation))->toBeTrue();
+})->with([
+    'cut in two' => ['Un <strong>grand livre rouge</strong>', 'A <strong>big</strong> red <strong>book</strong>'],
+    'joined' => ['<em>Un</em> <em>livre</em>', '<em>A book</em>'],
+]);
+
+it('rejects a tag of emphasis that the translator cut and did not close', function () {
+    expect($this->validator->problem('<b>A</b>', '<b>a</b> </b><b>'))->toBe('the HTML tags differ');
+});
+
+it('rejects a link that the translator cut in two', function () {
+    expect($this->validator->problem('<a href="#">A b</a>', '<a href="#">a</a> <a href="#">b</a>'))
+        ->toBe('the HTML tags differ');
+});
+
 it('rejects an empty translation', function () {
     expect($this->validator->problem('Hello', '  '))->toBe('the translation is empty');
 });

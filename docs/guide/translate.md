@@ -109,7 +109,7 @@ A string with a context (`_x()`) is a different string from the same text withou
 
 ### Checks
 
-A translation is kept only when it has the same placeholders and the same HTML tags as its source, in any order:
+A translation is kept only when it has the same placeholders and the same HTML tags as its source, in any order. The tags of emphasis (`<b>`, `<strong>`, `<i>`, `<em>`, `<u>`) can be there more or fewer times, when each one is closed: an engine that moves words cuts one `<strong>` in two. The checks look at:
 
 - the placeholders `%s`, `%d`, `%1$s`, `%%` and `{name}`;
 - the names of the tags, with their closing tags.

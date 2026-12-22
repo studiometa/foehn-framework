@@ -8,12 +8,14 @@ namespace Studiometa\Foehn\Translate\Validation;
  * Checks a translation against its source.
  *
  * The placeholders (`%s`, `%d`, `%1$s`, `%%`, `{name}`) and the HTML tags of a translation must be the
- * same, as a multiset, as those of the source. A translation that changes them breaks the page, or
+ * same, as a multiset, as those of the source, except for the number of tags of emphasis. A translation that changes them breaks the page, or
  * a `sprintf()` call, so Føhn does not keep it: WordPress shows the source.
  */
 final class TranslationValidator
 {
     public const string PLACEHOLDER = '/%%|%(?:\d+\$)?[-+0]*(?:\'.)?\d*(?:\.\d+)?[bcdeEfFgGosuxX]|\{[A-Za-z_][A-Za-z0-9_.-]*\}/';
+
+    private const array EMPHASIS = ['b', '/b', 'em', '/em', 'i', '/i', 'strong', '/strong', 'u', '/u'];
 
     private const string TAG = '/<(\/?[a-zA-Z][a-zA-Z0-9-]*)/';
 
@@ -30,7 +32,7 @@ final class TranslationValidator
             return 'the placeholders differ';
         }
 
-        if (self::tags($source) !== self::tags($translation)) {
+        if (!self::sameTags($source, $translation)) {
             return 'the HTML tags differ';
         }
 
@@ -40,6 +42,26 @@ final class TranslationValidator
     public function isValid(string $source, string $translation): bool
     {
         return $this->problem($source, $translation) === null;
+    }
+
+    /**
+     * The same tags as a multiset. A tag of emphasis can be there more or fewer times: an engine which moves
+     * words cuts one `<strong>` in two. Then each of them must still be closed, in the right order.
+     */
+    private static function sameTags(string $source, string $translation): bool
+    {
+        $expected = self::tags($source);
+        $found = self::tags($translation);
+
+        if ($expected === $found) {
+            return true;
+        }
+
+        return (
+            array_values(array_diff($expected, self::EMPHASIS)) === array_values(array_diff($found, self::EMPHASIS))
+            && array_values(array_unique($expected)) === array_values(array_unique($found))
+            && HtmlPieces::isBalanced($translation)
+        );
     }
 
     /**

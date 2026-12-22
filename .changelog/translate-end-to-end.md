@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- A text where the engine cut a `<strong>`, an `<em>` or another tag of emphasis in two is translated. It stayed in the source language.
+
 - A translation made with Polylang gets the terms of the taxonomies that are not translated. It had none of them.
 
 - A theme string with an entity such as `&thinsp;` showed `&thinsp;` as text once translated.

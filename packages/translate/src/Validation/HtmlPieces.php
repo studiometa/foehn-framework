@@ -38,7 +38,10 @@ final class HtmlPieces
         return trim(strip_tags(str_replace('&nbsp;', ' ', $piece))) !== '' && self::isBalanced($piece);
     }
 
-    private static function isBalanced(string $piece): bool
+    /**
+     * Whether each tag of a text is closed, in the right order.
+     */
+    public static function isBalanced(string $piece): bool
     {
         $tags = [];
         preg_match_all('#<(/?)([a-z][a-z0-9-]*)\b[^>]*?(/?)>#i', $piece, $tags, PREG_SET_ORDER);
