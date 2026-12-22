@@ -151,14 +151,18 @@ final readonly class PostFields
             update_post_meta($to, $key, wp_slash($value));
         }
 
-        // A field to translate that is empty in the source: Polylang does not copy it, so an old translated value
-        // would stay. Delete it.
+        // A field to translate that the engine did not change (or that is empty): Polylang does not copy it, so the
+        // value of the source is copied here, and an old value is deleted when the source is empty.
         foreach (array_diff(array_keys($this->rules($source)), $acf, $translated) as $key) {
             $value = get_post_meta($source->ID, (string) $key, true);
 
             if ($value === '' || $value === [] || $value === null) {
                 delete_post_meta($to, (string) $key);
+
+                continue;
             }
+
+            update_post_meta($to, (string) $key, wp_slash($value));
         }
 
         foreach (array_unique([...$translated, ...$acf, ...$copied]) as $name) {

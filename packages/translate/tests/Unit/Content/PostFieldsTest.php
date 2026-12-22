@@ -244,6 +244,21 @@ describe('PostFields', function () {
         unset($GLOBALS['polylang']);
     });
 
+    it('copies a field to translate that the engine did not change, and updates it when the source changes', function () {
+        ($this->declare)(['code' => 1]);
+        $GLOBALS['wp_stub_post_meta'][1] = ['code' => 'ABC-1'];
+        $GLOBALS['wp_stub_post_meta'][2] = [];
+
+        $this->fields->copyReferences($this->post, 2, 'de', []);
+
+        expect($GLOBALS['wp_stub_post_meta'][2])->toBe(['code' => 'ABC-1']);
+
+        $GLOBALS['wp_stub_post_meta'][1]['code'] = 'ABC-2';
+        $this->fields->copyReferences($this->post, 2, 'de', []);
+
+        expect($GLOBALS['wp_stub_post_meta'][2])->toBe(['code' => 'ABC-2']);
+    });
+
     it('deletes the translated value of a field to translate that is empty in the source', function () {
         ($this->declare)(['location' => 1, 'credits' => 1, 'note' => 1]);
         $GLOBALS['wp_stub_post_meta'][1] = ['location' => '', 'credits' => 'Kept', 'note' => 'Translated'];
@@ -251,7 +266,7 @@ describe('PostFields', function () {
 
         $this->fields->copyReferences($this->post, 2, 'de', ['note']);
 
-        expect($GLOBALS['wp_stub_post_meta'][2])->toBe(['credits' => 'Alt', 'note' => 'Übersetzt']);
+        expect($GLOBALS['wp_stub_post_meta'][2])->toBe(['credits' => 'Kept', 'note' => 'Übersetzt']);
     });
 
     it('copies no reference when the list of Polylang is not an array', function () {
