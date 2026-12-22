@@ -78,11 +78,15 @@ describe('Harvest', function () {
         expect(($this->entry)(Format::Html, $source))->toBe(['<p>Hallo<br/>dort</p>', 'human']);
     });
 
-    it('compares the translation with the typography of the language', function () {
+    it('compares the translation with the text that the foehn/translate/text filter gives', function () {
+        add_filter('foehn/translate/text', static fn(string $text, string $language): string => $language === 'fr' ? str_replace(' ?', "\u{202F}?", $text) : $text, 10, 2);
         $harvest = new Harvest($this->memory, 'en', 'fr');
         $this->memory->put('en', 'fr', Format::Text, 'Ready?', 'Prêt ?', 'fake', '1');
+        $this->memory->put('en', 'fr', Format::Html, '<p>Ready?</p>', '<p>Prêt ?</p>', 'fake', '1');
 
         expect($harvest->learn('field', [[Format::Text, 'Ready?']], [[Format::Text, "Prêt\u{202F}?"]]))->toBe(0);
+        expect($harvest->learn('field', [[Format::Html, '<p>Ready?</p>']], [[Format::Html, "<p>Prêt\u{202F}?</p>"]]))->toBe(0);
+        $GLOBALS['wp_stub_filters'] = [];
     });
 
     it('stores the machine segments that a person approved, once', function () {

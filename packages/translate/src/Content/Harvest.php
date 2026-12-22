@@ -8,7 +8,6 @@ use Studiometa\Foehn\Translate\Config\TargetLanguage;
 use Studiometa\Foehn\Translate\Config\TranslationConfig;
 use Studiometa\Foehn\Translate\Format;
 use Studiometa\Foehn\Translate\Memory\TranslationMemory;
-use Studiometa\Foehn\Translate\Typography\Typography;
 
 /**
  * Teaches the translation memory what a person wrote.
@@ -43,15 +42,11 @@ final class Harvest
      */
     public array $unaligned = [];
 
-    private readonly Typography $typography;
-
     public function __construct(
         private readonly TranslationMemory $memory,
         private readonly string $from,
         private readonly string $to,
-    ) {
-        $this->typography = Typography::for($to);
-    }
+    ) {}
 
     public static function for(TranslationConfig $config, TargetLanguage $language): self
     {
@@ -233,9 +228,17 @@ final class Harvest
     private function same(Format $format, string $source, string $remembered, string $written): bool
     {
         if ($format === Format::Text) {
-            return $this->typography->apply($remembered) === $written;
+            return $this->filtered($remembered) === $written;
         }
 
-        return trim($this->typography->apply(HtmlForm::restore($source, $remembered))) === $written;
+        return trim($this->filtered(HtmlForm::restore($source, $remembered))) === $written;
+    }
+
+    /**
+     * The text as the `foehn/translate/text` filter gives it, as a run writes it.
+     */
+    private function filtered(string $text): string
+    {
+        return (string) apply_filters('foehn/translate/text', $text, $this->to);
     }
 }
