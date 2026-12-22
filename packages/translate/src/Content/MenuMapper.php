@@ -196,6 +196,9 @@ final readonly class MenuMapper
      */
     private function archive(string $key, string $url, string $code): string
     {
+        // The link of the archive has no query: compare without it, and keep the query in the result.
+        $key = rtrim(explode('?', $key, 2)[0], '/');
+
         foreach (array_keys(get_post_types(['has_archive' => true])) as $type) {
             $archive = get_post_type_archive_link($type);
 

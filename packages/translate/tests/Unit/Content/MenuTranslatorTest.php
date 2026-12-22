@@ -159,6 +159,7 @@ function menuSourceItems(): void
     menuItem(1, 3, ['menu_item_parent' => '2', 'post_title' => 'Child of nothing']);
     menuItem(1, 4, ['url' => 'http://example.com/projects/#top', 'post_title' => 'Projects']);
     menuItem(1, 5, ['url' => 'http://example.com', 'post_title' => 'Home']);
+    menuItem(1, 90, ['url' => 'http://example.com/projects/?page=2#top', 'post_title' => 'Projects page']);
     menuItem(1, 6, ['url' => 'http://example.com/about/#team', 'post_title' => 'About us']);
     menuItem(1, 7, ['type' => 'taxonomy', 'object' => 'category', 'object_id' => 20, 'post_title' => 'The news']);
     menuItem(1, 8, ['type' => 'post_type', 'object' => 'page', 'object_id' => 12, 'post_title' => 'Draft only']);
@@ -216,7 +217,10 @@ describe('MenuTranslator', function () {
 
     it('translates a menu with the structure of its source', function () {
         menuSourceItems();
-        $this->multilingual->urlsIn = ['http://example.com/projects/' => 'http://example.com/de/projects/'];
+        $this->multilingual->urlsIn = [
+            'http://example.com/projects/' => 'http://example.com/de/projects/',
+            'http://example.com/projects/?page=2' => 'http://example.com/de/projects/?page=2',
+        ];
         $GLOBALS['wp_stub_permalinks'][110] = 'http://example.com/de/ueber-uns/';
 
         $outcome = $this->translator->translate('header', $this->language, ($this->segments)());
@@ -237,6 +241,7 @@ describe('MenuTranslator', function () {
             '',
             '[de] Projects',
             '[de] Home',
+            '[de] Projects page',
             '[de] About us',
             '[de] The news',
             'Languages',
@@ -267,6 +272,8 @@ describe('MenuTranslator', function () {
         // Custom links: archive, home, translated page with its fragment, and an external link that is untouched.
         expect($byTitle['[de] Projects']->url)->toBe('http://example.com/de/projects/#top');
         expect($byTitle['[de] Home']->url)->toBe('/de/');
+        // The query and the fragment of an archive link stay.
+        expect($byTitle['[de] Projects page']->url)->toBe('http://example.com/de/projects/?page=2#top');
         expect($byTitle['[de] Campaign']->url)->toBe('/de/?campaign=summer');
         expect($byTitle['[de] Campaign anchor']->url)->toBe('/de/?a=1&b=2#top');
         expect($byTitle['[de] About us']->url)->toBe('http://example.com/de/ueber-uns/#team');
