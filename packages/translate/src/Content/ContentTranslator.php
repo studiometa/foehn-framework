@@ -159,7 +159,7 @@ final readonly class ContentTranslator
         // a translation that it did not write (unmanaged).
         $again = $retranslate && $status === Status::Edited;
 
-        if ($status->isHuman() && $saved !== null) {
+        if ($status === Status::Edited && $saved !== null) {
             $this->learnEdit($source, $saved, $segments->harvest, $again);
         }
 

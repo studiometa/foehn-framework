@@ -444,6 +444,20 @@ describe('ContentTranslator learning', function () {
         expect(wp_stub_get_calls('wp_update_post'))->toBe([]);
     });
 
+    it('learns nothing from a translation that Føhn did not write, also with --retranslate', function () {
+        ($this->edited)();
+        // Føhn never wrote it: it has no digest. The marker of a machine translation is there, as when a copy brought it.
+        $keys = $GLOBALS['wp_stub_post_meta'][2][ContentMeta::SEGMENTS];
+        $GLOBALS['wp_stub_post_meta'][2] = [ContentMeta::AI_TRANSLATED => '1', ContentMeta::SEGMENTS => $keys];
+        $segments = ($this->segments)();
+
+        $outcome = ($this->learner)($this->multilingual)->translate($this->source, $this->language, $segments, true);
+
+        expect($outcome)->toBe(Outcome::Unmanaged);
+        expect($segments->harvest->learned)->toBe(0);
+        expect(($this->entry)(Format::Html, '<p>Hello</p>'))->toBe(['[fr] <p>Hello</p>', 'fake']);
+    });
+
     it('stores the keys of the segments that it translates', function () {
         $GLOBALS['wp_stub_insert_post'] = 2;
         contentPost(2, '[fr] Title', '', '[fr] Short');
