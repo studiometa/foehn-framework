@@ -13,7 +13,7 @@ namespace Studiometa\Foehn\Translate\Validation;
  */
 final class TranslationValidator
 {
-    private const string PLACEHOLDER = '/%%|%(?:\d+\$)?[-+0]*(?:\'.)?\d*(?:\.\d+)?[bcdeEfFgGosuxX]|\{[A-Za-z_][A-Za-z0-9_.-]*\}/';
+    public const string PLACEHOLDER = '/%%|%(?:\d+\$)?[-+0]*(?:\'.)?\d*(?:\.\d+)?[bcdeEfFgGosuxX]|\{[A-Za-z_][A-Za-z0-9_.-]*\}/';
 
     private const string TAG = '/<(\/?[a-zA-Z][a-zA-Z0-9-]*)/';
 

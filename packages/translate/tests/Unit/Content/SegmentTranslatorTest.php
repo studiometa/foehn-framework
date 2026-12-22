@@ -74,6 +74,17 @@ describe('SegmentTranslator', function () {
         expect($engine->calls)->toBe([]);
     });
 
+    it('tries again with markers a translation that lost a placeholder, and keeps the recovered one', function () {
+        $engine = new RecordingTranslator(static fn(string $text): string => str_replace('%s', '', $text) . ' !');
+        $segments = new SegmentTranslator($this->memory, $engine, $this->language, Budget::unlimited());
+
+        $found = $segments->translate([[Format::Text, 'See all %s']]);
+
+        expect($found['text']['See all %s'])->toBe('See all %s !');
+        expect($segments->rejected)->toBe(0);
+        expect($this->memory->get('en', 'fr', Format::Text, 'See all %s'))->toBe('See all %s !');
+    });
+
     it('rejects a translation that changes the placeholders or the tags, and does not remember it', function () {
         $engine = new RecordingTranslator(static fn(string $text): string => str_contains($text, '%s') ? 'sans' : 'ok');
         $segments = new SegmentTranslator($this->memory, $engine, $this->language, Budget::unlimited());

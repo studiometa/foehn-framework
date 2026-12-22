@@ -154,6 +154,7 @@ function menuSourceItems(): void
     $GLOBALS['wp_stub_url_posts'] = [
         'http://example.com/about/' => 10,
         'http://example.com/lonely/' => 11,
+        'http://example.com/draft-page/' => 12,
     ];
     $GLOBALS['wp_stub_archive_links'] = [
         'project' => 'http://example.com/projects/',
@@ -184,6 +185,7 @@ function menuSourceItems(): void
     menuItem(1, 12, ['menu_item_parent' => '13', 'post_title' => 'Early child']);
     menuItem(1, 13, ['post_title' => 'Late parent']);
     menuItem(1, 14, ['url' => 'http://example.com/lonely/', 'post_title' => 'Lonely page']);
+    menuItem(1, 28, ['url' => 'http://example.com/draft-page/', 'post_title' => 'Draft link']);
     menuItem(1, 15, ['type' => 'post_type', 'object' => 'attachment', 'object_id' => 13, 'post_title' => 'File']);
     menuItem(1, 16, ['type' => 'taxonomy', 'object' => 'post_tag', 'object_id' => 21, 'post_title' => 'A tag']);
     menuItem(1, 17, [
@@ -267,7 +269,6 @@ describe('MenuTranslator', function () {
             ' > [de] Sub',
             '[de] Late parent > [de] Early child',
             '[de] Late parent',
-            '[de] Lonely page',
             '[de] File',
             '[de] A tag',
             '[de] Archive',
@@ -301,8 +302,9 @@ describe('MenuTranslator', function () {
         expect($byTitle['[de] Visit']->target)->toBe('_blank');
         expect($byTitle['[de] Visit']->classes)->toBe(['a', 'b']);
         expect($byTitle['[de] Visit']->xfn)->toBe('nofollow');
-        // A page without translation, an unknown page, an archive of a post type that Polylang does not translate.
-        expect($byTitle['[de] Lonely page']->url)->toBe('http://example.com/lonely/');
+        // A link to a page without a published translation is out, as a post item would be. An unknown page, an archive
+        // of a post type that Polylang does not translate: the link stays as it is.
+        expect($byTitle)->not->toHaveKeys(['[de] Lonely page', '[de] Draft link']);
         expect($byTitle['[de] Unknown page']->url)->toBe('http://example.com/unknown/');
         expect($byTitle['[de] Files']->url)->toBe('http://example.com/files/');
         expect($byTitle['[de] Empty URL']->url)->toBe('');
@@ -371,14 +373,23 @@ describe('MenuTranslator', function () {
         $this->translator->translate('header', $this->language, ($this->segments)());
 
         expect(menuTitles(201))->not->toContain('[de] Draft only');
+        expect(menuTitles(201))->not->toContain('[de] Draft link');
 
         $GLOBALS['wp_stub_posts'][112]->post_status = 'publish';
+        $GLOBALS['wp_stub_permalinks'][112] = 'http://example.com/de/entwurf/';
 
         expect($this->translator->status('header', 'de'))->toBe(Status::Outdated);
 
         $this->translator->translate('header', $this->language, ($this->segments)());
 
         expect(menuTitles(201))->toContain('[de] Draft only');
+        expect(menuTitles(201))->toContain('[de] Draft link');
+        // The link of a page of the site points to the translation, which is published now.
+        $link = array_values(array_filter(
+            $GLOBALS['wp_stub_menu_items'][201],
+            static fn(object $item): bool => $item->post_title === '[de] Draft link',
+        ));
+        expect($link[0]->url)->toBe('http://example.com/de/entwurf/');
     });
 
     it('leaves a menu that a person changed', function (string $change) {
