@@ -190,6 +190,9 @@ final readonly class ContentTranslator
 
         $current = $existing !== null ? get_post($existing) : null;
         $parent = (int) ($current->post_parent ?? $this->parent($source, $language->code));
+        // A password protects the content in each language.
+        $postarr['post_password'] = wp_slash($source->post_password);
+
         $slug = PostSlug::for($current, $fields['title'], $source->post_type, $language->code, $parent);
 
         if ($slug !== null) {
@@ -202,7 +205,9 @@ final readonly class ContentTranslator
                 $postarr
                 + [
                     'post_type' => $source->post_type,
-                    'post_status' => $this->config->postStatus,
+                    'post_status' => $this->config->statusFor($source->post_status),
+                    'post_date' => $source->post_date,
+                    'post_date_gmt' => $source->post_date_gmt,
                     'post_author' => (int) $source->post_author,
                     'post_parent' => $parent,
                     'menu_order' => $source->menu_order,

@@ -58,6 +58,7 @@ Each language has a code, a WordPress locale, an engine pair and a driver. The p
 | `timeBudget`     | `int`              | `240`        | The seconds after which a command stops calling the engine. 0 is no limit.                                    |
 | `directory`      | `string` or `null` | `null`       | The languages directory. `null` is `WP_LANG_DIR`.                                                             |
 | `postStatus`     | `string`           | `'draft'`    | The status of a new translation of a post: `draft`, `pending`, `private` or `publish`.                        |
+| `textDomains`    | `list<string>`     | `[]`         | The text domains of the strings. Empty is the text domain of the active theme.                                |
 | `cron`           | `bool`             | `false`      | Run [the daily job](#daily-job).                                                                              |
 | `cronTimeBudget` | `int`              | `20`         | The seconds that the daily job may use.                                                                       |
 
@@ -178,7 +179,7 @@ A post that was translated before its terms has no translated term. Polylang doe
 wp foehn-translate content [--post-type=<type>] [--language=<code>] [--limit=<n>] [--ids=<ids>]
 ```
 
-The command translates the published posts of the source language into each language of `TranslationConfig`. Each translation is a post of its own, linked to its source, with the status `postStatus` (a draft by default), the post type and the author of its source, and the translation of the parent when there is one. With the default status, a person reviews the translation and publishes it. A translation gets a slug from its translated title, a draft too. When the slug is taken in another language, it ends with the language code (`silhouettes-fr`), and WordPress adds a number if needed. Føhn never changes a slug that a translation has. Set `postStatus: 'publish'` to publish the translations at once: a machine translation is then public before a person reads it.
+The command translates the published posts of the source language into each language of `TranslationConfig`. Each translation is a post of its own, linked to its source, with the status `postStatus` (a draft by default), the post type and the author of its source, and the translation of the parent when there is one. With the default status, a person reviews the translation and publishes it. A translation gets a slug from its translated title, a draft too. When the slug is taken in another language, it ends with the language code (`silhouettes-fr`), and WordPress adds a number if needed. Føhn never changes a slug that a translation has. Set `postStatus: 'publish'` to publish the translations at once: a machine translation is then public before a person reads it. A translation is never more public than its source, and it gets the password and the date of its source.
 
 | Option              | Description                                                               |
 | ------------------- | ------------------------------------------------------------------------- |

@@ -194,6 +194,39 @@ describe('ContentTranslator', function () {
         expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr']['post_status'])->toBe('pending');
     });
 
+    it('gives a published source the publish status of the config', function () {
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        contentPost(2);
+
+        ($this->translator)($this->multilingual, 'publish')->translate($this->source, $this->language, ($this->segments)());
+
+        expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr']['post_status'])->toBe('publish');
+    });
+
+    it('never makes a translation more public than its source', function (string $status) {
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        contentPost(2);
+        $this->source->post_status = $status;
+
+        ($this->translator)($this->multilingual, 'publish')->translate($this->source, $this->language, ($this->segments)());
+
+        expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr']['post_status'])->toBe($status);
+    })->with(['draft', 'pending', 'private', 'future']);
+
+    it('gives the translation the password and the date of its source', function () {
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        contentPost(2);
+        $this->source->post_password = 'secret';
+        $this->source->post_date = '2020-01-02 03:04:05';
+
+        ($this->translator)($this->multilingual, 'publish')->translate($this->source, $this->language, ($this->segments)());
+
+        expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr'])->toMatchArray([
+            'post_password' => 'secret',
+            'post_date' => '2020-01-02 03:04:05',
+        ]);
+    });
+
     it('puts a new translation under the translation of the parent', function () {
         $parent = contentPost(10);
         $this->multilingual->groups[10] = ['en' => 10, 'fr' => 11];
