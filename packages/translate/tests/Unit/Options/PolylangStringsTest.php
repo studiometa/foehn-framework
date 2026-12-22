@@ -121,12 +121,50 @@ describe('PolylangStrings translate', function () {
         expect(stringRecord()[sha1('Gardens')]['digest'])->toBe(sha1('[FR] GARDENS'));
     });
 
+    it('says up to date the second time, also when the translation is the source text', function () {
+        // A site title such as a brand name has the same text in each language.
+        $same = fn(): SegmentTranslator => new SegmentTranslator(
+            new TranslationMemory($this->directory),
+            new RecordingTranslator(static fn(string $text): string => $text),
+            $this->language,
+            Budget::unlimited(),
+        );
+        $source = ($this->first)($this->strings);
+
+        expect($this->strings->translate($source, $this->language, $same()))->toBe(Outcome::Created);
+        expect($GLOBALS['pll_stub_mo']['fr']['Gardens'])->toBe('Gardens');
+        expect($this->strings->status($source, 'fr'))->toBe(Status::Translated);
+
+        $again = new PolylangStrings();
+
+        expect($again->translate(($this->first)($again), $this->language, $same()))->toBe(Outcome::UpToDate);
+    });
+
+    it('says up to date the second time for a translation of the engine', function () {
+        $source = ($this->first)($this->strings);
+
+        expect($this->strings->translate($source, $this->language, ($this->segments)()))->toBe(Outcome::Created);
+
+        $again = new PolylangStrings();
+
+        expect($again->translate(($this->first)($again), $this->language, ($this->segments)()))->toBe(Outcome::UpToDate);
+    });
+
+    it('says edited, not unmanaged, for a translation that Føhn wrote and a person changed', function () {
+        $source = ($this->first)($this->strings);
+        $this->strings->translate($source, $this->language, ($this->segments)());
+        $GLOBALS['pll_stub_mo']['fr']['Gardens'] = 'Jardins';
+
+        expect($this->strings->status($source, 'fr'))->toBe(Status::Edited);
+        expect($this->strings->translate($source, $this->language, ($this->segments)()))->toBe(Outcome::Edited);
+    });
+
     it('never changes a translation that a person wrote', function () {
         $GLOBALS['pll_stub_mo']['fr'] = ['Gardens' => 'Jardins'];
         $source = ($this->first)($this->strings);
 
-        expect($this->strings->status($source, 'fr'))->toBe(Status::Edited);
-        expect($this->strings->translate($source, $this->language, ($this->segments)()))->toBe(Outcome::Edited);
+        expect($this->strings->status($source, 'fr'))->toBe(Status::Unmanaged);
+        expect($this->strings->translate($source, $this->language, ($this->segments)()))->toBe(Outcome::Unmanaged);
         expect($GLOBALS['pll_stub_mo']['fr'])->toBe(['Gardens' => 'Jardins']);
     });
 
@@ -177,7 +215,7 @@ describe('PolylangStrings translate', function () {
         $GLOBALS['pll_stub_mo']['fr']['Parks'] = '[fr] Gardens';
 
         // The text of "Gardens" is still registered: the translation of "Parks" is a person's copy.
-        expect($strings->status($parks, 'fr'))->toBe(Status::Edited);
+        expect($strings->status($parks, 'fr'))->toBe(Status::Unmanaged);
     });
 
     it('keeps the record of the strings that still exist', function () {

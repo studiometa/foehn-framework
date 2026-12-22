@@ -189,13 +189,23 @@ describe('ContentTranslator', function () {
         expect($french->post_content)->toBe('[fr] Body');
     });
 
+    it('never translates again, even with --retranslate, a translation that Føhn did not write', function () {
+        $french = frenchPost($this->multilingual);
+        $translator = ($this->translator)($this->multilingual);
+
+        expect($translator->status($this->source, 'fr'))->toBe(Status::Unmanaged);
+        expect($translator->translate($this->source, $this->language, ($this->segments)(), true))->toBe(Outcome::Unmanaged);
+        expect(wp_stub_get_calls('wp_update_post'))->toBe([]);
+        expect($french->post_content)->toBe('[fr] Body');
+    });
+
     it('never overwrites a translation that a person wrote, even a draft', function () {
         frenchPost($this->multilingual)->post_status = 'draft';
 
         $translator = ($this->translator)($this->multilingual);
 
-        expect($translator->status($this->source, 'fr'))->toBe(Status::Edited);
-        expect($translator->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::Edited);
+        expect($translator->status($this->source, 'fr'))->toBe(Status::Unmanaged);
+        expect($translator->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::Unmanaged);
     });
 
     it('gives a translation the terms that it lacks, and says it completed it', function () {
@@ -432,6 +442,20 @@ describe('ContentTranslator learning', function () {
         expect(($this->entry)(Format::Html, '<p>Hello</p>'))->toBe(['<p>Salut</p>', 'human']);
         expect(($this->entry)(Format::Html, '<p>Bye</p>'))->toBe(['[fr] <p>Bye</p>', 'fake']);
         expect(wp_stub_get_calls('wp_update_post'))->toBe([]);
+    });
+
+    it('learns nothing from a translation that Føhn did not write, also with --retranslate', function () {
+        ($this->edited)();
+        // Føhn never wrote it: it has no digest. The marker of a machine translation is there, as when a copy brought it.
+        $keys = $GLOBALS['wp_stub_post_meta'][2][ContentMeta::SEGMENTS];
+        $GLOBALS['wp_stub_post_meta'][2] = [ContentMeta::AI_TRANSLATED => '1', ContentMeta::SEGMENTS => $keys];
+        $segments = ($this->segments)();
+
+        $outcome = ($this->learner)($this->multilingual)->translate($this->source, $this->language, $segments, true);
+
+        expect($outcome)->toBe(Outcome::Unmanaged);
+        expect($segments->harvest->learned)->toBe(0);
+        expect(($this->entry)(Format::Html, '<p>Hello</p>'))->toBe(['[fr] <p>Hello</p>', 'fake']);
     });
 
     it('stores the keys of the segments that it translates', function () {

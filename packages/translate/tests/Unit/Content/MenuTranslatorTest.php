@@ -42,22 +42,25 @@ function menuTerm(int $id, string $name, string $taxonomy = 'nav_menu'): WP_Term
  */
 function menuItem(int $menu, int $id, array $fields = []): stdClass
 {
-    $item = (object) ($fields + [
-        'ID' => $id,
-        'db_id' => $id,
-        'menu_item_parent' => '0',
-        'menu_order' => $id,
-        'type' => 'custom',
-        'object' => 'custom',
-        'object_id' => $id,
-        'post_title' => 'Item ' . $id,
-        'attr_title' => '',
-        'post_content' => '',
-        'url' => 'https://other.test/' . $id,
-        'target' => '',
-        'classes' => [''],
-        'xfn' => '',
-    ]);
+    $item = (object) (
+        $fields
+        + [
+            'ID' => $id,
+            'db_id' => $id,
+            'menu_item_parent' => '0',
+            'menu_order' => $id,
+            'type' => 'custom',
+            'object' => 'custom',
+            'object_id' => $id,
+            'post_title' => 'Item ' . $id,
+            'attr_title' => '',
+            'post_content' => '',
+            'url' => 'https://other.test/' . $id,
+            'target' => '',
+            'classes' => [''],
+            'xfn' => '',
+        ]
+    );
     $GLOBALS['wp_stub_menu_items'][$menu][$id] = $item;
 
     return $item;
@@ -111,7 +114,8 @@ beforeEach(function () {
         menuPost($target, $target === 112 ? 'draft' : 'publish', 'seite-' . $target);
         $this->multilingual->languageOf[$source] = 'en';
         $this->multilingual->languageOf[$target] = 'de';
-        $this->multilingual->groups[$source] = $this->multilingual->groups[$target] = ['en' => $source, 'de' => $target];
+        $this->multilingual->groups[$source] =
+            $this->multilingual->groups[$target] = ['en' => $source, 'de' => $target];
     }
 
     menuPost(11);
@@ -151,7 +155,10 @@ function menuSourceItems(): void
         'http://example.com/about/' => 10,
         'http://example.com/lonely/' => 11,
     ];
-    $GLOBALS['wp_stub_archive_links'] = ['project' => 'http://example.com/projects/', 'attachment' => 'http://example.com/files/'];
+    $GLOBALS['wp_stub_archive_links'] = [
+        'project' => 'http://example.com/projects/',
+        'attachment' => 'http://example.com/files/',
+    ];
     $GLOBALS['wp_stub_post_meta'][509] = ['_pll_menu_item' => ['show_flags' => 1]];
 
     menuItem(1, 1, ['type' => 'post_type', 'object' => 'page', 'object_id' => 10, 'post_title' => '']);
@@ -179,10 +186,21 @@ function menuSourceItems(): void
     menuItem(1, 14, ['url' => 'http://example.com/lonely/', 'post_title' => 'Lonely page']);
     menuItem(1, 15, ['type' => 'post_type', 'object' => 'attachment', 'object_id' => 13, 'post_title' => 'File']);
     menuItem(1, 16, ['type' => 'taxonomy', 'object' => 'post_tag', 'object_id' => 21, 'post_title' => 'A tag']);
-    menuItem(1, 17, ['type' => 'taxonomy', 'object' => 'category', 'object_id' => 22, 'post_title' => 'Lonely category']);
+    menuItem(1, 17, [
+        'type' => 'taxonomy',
+        'object' => 'category',
+        'object_id' => 22,
+        'post_title' => 'Lonely category',
+    ]);
     menuItem(1, 18, ['type' => 'taxonomy', 'object' => 'category', 'object_id' => 99, 'post_title' => 'Gone term']);
     menuItem(1, 19, ['type' => 'post_type', 'object' => 'page', 'object_id' => 99, 'post_title' => 'Gone post']);
-    menuItem(1, 20, ['type' => 'post_type_archive', 'object' => 'project', 'object_id' => 0, 'post_title' => 'Archive', 'url' => '']);
+    menuItem(1, 20, [
+        'type' => 'post_type_archive',
+        'object' => 'project',
+        'object_id' => 0,
+        'post_title' => 'Archive',
+        'url' => '',
+    ]);
     menuItem(1, 21, ['url' => 'http://example.com/files/', 'post_title' => 'Files']);
     menuItem(1, 22, ['menu_item_parent' => '23', 'post_title' => 'Loop A']);
     menuItem(1, 23, ['menu_item_parent' => '22', 'post_title' => 'Loop B']);
@@ -298,7 +316,9 @@ describe('MenuTranslator', function () {
 
         // The language switcher keeps its title and its options.
         expect($byTitle['Languages']->url)->toBe('#pll_switcher');
-        expect($GLOBALS['wp_stub_post_meta'][(int) $byTitle['Languages']->db_id]['_pll_menu_item'])->toBe(['show_flags' => 1]);
+        expect($GLOBALS['wp_stub_post_meta'][(int) $byTitle['Languages']->db_id]['_pll_menu_item'])->toBe([
+            'show_flags' => 1,
+        ]);
 
         // The slashes that WordPress removes are there.
         $call = wp_stub_get_calls('wp_update_nav_menu_item')[0]['args']['args'];
@@ -367,10 +387,14 @@ describe('MenuTranslator', function () {
         $GLOBALS['wp_stub_menu_items'][1][4]->post_title = 'Our projects';
 
         match ($change) {
-            'title' => $GLOBALS['wp_stub_menu_items'][201][array_key_first($GLOBALS['wp_stub_menu_items'][201])]->post_title = 'Mine',
+            'title' => $GLOBALS['wp_stub_menu_items'][201][array_key_first(
+                $GLOBALS['wp_stub_menu_items'][201],
+            )]->post_title = 'Mine',
             'delete' => array_shift($GLOBALS['wp_stub_menu_items'][201]),
             'name' => $GLOBALS['wp_stub_menus'][201]->name = 'Hauptmenue',
-            'parent' => $GLOBALS['wp_stub_menu_items'][201][array_key_last($GLOBALS['wp_stub_menu_items'][201])]->menu_item_parent = (string) array_key_first($GLOBALS['wp_stub_menu_items'][201]),
+            'parent' => $GLOBALS['wp_stub_menu_items'][201][array_key_last(
+                $GLOBALS['wp_stub_menu_items'][201],
+            )]->menu_item_parent = (string) array_key_first($GLOBALS['wp_stub_menu_items'][201]),
         };
         $GLOBALS['wp_stub_calls'] = [];
 
@@ -413,8 +437,8 @@ describe('MenuTranslator', function () {
         $this->multilingual->menus['header']['de'] = 50;
         menuItem(50, 600, ['post_title' => 'Mine']);
 
-        expect($this->translator->status('header', 'de'))->toBe(Status::Edited);
-        expect($this->translator->translate('header', $this->language, ($this->segments)()))->toBe(Outcome::Edited);
+        expect($this->translator->status('header', 'de'))->toBe(Status::Unmanaged);
+        expect($this->translator->translate('header', $this->language, ($this->segments)()))->toBe(Outcome::Unmanaged);
         expect(menuTitles(50))->toBe(['Mine']);
     });
 
@@ -422,7 +446,7 @@ describe('MenuTranslator', function () {
         menuSourceItems();
         $this->multilingual->menus['header']['de'] = 1;
 
-        expect($this->translator->translate('header', $this->language, ($this->segments)()))->toBe(Outcome::Edited);
+        expect($this->translator->translate('header', $this->language, ($this->segments)()))->toBe(Outcome::Unmanaged);
     });
 
     it('reads a menu without items, and a menu that WordPress cannot read', function () {
@@ -440,9 +464,8 @@ describe('MenuTranslator', function () {
             Budget::spent(),
         );
 
-        expect(fn() => $this->translator->translate('header', $this->language, $segments))->toThrow(
-            Studiometa\Foehn\Translate\Exceptions\IncompleteException::class,
-        );
+        expect(fn() => $this->translator->translate('header', $this->language, $segments))
+            ->toThrow(Studiometa\Foehn\Translate\Exceptions\IncompleteException::class);
         expect(wp_stub_get_calls('wp_create_nav_menu'))->toBe([]);
     });
 
@@ -450,10 +473,8 @@ describe('MenuTranslator', function () {
         menuSourceItems();
         $GLOBALS['wp_stub_create_menu'] = new WP_Error('menu_exists', 'The menu exists.');
 
-        expect(fn() => $this->translator->translate('header', $this->language, ($this->segments)()))->toThrow(
-            TranslatorException::class,
-            'The menu exists.',
-        );
+        expect(fn() => $this->translator->translate('header', $this->language, ($this->segments)()))
+            ->toThrow(TranslatorException::class, 'The menu exists.');
         expect($this->multilingual->menus['header'])->toBe(['en' => 1]);
     });
 
@@ -461,10 +482,8 @@ describe('MenuTranslator', function () {
         menuSourceItems();
         $GLOBALS['wp_stub_menu_item_allowed'] = 3;
 
-        expect(fn() => $this->translator->translate('header', $this->language, ($this->segments)()))->toThrow(
-            TranslatorException::class,
-            'The item is not saved.',
-        );
+        expect(fn() => $this->translator->translate('header', $this->language, ($this->segments)()))
+            ->toThrow(TranslatorException::class, 'The item is not saved.');
         expect(wp_stub_get_calls('wp_delete_nav_menu'))->toHaveCount(1);
         expect($GLOBALS['wp_stub_menus'])->toHaveKey(1)->not->toHaveKey(201);
         expect($GLOBALS['wp_stub_menu_items'][201] ?? [])->toBe([]);
@@ -479,9 +498,8 @@ describe('MenuTranslator', function () {
         $GLOBALS['wp_stub_calls'] = [];
         $GLOBALS['wp_stub_menu_item_allowed'] = 2;
 
-        expect(fn() => $this->translator->translate('header', $this->language, ($this->segments)()))->toThrow(
-            TranslatorException::class,
-        );
+        expect(fn() => $this->translator->translate('header', $this->language, ($this->segments)()))
+            ->toThrow(TranslatorException::class);
         expect($GLOBALS['wp_stub_menu_items'][201])->toBe($old);
         expect($GLOBALS['wp_stub_menus'])->toHaveKey(201);
         expect(wp_stub_get_calls('wp_delete_nav_menu'))->toBe([]);
@@ -495,10 +513,8 @@ describe('MenuTranslator', function () {
         menuSourceItems();
         $this->multilingual->storesMenus = false;
 
-        expect(fn() => $this->translator->translate('header', $this->language, ($this->segments)()))->toThrow(
-            TranslatorException::class,
-            'did not store the menu',
-        );
+        expect(fn() => $this->translator->translate('header', $this->language, ($this->segments)()))
+            ->toThrow(TranslatorException::class, 'did not store the menu');
         expect(wp_stub_get_calls('wp_delete_nav_menu'))->toHaveCount(1);
     });
 
@@ -509,16 +525,21 @@ describe('MenuTranslator', function () {
             unset($GLOBALS['wp_stub_menus'][$menuId]);
         };
 
-        expect(fn() => $this->translator->translate('header', $this->language, ($this->segments)()))->toThrow(
-            TranslatorException::class,
-            'is not readable',
-        );
+        expect(fn() => $this->translator->translate('header', $this->language, ($this->segments)()))
+            ->toThrow(TranslatorException::class, 'is not readable');
     });
 });
 
 describe('MenuTranslator learning', function () {
     beforeEach(function () {
-        $this->entry = fn(string $source): ?array => new TranslationMemory($this->directory)->getEntries('en', 'de', Studiometa\Foehn\Translate\Format::Text, [$source])[$source] ?? null;
+        $this->entry = fn(string $source): ?array => (
+            new TranslationMemory($this->directory)->getEntries(
+                'en',
+                'de',
+                Studiometa\Foehn\Translate\Format::Text,
+                [$source],
+            )[$source] ?? null
+        );
         // The title of an item of the translated menu, that a person changes.
         $this->rename = function (string $from, string $to): void {
             foreach ($GLOBALS['wp_stub_menu_items'][201] as $item) {
@@ -566,6 +587,19 @@ describe('MenuTranslator learning', function () {
         expect($segments->harvest->unaligned)->toBe(['menu header']);
     });
 
+    it('learns nothing from a menu that Føhn did not write, even with the marker of a machine', function () {
+        menuSourceItems();
+        $GLOBALS['wp_stub_menus'][50] = menuTerm(50, 'Handmade');
+        $this->multilingual->menus['header']['de'] = 50;
+        menuItem(50, 600, ['post_title' => 'Mine']);
+        $GLOBALS['wp_stub_term_meta'][50][ContentMeta::AI_TRANSLATED] = '1';
+        $segments = ($this->segments)();
+
+        expect($this->translator->translate('header', $this->language, $segments))->toBe(Outcome::Unmanaged);
+        expect($segments->harvest->learned)->toBe(0);
+        expect($segments->harvest->unaligned)->toBe([]);
+    });
+
     it('learns nothing from a menu that a person made', function () {
         menuSourceItems();
         $GLOBALS['wp_stub_menus'][50] = menuTerm(50, 'Handmade');
@@ -573,7 +607,7 @@ describe('MenuTranslator learning', function () {
         menuItem(50, 600, ['post_title' => 'Mine']);
         $segments = ($this->segments)();
 
-        expect($this->translator->translate('header', $this->language, $segments))->toBe(Outcome::Edited);
+        expect($this->translator->translate('header', $this->language, $segments))->toBe(Outcome::Unmanaged);
         expect($segments->harvest->learned)->toBe(0);
         expect($segments->harvest->unaligned)->toBe([]);
     });

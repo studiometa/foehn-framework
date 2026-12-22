@@ -107,6 +107,16 @@ final readonly class StringsRunner
                 $result->untranslated,
             ));
 
+            foreach ($result->rejections as $rejection) {
+                $output->warning(sprintf(
+                    '%s: kept in the source language: "%s" was translated as "%s", but %s.',
+                    $language->code,
+                    self::short($rejection['source']),
+                    self::short($rejection['translation']),
+                    $rejection['reason'],
+                ));
+            }
+
             if ($result->timedOut) {
                 $output->warning(sprintf(
                     '%s: the time budget ended the run. Run the command again for the rest.',
@@ -116,5 +126,13 @@ final readonly class StringsRunner
         }
 
         return $written;
+    }
+
+    /**
+     * A text for one line of the output: on one line, and not longer than 60 characters.
+     */
+    private static function short(string $text): string
+    {
+        return mb_strimwidth(trim((string) preg_replace('/\s+/u', ' ', $text)), 0, 60, '…');
     }
 }

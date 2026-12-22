@@ -102,9 +102,7 @@ final readonly class TermsCommand implements CliCommandInterface
         }
 
         try {
-            if (($assocArgs['language'] ?? null) !== null) {
-                $targets = [$assocArgs['language'] => $this->config->target($assocArgs['language'])];
-            }
+            $targets = Languages::select($this->config, $assocArgs);
 
             $ids = ($assocArgs['ids'] ?? null) !== null
                 ? array_values(array_filter(array_map(intval(...), explode(',', $assocArgs['ids']))))
@@ -131,13 +129,13 @@ final readonly class TermsCommand implements CliCommandInterface
             return;
         }
 
-        $this->cli->success(sprintf(
-            '%d created, %d updated, %d up to date, %d edited by a person, %d failed.',
-            $report->created,
-            $report->updated,
-            $report->upToDate,
-            $report->edited,
-            $report->failed,
-        ));
+        if ($retranslate && $report->unmanaged > 0) {
+            $this->cli->warning(sprintf(
+                '%d translation(s) were not written by Føhn. --retranslate never overwrites them: it translates again only the ones that a person changed.',
+                $report->unmanaged,
+            ));
+        }
+
+        $this->cli->success($report->summary());
     }
 }

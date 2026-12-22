@@ -51,8 +51,12 @@ final readonly class TermTranslator
         $written = (string) get_term_meta($translation->term_id, ContentMeta::DIGEST, true);
         $current = $this->currentDigest($translation);
 
-        // No digest: a person wrote the translation. A different digest: a person changed it.
-        if ($written === '' || $written !== $current) {
+        // No digest: Føhn never wrote the translation. A different digest: a person changed it.
+        if ($written === '') {
+            return Status::Unmanaged;
+        }
+
+        if ($written !== $current) {
             return Status::Edited;
         }
 
@@ -150,16 +154,20 @@ final readonly class TermTranslator
             return Outcome::UpToDate;
         }
 
-        if ($status === Status::Edited) {
+        if ($status->isHuman()) {
+            // Only a translation that Føhn wrote and a person changed can be translated again. Føhn never
+            // overwrites a translation that it did not write (unmanaged).
+            $again = $retranslate && $status === Status::Edited;
+
             // What a person wrote teaches the memory, so the next translation of the same texts keeps it.
             $edited = $this->translation($source, $language->code);
 
-            if ($edited !== null && ($retranslate || $this->review($edited, $source) !== null)) {
+            if ($status->learnsFrom() && $edited !== null && ($again || $this->review($edited, $source) !== null)) {
                 $this->learn($source, $edited, $segments->harvest);
             }
 
-            if (!$retranslate) {
-                return Outcome::Edited;
+            if (!$again) {
+                return Outcome::leftAlone($status);
             }
         }
 

@@ -125,7 +125,8 @@ final class PolylangStrings
             && !array_key_exists(md5($entry['source']), $sources),
         );
 
-        return $moved ? Status::Outdated : Status::Edited;
+        // No record of this text: Føhn never wrote the translation.
+        return $moved ? Status::Outdated : Status::Unmanaged;
     }
 
     /**
@@ -139,7 +140,7 @@ final class PolylangStrings
     {
         $status = $this->status($string, $language->code);
 
-        if ($status === Status::Edited) {
+        if ($status->isHuman()) {
             // A string that Føhn wrote teaches the memory when a person changes it.
             if (array_key_exists(sha1($string->text), $this->record($language->code))) {
                 $segments->harvest->learn(
@@ -149,7 +150,7 @@ final class PolylangStrings
                 );
             }
 
-            return Outcome::Edited;
+            return Outcome::leftAlone($status);
         }
 
         if ($status === Status::Translated) {

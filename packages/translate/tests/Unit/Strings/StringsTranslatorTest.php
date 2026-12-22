@@ -150,6 +150,16 @@ it('rejects a translation that loses a placeholder or a tag, and keeps it out of
     expect($this->memory->getMany('en', 'fr', Format::Text, ['Hello %s']))->toBe([]);
 });
 
+it('names the rejected texts, with the translation of the engine and the reason', function () {
+    $translator = recordingTranslator(static fn(string $text): string => str_replace(['%s', '</b>'], '', $text));
+    $result = ($this->translate)([new ExtractedString('Hello %s'), new ExtractedString('Hello <b>you</b>')], $translator);
+
+    expect($result->rejections)->toBe([
+        ['source' => 'Hello %s', 'translation' => 'Hello ', 'reason' => 'the placeholders differ'],
+        ['source' => 'Hello <b>you</b>', 'translation' => 'Hello <b>you', 'reason' => 'the HTML tags differ'],
+    ]);
+});
+
 it('sends HTML and plain text to the translator in their own batches', function () {
     $translator = recordingTranslator();
     ($this->translate)([new ExtractedString('Plain'), new ExtractedString('With <em>tag</em>')], $translator);

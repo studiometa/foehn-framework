@@ -52,6 +52,22 @@ final readonly class MenuTranslator
     }
 
     /**
+     * The name of the menu of a location in the source language, or an empty string.
+     */
+    public function name(string $location): string
+    {
+        return $this->menu($this->writer->menu($location, $this->source))->name ?? '';
+    }
+
+    /**
+     * The id of the menu of a location in a language, or 0.
+     */
+    public function menuId(string $location, string $code): int
+    {
+        return $this->menu($this->writer->menu($location, $code))->term_id ?? 0;
+    }
+
+    /**
      * The state of the translation of the menu of a location in a language.
      */
     public function status(string $location, string $code): Status
@@ -64,8 +80,12 @@ final readonly class MenuTranslator
 
         $written = (string) get_term_meta($target->term_id, ContentMeta::DIGEST, true);
 
-        // No digest: a person made the menu. A different digest: a person changed it.
-        if ($written === '' || $written !== $this->ownDigest($target)) {
+        // No digest: Føhn never made the menu. A different digest: a person changed it.
+        if ($written === '') {
+            return Status::Unmanaged;
+        }
+
+        if ($written !== $this->ownDigest($target)) {
             return Status::Edited;
         }
 
@@ -117,10 +137,12 @@ final readonly class MenuTranslator
             return Outcome::UpToDate;
         }
 
-        if ($status === Status::Edited) {
-            $this->learn($source, $location, $language->code, $segments->harvest);
+        if ($status->isHuman()) {
+            if ($status->learnsFrom()) {
+                $this->learn($source, $location, $language->code, $segments->harvest);
+            }
 
-            return Outcome::Edited;
+            return Outcome::leftAlone($status);
         }
 
         $plan = $this->mapper->plan($source, $language->code);
