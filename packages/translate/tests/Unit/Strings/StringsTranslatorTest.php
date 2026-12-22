@@ -73,11 +73,13 @@ afterEach(function () {
     translateRemoveDirectory($this->directory);
 });
 
-it('applies the French typography to the strings', function () {
-    $translator = recordingTranslator(static fn(string $text): string => 'Vraiment ? ' . $text . ' :');
+it('applies the foehn/translate/text filter to the strings', function () {
+    add_filter('foehn/translate/text', static fn(string $text, string $language): string => $text . ' (' . $language . ')', 10, 2);
+    $translator = recordingTranslator(static fn(string $text): string => 'Vraiment ? ' . $text);
     $result = ($this->translate)([new ExtractedString('Hello %s')], $translator);
 
-    expect($result->messages)->toBe(['Hello %s' => "Vraiment\u{202F}? Hello %s\u{00A0}:"]);
+    expect($result->messages)->toBe(['Hello %s' => 'Vraiment ? Hello %s (fr)']);
+    $GLOBALS['wp_stub_filters'] = [];
 });
 
 it('translates the strings that no human translation covers, and counts them', function () {

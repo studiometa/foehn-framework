@@ -11,7 +11,6 @@ use Studiometa\Foehn\Translate\Exceptions\TranslatorException;
 use Studiometa\Foehn\Translate\Format;
 use Studiometa\Foehn\Translate\Memory\TranslationMemory;
 use Studiometa\Foehn\Translate\Run\Budget;
-use Studiometa\Foehn\Translate\Typography\Typography;
 use Studiometa\Foehn\Translate\Validation\TranslationValidator;
 
 /**
@@ -84,12 +83,13 @@ final class SegmentTranslator
             }
         }
 
-        $typography = Typography::for($to);
+        /** @var array<string, array<string, string>> $filtered */
+        $filtered = array_map(static fn(array $texts): array => array_map(
+            static fn(string $text): string => (string) apply_filters('foehn/translate/text', $text, $to),
+            $texts,
+        ), $found);
 
-        /** @var array<string, array<string, string>> $typed */
-        $typed = array_map(static fn(array $texts): array => array_map($typography->apply(...), $texts), $found);
-
-        return $typed;
+        return $filtered;
     }
 
     /**

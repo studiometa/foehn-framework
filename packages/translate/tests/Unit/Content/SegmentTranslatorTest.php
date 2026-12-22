@@ -17,11 +17,13 @@ beforeEach(function () {
 });
 
 afterEach(function () {
+    $GLOBALS['wp_stub_filters'] = [];
     translateRemoveDirectory($this->directory);
 });
 
 describe('SegmentTranslator', function () {
-    it('applies the typography of the target language to the translations, and to the memory', function () {
+    it('applies the foehn/translate/text filter to the translations, and to the memory', function () {
+        add_filter('foehn/translate/text', static fn(string $text, string $language): string => $language . ':' . strtr($text, [' !' => "\u{202F}!", ' ?' => "\u{202F}?"]), 10, 2);
         $this->memory->put('en', 'fr', Format::Text, 'Known', 'Connu !', 'fake', '1');
         $engine = new RecordingTranslator(static fn(string $text): string => $text . ' : ok ?');
         $found = new SegmentTranslator($this->memory, $engine, $this->language, Budget::unlimited())->translate([
@@ -29,13 +31,12 @@ describe('SegmentTranslator', function () {
             [Format::Html, 'New'],
         ]);
 
-        expect($found['text']['Known'])->toBe("Connu\u{202F}!");
-        expect($found['html']['New'])->toBe("New\u{00A0}: ok\u{202F}?");
+        expect($found['text']['Known'])->toBe("fr:Connu\u{202F}!");
+        expect($found['html']['New'])->toBe("fr:New : ok\u{202F}?");
     });
 
-    it('keeps the translations of a language that has no rule', function () {
-        $language = new TargetLanguage('de', 'de_DE', 'en-de', 'fake');
-        $found = new SegmentTranslator($this->memory, new RecordingTranslator(static fn(string $t): string => $t . ' !'), $language, Budget::unlimited())->translate([[Format::Text, 'A']]);
+    it('keeps the translations as they are when no callback uses the filter', function () {
+        $found = new SegmentTranslator($this->memory, new RecordingTranslator(static fn(string $t): string => $t . ' !'), $this->language, Budget::unlimited())->translate([[Format::Text, 'A']]);
 
         expect($found['text']['A'])->toBe('A !');
     });

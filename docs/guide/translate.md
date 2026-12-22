@@ -96,14 +96,21 @@ A translation is kept only when it has the same placeholders and the same HTML t
 
 A translation that fails is not kept in the memory or in the file. WordPress shows the source string. The command counts these as "rejected".
 
-### Typography
+### Change each translated text
 
-After the translation, Føhn applies the typography rule of the target language to the strings and to the content. The rule changes the text only: never a tag, an attribute, a URL, a time like `10:30` or a placeholder like `%s`. There is one rule today. For French (`fr`, and any locale `fr_*`):
+Føhn applies the WordPress filter `foehn/translate/text` to each translated text, for the strings and for the content, before it writes the text. The filter gets the text and the target language code. The text can hold HTML. It also comes from the translation memory, so a person's fix goes through the filter too. Føhn has no rule for a language: a theme adds its own.
 
-- a narrow no-break space (U+202F) goes before `;`, `!` and `?`;
-- a no-break space (U+00A0) goes before `:`, and inside `« »`.
+For example, this code puts a narrow no-break space (U+202F) before `;` in French, outside the tags:
 
-To add a language, write a class that implements `Studiometa\Foehn\Translate\Typography\Rule` and add its language code to the `match` of `Typography::for()`.
+```php
+add_filter('foehn/translate/text', static function (string $text, string $language): string {
+    if (!str_starts_with($language, 'fr')) {
+        return $text;
+    }
+
+    return preg_replace('/ ?;(?![^<]*>)/u', "\u{202F};", $text) ?? $text;
+}, 10, 2);
+```
 
 ## Translate the content
 
