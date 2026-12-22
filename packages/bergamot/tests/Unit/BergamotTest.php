@@ -73,6 +73,24 @@ it('is unavailable when a file of the config is missing', function () {
     expect($bergamot->unavailableReason('en-fr'))->toContain('model.bin');
 });
 
+it('finds the files of a config with relative names next to the config', function () {
+    fakeEngine($this->directory);
+    $models = $this->directory . '/models/en-fr';
+    file_put_contents($models . '/model.bin', 'x');
+    file_put_contents($models . '/vocab.spm', 'x');
+    file_put_contents(
+        $models . '/config.yml',
+        "relative-paths: true\nmodels:\n  - model.bin\nvocabs:\n  - vocab.spm\n  - vocab.spm\nshortlist:\n  - lex.bin\n  - false\n",
+    );
+    $bergamot = new Bergamot($this->directory);
+
+    expect($bergamot->unavailableReason('en-fr'))->toContain($models . '/lex.bin');
+
+    file_put_contents($models . '/lex.bin', 'x');
+
+    expect($bergamot->available('en-fr'))->toBeTrue();
+});
+
 it('is unavailable for a string that is not a pair', function () {
     expect((new Bergamot($this->directory))->available('../en-fr'))->toBeFalse();
 });

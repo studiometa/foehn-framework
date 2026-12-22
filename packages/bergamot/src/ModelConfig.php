@@ -6,25 +6,28 @@ namespace Studiometa\Foehn\Bergamot;
 
 /**
  * The Marian configuration of a language pair.
+ *
+ * The file names are relative to the configuration, with `relative-paths: true`: the engine finds them next
+ * to it. So the models still work when the project moves, for example when Composer runs on the host and
+ * PHP in a container, or when a build copies the project to a server.
  */
 final class ModelConfig
 {
     /**
-     * @param string $directory The absolute directory of the model files.
      * @param list<LockedFile> $files The files of the pair.
      */
-    public static function render(string $directory, array $files): string
+    public static function render(array $files): string
     {
         $byRole = [];
 
         foreach ($files as $file) {
-            $byRole[$file->role] = $directory . '/' . $file->name;
+            $byRole[$file->role] = $file->name;
         }
 
         $shared = $byRole['vocab'] ?? null;
         $vocabs = $shared !== null ? [$shared, $shared] : [$byRole['srcvocab'] ?? '', $byRole['trgvocab'] ?? ''];
 
-        $lines = ['models:', '  - ' . ($byRole['model'] ?? ''), 'vocabs:'];
+        $lines = ['relative-paths: true', 'models:', '  - ' . ($byRole['model'] ?? ''), 'vocabs:'];
 
         foreach ($vocabs as $vocab) {
             $lines[] = '  - ' . $vocab;
