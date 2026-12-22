@@ -22,4 +22,4 @@ composer require studiometa/foehn-translate studiometa/foehn-bergamot
 - `TranslationConfig`: the source language, and the locale, the engine pair and the driver of each language.
 - A translation memory in files, in `WP_LANG_DIR/foehn-translate/`.
 - `wp foehn-translate strings`: translate the strings of the theme that no human translation covers, and write `WP_LANG_DIR/themes/<domain>-<locale>.l10n.php`.
-- `wp foehn-translate content`, `status` and `run`: translate the posts into drafts with Polylang, show what is outdated, and do both within a time budget. A daily job does the same for a few seconds.
+- `wp foehn-translate terms`, `content`, `status` and `run`: translate the terms and the posts with Polylang (the posts into drafts), show what is outdated, and do both within a time budget. A daily job does the same for a few seconds.

@@ -176,3 +176,74 @@ if (!function_exists('pll_home_url')) {
         return home_url($lang === pll_default_language() ? '/' : '/' . $lang . '/');
     }
 }
+
+if (!function_exists('pll_get_term')) {
+    /**
+     * The translation of a term in a language, from `pll_stub_term_translations`.
+     */
+    function pll_get_term(int $term_id, string $lang = ''): int|false
+    {
+        return $GLOBALS['pll_stub_term_translations'][$term_id][$lang] ?? false;
+    }
+}
+
+if (!function_exists('pll_insert_term')) {
+    /**
+     * Records the call, and answers the id in `pll_stub_insert_term` (a WP_Error when it is an error).
+     *
+     * @param array<string, mixed> $args
+     * @return array{term_id: int, term_taxonomy_id: int}|\WP_Error
+     */
+    function pll_insert_term(string $term, string $taxonomy, string $language, array $args = []): array|\WP_Error
+    {
+        wp_stub_record('pll_insert_term', compact('term', 'taxonomy', 'language', 'args'));
+
+        $result = $GLOBALS['pll_stub_insert_term'] ?? 100;
+
+        return $result instanceof \WP_Error ? $result : ['term_id' => $result, 'term_taxonomy_id' => $result];
+    }
+}
+
+if (!function_exists('get_post_taxonomies')) {
+    /**
+     * @return list<string>
+     */
+    function get_post_taxonomies(int $post = 0): array
+    {
+        return $GLOBALS['wp_stub_post_taxonomies'][$post] ?? [];
+    }
+}
+
+if (!function_exists('get_the_terms')) {
+    /**
+     * @return list<\WP_Term>|false
+     */
+    function get_the_terms(int $post, string $taxonomy): array|false
+    {
+        return $GLOBALS['wp_stub_post_terms'][$post][$taxonomy] ?? false;
+    }
+}
+
+if (!function_exists('wp_get_object_terms')) {
+    /**
+     * @param array<string, mixed> $args
+     * @return list<int>
+     */
+    function wp_get_object_terms(int $post, string $taxonomy, array $args = []): array
+    {
+        return array_map(
+            static fn(\WP_Term $term): int => $term->term_id,
+            $GLOBALS['wp_stub_post_terms'][$post][$taxonomy] ?? [],
+        );
+    }
+}
+
+if (!function_exists('wp_set_object_terms')) {
+    /**
+     * @param list<int> $terms
+     */
+    function wp_set_object_terms(int $post, array $terms, string $taxonomy): void
+    {
+        wp_stub_record('wp_set_object_terms', compact('post', 'terms', 'taxonomy'));
+    }
+}

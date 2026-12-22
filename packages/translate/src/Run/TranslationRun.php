@@ -17,6 +17,7 @@ use Studiometa\Foehn\Translate\Content\Outcome;
 use Studiometa\Foehn\Translate\Content\PostContent;
 use Studiometa\Foehn\Translate\Content\SegmentTranslator;
 use Studiometa\Foehn\Translate\Content\Status;
+use Studiometa\Foehn\Translate\Content\TermTranslator;
 use Studiometa\Foehn\Translate\Drivers\Translators;
 use Studiometa\Foehn\Translate\Exceptions\IncompleteException;
 use Studiometa\Foehn\Translate\Exceptions\TranslatorException;
@@ -24,12 +25,13 @@ use Studiometa\Foehn\Translate\Exceptions\UnavailableException;
 use Studiometa\Foehn\Translate\Memory\TranslationMemory;
 use Studiometa\Foehn\Translate\Strings\StringsRunner;
 use WP_Post;
+use WP_Term;
 
 use function Studiometa\Foehn\multilingual;
 use function Studiometa\Foehn\multilingualWriter;
 
 /**
- * The work of `wp foehn-translate content`, `status` and `run`, and of the daily job.
+ * The work of `wp foehn-translate terms`, `content`, `status` and `run`, and of the daily job.
  *
  * Content needs Polylang, the only adapter that writes translations. With WPML the strings are
  * translated and the content is skipped. One run at a time translates content: a second run stops
@@ -136,7 +138,68 @@ final readonly class TranslationRun
     }
 
     /**
-     * Translate the strings, then the content, within one budget.
+     * The terms to translate: the terms of the translated taxonomies, in the source language, the parents first.
+     *
+     * The default category is left out: Polylang makes one for each language.
+     *
+     * @param list<int>|null $ids Only these terms.
+     *
+     * @return list<WP_Term>
+     *
+     * @throws InvalidArgumentException When the taxonomy is not translated.
+     */
+    public function termSources(?string $taxonomy = null, ?array $ids = null): array
+    {
+        return new TermSources($this->config)->find($taxonomy, $ids);
+    }
+
+    /**
+     * Translate terms into languages, within a budget.
+     *
+     * @param array<string, TargetLanguage> $targets
+     * @param list<WP_Term> $terms
+     * @param int $limit The most translations to write. 0 is no limit.
+     */
+    public function terms(array $targets, array $terms, int $limit, Budget $budget, Output $output): ContentReport
+    {
+        return (
+            $this->locked(fn(): ContentReport => $this->translateTerms(
+                $targets,
+                $terms,
+                $limit,
+                $budget,
+                $output,
+            ), $output) ?? $this->lockedReport()
+        );
+    }
+
+    /**
+     * The status of terms in each language.
+     *
+     * @param array<string, TargetLanguage> $targets
+     * @param list<WP_Term> $terms
+     *
+     * @return array<string, array<string, array<string, list<int>>>> The term ids, by taxonomy, language code and status value.
+     */
+    public function termStatuses(array $targets, array $terms): array
+    {
+        $multilingual = multilingual() ?? throw new InvalidArgumentException('No multilingual plugin is active.');
+        $translator = new TermTranslator($multilingual, null);
+        $statuses = [];
+
+        foreach ($terms as $term) {
+            foreach ($targets as $code => $language) {
+                $statuses[$term->taxonomy][$code] ??= array_fill_keys(array_column(Status::cases(), 'value'), []);
+                $statuses[$term->taxonomy][$code][$translator->status($term, $language->code)->value][] =
+                    $term->term_id;
+            }
+        }
+
+        return $statuses;
+    }
+
+    /**
+     * Translate the strings, then the terms, then the content, within one budget.
      *
      * @return ContentReport|null The report of the content, or null when the content was skipped.
      */
@@ -150,19 +213,26 @@ final readonly class TranslationRun
             return null;
         }
 
-        return $this->locked(function () use ($targets, $budget, $output): ?ContentReport {
-            new StringsRunner($this->config, $this->translators)->run($targets, false, null, $budget, $output);
+        return $this->locked(
+            function () use ($targets, $budget, $output): ?ContentReport {
+                new StringsRunner($this->config, $this->translators)->run($targets, false, null, $budget, $output);
 
-            $problem = $this->contentProblem();
+                $problem = $this->contentProblem();
 
-            if ($problem !== null) {
-                $output->warning('Content skipped: ' . $problem);
+                if ($problem !== null) {
+                    $output->warning('Content skipped: ' . $problem);
 
-                return null;
-            }
+                    return null;
+                }
 
-            return $this->translatePosts($targets, $this->sources(), 0, $budget, $output);
-        }, $output);
+                // The terms come first, so that a new translation of a post gets the translated terms of its source.
+                $report = $this->translateTerms($targets, $this->termSources(), 0, $budget, $output);
+                $report->add($this->translatePosts($targets, $this->sources(), 0, $budget, $output));
+
+                return $report;
+            },
+            $output,
+        );
     }
 
     /**
@@ -201,9 +271,65 @@ final readonly class TranslationRun
         Budget $budget,
         Output $output,
     ): ContentReport {
-        $report = new ContentReport();
         $multilingual = multilingual() ?? throw new InvalidArgumentException('No multilingual plugin is active.');
         $translator = $this->translator($multilingual, multilingualWriter());
+
+        return $this->translateItems(
+            $targets,
+            $posts,
+            'post',
+            static fn(WP_Post $post): int => $post->ID,
+            $translator->translate(...),
+            $limit,
+            $budget,
+            $output,
+        );
+    }
+
+    /**
+     * @param array<string, TargetLanguage> $targets
+     * @param list<WP_Term> $terms
+     */
+    private function translateTerms(
+        array $targets,
+        array $terms,
+        int $limit,
+        Budget $budget,
+        Output $output,
+    ): ContentReport {
+        $multilingual = multilingual() ?? throw new InvalidArgumentException('No multilingual plugin is active.');
+        $translator = new TermTranslator($multilingual, multilingualWriter());
+
+        return $this->translateItems(
+            $targets,
+            $terms,
+            'term',
+            static fn(WP_Term $term): int => $term->term_id,
+            $translator->translate(...),
+            $limit,
+            $budget,
+            $output,
+        );
+    }
+
+    /**
+     * @template T of WP_Post|WP_Term
+     * @param array<string, TargetLanguage> $targets
+     * @param list<T> $items
+     * @param Closure(T): int $idOf
+     * @param Closure(T, TargetLanguage, SegmentTranslator): Outcome $translate
+     */
+    private function translateItems(
+        array $targets,
+        array $items,
+        string $label,
+        Closure $idOf,
+        Closure $translate,
+        int $limit,
+        Budget $budget,
+        Output $output,
+    ): ContentReport {
+        $report = new ContentReport();
         $memory = new TranslationMemory($this->config->memoryDirectory());
 
         foreach ($targets as $language) {
@@ -221,7 +347,7 @@ final readonly class TranslationRun
                 continue;
             }
 
-            foreach ($posts as $post) {
+            foreach ($items as $item) {
                 if ($budget->expired() || $limit > 0 && $report->written() >= $limit) {
                     $report->stopped = true;
                     $output->warning(sprintf(
@@ -235,7 +361,7 @@ final readonly class TranslationRun
                 }
 
                 try {
-                    $outcome = $translator->translate($post, $language, $segments);
+                    $outcome = $translate($item, $language, $segments);
                 } catch (IncompleteException $exception) {
                     $report->stopped = true;
                     $output->warning(sprintf(
@@ -252,9 +378,10 @@ final readonly class TranslationRun
                 } catch (TranslatorException $exception) {
                     $report->failed++;
                     $output->warning(sprintf(
-                        '%s: post %d failed: %s',
+                        '%s: %s %d failed: %s',
                         $language->code,
-                        $post->ID,
+                        $label,
+                        $idOf($item),
                         $exception->getMessage(),
                     ));
 
@@ -263,13 +390,13 @@ final readonly class TranslationRun
 
                 match ($outcome) {
                     Outcome::Created => $report->created++,
-                    Outcome::Updated => $report->updated++,
+                    Outcome::Updated, Outcome::Completed => $report->updated++,
                     Outcome::UpToDate => $report->upToDate++,
                     Outcome::Edited => $report->edited++,
                 };
 
-                if ($outcome === Outcome::Created || $outcome === Outcome::Updated) {
-                    $output->log(sprintf('%s: post %d %s.', $language->code, $post->ID, $outcome->value));
+                if ($outcome === Outcome::Created || $outcome === Outcome::Updated || $outcome === Outcome::Completed) {
+                    $output->log(sprintf('%s: %s %d %s.', $language->code, $label, $idOf($item), $outcome->value));
                 }
             }
 

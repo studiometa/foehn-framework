@@ -451,6 +451,8 @@ if (!class_exists('WP_Term')) {
         public string $slug = '';
         public string $taxonomy = '';
         public string $name = '';
+        public string $description = '';
+        public int $parent = 0;
         public int $count = 0;
     }
 }

@@ -42,4 +42,32 @@ interface MultilingualWriter
      * Call it after {@see self::setLanguage()} and {@see self::linkTranslations()}.
      */
     public function copyPost(WP_Post $from, WP_Post $to, string $code): void;
+
+    /**
+     * Give a translation the terms of its source that have a translation, in the taxonomies where it has no term.
+     *
+     * It never replaces a term that a person chose. It is for a translation that was written before the translations of its terms.
+     *
+     * @return bool Whether it assigned at least one term.
+     */
+    public function copyMissingTerms(WP_Post $from, WP_Post $to, string $code): bool;
+
+    /**
+     * Add a term in a language, and link it to its translations when the arguments say so.
+     *
+     * The arguments are the ones of `wp_insert_term()`, and `translations` (a term id by language code).
+     * The plugin makes the slug unique in its own way, so two languages can have the same name.
+     *
+     * @param array<string, mixed> $args
+     *
+     * @return int|\WP_Error The id of the new term.
+     */
+    public function insertTerm(string $name, string $taxonomy, string $code, array $args = []): int|\WP_Error;
+
+    /**
+     * Copy to a translation what the plugin copies from the source term: the meta that the plugin is set to copy.
+     *
+     * Call it after the term has its language and its link.
+     */
+    public function copyTerm(WP_Term $from, WP_Term $to, string $code): void;
 }

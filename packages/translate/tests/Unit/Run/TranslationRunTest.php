@@ -262,6 +262,123 @@ describe('TranslationRun content', function () {
     });
 });
 
+describe('TranslationRun terms', function () {
+    beforeEach(function () {
+        $GLOBALS['wp_stub_term_objects'] = [];
+        $GLOBALS['wp_stub_term_meta'] = [];
+        unset($GLOBALS['wp_stub_update_term'], $GLOBALS['pll_stub_insert_term']);
+        $GLOBALS['wp_stub_public_taxonomies'] = ['genre', 'nav_menu', 'post_format'];
+        $this->term = termFixture(5, 'Gardens', '', 0, 'genre');
+        $GLOBALS['pll_stub_term_translations'][5] = ['en' => 5];
+        $GLOBALS['wp_stub_terms'] = ['genre' => [$this->term], 'category' => [], 'post_tag' => [], 'nav_menu' => [termFixture(7, 'Menu', '', 0, 'nav_menu')]];
+    });
+
+    it('gives the terms of the source language of the translated taxonomies, without the menus', function () {
+        $GLOBALS['pll_stub_term_translations'][6] = ['fr' => 6];
+        $GLOBALS['wp_stub_terms']['post_tag'] = [termFixture(6, 'Jardins', '', 0, 'post_tag'), 'not a term'];
+
+        expect($this->run->termSources())->toBe([$this->term]);
+        expect($this->run->termSources('genre'))->toBe([$this->term]);
+        expect($GLOBALS['wp_stub_terms_args'])->toMatchArray(['taxonomy' => 'genre', 'hide_empty' => false, 'lang' => '']);
+    });
+
+    it('reads some ids only', function () {
+        expect($this->run->termSources(null, [5]))->toBe([$this->term]);
+        expect($this->run->termSources(null, [9]))->toBe([]);
+    });
+
+    it('leaves out the default category and its translations', function () {
+        $default = termFixture(1, 'Uncategorized', '', 0, 'category');
+        $other = termFixture(2, 'News', '', 0, 'category');
+        $GLOBALS['pll_stub_term_translations'][1] = ['en' => 1, 'fr' => 11];
+        $GLOBALS['pll_stub_term_translations'][2] = ['en' => 2];
+        $GLOBALS['wp_stub_terms']['category'] = [$default, $other];
+        $GLOBALS['wp_stub_options']['default_category'] = '1';
+
+        expect($this->run->termSources('category'))->toBe([$other]);
+    });
+
+    it('puts the parents before their children', function () {
+        $parent = termFixture(8, 'Parks', '', 0, 'genre');
+        $child = termFixture(3, 'Small parks', '', 8, 'genre');
+        $loop = termFixture(9, 'Loop', '', 9, 'genre');
+        $GLOBALS['pll_stub_term_translations'][8] = ['en' => 8];
+        $GLOBALS['pll_stub_term_translations'][3] = ['en' => 3];
+        $GLOBALS['pll_stub_term_translations'][9] = ['en' => 9];
+        $GLOBALS['wp_stub_terms']['genre'] = [$child, $this->term, $parent, $loop];
+
+        expect(array_map(static fn(WP_Term $term): int => $term->term_id, $this->run->termSources('genre')))->toBe([5, 8, 3, 9]);
+    });
+
+    it('stops for a taxonomy that is not translated', function () {
+        $GLOBALS['pll_stub_untranslated_taxonomies'] = ['genre'];
+
+        $this->run->termSources('genre');
+    })->throws(InvalidArgumentException::class, 'The taxonomy "genre" is not translated');
+
+    it('stops without a multilingual plugin', function () {
+        $GLOBALS['pll_stub_languages'] = [];
+
+        $this->run->termSources();
+    })->throws(InvalidArgumentException::class);
+
+    it('creates the translation of a term', function () {
+        $GLOBALS['pll_stub_insert_term'] = 50;
+        termFixture(50, '[fr] Gardens', '', 0, 'genre');
+
+        $report = $this->run->terms($this->config->targets(), [$this->term], 0, Budget::unlimited(), $this->output);
+
+        expect([$report->created, $report->updated, $report->failed, $report->stopped, $report->locked])->toBe([1, 0, 0, false, false]);
+        expect($this->output->lines)->toBe(['fr: term 5 created.']);
+        expect(wp_stub_get_calls('pll_insert_term')[0]['args'])->toMatchArray(['term' => '[fr] Gardens', 'taxonomy' => 'genre', 'language' => 'fr']);
+        expect($GLOBALS['wp_stub_options'][RunLock::OPTION] ?? null)->toBeNull();
+    });
+
+    it('counts a term that WordPress did not save and goes on', function () {
+        $GLOBALS['pll_stub_insert_term'] = new WP_Error('bad', 'No.');
+
+        $report = $this->run->terms($this->config->targets(), [$this->term], 0, Budget::unlimited(), $this->output);
+
+        expect($report->failed)->toBe(1);
+        expect($this->output->lines[0])->toBe('Warning: fr: term 5 failed: WordPress did not save the translation of term 5 into "fr": No.');
+    });
+
+    it('stops at the limit and when the time budget is spent', function () {
+        $GLOBALS['pll_stub_insert_term'] = 50;
+        termFixture(50, '[fr] Gardens', '', 0, 'genre');
+        $other = termFixture(6, 'Parks', '', 0, 'genre');
+        $GLOBALS['pll_stub_term_translations'][6] = ['en' => 6];
+
+        $report = $this->run->terms($this->config->targets(), [$this->term, $other], 1, Budget::unlimited(), $this->output);
+
+        expect([$report->created, $report->stopped])->toBe([1, true]);
+        expect($this->output->lines)->toContain('Warning: The limit of 1 translations is reached. Run the command again for the rest.');
+    });
+
+    it('does nothing while another run holds the lock', function () {
+        new RunLock()->acquire(time());
+
+        $report = $this->run->terms($this->config->targets(), [$this->term], 0, Budget::unlimited(), $this->output);
+
+        expect($report->locked)->toBeTrue();
+        expect(wp_stub_get_calls('pll_insert_term'))->toBe([]);
+    });
+
+    it('counts the status of each term by taxonomy and language', function () {
+        $statuses = $this->run->termStatuses($this->config->targets(), [$this->term]);
+
+        expect($statuses['genre']['fr']['untranslated'])->toBe([5]);
+        expect($statuses['genre']['fr']['translated'])->toBe([]);
+        expect($this->run->termStatuses($this->config->targets(), []))->toBe([]);
+    });
+
+    it('stops without a multilingual plugin to count', function () {
+        $GLOBALS['pll_stub_languages'] = [];
+
+        $this->run->termStatuses($this->config->targets(), []);
+    })->throws(InvalidArgumentException::class);
+});
+
 describe('TranslationRun run', function () {
     it('has nothing to do without a language', function () {
         $run = translateRun(new TranslationConfig(directory: $this->directory));
@@ -301,5 +418,26 @@ describe('TranslationRun run', function () {
         expect($this->run->run(Budget::unlimited(), $this->output))->toBeNull();
         expect($this->output->lines)->toBe(['Warning: Another translation run is in progress. Nothing was done.']);
         expect(is_dir($this->directory . '/languages'))->toBeFalse();
+    });
+});
+
+describe('TranslationRun run with terms', function () {
+    it('translates the terms before the content', function () {
+        $GLOBALS['wp_stub_term_objects'] = [];
+        $GLOBALS['wp_stub_term_meta'] = [];
+        $GLOBALS['wp_stub_public_taxonomies'] = ['genre'];
+        $GLOBALS['pll_stub_insert_term'] = 50;
+        $term = termFixture(5, 'Gardens', '', 0, 'genre');
+        termFixture(50, '[fr] Gardens', '', 0, 'genre');
+        $GLOBALS['pll_stub_term_translations'][5] = ['en' => 5];
+        $GLOBALS['wp_stub_terms'] = ['genre' => [$term]];
+
+        $report = $this->run->run(Budget::unlimited(), $this->output);
+
+        expect($report?->created)->toBe(2);
+
+        $lines = array_values(array_filter($this->output->lines, static fn(string $line): bool => str_contains($line, 'created')));
+
+        expect($lines)->toBe(['fr: term 5 created.', 'fr: post 1 created.']);
     });
 });
