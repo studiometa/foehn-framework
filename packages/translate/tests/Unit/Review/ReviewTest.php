@@ -144,8 +144,20 @@ describe('Review', function () {
     });
 
     it('tells what a person must do, and has a label', function () {
-        expect(array_map(static fn(Review $state): bool => $state->needsPerson(), Review::cases()))->toBe([true, false, false, false, true]);
-        expect(array_map(static fn(Review $state): bool => $state->isMachine(), Review::cases()))->toBe([true, false, false, true, false]);
+        expect(array_map(static fn(Review $state): bool => $state->needsPerson(), Review::cases()))->toBe([
+            true,
+            false,
+            false,
+            false,
+            true,
+        ]);
+        expect(array_map(static fn(Review $state): bool => $state->isMachine(), Review::cases()))->toBe([
+            true,
+            false,
+            false,
+            true,
+            false,
+        ]);
         expect(array_map(static fn(Review $state): string => $state->label(), Review::cases()))->toBe([
             'Machine',
             'Reviewed',
@@ -156,7 +168,9 @@ describe('Review', function () {
     });
 
     it('keeps the keys out of the meta that Polylang copies', function () {
-        expect(new ContentMeta()->excludeFromPolylang([ContentMeta::REVIEW, ContentMeta::REVIEWED, 'other']))->toBe(['other']);
+        expect(new ContentMeta()->excludeFromPolylang([ContentMeta::REVIEW, ContentMeta::REVIEWED, 'other']))->toBe([
+            'other',
+        ]);
     });
 });
 
@@ -171,7 +185,12 @@ describe('Reviews of posts', function () {
         expect($this->reviews->post(1))->toBeNull();
     });
 
-    it('reads and stores the state of a translation that has none yet', function (bool $edited, bool $outdated, bool $reviewed, Review $expected) {
+    it('reads and stores the state of a translation that has none yet', function (
+        bool $edited,
+        bool $outdated,
+        bool $reviewed,
+        Review $expected,
+    ) {
         reviewMachine($edited, $outdated, $reviewed);
 
         expect($this->reviews->post(100))->toBe($expected);
@@ -411,7 +430,12 @@ describe('ReviewAdmin columns and actions', function () {
             'manage_genre_custom_column',
             'genre_row_actions',
         );
-        expect($names)->not->toContain('manage_post_posts_columns', 'manage_attachment_posts_columns', 'manage_edit-category_columns', 'category_row_actions');
+        expect($names)->not->toContain(
+            'manage_post_posts_columns',
+            'manage_attachment_posts_columns',
+            'manage_edit-category_columns',
+            'category_row_actions',
+        );
 
         $GLOBALS['wp_stub_calls'] = [];
         $GLOBALS['pll_stub_languages'] = [];
@@ -438,7 +462,10 @@ describe('ReviewAdmin columns and actions', function () {
         reviewMachineTerm();
         $GLOBALS['wp_stub_post_meta'][100][ContentMeta::REVIEW] = 'reviewed';
 
-        expect($this->admin->columns(['title' => 'Title']))->toBe(['title' => 'Title', 'foehn_translate_review' => 'Translation']);
+        expect($this->admin->columns(['title' => 'Title']))->toBe([
+            'title' => 'Title',
+            'foehn_translate_review' => 'Translation',
+        ]);
         expect(reviewOutput(fn() => $this->admin->postCell('foehn_translate_review', 100)))->toBe('Reviewed');
         expect(reviewOutput(fn() => $this->admin->postCell('foehn_translate_review', 1)))->toBe('');
         expect(reviewOutput(fn() => $this->admin->postCell('title', 100)))->toBe('');
@@ -451,7 +478,10 @@ describe('ReviewAdmin columns and actions', function () {
         reviewMachine();
         reviewPost(101, 'Other');
 
-        expect($this->admin->bulkActions(['trash' => 'Trash']))->toBe(['trash' => 'Trash', 'foehn_translate_review' => 'Mark as reviewed']);
+        expect($this->admin->bulkActions(['trash' => 'Trash']))->toBe([
+            'trash' => 'Trash',
+            'foehn_translate_review' => 'Mark as reviewed',
+        ]);
         expect($this->admin->bulk('/list', 'trash', [100]))->toBe('/list');
         expect($this->admin->bulk('/list', 'foehn_translate_review', [100]))->toBe('/list?foehn_reviewed=0');
 
@@ -466,7 +496,10 @@ describe('ReviewAdmin columns and actions', function () {
         $html = reviewOutput(fn() => $this->admin->dropdown('page'));
 
         expect($html)->toContain('<select name="foehn_review">', '<option value="">All translation states</option>');
-        expect($html)->toContain('<option value="edited" selected="selected">Edited</option>', '<option value="machine">Machine</option>');
+        expect($html)->toContain(
+            '<option value="edited" selected="selected">Edited</option>',
+            '<option value="machine">Machine</option>',
+        );
         expect(reviewOutput(fn() => $this->admin->dropdown('page', 'bottom')))->toBe('');
 
         $GLOBALS['pll_stub_untranslated_post_types'] = ['page'];
@@ -487,6 +520,26 @@ describe('ReviewAdmin columns and actions', function () {
         $this->admin->filter($query);
 
         expect($query->get('meta_query')[0]['value'])->toBe(['edited', 'edited_outdated']);
+    });
+
+    it('lists a machine translation that has no stored state yet as to review', function () {
+        $GLOBALS['wp_stub_is_admin'] = true;
+        $_GET['foehn_review'] = 'machine';
+        $query = new WP_Query();
+
+        $this->admin->filter($query);
+
+        expect($query->get('meta_query'))->toBe([
+            [
+                'relation' => 'OR',
+                ['key' => ContentMeta::REVIEW, 'value' => ['machine'], 'compare' => 'IN'],
+                [
+                    'relation' => 'AND',
+                    ['key' => ContentMeta::REVIEW, 'compare' => 'NOT EXISTS'],
+                    ['key' => ContentMeta::AI_TRANSLATED, 'compare' => 'EXISTS'],
+                ],
+            ],
+        ]);
     });
 
     it('does not filter another query, another request or a value that is unknown', function () {
@@ -520,14 +573,15 @@ describe('ReviewAdmin columns and actions', function () {
         $actions = $this->admin->postRowActions(['edit' => 'Edit'], $french);
 
         expect(array_keys($actions))->toBe(['edit', 'foehn_translate_review']);
-        expect($actions['foehn_translate_review'])->toContain(
-            '<a href="',
-            'action=foehn_translate_review',
-            'kind=post',
-            'id=100',
-            '_wpnonce=' . wp_create_nonce('foehn_translate_review_post_100'),
-            'Mark as reviewed</a>',
-        );
+        expect($actions['foehn_translate_review'])
+            ->toContain(
+                '<a href="',
+                'action=foehn_translate_review',
+                'kind=post',
+                'id=100',
+                '_wpnonce=' . wp_create_nonce('foehn_translate_review_post_100'),
+                'Mark as reviewed</a>',
+            );
 
         $term = $this->admin->termRowActions([], $GLOBALS['wp_stub_term_objects'][200]);
 
@@ -556,7 +610,13 @@ describe('ReviewAdmin columns and actions', function () {
 describe('ReviewAdmin handler', function () {
     $request = function (array $query = [], bool $capable = true, ?string $nonce = null) {
         $query += ['kind' => 'post', 'id' => '100'];
-        $_GET = $query + ['_wpnonce' => $nonce ?? wp_create_nonce(ReviewAdmin::nonceAction(is_string($query['kind']) ? $query['kind'] : 'post', (int) $query['id']))];
+        $_GET = $query
+        + [
+            '_wpnonce' => $nonce ?? wp_create_nonce(ReviewAdmin::nonceAction(
+                is_string($query['kind']) ? $query['kind'] : 'post',
+                (int) $query['id'],
+            )),
+        ];
         $GLOBALS['wp_stub_user_can'] = ['edit_post' => $capable, 'edit_term' => $capable];
         $GLOBALS['wp_stub_referer'] = 'http://example.com/wp/wp-admin/edit.php?post_type=page';
     };
@@ -569,7 +629,8 @@ describe('ReviewAdmin handler', function () {
 
         expect($this->reviews->post(100))->toBe(Review::Reviewed);
         expect(wp_stub_get_calls('wp_die'))->toBe([]);
-        expect(wp_stub_get_calls('wp_safe_redirect')[0]['args']['location'])->toBe('http://example.com/wp/wp-admin/edit.php?post_type=page&foehn_reviewed=1');
+        expect(wp_stub_get_calls('wp_safe_redirect')[0]['args']['location'])
+            ->toBe('http://example.com/wp/wp-admin/edit.php?post_type=page&foehn_reviewed=1');
     });
 
     it('marks a term as reviewed, and goes to the admin when there is no referrer', function () use ($request) {
@@ -592,7 +653,11 @@ describe('ReviewAdmin handler', function () {
         expect((string) wp_stub_get_calls('wp_safe_redirect')[0]['args']['location'])->toEndWith('foehn_reviewed=0');
     });
 
-    it('refuses a request without the nonce, the capability, a good kind or an id', function (array $query, bool $capable, ?string $nonce) use ($request) {
+    it('refuses a request without the nonce, the capability, a good kind or an id', function (
+        array $query,
+        bool $capable,
+        ?string $nonce,
+    ) use ($request) {
         reviewMachine();
         $request($query, $capable, $nonce);
 
@@ -621,7 +686,8 @@ describe('ReviewAdmin handler', function () {
 
         $_GET['foehn_reviewed'] = '1';
 
-        expect(reviewOutput(fn() => $this->admin->notice()))->toBe('<div class="notice notice-success is-dismissible"><p>1 translation marked as reviewed.</p></div>');
+        expect(reviewOutput(fn() => $this->admin->notice()))
+            ->toBe('<div class="notice notice-success is-dismissible"><p>1 translation marked as reviewed.</p></div>');
 
         $_GET['foehn_reviewed'] = '3';
 
@@ -629,7 +695,8 @@ describe('ReviewAdmin handler', function () {
 
         $_GET['foehn_reviewed'] = '0';
 
-        expect(reviewOutput(fn() => $this->admin->notice()))->toContain('notice-warning', 'There was no translation to mark as reviewed.');
+        expect(reviewOutput(fn() => $this->admin->notice()))
+            ->toContain('notice-warning', 'There was no translation to mark as reviewed.');
     });
 });
 
@@ -651,11 +718,8 @@ describe('ReviewAdmin box and hooks', function () {
 
         $GLOBALS['wp_stub_user_can']['edit_post'] = true;
 
-        expect(reviewOutput(fn() => $this->admin->renderMetaBox($french)))->toContain(
-            '<p>State: Machine</p>',
-            'class="button"',
-            'Mark as reviewed',
-        );
+        expect(reviewOutput(fn() => $this->admin->renderMetaBox($french)))
+            ->toContain('<p>State: Machine</p>', 'class="button"', 'Mark as reviewed');
 
         $GLOBALS['wp_stub_user_can']['edit_post'] = false;
 
@@ -714,7 +778,11 @@ describe('ReviewItems', function () {
         reviewMachine();
         $source = $GLOBALS['wp_stub_posts'][1];
         $GLOBALS['wp_stub_posts'][100]->post_title = 'L&#8217;image';
-        $GLOBALS['wp_stub_post_meta'][100][ContentMeta::DIGEST] = ContentMeta::digest('L&#8217;image', 'Body 100', $GLOBALS['wp_stub_posts'][100]->post_excerpt);
+        $GLOBALS['wp_stub_post_meta'][100][ContentMeta::DIGEST] = ContentMeta::digest(
+            'L&#8217;image',
+            'Body 100',
+            $GLOBALS['wp_stub_posts'][100]->post_excerpt,
+        );
 
         $rows = $this->items->posts($this->targets, [$source]);
 
@@ -742,7 +810,9 @@ describe('ReviewItems', function () {
         $GLOBALS['pll_stub_languages'] = [];
 
         expect($this->items->posts($this->targets, [$source]))->toBe([]);
-        expect($this->items->terms($this->targets, [$GLOBALS['wp_stub_term_objects'][5] ?? reviewTerm(5, 'Gardens')]))->toBe([]);
+        expect($this->items->terms($this->targets, [
+            $GLOBALS['wp_stub_term_objects'][5] ?? reviewTerm(5, 'Gardens'),
+        ]))->toBe([]);
         expect($this->items->menus($this->targets, ['header']))->toBe([]);
     });
 
@@ -781,7 +851,9 @@ describe('ReviewItems', function () {
         expect($this->items->options($this->targets, ['setting:banner']))->toBe([]);
 
         $GLOBALS['wp_stub_options']['banner_fr'] = 'Mine';
-        $GLOBALS['wp_stub_options']['foehn_translate_settings'] = ['fr' => ['banner' => ['source' => sha1('Old'), 'value' => sha1('[fr] Old')]]];
+        $GLOBALS['wp_stub_options']['foehn_translate_settings'] = [
+            'fr' => ['banner' => ['source' => sha1('Old'), 'value' => sha1('[fr] Old')]],
+        ];
 
         expect($this->items->options($this->targets, ['setting:banner']))->toBe([
             [

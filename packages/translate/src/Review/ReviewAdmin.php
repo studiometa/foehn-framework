@@ -177,11 +177,24 @@ final readonly class ReviewAdmin
 
         $meta = $query->get('meta_query');
         $meta = is_array($meta) ? $meta : [];
-        $meta[] = [
+        $stored = [
             'key' => ContentMeta::REVIEW,
             'value' => array_map(static fn(Review $state): string => $state->value, $states),
             'compare' => 'IN',
         ];
+
+        // A machine translation that was never listed has no stored state yet: it is still to review.
+        $meta[] = in_array(Review::Machine, $states, true)
+            ? [
+                'relation' => 'OR',
+                $stored,
+                [
+                    'relation' => 'AND',
+                    ['key' => ContentMeta::REVIEW, 'compare' => 'NOT EXISTS'],
+                    ['key' => ContentMeta::AI_TRANSLATED, 'compare' => 'EXISTS'],
+                ],
+            ]
+            : $stored;
 
         $query->set('meta_query', $meta);
     }
