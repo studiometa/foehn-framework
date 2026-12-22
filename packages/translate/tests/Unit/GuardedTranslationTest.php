@@ -46,6 +46,18 @@ describe('GuardedTranslation', function () {
         expect($result['rejected'][0]['source'])->toBe('A %s <b>x</b>');
     });
 
+    it('translates a rejected HTML text line by line', function () {
+        // The engine loses a tag when a text has more than one line, and always for one of the lines.
+        $engine = new RecordingTranslator(static fn(string $text): string => str_contains($text, "\n") || str_contains($text, 'bad')
+            ? strip_tags($text)
+            : '[fr] ' . $text);
+        $source = "<p>One</p>\n<p><b>bad</b></p>\n<ul>\n<li>Two</li>\n</ul>";
+        $result = (new GuardedTranslation($engine))->translate([$source], 'en', 'fr', Format::Html);
+
+        expect($result['valid'])->toBe([$source => "[fr] <p>One</p>\n<p><b>bad</b></p>\n<ul>\n[fr] <li>Two</li>\n</ul>"]);
+        expect(array_column($result['rejected'], 'source'))->toBe(['<p><b>bad</b></p>']);
+    });
+
     it('does not try again a text that has no placeholder', function () {
         $engine = new RecordingTranslator(static fn(string $text): string => str_replace('</b>', '', $text));
         $result = (new GuardedTranslation($engine))->translate(['A <b>x</b>'], 'en', 'fr', Format::Html);
