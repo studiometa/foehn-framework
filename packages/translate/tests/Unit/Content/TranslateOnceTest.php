@@ -397,6 +397,31 @@ describe('AcfFields modes', function () {
         expect(array_map(static fn(FieldMode $field): string => $field->key, $fields->modes($this->post)))->toBe(['skipped']);
     });
 
+    it('gives a field in a group the mode of the group, when the field has none of its own', function () {
+        $fields = new AcfFields(static fn(): array => [['key' => 'g']], static fn(): array => [
+            ['name' => 'hero', 'type' => 'group', 'translation' => 'translate', 'sub_fields' => [
+                ['name' => 'title', 'type' => 'text'],
+                ['name' => 'code', 'type' => 'text', 'translation' => 'copy'],
+                ['name' => 'note', 'type' => 'text', 'translation' => 'ignore'],
+            ]],
+            ['name' => 'plain', 'type' => 'group', 'sub_fields' => [['name' => 'free', 'type' => 'text']]],
+        ]);
+
+        $modes = [];
+
+        foreach ($fields->modes($this->post) as $field) {
+            $modes[$field->key] = $field->mode;
+        }
+
+        // The group has the reference, and its fields have their mode, or the one of the group. Ignore stays ignore.
+        expect($modes)->toBe([
+            'hero' => TranslationMode::Copy,
+            'hero_title' => TranslationMode::Translate,
+            'hero_code' => TranslationMode::Copy,
+            'hero_note' => TranslationMode::Ignore,
+        ]);
+    });
+
     it('deletes the copy of a row field that is empty in the source', function () {
         $GLOBALS['wp_stub_post_meta'][1]['faq_0_icon'] = '';
         $GLOBALS['wp_stub_post_meta'][2] = ['faq_0_icon' => '12'];

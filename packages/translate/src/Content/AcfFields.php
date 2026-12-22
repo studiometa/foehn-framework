@@ -203,7 +203,7 @@ final readonly class AcfFields
         // A group has no value: its sub fields have the modes. ACF still needs the reference of the group
         // (`_<group>`) to read the group, so the group is a field that is copied (once, in a part that the translation owns).
         if ($type === 'group') {
-            $inside = $this->walk($id, $children, $key . '_', $row, $implicit);
+            $inside = $this->walk($id, $children, $key . '_', $row, $mode ?? $implicit);
             $own =
                 $mode === TranslationMode::Ignore || $inside === []
                     ? []
@@ -212,8 +212,9 @@ final readonly class AcfFields
             return [...$own, ...$inside];
         }
 
-        // A field in a row with no mode goes with the structure: it is copied, once when the structure is copied once.
-        $mode ??= $row ? $implicit : null;
+        // A field with no mode goes with what contains it: the structure of its row, or its group. It is copied, once
+        // when the structure is copied once.
+        $mode ??= $implicit;
 
         // The translation owns the text in the rows of a structure that it owns.
         $mode = OwnedModes::inRow($mode, $implicit, $row);
