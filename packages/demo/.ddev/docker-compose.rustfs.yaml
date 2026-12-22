@@ -23,7 +23,7 @@
 services:
   rustfs:
     container_name: ddev-${DDEV_SITENAME}-rustfs
-    image: rustfs/rustfs:1.0.7
+    image: rustfs/rustfs:1.1.0
     restart: "no"
     labels:
       com.ddev.site-name: ${DDEV_SITENAME}
