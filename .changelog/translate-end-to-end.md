@@ -1,5 +1,6 @@
 ### Added
 
+- The filter `foehn/translate/title` keeps the title of a source post in its translations when it returns `false`, for a title that is a name or the original title of a work.
 - `TranslationConfig::$textDomains` names the text domains that `wp foehn-translate strings` and `run` translate, for a theme whose strings are not in its own text domain.
 - `wp foehn-translate strings` warns when the filter `translation_file_format` asks for `.mo` files for a text domain: WordPress then does not read the files of the command.
 

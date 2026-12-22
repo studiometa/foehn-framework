@@ -173,11 +173,13 @@ final readonly class ContentTranslator
         }
 
         $fields = $this->content->translate(
-            $source->post_title,
+            PostTitle::text($source, $source),
             $source->post_content,
             $source->post_excerpt,
             $segments,
         );
+        $fields['title'] = PostTitle::of($source, $fields['title']);
+
         $translations = $this->multilingual->allTranslations($source);
         $existing = $translations[$language->code] ?? null;
         // The fields that the translation owns are translated when it is created, and never after.
@@ -317,9 +319,13 @@ final readonly class ContentTranslator
             return 0;
         }
 
-        $from = $this->content->segments($source->post_title, $source->post_content, $source->post_excerpt);
+        $from = $this->content->segments(
+            PostTitle::text($source, $source),
+            $source->post_content,
+            $source->post_excerpt,
+        );
         $to = $this->content->segments(
-            $translation->post_title,
+            PostTitle::text($source, $translation),
             $translation->post_content,
             $translation->post_excerpt,
         );
@@ -362,7 +368,7 @@ final readonly class ContentTranslator
         $keys = [];
 
         foreach ($this->content->segments(
-            $source->post_title,
+            PostTitle::text($source, $source),
             $source->post_content,
             $source->post_excerpt,
         ) as $field => $segments) {

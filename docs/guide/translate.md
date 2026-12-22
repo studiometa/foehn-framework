@@ -133,6 +133,12 @@ fr: 2 texts kept in the source language, because the translation of the engine f
 
 ### Change each translated text
 
+The title of a post is translated, unless the filter `foehn/translate/title` returns `false` for its source, for example for the name of a person or the original title of a work:
+
+```php
+add_filter('foehn/translate/title', static fn(bool $translate, WP_Post $source): bool => $source->post_type !== 'person' && $translate, 10, 2);
+```
+
 Føhn applies the WordPress filter `foehn/translate/text` to each translated text, for the strings and for the content, before it writes the text. The filter gets the text and the target language code. The text can hold HTML. It also comes from the translation memory, so a person's fix goes through the filter too. Føhn has no rule for a language: a theme adds its own.
 
 For example, this code puts a narrow no-break space (U+202F) before `;` in French, outside the tags:

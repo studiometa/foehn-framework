@@ -227,6 +227,19 @@ describe('ContentTranslator', function () {
         ]);
     });
 
+    it('keeps the title of the source when a filter says that it is not translated', function () {
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        contentPost(2);
+        add_filter('foehn/translate/title', static fn(bool $translate, WP_Post $post): bool => $post->post_type !== 'page', 10, 2);
+
+        ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)());
+
+        expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr'])->toMatchArray([
+            'post_title' => 'Title',
+            'post_excerpt' => '[fr] Short',
+        ]);
+    });
+
     it('puts a new translation under the translation of the parent', function () {
         $parent = contentPost(10);
         $this->multilingual->groups[10] = ['en' => 10, 'fr' => 11];
