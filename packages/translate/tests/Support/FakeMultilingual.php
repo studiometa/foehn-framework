@@ -96,6 +96,16 @@ final class FakeMultilingual implements Multilingual, MultilingualWriter
         $this->languageOf[$object instanceof WP_Post ? $object->ID : $object->term_id] = $code;
     }
 
+    /**
+     * @var list<array{int, int, string}> The posts that were copied, as [from, to, code].
+     */
+    public array $copies = [];
+
+    public function copyPost(WP_Post $from, WP_Post $to, string $code): void
+    {
+        $this->copies[] = [$from->ID, $to->ID, $code];
+    }
+
     public function linkTranslations(array $codeToId, string $type): void
     {
         foreach ($codeToId as $id) {

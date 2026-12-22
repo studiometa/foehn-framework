@@ -80,6 +80,8 @@ interface MultilingualWriter
      * @param 'post'|'term' $type
      */
     public function linkTranslations(array $codeToId, string $type): void;
+
+    public function copyPost(WP_Post $from, WP_Post $to, string $code): void;
 }
 ```
 

@@ -61,6 +61,16 @@ if (!function_exists('pll_is_translated_taxonomy')) {
     }
 }
 
+if (!function_exists('PLL')) {
+    /**
+     * The Polylang object, that a test puts in `$GLOBALS['polylang']`.
+     */
+    function PLL(): ?object
+    {
+        return $GLOBALS['polylang'] ?? null;
+    }
+}
+
 if (!function_exists('pll_get_post_language')) {
     function pll_get_post_language(int $post_id, string $field = 'slug'): string|false
     {

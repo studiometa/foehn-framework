@@ -7,6 +7,7 @@ require_once dirname(__DIR__, 2) . '/foehn/tests/helpers.php';
 
 require_once __DIR__ . '/Support/wp-cli-utils.php';
 require_once __DIR__ . '/Support/block-stubs.php';
+require_once __DIR__ . '/Support/acf-stubs.php';
 
 /**
  * A discovery runner that holds the given discoveries, as if it had scanned already.

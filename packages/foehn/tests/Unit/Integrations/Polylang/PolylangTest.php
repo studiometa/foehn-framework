@@ -73,6 +73,74 @@ describe('Polylang', function () {
         expect($this->polylang->allTranslations($post))->toBe(['en' => 10, 'fr' => 11, 'de' => 13]);
     });
 
+    it('copies a post to its translation with the synchronization of Polylang', function () {
+        $copies = [];
+        $copier = new class($copies) {
+            public function __construct(private array &$copies) {}
+
+            public function copy(int $from, int $to, string $lang): void
+            {
+                $this->copies[] = ['copy', $from, $to, $lang];
+            }
+        };
+        $GLOBALS['polylang'] = (object) [
+            'sync' => (object) ['taxonomies' => $copier, 'post_metas' => $copier],
+            'options' => ['sync' => ['post_meta']],
+        ];
+        $from = new WP_Post();
+        $from->ID = 10;
+        $to = new WP_Post();
+        $to->ID = 11;
+
+        $this->polylang->copyPost($from, $to, 'fr');
+
+        expect($copies)->toHaveCount(2);
+        expect($copies[0])->toBe(['copy', 10, 11, 'fr']);
+        expect(wp_stub_get_calls('wp_update_post'))->toBe([]);
+
+        unset($GLOBALS['polylang']);
+    });
+
+    it('copies the date of a post only when Polylang synchronizes it', function () {
+        $copier = new class {
+            public function copy(int $from, int $to, string $lang): void {}
+        };
+        $GLOBALS['polylang'] = (object) [
+            'sync' => (object) ['taxonomies' => $copier, 'post_metas' => $copier],
+            'options' => ['sync' => ['post_date']],
+        ];
+        $from = new WP_Post();
+        $from->ID = 10;
+        $from->post_date = '2020-01-02 03:04:05';
+        $from->post_date_gmt = '2020-01-02 02:04:05';
+        $to = new WP_Post();
+        $to->ID = 11;
+
+        $this->polylang->copyPost($from, $to, 'fr');
+
+        expect(wp_stub_get_calls('wp_update_post')[0]['args']['postarr'])->toBe([
+            'ID' => 11,
+            'post_date' => '2020-01-02 03:04:05',
+            'post_date_gmt' => '2020-01-02 02:04:05',
+            'edit_date' => true,
+        ]);
+
+        unset($GLOBALS['polylang']);
+    });
+
+    it('copies nothing when Polylang has no synchronization', function () {
+        unset($GLOBALS['polylang']);
+        $post = new WP_Post();
+
+        $this->polylang->copyPost($post, $post, 'fr');
+        $GLOBALS['polylang'] = (object) [];
+        $this->polylang->copyPost($post, $post, 'fr');
+
+        expect(wp_stub_get_calls('wp_update_post'))->toBe([]);
+
+        unset($GLOBALS['polylang']);
+    });
+
     it('gives every translation of a term, whatever its status', function () {
         $GLOBALS['pll_stub_term_translations'][5] = ['en' => 5, 'fr' => 6];
         $term = new WP_Term();
