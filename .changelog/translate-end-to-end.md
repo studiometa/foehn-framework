@@ -17,3 +17,4 @@
 - A translation gets the password and the date of its source. A translation of a password-protected post was public, and each new translation was dated on the day of the run.
 - Fixed a rewrite rule of `#[AsRewriteRule]` being a 404 under the language prefix of Polylang.
 - Fixed `home_url()` of the theme and of Timber going to the default language with Polylang, when the theme is a symbolic link.
+- A translated term gets the ACF references of the term meta that Polylang copies, so `get_fields()` reads them.

@@ -212,6 +212,8 @@ final readonly class TermTranslator
             update_term_meta($id, $key, wp_slash($value));
         }
 
+        $this->copyReferences($source->term_id, $id);
+
         // The digests do not have the owned fields: a change of one is not a change of the translation.
         $names = array_values(array_diff(array_keys($meta), $owned));
 
@@ -316,6 +318,21 @@ final readonly class TermTranslator
         }
 
         return $keys;
+    }
+
+    /**
+     * ACF reads a field through its reference, the meta "_<key>". Polylang copies the term meta that it is set to
+     * copy, but not their references, so `get_fields()` of the translation would not have the field.
+     */
+    private function copyReferences(int $from, int $to): void
+    {
+        foreach (array_keys((array) get_term_meta($to)) as $key) {
+            $reference = get_term_meta($from, '_' . $key, true);
+
+            if (is_string($reference) && str_starts_with($reference, 'field_')) {
+                update_term_meta($to, '_' . $key, $reference);
+            }
+        }
     }
 
     private function update(int $id, string $taxonomy, string $name, string $description, int $parent): int|WP_Error
