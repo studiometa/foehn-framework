@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- A theme string with an entity such as `&thinsp;` showed `&thinsp;` as text once translated.
+
 - A long HTML text whose tags the engine changed stayed in the source language as a whole. It is now translated line by line and block by block, and only a piece that fails stays in the source language.
 - With `postStatus: 'publish'`, a translation is never more public than its source: a translation of a draft, private or scheduled post keeps that status.
 - A translation gets the password and the date of its source. A translation of a password-protected post was public, and each new translation was dated on the day of the run.

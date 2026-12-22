@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Translate\Validation;
 
+use Studiometa\Foehn\Translate\Content\Entities;
 use Studiometa\Foehn\Translate\Content\HtmlForm;
 use Studiometa\Foehn\Translate\Contracts\Translator;
 use Studiometa\Foehn\Translate\Exceptions\TranslatorException;
@@ -208,6 +209,11 @@ final readonly class GuardedTranslation
      */
     private function call(array $texts, string $from, string $to, Format $format): array
     {
+        // An engine writes "&thinsp;" back as "&amp;thinsp;": it gets the character of an entity.
+        if ($format === Format::Html) {
+            $texts = array_map(Entities::decodeHtml(...), $texts);
+        }
+
         $translations = array_values($this->translator->translate($texts, $from, $to, $format));
 
         if (count($translations) !== count($texts)) {

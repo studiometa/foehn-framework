@@ -46,6 +46,13 @@ describe('GuardedTranslation', function () {
         expect($result['rejected'][0]['source'])->toBe('A %s <b>x</b>');
     });
 
+    it('gives the engine the character of an entity, not the entity', function () {
+        $engine = new RecordingTranslator();
+        (new GuardedTranslation($engine))->translate(['See&thinsp;all &amp; more'], 'en', 'fr', Format::Html);
+
+        expect($engine->calls[0][0])->toBe(["See\u{2009}all &amp; more"]);
+    });
+
     it('translates a rejected HTML text line by line', function () {
         // The engine loses a tag when a text has more than one line, and always for one of the lines.
         $engine = new RecordingTranslator(static fn(string $text): string => str_contains($text, "\n") || str_contains($text, 'bad')
