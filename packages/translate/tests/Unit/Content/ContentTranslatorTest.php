@@ -7,6 +7,8 @@ use Studiometa\Foehn\Translate\Config\TranslationConfig;
 use Studiometa\Foehn\Translate\Content\BlockSegmenter;
 use Studiometa\Foehn\Translate\Content\ContentMeta;
 use Studiometa\Foehn\Translate\Content\ContentTranslator;
+use Studiometa\Foehn\Translate\Content\Harvest;
+use Studiometa\Foehn\Translate\Format;
 use Studiometa\Foehn\Translate\Content\Outcome;
 use Studiometa\Foehn\Translate\Content\PostContent;
 use Studiometa\Foehn\Translate\Content\SegmentTranslator;
@@ -361,5 +363,266 @@ describe('ContentTranslator', function () {
             // The digest has no field: the translation is as the previous version wrote it, and the source has a field now.
             expect($translator->status($this->source, 'fr'))->toBe(Status::Outdated);
         });
+    });
+});
+
+describe('ContentTranslator learning', function () {
+    beforeEach(function () {
+        // The content of these tests is JSON: one paragraph block for each HTML string.
+        $this->json = static fn(string ...$paragraphs): string => (string) json_encode($paragraphs);
+        $this->learner = fn(?FakeMultilingual $writer = null): ContentTranslator => new ContentTranslator(
+            new TranslationConfig(source: 'en', languages: ['fr' => ['locale' => 'fr_FR']]),
+            $this->multilingual,
+            $writer,
+            new PostContent(
+                new BlockSegmenter(static fn(): array => []),
+                static fn(string $content): array => array_map(
+                    static fn(string $html): array => [
+                        'blockName' => 'core/paragraph',
+                        'attrs' => [],
+                        'innerBlocks' => [],
+                        'innerHTML' => $html,
+                        'innerContent' => [$html],
+                    ],
+                    json_decode($content, true),
+                ),
+                static fn(array $blocks): string => (string) json_encode(array_column($blocks, 'innerHTML')),
+            ),
+        );
+        $this->memory = new TranslationMemory($this->directory);
+        // A new instance reads the file: the segments of the tests have their own.
+        $this->entry = fn(Format $format, string $source): ?array => new TranslationMemory($this->directory)->getEntries('en', 'fr', $format, [$source])[$source] ?? null;
+        $this->source = contentPost(1, 'Title', ($this->json)('<p>Hello</p>', '<p>Bye</p>'), 'Short');
+        // What the machine wrote.
+        $this->memory->putMany('en', 'fr', Format::Html, ['<p>Hello</p>' => '[fr] <p>Hello</p>', '<p>Bye</p>' => '[fr] <p>Bye</p>'], 'fake', '1');
+        $this->memory->putMany('en', 'fr', Format::Text, ['Title' => '[fr] Title', 'Short' => '[fr] Short'], 'fake', '1');
+        // The translation, as Føhn wrote it, then edited by a person: the first paragraph.
+        $this->edited = function (array $paragraphs = ['<p>Salut</p>', '[fr] <p>Bye</p>'], bool $machine = true, bool $keys = true): WP_Post {
+            $french = frenchPost($this->multilingual);
+            $french->post_title = '[fr] Title';
+            $french->post_content = ($this->json)(...$paragraphs);
+            $french->post_excerpt = '[fr] Short';
+            $GLOBALS['wp_stub_post_meta'][2] = [
+                ContentMeta::DIGEST => 'what the machine wrote',
+                ContentMeta::SOURCE_DIGEST => ContentMeta::digest($this->source->post_title, $this->source->post_content, $this->source->post_excerpt),
+            ] + ($machine ? [ContentMeta::AI_TRANSLATED => '1'] : []);
+
+            if ($keys) {
+                // The keys of the segments of the source that Føhn translated.
+                $GLOBALS['wp_stub_post_meta'][2][ContentMeta::SEGMENTS] = (string) json_encode([
+                    'title' => [TranslationMemory::key(Format::Text, 'Title')],
+                    'content' => [TranslationMemory::key(Format::Html, '<p>Hello</p>'), TranslationMemory::key(Format::Html, '<p>Bye</p>')],
+                    'excerpt' => [TranslationMemory::key(Format::Text, 'Short')],
+                ]);
+            }
+
+            return $french;
+        };
+    });
+
+    it('learns what a person wrote in a translation of Føhn, when a run finds it edited', function () {
+        ($this->edited)();
+        $segments = ($this->segments)();
+
+        $outcome = ($this->learner)($this->multilingual)->translate($this->source, $this->language, $segments);
+
+        expect($outcome)->toBe(Outcome::Edited);
+        expect($segments->harvest->learned)->toBe(1);
+        expect($segments->harvest->unaligned)->toBe([]);
+        expect(($this->entry)(Format::Html, '<p>Hello</p>'))->toBe(['<p>Salut</p>', 'human']);
+        expect(($this->entry)(Format::Html, '<p>Bye</p>'))->toBe(['[fr] <p>Bye</p>', 'fake']);
+        expect(wp_stub_get_calls('wp_update_post'))->toBe([]);
+    });
+
+    it('stores the keys of the segments that it translates', function () {
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        contentPost(2, '[fr] Title', '', '[fr] Short');
+        $this->source->post_content = ($this->json)('<p>Hello</p>');
+        $this->source->post_excerpt = '';
+
+        ($this->learner)($this->multilingual)->translate($this->source, $this->language, ($this->segments)());
+
+        expect(json_decode($GLOBALS['wp_stub_post_meta'][2][ContentMeta::SEGMENTS], true))->toBe([
+            'title' => [TranslationMemory::key(Format::Text, 'Title')],
+            'content' => [TranslationMemory::key(Format::Html, '<p>Hello</p>')],
+            'excerpt' => [],
+        ]);
+    });
+
+    it('pairs a translation that has no stored keys by position, while the source is the same', function () {
+        ($this->edited)(keys: false);
+        $segments = ($this->segments)();
+
+        ($this->learner)($this->multilingual)->translate($this->source, $this->language, $segments);
+
+        expect($segments->harvest->learned)->toBe(1);
+        expect(($this->entry)(Format::Html, '<p>Hello</p>'))->toBe(['<p>Salut</p>', 'human']);
+    });
+
+    it('learns nothing from a translation that has no stored keys when the source changed since', function () {
+        ($this->edited)(keys: false);
+        $this->source->post_content = ($this->json)('<p>Hello</p>', '<p>Changed</p>');
+        $segments = ($this->segments)();
+
+        ($this->learner)($this->multilingual)->translate($this->source, $this->language, $segments);
+
+        expect($segments->harvest->learned)->toBe(0);
+        expect($segments->harvest->unaligned)->toBe(['post 2']);
+    });
+
+    it('pairs the segments by their keys, when the source changed or moved since', function () {
+        ($this->edited)();
+        $this->source->post_content = ($this->json)('<p>Bye</p>', '<p>Changed</p>', '<p>Hello</p>');
+        $segments = ($this->segments)();
+
+        ($this->learner)($this->multilingual)->translate($this->source, $this->language, $segments);
+
+        // The translation has two segments, as Føhn wrote it: the source has three now, but Hello is still there.
+        expect($segments->harvest->learned)->toBe(1);
+        expect(($this->entry)(Format::Html, '<p>Hello</p>'))->toBe(['<p>Salut</p>', 'human']);
+        expect(($this->entry)(Format::Html, '<p>Changed</p>'))->toBeNull();
+    });
+
+    it('learns the same edit once', function () {
+        ($this->edited)();
+
+        ($this->learner)($this->multilingual)->translate($this->source, $this->language, ($this->segments)());
+        $segments = ($this->segments)();
+        ($this->learner)($this->multilingual)->translate($this->source, $this->language, $segments);
+
+        expect($segments->harvest->learned)->toBe(0);
+    });
+
+    it('learns nothing from a field whose structure is not the one of the source', function () {
+        ($this->edited)(['<p>Salut</p>', '[fr] <p>Bye</p>', '<p>Added</p>']);
+        $segments = ($this->segments)();
+
+        ($this->learner)($this->multilingual)->translate($this->source, $this->language, $segments);
+
+        expect($segments->harvest->learned)->toBe(0);
+        expect($segments->harvest->unaligned)->toBe(['post 2 content']);
+        expect(($this->entry)(Format::Html, '<p>Hello</p>'))->toBe(['[fr] <p>Hello</p>', 'fake']);
+
+        // The translation has the segments that Føhn wrote, with another format.
+        ($this->edited)();
+        $segments = ($this->segments)();
+        $GLOBALS['wp_stub_posts'][1]->post_content = ($this->json)('Hello', '<p>Bye</p>');
+        $this->memory->put('en', 'fr', Format::Text, 'Hello', '[fr] Hello', 'fake', '1');
+
+        expect($segments->harvest->learn('x', [[Format::Text, 'Hello']], [[Format::Html, 'Hallo']], false, [TranslationMemory::key(Format::Text, 'Hello')]))->toBe(0);
+        expect($segments->harvest->unaligned)->toBe(['x']);
+    });
+
+    it('learns the title and the excerpt, apart from the content', function () {
+        $french = ($this->edited)();
+        $french->post_title = 'Titel';
+        $french->post_excerpt = '';
+        $segments = ($this->segments)();
+
+        ($this->learner)($this->multilingual)->translate($this->source, $this->language, $segments);
+
+        expect(($this->entry)(Format::Text, 'Title'))->toBe(['Titel', 'human']);
+        expect($segments->harvest->unaligned)->toBe(['post 2 excerpt']);
+    });
+
+    it('does not learn from a translation that a person wrote: Føhn did not write it', function () {
+        ($this->edited)(machine: false);
+        $segments = ($this->segments)();
+
+        expect(($this->learner)($this->multilingual)->translate($this->source, $this->language, $segments))->toBe(Outcome::Edited);
+        expect($segments->harvest->learned)->toBe(0);
+    });
+
+    it('translates an edited post again, and keeps the text of the person for the segments that did not change', function () {
+        ($this->edited)();
+        $this->source->post_content = ($this->json)('<p>Hello</p>', '<p>Changed</p>');
+        $engine = new RecordingTranslator();
+        $segments = new SegmentTranslator($this->memory, $engine, $this->language, Budget::unlimited());
+
+        $outcome = ($this->learner)($this->multilingual)->translate($this->source, $this->language, $segments, true);
+
+        expect($outcome)->toBe(Outcome::Updated);
+        // Only the segment that changed goes to the engine.
+        expect($engine->calls)->toBe([[['<p>Changed</p>'], Format::Html]]);
+        $postarr = wp_stub_get_calls('wp_update_post')[0]['args']['postarr'];
+        expect($postarr['post_content'])->toBe(wp_slash(($this->json)('<p>Salut</p>', '[fr] <p>Changed</p>')));
+        expect($GLOBALS['wp_stub_post_meta'][2][ContentMeta::REVIEW])->toBe('machine');
+        expect($GLOBALS['wp_stub_post_meta'][2][ContentMeta::SOURCE_DIGEST])->toBe(ContentMeta::digest('Title', $this->source->post_content, 'Short'));
+    });
+
+    it('translates again a translation that a person wrote, and learns it first, when it is asked', function () {
+        ($this->edited)(machine: false);
+        $segments = ($this->segments)();
+
+        $outcome = ($this->learner)($this->multilingual)->translate($this->source, $this->language, $segments, true);
+
+        expect($outcome)->toBe(Outcome::Updated);
+        expect($segments->harvest->learned)->toBe(1);
+        expect(wp_stub_get_calls('wp_update_post')[0]['args']['postarr']['post_content'])->toBe(wp_slash(($this->json)('<p>Salut</p>', '[fr] <p>Bye</p>')));
+    });
+
+    it('has nothing to translate again in a translation that is up to date', function () {
+        $french = frenchPost($this->multilingual);
+        $GLOBALS['wp_stub_post_meta'][2] = [
+            ContentMeta::DIGEST => ContentMeta::digest($french->post_title, $french->post_content, ''),
+            ContentMeta::SOURCE_DIGEST => ContentMeta::digest('Title', $this->source->post_content, 'Short'),
+        ];
+
+        $outcome = ($this->learner)($this->multilingual)->translate($this->source, $this->language, ($this->segments)(), true);
+
+        expect($outcome)->toBe(Outcome::UpToDate);
+        expect(wp_stub_get_calls('wp_update_post'))->toBe([]);
+    });
+
+    it('learns the text that a person approves, as human entries', function () {
+        $french = ($this->edited)(['[fr] <p>Hello</p>', '[fr] <p>Bye</p>']);
+        $translator = ($this->learner)($this->multilingual);
+        $GLOBALS['wp_stub_post_meta'][2][ContentMeta::DIGEST] = ContentMeta::digest($french->post_title, $french->post_content, $french->post_excerpt);
+        $harvest = new Harvest($this->memory, 'en', 'fr');
+
+        expect($translator->approve($french, $this->source, $harvest))->toBeTrue();
+        expect($harvest->learned)->toBe(4);
+        expect(($this->entry)(Format::Html, '<p>Hello</p>'))->toBe(['[fr] <p>Hello</p>', 'human']);
+        expect(($this->entry)(Format::Text, 'Title'))->toBe(['[fr] Title', 'human']);
+
+        // A new machine translation never replaces them.
+        $this->memory->put('en', 'fr', Format::Html, '<p>Hello</p>', 'Machine', 'fake', '2');
+
+        expect(($this->entry)(Format::Html, '<p>Hello</p>')[1])->toBe('human');
+    });
+
+    it('learns the change of a person when it checks a translation that is edited and outdated', function () {
+        $french = ($this->edited)();
+        $this->source->post_content = ($this->json)('<p>Hello</p>', '<p>Bye</p>', '<p>New</p>');
+        $GLOBALS['wp_stub_post_meta'][2][ContentMeta::SOURCE_DIGEST] = 'old';
+        $harvest = new Harvest($this->memory, 'en', 'fr');
+
+        expect(($this->learner)($this->multilingual)->approve($french, $this->source, $harvest))->toBeTrue();
+        // The translation has the two segments that Føhn wrote: the new paragraph of the source is not in it.
+        expect($harvest->unaligned)->toBe([]);
+        expect(($this->entry)(Format::Html, '<p>Hello</p>'))->toBe(['<p>Salut</p>', 'human']);
+    });
+
+    it('approves with no harvest', function () {
+        $french = ($this->edited)(['[fr] <p>Hello</p>', '[fr] <p>Bye</p>']);
+        $GLOBALS['wp_stub_post_meta'][2][ContentMeta::DIGEST] = ContentMeta::digest($french->post_title, $french->post_content, $french->post_excerpt);
+
+        expect(($this->learner)($this->multilingual)->approve($french, $this->source))->toBeTrue();
+        expect(($this->entry)(Format::Html, '<p>Hello</p>')[1])->toBe('fake');
+    });
+
+    it('learns the translated fields that a person changed', function () {
+        add_filter('pll_post_metas_to_export', static fn(array $keys): array => [...$keys, 'location' => 1]);
+        $GLOBALS['wp_stub_post_meta'][1] = ['location' => 'Osaka'];
+        $this->memory->put('en', 'fr', Format::Text, 'Osaka', '[fr] Osaka', 'fake', '1');
+        $french = ($this->edited)(['[fr] <p>Hello</p>', '[fr] <p>Bye</p>']);
+        $GLOBALS['wp_stub_post_meta'][2]['location'] = 'Ōsaka';
+        $GLOBALS['wp_stub_post_meta'][2][ContentMeta::FIELDS] = '["location"]';
+        $segments = ($this->segments)();
+
+        ($this->learner)($this->multilingual)->translate($this->source, $this->language, $segments);
+
+        expect(($this->entry)(Format::Text, 'Osaka'))->toBe(['Ōsaka', 'human']);
+        expect($segments->harvest->unaligned)->toBe([]);
     });
 });

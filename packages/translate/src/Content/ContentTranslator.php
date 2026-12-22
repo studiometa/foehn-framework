@@ -99,20 +99,30 @@ final readonly class ContentTranslator
      * Mark a translation as reviewed.
      *
      * A machine translation is approved as it is. A translation that a person changed and whose source changed
-     * since is "checked": it keeps the change of the person, and it is not outdated any more.
+     * since is "checked": it keeps the change of the person, and it is not outdated any more. With a harvest,
+     * the memory learns the text that the person approved or changed.
      *
      * @return bool False when the translation has nothing to approve.
      */
-    public function approve(WP_Post $translation, WP_Post $source): bool
+    public function approve(WP_Post $translation, WP_Post $source, ?Harvest $harvest = null): bool
     {
         $review = $this->review($translation, $source);
 
-        if ($review === Review::Machine) {
-            update_post_meta($translation->ID, ContentMeta::REVIEWED, $this->currentDigest($translation));
-        } elseif ($review === Review::EditedOutdated) {
-            update_post_meta($translation->ID, ContentMeta::SOURCE_DIGEST, $this->digestOf($source));
-        } else {
+        if ($review !== Review::Machine && $review !== Review::EditedOutdated) {
             return false;
+        }
+
+        $approved = $review === Review::Machine;
+
+        update_post_meta(
+            $translation->ID,
+            $approved ? ContentMeta::REVIEWED : ContentMeta::SOURCE_DIGEST,
+            $approved ? $this->currentDigest($translation) : $this->digestOf($source),
+        );
+
+        // The segments that a person approved or changed are human entries of the memory.
+        if ($harvest !== null) {
+            $this->learn($source, $translation, $harvest, $approved);
         }
 
         $this->refresh($translation, $source);
@@ -127,18 +137,29 @@ final readonly class ContentTranslator
      * @throws IncompleteException When the time budget ends or the memory lacks a text and there is no translator.
      * @throws TranslatorException When the translator or WordPress fails.
      */
-    public function translate(WP_Post $source, TargetLanguage $language, SegmentTranslator $segments): Outcome
-    {
+    public function translate(
+        WP_Post $source,
+        TargetLanguage $language,
+        SegmentTranslator $segments,
+        bool $retranslate = false,
+    ): Outcome {
         $writer = $this->writer ?? throw new UnavailableException(
             'Translating content needs Polylang. The active multilingual plugin cannot write translations.',
         );
 
         $status = $this->status($source, $language->code);
+        $savedId = $this->multilingual->allTranslations($source)[$language->code] ?? null;
+        $saved = $savedId !== null ? get_post($savedId) : null;
 
-        if ($status === Status::Translated || $status === Status::Edited) {
+        if ($status === Status::Edited && $saved !== null) {
+            $this->learnEdit($source, $saved, $segments->harvest, $retranslate);
+        }
+
+        if (
+            ($status === Status::Translated || $status === Status::Edited)
+            && !($retranslate && $status === Status::Edited)
+        ) {
             // A translation that was written before the translations of its terms has none: give it the terms that exist now.
-            $saved = get_post($this->multilingual->allTranslations($source)[$language->code] ?? 0);
-
             if ($saved !== null && $writer->copyMissingTerms($source, $saved, $language->code)) {
                 return Outcome::Completed;
             }
@@ -217,6 +238,12 @@ final readonly class ContentTranslator
             update_post_meta($id, ContentMeta::FIELDS, wp_slash((string) wp_json_encode($names)));
         }
 
+        // The segments that were translated, so that a later edit of a person is paired with the right texts.
+        update_post_meta(
+            $id,
+            ContentMeta::SEGMENTS,
+            wp_slash((string) wp_json_encode($this->segmentKeys($source, $names))),
+        );
         // The digest is of the post as WordPress stored it, which can differ from what was given to it.
         update_post_meta($id, ContentMeta::SOURCE_DIGEST, $this->digestOf($source));
         update_post_meta(
@@ -235,6 +262,109 @@ final readonly class ContentTranslator
         update_post_meta($id, ContentMeta::REVIEW, Review::Machine->value);
 
         return $existing === null ? Outcome::Created : Outcome::Updated;
+    }
+
+    /**
+     * What a person wrote teaches the memory, so the next translation of the same texts keeps it. A translation that
+     * a person wrote is not read, unless a person asks for it to be translated again.
+     */
+    private function learnEdit(WP_Post $source, WP_Post $translation, Harvest $harvest, bool $retranslate): void
+    {
+        if ($retranslate || $this->review($translation, $source) !== null) {
+            $this->learn($source, $translation, $harvest);
+        }
+    }
+
+    /**
+     * Teach the memory what a person wrote in a translation: the segments of its title, its content, its excerpt
+     * and its translated fields, paired with the segments of the source.
+     */
+    public function learn(WP_Post $source, WP_Post $translation, Harvest $harvest, bool $approved = false): int
+    {
+        $stored = self::storedKeys((string) get_post_meta($translation->ID, ContentMeta::SEGMENTS, true));
+        $names = $this->writtenFields($translation->ID);
+        $label = sprintf('post %d', $translation->ID);
+
+        // A translation with no stored keys is paired by position, so the source must not have changed since.
+        if (
+            $stored === null
+            && (string) get_post_meta($translation->ID, ContentMeta::SOURCE_DIGEST, true) !== $this->digestOf($source)
+        ) {
+            $harvest->unaligned[] = $label;
+
+            return 0;
+        }
+
+        $from = $this->content->segments($source->post_title, $source->post_content, $source->post_excerpt);
+        $to = $this->content->segments(
+            $translation->post_title,
+            $translation->post_content,
+            $translation->post_excerpt,
+        );
+        $learned = 0;
+
+        foreach ($from as $field => $segments) {
+            $learned += $harvest->learn(
+                $label . ' ' . $field,
+                $segments,
+                $to[$field],
+                $approved,
+                $stored[$field] ?? null,
+            );
+        }
+
+        $meta = $this->fields->segments($source, $translation->ID, $names);
+
+        foreach ($this->fields->segments($source, $source->ID, $names) as $key => $segments) {
+            $learned += $harvest->learn(
+                sprintf('%s field %s', $label, $key),
+                $segments,
+                $meta[$key] ?? [],
+                $approved,
+                $stored['field:' . $key] ?? null,
+            );
+        }
+
+        return $learned;
+    }
+
+    /**
+     * The memory keys of the segments of a source post, by field: what a translation of it is made of.
+     *
+     * @param list<string> $names The keys of the translated fields.
+     *
+     * @return array<string, list<string>>
+     */
+    private function segmentKeys(WP_Post $source, array $names): array
+    {
+        $keys = [];
+
+        foreach ($this->content->segments(
+            $source->post_title,
+            $source->post_content,
+            $source->post_excerpt,
+        ) as $field => $segments) {
+            $keys[$field] = Harvest::keys($segments);
+        }
+
+        foreach ($this->fields->segments($source, $source->ID, $names) as $name => $segments) {
+            $keys['field:' . $name] = Harvest::keys($segments);
+        }
+
+        return $keys;
+    }
+
+    /**
+     * The keys that {@see self::segmentKeys()} stored, or null when there are none.
+     *
+     * @return array<string, list<string>>|null
+     */
+    public static function storedKeys(string $json): ?array
+    {
+        $keys = json_decode($json, true);
+
+        /** @var array<string, list<string>>|null */
+        return is_array($keys) ? $keys : null;
     }
 
     /**

@@ -9,6 +9,8 @@ use Studiometa\Foehn\Translate\Config\TranslationConfig;
 use Studiometa\Foehn\Translate\Content\BlockSegmenter;
 use Studiometa\Foehn\Translate\Content\ContentMeta;
 use Studiometa\Foehn\Translate\Content\ContentTranslator;
+use Studiometa\Foehn\Translate\Content\FoehnBlocks;
+use Studiometa\Foehn\Translate\Content\Harvest;
 use Studiometa\Foehn\Translate\Content\PostContent;
 use Studiometa\Foehn\Translate\Content\Review;
 use Studiometa\Foehn\Translate\Content\TermTranslator;
@@ -32,6 +34,7 @@ final readonly class Reviews
 {
     public function __construct(
         private TranslationConfig $config,
+        private ?FoehnBlocks $blocks = null,
     ) {}
 
     /**
@@ -103,7 +106,9 @@ final readonly class Reviews
         }
 
         if ((string) get_post_meta($post->ID, ContentMeta::AI_TRANSLATED, true) !== '') {
-            $this->refreshPost($post->ID);
+            if ($this->refreshPost($post->ID)?->hasEdit() === true) {
+                new Learning($this->config, $this->blocks)->post($post->ID);
+            }
 
             return;
         }
@@ -136,7 +141,9 @@ final readonly class Reviews
         }
 
         if ((string) get_term_meta($id, ContentMeta::AI_TRANSLATED, true) !== '') {
-            $this->refreshTerm($id);
+            if ($this->refreshTerm($id)?->hasEdit() === true) {
+                new Learning($this->config, $this->blocks)->term($id);
+            }
 
             return;
         }
@@ -157,7 +164,7 @@ final readonly class Reviews
     }
 
     /**
-     * Mark a post translation as reviewed.
+     * Mark a post translation as reviewed. The memory learns the text that the person approved.
      *
      * @return bool False when there is nothing to approve: Føhn did not translate it, or a person already did the work.
      */
@@ -171,7 +178,11 @@ final readonly class Reviews
         return $translation !== null
         && $multilingual !== null
         && $source !== null
-        && $this->posts($multilingual)->approve($translation, $source);
+        && $this->posts($multilingual)->approve(
+            $translation,
+            $source,
+            Harvest::forLanguage($this->config, $multilingual->language($translation)),
+        );
     }
 
     /**
@@ -189,7 +200,11 @@ final readonly class Reviews
         return $translation !== null
         && $multilingual !== null
         && $source !== null
-        && new TermTranslator($multilingual, null)->approve($translation, $source);
+        && new TermTranslator($multilingual, null)->approve(
+            $translation,
+            $source,
+            Harvest::forLanguage($this->config, $multilingual->language($translation)),
+        );
     }
 
     /**
@@ -226,12 +241,17 @@ final readonly class Reviews
 
     private function posts(Multilingual $multilingual): ContentTranslator
     {
-        // The review reads digests: it does not translate, so no block has a translatable attribute here.
+        // The review does not translate, but it reads the segments of a translation to learn from it: they are
+        // the segments of the translation, so a block has its translatable attributes.
         return new ContentTranslator(
             $this->config,
             $multilingual,
             null,
-            new PostContent(new BlockSegmenter(static fn(): array => [])),
+            new PostContent(
+                new BlockSegmenter(
+                    $this->blocks !== null ? $this->blocks->translatable(...) : static fn(): array => [],
+                ),
+            ),
         );
     }
 

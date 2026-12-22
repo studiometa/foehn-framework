@@ -22,7 +22,8 @@ use function Studiometa\Foehn\multilingualWriter;
  * changed it and the source changed since. A menu or an option has no approval: it needs a person only when
  * a person changed it and the source changed since. Each row is
  * `type`, `language`, `id`, `title`, `review` and `edit` (the URL of the edit screen, or an empty string).
- * The state of a post or a term is stored again on the way.
+ * The state of a post or a term is stored again on the way. A row of a post or a term also has the `source` id and
+ * the `command` (`content` or `terms`) that translates it again.
  */
 final readonly class ReviewItems
 {
@@ -35,7 +36,7 @@ final readonly class ReviewItems
      * @param array<string, TargetLanguage> $targets
      * @param list<WP_Post> $posts The posts in the source language.
      *
-     * @return list<array{type: string, language: string, id: int|string, title: string, review: string, edit: string}>
+     * @return list<array{type: string, language: string, id: int|string, title: string, review: string, edit: string, source: int, command: string}>
      */
     public function posts(array $targets, array $posts): array
     {
@@ -57,6 +58,8 @@ final readonly class ReviewItems
                         get_the_title($id),
                         $review,
                         admin_url('post.php?post=' . $id . '&action=edit'),
+                        $post->ID,
+                        'content',
                     );
                 }
             }
@@ -69,7 +72,7 @@ final readonly class ReviewItems
      * @param array<string, TargetLanguage> $targets
      * @param list<WP_Term> $terms The terms in the source language.
      *
-     * @return list<array{type: string, language: string, id: int|string, title: string, review: string, edit: string}>
+     * @return list<array{type: string, language: string, id: int|string, title: string, review: string, edit: string, source: int, command: string}>
      */
     public function terms(array $targets, array $terms): array
     {
@@ -92,6 +95,8 @@ final readonly class ReviewItems
                         $translation->name,
                         $review,
                         admin_url('term.php?taxonomy=' . $term->taxonomy . '&tag_ID=' . $id),
+                        $term->term_id,
+                        'terms',
                     );
                 }
             }
@@ -104,7 +109,7 @@ final readonly class ReviewItems
      * @param array<string, TargetLanguage> $targets
      * @param list<string> $locations
      *
-     * @return list<array{type: string, language: string, id: int|string, title: string, review: string, edit: string}>
+     * @return list<array{type: string, language: string, id: int|string, title: string, review: string, edit: string, source: int, command: string}>
      */
     public function menus(array $targets, array $locations): array
     {
@@ -142,7 +147,7 @@ final readonly class ReviewItems
      * @param array<string, TargetLanguage> $targets
      * @param list<string> $keys The keys of the options to translate.
      *
-     * @return list<array{type: string, language: string, id: int|string, title: string, review: string, edit: string}>
+     * @return list<array{type: string, language: string, id: int|string, title: string, review: string, edit: string, source: int, command: string}>
      */
     public function options(array $targets, array $keys): array
     {
@@ -170,10 +175,47 @@ final readonly class ReviewItems
     }
 
     /**
-     * @return array{type: string, language: string, id: int|string, title: string, review: string, edit: string}
+     * The commands that translate again the posts and the terms that a person changed and whose source changed since,
+     * one for each command and language.
+     *
+     * @param list<array{type: string, language: string, id: int|string, title: string, review: string, edit: string, source: int, command: string}> $rows
+     *
+     * @return list<string>
      */
-    private function row(string $type, string $code, int|string $id, string $title, Review $review, string $edit): array
+    public static function hints(array $rows): array
     {
+        $ids = [];
+
+        foreach ($rows as $row) {
+            if (!($row['review'] === Review::EditedOutdated->value && $row['command'] !== '')) {
+                continue;
+            }
+
+            $ids[$row['command'] . ' --ids=%s --language=' . $row['language']][] = $row['source'];
+        }
+
+        $hints = [];
+
+        foreach ($ids as $command => $sources) {
+            $hints[] = sprintf('wp foehn-translate ' . $command . ' --retranslate', implode(',', $sources));
+        }
+
+        return $hints;
+    }
+
+    /**
+     * @return array{type: string, language: string, id: int|string, title: string, review: string, edit: string, source: int, command: string}
+     */
+    private function row(
+        string $type,
+        string $code,
+        int|string $id,
+        string $title,
+        Review $review,
+        string $edit,
+        int $source = 0,
+        string $command = '',
+    ): array {
         return [
             'type' => $type,
             'language' => $code,
@@ -181,6 +223,8 @@ final readonly class ReviewItems
             'title' => html_entity_decode($title, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
             'review' => $review->value,
             'edit' => $edit,
+            'source' => $source,
+            'command' => $command,
         ];
     }
 }
