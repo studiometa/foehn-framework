@@ -143,6 +143,8 @@ final readonly class Polylang implements Multilingual, MultilingualWriter
         $sync->taxonomies->copy($from->ID, $to->ID, $code);
         // @mago-expect analysis:ambiguous-object-method-access
         $sync->post_metas->copy($from->ID, $to->ID, $code);
+        // Polylang leaves out the taxonomies that are not translated: without this, the translation has none.
+        $this->copyMissingTerms($from, $to, $code);
 
         $options = $polylang->options['sync'] ?? [];
 
@@ -163,9 +165,12 @@ final readonly class Polylang implements Multilingual, MultilingualWriter
         $assigned = false;
 
         foreach (get_post_taxonomies($from->ID) as $taxonomy) {
-            if (!pll_is_translated_taxonomy($taxonomy)) {
+            // The taxonomies of Polylang hold the language and the translations of a post.
+            if (in_array($taxonomy, ['language', 'post_translations'], true)) {
                 continue;
             }
+
+            $translated = pll_is_translated_taxonomy($taxonomy);
 
             $has = wp_get_object_terms($to->ID, $taxonomy, ['fields' => 'ids']);
 
@@ -178,7 +183,8 @@ final readonly class Polylang implements Multilingual, MultilingualWriter
             $terms = get_the_terms($from->ID, $taxonomy);
 
             foreach (is_array($terms) ? $terms : [] as $term) {
-                $translation = pll_get_term($term->term_id, $code);
+                // A taxonomy that is not translated has the same terms in each language.
+                $translation = $translated ? pll_get_term($term->term_id, $code) : $term->term_id;
 
                 if (is_int($translation) && $translation > 0) {
                     $ids[] = $translation;

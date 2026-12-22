@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- A translation made with Polylang gets the terms of the taxonomies that are not translated. It had none of them.
+
 - A theme string with an entity such as `&thinsp;` showed `&thinsp;` as text once translated.
 
 - A long HTML text whose tags the engine changed stayed in the source language as a whole. It is now translated line by line and block by block, and only a piece that fails stays in the source language.
