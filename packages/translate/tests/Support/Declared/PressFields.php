@@ -33,6 +33,7 @@ final class PressFields implements AcfFieldGroupInterface
             ->addFlexibleContent('sections', ['translation' => TranslationMode::TranslateOnce])
             ->addLayout('quote')
             ->addText('quote', ['translation' => TranslationMode::TranslateOnce])
+            ->addText('byline')
             ->addLayout('picture')
             ->addImage('photo', ['translation' => TranslationMode::Copy]);
 

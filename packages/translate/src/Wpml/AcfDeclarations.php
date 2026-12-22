@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Translate\Wpml;
 
+use Studiometa\Foehn\Translate\Content\OwnedModes;
 use Studiometa\Foehn\Translations\TranslationMode;
 use Throwable;
 
@@ -138,7 +139,12 @@ final class AcfDeclarations
                 continue;
             }
 
+            // The translation owns the text in the rows of a structure that it owns, as the runtime walker does.
+            $mode = OwnedModes::inRow($mode, $inherit, $row);
             $container = in_array($type, ['repeater', 'flexible_content'], true);
+            // The rows of a structure that the translation owns are owned too. The rows of another structure keep what
+            // the structure inherits.
+            $inside = $mode?->isOnce() === true ? TranslationMode::CopyOnce : $inherit;
             $declarations[] = new Declaration(
                 key: $key,
                 objectType: $objectType,
@@ -152,7 +158,7 @@ final class AcfDeclarations
             if ($type === 'repeater') {
                 $declarations = [
                     ...$declarations,
-                    ...$this->walk($children, $objectType, $key . '_*_', true, $inherit, $source),
+                    ...$this->walk($children, $objectType, $key . '_*_', true, $inside, $source),
                 ];
             }
 
@@ -161,7 +167,7 @@ final class AcfDeclarations
                     $sub = is_array($layout) && is_array($layout['sub_fields'] ?? null) ? $layout['sub_fields'] : [];
                     $declarations = [
                         ...$declarations,
-                        ...$this->walk($sub, $objectType, $key . '_*_', true, $inherit, $source),
+                        ...$this->walk($sub, $objectType, $key . '_*_', true, $inside, $source),
                     ];
                 }
             }

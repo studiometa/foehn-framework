@@ -63,7 +63,9 @@ describe('DeclaredFields', function () {
             'post:faq_*_answer' => null,
             'post:sections' => 'translate-once',
             'post:sections_*_quote' => 'translate-once',
-            'post:sections_*_photo' => 'copy',
+            // A field with no mode in a structure that the translation owns is owned too, and so is a copy.
+            'post:sections_*_byline' => 'copy-once',
+            'post:sections_*_photo' => 'copy-once',
             // The fields of a field group on a taxonomy are term meta, and the group gives its default.
             'term:accent' => 'translate',
             'post:lead' => 'translate',
