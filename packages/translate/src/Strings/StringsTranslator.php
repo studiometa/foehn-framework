@@ -139,6 +139,12 @@ final class StringsTranslator
             }
         }
 
+        /** @var array<string, array<string, string>> $found */
+        $found = array_map(static fn(array $texts): array => array_map(
+            static fn(string $text): string => (string) apply_filters('foehn/translate/text', $text, $to),
+            $texts,
+        ), $found);
+
         $translatedHere = 0;
         $untranslated = 0;
 

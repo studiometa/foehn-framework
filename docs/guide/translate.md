@@ -96,6 +96,22 @@ A translation is kept only when it has the same placeholders and the same HTML t
 
 A translation that fails is not kept in the memory or in the file. WordPress shows the source string. The command counts these as "rejected".
 
+### Change each translated text
+
+Føhn applies the WordPress filter `foehn/translate/text` to each translated text, for the strings and for the content, before it writes the text. The filter gets the text and the target language code. The text can hold HTML. It also comes from the translation memory, so a person's fix goes through the filter too. Føhn has no rule for a language: a theme adds its own.
+
+For example, this code puts a narrow no-break space (U+202F) before `;` in French, outside the tags:
+
+```php
+add_filter('foehn/translate/text', static function (string $text, string $language): string {
+    if (!str_starts_with($language, 'fr')) {
+        return $text;
+    }
+
+    return preg_replace('/ ?;(?![^<]*>)/u', "\u{202F};", $text) ?? $text;
+}, 10, 2);
+```
+
 ## Translate the content
 
 ```bash
@@ -121,7 +137,10 @@ Føhn writes translations through the `MultilingualWriter` of [Polylang](/guide/
 - The content, through `parse_blocks()` and `serialize_blocks()`.
 - A Føhn block: its attributes with the `text` or `textarea` control are plain text, and those with the `richtext` control are HTML. An attribute with `'translatable' => false` is not translated. See [Native Blocks](/guide/native-blocks).
 - A core block of this list: `core/paragraph`, `core/heading`, `core/list`, `core/list-item`, `core/quote`, `core/button` and `core/image`. Each part of its HTML that has text goes to the engine as HTML, and the `alt` of an image as text. The void tags (`<br>` or `<br/>`) and the white space around a part keep the form of the source, so the block is the same block when it is parsed again.
-- Any other block is copied as it is, and so is the content of a post that uses the classic editor.
+- A freeform block: the HTML outside the block comments, for example the content of a post that uses the classic editor. Each part that has text goes to the engine as HTML.
+- Any other block is copied as it is.
+
+The engine reads characters, not entities. Føhn decodes the entities of a text before it goes to the engine (`visitor&#8217;s` becomes `visitor’s`, `&nbsp;` becomes a no-break space). The four entities that HTML needs stay as they are: `&amp;`, `&lt;`, `&gt;` and `&quot;`.
 
 Each text goes through the [checks](#checks) and the [translation memory](#translation-memory), so a text that is already translated costs no engine call. A text that fails a check stays in the source language, and the command says how many.
 

@@ -41,6 +41,42 @@ function segmentsOf(BlockSegmenter $segmenter, array $blocks): array
     return $segments;
 }
 
+it('translates the HTML of a freeform block, and skips a freeform block with no text', function () {
+    $blocks = [
+        segmentBlock(null, [], [], ["<p>Classic paragraph</p>\n"]),
+        segmentBlock(null, [], [], ["\n\n"]),
+        segmentBlock('core/group', [], [], ['<div></div>']),
+    ];
+
+    expect(segmentsOf($this->segmenter, $blocks))->toBe([['html', "<p>Classic paragraph</p>\n"]]);
+
+    $result = $this->segmenter->map($blocks, static fn(string $text): string => strtoupper($text));
+
+    expect($result[0]['innerHTML'])->toBe("<P>CLASSIC PARAGRAPH</P>\n");
+    expect($result[1]['innerHTML'])->toBe("\n\n");
+});
+
+it('decodes the entities before the visitor sees a text', function () {
+    $blocks = [
+        segmentBlock('core/paragraph', [], [], ['<p>The visitor&#8217;s &amp; the&nbsp;guest</p>']),
+        segmentBlock('app/hero', ['title' => 'It&#8217;s', 'body' => '<b>Don&#8217;t</b>']),
+    ];
+
+    expect(segmentsOf($this->segmenter, $blocks))->toBe([
+        ['html', "<p>The visitor’s &amp; the\u{00A0}guest</p>"],
+        ['text', 'It’s'],
+        ['html', '<b>Don’t</b>'],
+    ]);
+});
+
+it('decodes the entities of the text nodes only, and keeps the attributes of a tag', function () {
+    $blocks = [segmentBlock('core/paragraph', [], [], ["<p><a title='visitor&#39;s guide' href=\"/a?x=1&amp;y=2\">The visitor&#8217;s page</a></p>"])];
+
+    expect(segmentsOf($this->segmenter, $blocks))->toBe([
+        ['html', "<p><a title='visitor&#39;s guide' href=\"/a?x=1&amp;y=2\">The visitor’s page</a></p>"],
+    ]);
+});
+
 beforeEach(function () {
     $this->segmenter = new BlockSegmenter(static fn(string $name): array => match ($name) {
         'app/hero' => ['title' => 'text', 'body' => 'html'],

@@ -17,10 +17,30 @@ beforeEach(function () {
 });
 
 afterEach(function () {
+    $GLOBALS['wp_stub_filters'] = [];
     translateRemoveDirectory($this->directory);
 });
 
 describe('SegmentTranslator', function () {
+    it('applies the foehn/translate/text filter to the translations, and to the memory', function () {
+        add_filter('foehn/translate/text', static fn(string $text, string $language): string => $language . ':' . strtr($text, [' !' => "\u{202F}!", ' ?' => "\u{202F}?"]), 10, 2);
+        $this->memory->put('en', 'fr', Format::Text, 'Known', 'Connu !', 'fake', '1');
+        $engine = new RecordingTranslator(static fn(string $text): string => $text . ' : ok ?');
+        $found = new SegmentTranslator($this->memory, $engine, $this->language, Budget::unlimited())->translate([
+            [Format::Text, 'Known'],
+            [Format::Html, 'New'],
+        ]);
+
+        expect($found['text']['Known'])->toBe("fr:Connu\u{202F}!");
+        expect($found['html']['New'])->toBe("fr:New : ok\u{202F}?");
+    });
+
+    it('keeps the translations as they are when no callback uses the filter', function () {
+        $found = new SegmentTranslator($this->memory, new RecordingTranslator(static fn(string $t): string => $t . ' !'), $this->language, Budget::unlimited())->translate([[Format::Text, 'A']]);
+
+        expect($found['text']['A'])->toBe('A !');
+    });
+
     it('translates what the memory does not have, in batches, and remembers it', function () {
         $this->memory->put('en', 'fr', Format::Text, 'Known', 'Connu', 'fake', '1');
         $engine = new RecordingTranslator();

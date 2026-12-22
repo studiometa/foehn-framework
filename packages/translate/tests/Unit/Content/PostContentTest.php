@@ -60,6 +60,27 @@ describe('PostContent', function () {
         ]);
     });
 
+    it('gives the engine the characters of the entities, and keeps the output valid', function () {
+        $engine = new RecordingTranslator();
+        $segments = new SegmentTranslator(
+            new TranslationMemory($this->directory),
+            $engine,
+            new TargetLanguage('fr', 'fr_FR', 'en-fr', 'fake'),
+            Budget::unlimited(),
+        );
+
+        $result = $this->content->translate(
+            'The visitor&#8217;s guide',
+            '["<p>The visitor&#8217;s guide &amp; the&nbsp;map<\/p>"]',
+            '',
+            $segments,
+        );
+
+        expect(array_merge(...array_column($engine->calls, 0)))->toContain('The visitor’s guide', "<p>The visitor’s guide &amp; the\u{00A0}map</p>");
+        expect($result['title'])->toBe('[fr] The visitor’s guide');
+        expect(json_decode($result['content'], true))->toBe(["[fr] <p>The visitor’s guide &amp; the\u{00A0}map</p>"]);
+    });
+
     it('keeps an empty excerpt, and a content with no text, as they are', function () {
         $result = $this->content->translate('', '[]', '', $this->segments);
 
