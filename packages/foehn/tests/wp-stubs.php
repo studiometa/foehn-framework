@@ -2110,6 +2110,9 @@ if (!function_exists('update_option')) {
     {
         wp_stub_record('update_option', compact('option', 'value', 'autoload'));
 
+        // As WordPress: update_option() runs sanitize_option(), so the sanitiser of register_setting() applies.
+        $value = apply_filters("sanitize_option_{$option}", $value, $option, $value);
+
         // A failed database write: WordPress returns false and keeps the old value.
         if (in_array($option, $GLOBALS['wp_stub_failing_options'] ?? [], true)) {
             return false;

@@ -33,7 +33,9 @@ function runFrenchTranslation(WP_Post $source, string $sourceDigest, bool $edite
     $GLOBALS['pll_stub_post_translations'][$source->ID] = ['en' => $source->ID, 'fr' => 100];
     $GLOBALS['pll_stub_post_translations'][100] = ['en' => $source->ID, 'fr' => 100];
     $GLOBALS['wp_stub_post_meta'][100] = [
-        ContentMeta::DIGEST => $edited ? 'other' : ContentMeta::digest($french->post_title, $french->post_content, $french->post_excerpt),
+        ContentMeta::DIGEST => $edited
+            ? 'other'
+            : ContentMeta::digest($french->post_title, $french->post_content, $french->post_excerpt),
         ContentMeta::SOURCE_DIGEST => $sourceDigest,
     ];
 
@@ -170,7 +172,13 @@ describe('TranslationRun content', function () {
         $report = $this->run->content($this->config->targets(), [$this->source], 0, Budget::unlimited(), $this->output);
 
         expect($report)->toBeInstanceOf(ContentReport::class);
-        expect([$report->created, $report->updated, $report->failed, $report->stopped, $report->locked])->toBe([1, 0, 0, false, false]);
+        expect([$report->created, $report->updated, $report->failed, $report->stopped, $report->locked])->toBe([
+            1,
+            0,
+            0,
+            false,
+            false,
+        ]);
         expect($this->output->lines)->toBe(['fr: post 1 created.']);
         expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr']['post_title'])->toBe('[fr] Title');
         expect($GLOBALS['wp_stub_options'][RunLock::OPTION] ?? null)->toBeNull();
@@ -202,17 +210,26 @@ describe('TranslationRun content', function () {
         $other = runPost(3);
         $GLOBALS['pll_stub_post_translations'][3] = ['en' => 3];
 
-        $report = $this->run->content($this->config->targets(), [$this->source, $other], 1, Budget::unlimited(), $this->output);
+        $report = $this->run->content(
+            $this->config->targets(),
+            [$this->source, $other],
+            1,
+            Budget::unlimited(),
+            $this->output,
+        );
 
         expect([$report->created, $report->stopped])->toBe([1, true]);
-        expect($this->output->lines[1])->toBe('Warning: The limit of 1 translations is reached. Run the command again for the rest.');
+        expect($this->output->lines[1])
+            ->toBe('Warning: The limit of 1 translations is reached. Run the command again for the rest.');
     });
 
     it('stops when the time budget is spent', function () {
         $report = $this->run->content($this->config->targets(), [$this->source], 0, Budget::spent(), $this->output);
 
         expect([$report->created, $report->stopped])->toBe([0, true]);
-        expect($this->output->lines)->toBe(['Warning: The time budget ended the run. Run the command again for the rest.']);
+        expect($this->output->lines)->toBe([
+            'Warning: The time budget ended the run. Run the command again for the rest.',
+        ]);
     });
 
     it('counts a post that WordPress did not save and goes on', function () {
@@ -221,22 +238,41 @@ describe('TranslationRun content', function () {
         $report = $this->run->content($this->config->targets(), [$this->source], 0, Budget::unlimited(), $this->output);
 
         expect($report->failed)->toBe(1);
-        expect($this->output->lines[0])->toStartWith('Warning: fr: post 1 failed: WordPress did not save the translation of post 1 into "fr"');
+        expect($this->output->lines[0])
+            ->toStartWith('Warning: fr: post 1 failed: WordPress did not save the translation of post 1 into "fr"');
     });
 
     it('skips a language whose driver is unknown', function () {
-        $config = new TranslationConfig(languages: ['fr' => ['locale' => 'fr_FR', 'driver' => 'nope']], directory: $this->directory);
+        $config = new TranslationConfig(languages: ['fr' => [
+            'locale' => 'fr_FR',
+            'driver' => 'nope',
+        ]], directory: $this->directory);
 
-        $report = translateRun($config)->content($config->targets(), [$this->source], 0, Budget::unlimited(), $this->output);
+        $report = translateRun($config)->content(
+            $config->targets(),
+            [$this->source],
+            0,
+            Budget::unlimited(),
+            $this->output,
+        );
 
         expect($report->created)->toBe(0);
         expect($this->output->lines[0])->toStartWith('Warning: fr: failed: Unknown driver "nope"');
     });
 
     it('skips a language whose engine is not available', function () {
-        $config = new TranslationConfig(languages: ['fr' => ['locale' => 'fr_FR', 'driver' => 'bergamot']], directory: $this->directory);
+        $config = new TranslationConfig(languages: ['fr' => [
+            'locale' => 'fr_FR',
+            'driver' => 'bergamot',
+        ]], directory: $this->directory);
 
-        $report = translateRun($config)->content($config->targets(), [$this->source], 0, Budget::unlimited(), $this->output);
+        $report = translateRun($config)->content(
+            $config->targets(),
+            [$this->source],
+            0,
+            Budget::unlimited(),
+            $this->output,
+        );
 
         expect($report->created)->toBe(0);
         expect($this->output->lines[0])->toStartWith('Warning: fr: ');
@@ -272,7 +308,12 @@ describe('TranslationRun terms', function () {
         $GLOBALS['wp_stub_public_taxonomies'] = ['genre', 'nav_menu', 'post_format'];
         $this->term = termFixture(5, 'Gardens', '', 0, 'genre');
         $GLOBALS['pll_stub_term_translations'][5] = ['en' => 5];
-        $GLOBALS['wp_stub_terms'] = ['genre' => [$this->term], 'category' => [], 'post_tag' => [], 'nav_menu' => [termFixture(7, 'Menu', '', 0, 'nav_menu')]];
+        $GLOBALS['wp_stub_terms'] = [
+            'genre' => [$this->term],
+            'category' => [],
+            'post_tag' => [],
+            'nav_menu' => [termFixture(7, 'Menu', '', 0, 'nav_menu')],
+        ];
     });
 
     it('gives the terms of the source language of the translated taxonomies, without the menus', function () {
@@ -281,7 +322,11 @@ describe('TranslationRun terms', function () {
 
         expect($this->run->termSources())->toBe([$this->term]);
         expect($this->run->termSources('genre'))->toBe([$this->term]);
-        expect($GLOBALS['wp_stub_terms_args'])->toMatchArray(['taxonomy' => 'genre', 'hide_empty' => false, 'lang' => '']);
+        expect($GLOBALS['wp_stub_terms_args'])->toMatchArray([
+            'taxonomy' => 'genre',
+            'hide_empty' => false,
+            'lang' => '',
+        ]);
     });
 
     it('reads some ids only', function () {
@@ -309,7 +354,12 @@ describe('TranslationRun terms', function () {
         $GLOBALS['pll_stub_term_translations'][9] = ['en' => 9];
         $GLOBALS['wp_stub_terms']['genre'] = [$child, $this->term, $parent, $loop];
 
-        expect(array_map(static fn(WP_Term $term): int => $term->term_id, $this->run->termSources('genre')))->toBe([5, 8, 3, 9]);
+        expect(array_map(static fn(WP_Term $term): int => $term->term_id, $this->run->termSources('genre')))->toBe([
+            5,
+            8,
+            3,
+            9,
+        ]);
     });
 
     it('stops for a taxonomy that is not translated', function () {
@@ -330,9 +380,19 @@ describe('TranslationRun terms', function () {
 
         $report = $this->run->terms($this->config->targets(), [$this->term], 0, Budget::unlimited(), $this->output);
 
-        expect([$report->created, $report->updated, $report->failed, $report->stopped, $report->locked])->toBe([1, 0, 0, false, false]);
+        expect([$report->created, $report->updated, $report->failed, $report->stopped, $report->locked])->toBe([
+            1,
+            0,
+            0,
+            false,
+            false,
+        ]);
         expect($this->output->lines)->toBe(['fr: term 5 created.']);
-        expect(wp_stub_get_calls('pll_insert_term')[0]['args'])->toMatchArray(['term' => '[fr] Gardens', 'taxonomy' => 'genre', 'language' => 'fr']);
+        expect(wp_stub_get_calls('pll_insert_term')[0]['args'])->toMatchArray([
+            'term' => '[fr] Gardens',
+            'taxonomy' => 'genre',
+            'language' => 'fr',
+        ]);
         expect($GLOBALS['wp_stub_options'][RunLock::OPTION] ?? null)->toBeNull();
     });
 
@@ -342,7 +402,8 @@ describe('TranslationRun terms', function () {
         $report = $this->run->terms($this->config->targets(), [$this->term], 0, Budget::unlimited(), $this->output);
 
         expect($report->failed)->toBe(1);
-        expect($this->output->lines[0])->toBe('Warning: fr: term 5 failed: WordPress did not save the translation of term 5 into "fr": No.');
+        expect($this->output->lines[0])
+            ->toBe('Warning: fr: term 5 failed: WordPress did not save the translation of term 5 into "fr": No.');
     });
 
     it('stops at the limit and when the time budget is spent', function () {
@@ -351,10 +412,17 @@ describe('TranslationRun terms', function () {
         $other = termFixture(6, 'Parks', '', 0, 'genre');
         $GLOBALS['pll_stub_term_translations'][6] = ['en' => 6];
 
-        $report = $this->run->terms($this->config->targets(), [$this->term, $other], 1, Budget::unlimited(), $this->output);
+        $report = $this->run->terms(
+            $this->config->targets(),
+            [$this->term, $other],
+            1,
+            Budget::unlimited(),
+            $this->output,
+        );
 
         expect([$report->created, $report->stopped])->toBe([1, true]);
-        expect($this->output->lines)->toContain('Warning: The limit of 1 translations is reached. Run the command again for the rest.');
+        expect($this->output->lines)
+            ->toContain('Warning: The limit of 1 translations is reached. Run the command again for the rest.');
     });
 
     it('does nothing while another run holds the lock', function () {
@@ -386,7 +454,9 @@ describe('TranslationRun run', function () {
         $run = translateRun(new TranslationConfig(directory: $this->directory));
 
         expect($run->run(Budget::unlimited(), $this->output))->toBeNull();
-        expect($this->output->lines)->toBe(['Warning: TranslationConfig has no language: there is nothing to translate.']);
+        expect($this->output->lines)->toBe([
+            'Warning: TranslationConfig has no language: there is nothing to translate.',
+        ]);
     });
 
     it('translates the strings, then the content', function () {
@@ -402,7 +472,10 @@ describe('TranslationRun run', function () {
         $GLOBALS['pll_stub_languages'] = [];
 
         expect($this->run->run(Budget::unlimited(), $this->output))->toBeNull();
-        expect($this->output->lines)->toContain('Warning: Content skipped: No multilingual plugin is active. Translating content needs Polylang.');
+        expect($this->output->lines)
+            ->toContain(
+                'Warning: Content skipped: No multilingual plugin is active. Translating content needs Polylang.',
+            );
         expect(is_file($this->directory . '/languages/themes/test-theme-fr_FR.l10n.php'))->toBeTrue();
     });
 
@@ -410,7 +483,8 @@ describe('TranslationRun run', function () {
         $report = $this->run->run(Budget::spent(), $this->output);
 
         expect($report?->stopped)->toBeTrue();
-        expect($this->output->lines)->toContain('Warning: fr: the time budget ended the run. Run the command again for the rest.');
+        expect($this->output->lines)
+            ->toContain('Warning: fr: the time budget ended the run. Run the command again for the rest.');
         expect($report->created)->toBe(0);
     });
 
@@ -438,7 +512,10 @@ describe('TranslationRun run with terms', function () {
 
         expect($report?->created)->toBe(2);
 
-        $lines = array_values(array_filter($this->output->lines, static fn(string $line): bool => str_contains($line, 'created')));
+        $lines = array_values(array_filter($this->output->lines, static fn(string $line): bool => str_contains(
+            $line,
+            'created',
+        )));
 
         expect($lines)->toBe(['fr: term 5 created.', 'fr: post 1 created.']);
     });
@@ -461,16 +538,18 @@ describe('TranslationRun menus', function () {
     });
 
     it('refuses a location that the theme does not register', function () {
-        expect(fn() => $this->run->menuSources('sidebar'))->toThrow(
-            InvalidArgumentException::class,
-            'The theme has no menu location "sidebar". Its locations: header, footer.',
-        );
+        expect(fn() => $this->run->menuSources('sidebar'))
+            ->toThrow(
+                InvalidArgumentException::class,
+                'The theme has no menu location "sidebar". Its locations: header, footer.',
+            );
     });
 
     it('needs a multilingual plugin that writes translations', function () {
         $GLOBALS['pll_stub_languages'] = [];
 
-        expect(fn() => $this->run->menuSources())->toThrow(InvalidArgumentException::class, 'No multilingual plugin is active.');
+        expect(fn() => $this->run->menuSources())
+            ->toThrow(InvalidArgumentException::class, 'No multilingual plugin is active.');
     });
 
     it('translates menus and gives their status by location and language', function () {
@@ -491,5 +570,33 @@ describe('TranslationRun menus', function () {
         $report = $this->run->menus($this->config->targets(), ['header'], 0, Budget::unlimited(), $this->output);
 
         expect($report->locked)->toBeTrue();
+    });
+});
+
+describe('TranslationRun options', function () {
+    it('counts a setting that cannot be written as failed, and says so', function () {
+        Studiometa\Foehn\Settings\Settings::register(
+            'texts',
+            ['banner' => Studiometa\Foehn\Settings\Setting::string(translatable: true)],
+            stdClass::class,
+        );
+        $GLOBALS['wp_stub_options']['banner'] = 'Hello';
+        $GLOBALS['wp_stub_failing_options'] = ['banner_fr'];
+
+        $report = $this->run->options(
+            $this->config->targets(),
+            ['setting:banner'],
+            0,
+            Budget::unlimited(),
+            $this->output,
+        );
+
+        expect($report->failed)->toBe(1);
+        expect($report->created)->toBe(0);
+        expect($this->output->lines)
+            ->toContain('Warning: fr: option setting:banner failed: the translation could not be written.');
+
+        unset($GLOBALS['wp_stub_failing_options']);
+        Studiometa\Foehn\Settings\Settings::clear();
     });
 });

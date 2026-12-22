@@ -24,6 +24,7 @@ use Studiometa\Foehn\Translate\Exceptions\IncompleteException;
 use Studiometa\Foehn\Translate\Exceptions\TranslatorException;
 use Studiometa\Foehn\Translate\Exceptions\UnavailableException;
 use Studiometa\Foehn\Translate\Memory\TranslationMemory;
+use Studiometa\Foehn\Translate\Options\OptionsTranslator;
 use Studiometa\Foehn\Translate\Strings\StringsRunner;
 use WP_Post;
 use WP_Term;
@@ -200,6 +201,60 @@ final readonly class TranslationRun
     }
 
     /**
+     * The options to translate: the strings of Polylang and the translatable settings of Føhn, as keys.
+     *
+     * @return list<string>
+     */
+    public function optionSources(): array
+    {
+        return new OptionsTranslator()->sources();
+    }
+
+    /**
+     * Translate options into languages, within a budget.
+     *
+     * @param array<string, TargetLanguage> $targets
+     * @param list<string> $keys The keys of {@see self::optionSources()}.
+     * @param int $limit The most translations to write. 0 is no limit.
+     */
+    public function options(array $targets, array $keys, int $limit, Budget $budget, Output $output): ContentReport
+    {
+        return (
+            $this->locked(fn(): ContentReport => $this->translateOptions(
+                $targets,
+                $keys,
+                $limit,
+                $budget,
+                $output,
+            ), $output) ?? $this->lockedReport()
+        );
+    }
+
+    /**
+     * The status of options in each language.
+     *
+     * @param array<string, TargetLanguage> $targets
+     * @param list<string> $keys
+     *
+     * @return array<string, array<string, array<string, list<string>>>> The keys, by kind (`string` or `setting`), language code and status value.
+     */
+    public function optionStatuses(array $targets, array $keys): array
+    {
+        $translator = new OptionsTranslator();
+        $statuses = [];
+
+        foreach ($keys as $key) {
+            foreach ($targets as $code => $language) {
+                $kind = OptionsTranslator::kind($key);
+                $statuses[$kind][$code] ??= array_fill_keys(array_column(Status::cases(), 'value'), []);
+                $statuses[$kind][$code][$translator->status($key, $language->code)->value][] = $key;
+            }
+        }
+
+        return $statuses;
+    }
+
+    /**
      * The theme locations that have a menu in the source language, whose menu a run translates.
      *
      * @return list<string>
@@ -265,7 +320,7 @@ final readonly class TranslationRun
     }
 
     /**
-     * Translate the strings, then the terms, then the content, then the menus, within one budget.
+     * Translate the strings, then the terms, then the options, then the content, then the menus, within one budget.
      *
      * @return ContentReport|null The report of the content, or null when the content was skipped.
      */
@@ -293,6 +348,7 @@ final readonly class TranslationRun
 
                 // The terms come first, so that a new translation of a post gets the translated terms of its source.
                 $report = $this->translateTerms($targets, $this->termSources(), 0, $budget, $output);
+                $report->add($this->translateOptions($targets, $this->optionSources(), 0, $budget, $output));
                 $report->add($this->translatePosts($targets, $this->sources(), 0, $budget, $output));
 
                 // The menus come last: their items need the translated posts and terms.
@@ -374,6 +430,31 @@ final readonly class TranslationRun
             $terms,
             'term',
             static fn(WP_Term $term): int => $term->term_id,
+            $translator->translate(...),
+            $limit,
+            $budget,
+            $output,
+        );
+    }
+
+    /**
+     * @param array<string, TargetLanguage> $targets
+     * @param list<string> $keys
+     */
+    private function translateOptions(
+        array $targets,
+        array $keys,
+        int $limit,
+        Budget $budget,
+        Output $output,
+    ): ContentReport {
+        $translator = new OptionsTranslator();
+
+        return $this->translateItems(
+            $targets,
+            $keys,
+            'option',
+            $translator->label(...),
             $translator->translate(...),
             $limit,
             $budget,
@@ -492,14 +573,18 @@ final readonly class TranslationRun
                     continue;
                 }
 
-                match ($outcome) {
-                    Outcome::Created => $report->created++,
-                    Outcome::Updated, Outcome::Completed => $report->updated++,
-                    Outcome::UpToDate => $report->upToDate++,
-                    Outcome::Edited => $report->edited++,
-                };
+                $report->count($outcome);
 
-                if ($outcome === Outcome::Created || $outcome === Outcome::Updated || $outcome === Outcome::Completed) {
+                if ($outcome === Outcome::Failed) {
+                    $output->warning(sprintf(
+                        '%s: %s %s failed: the translation could not be written.',
+                        $language->code,
+                        $label,
+                        $idOf($item),
+                    ));
+                }
+
+                if ($outcome->isWritten()) {
                     $output->log(sprintf('%s: %s %s %s.', $language->code, $label, $idOf($item), $outcome->value));
                 }
             }
