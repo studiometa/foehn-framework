@@ -49,12 +49,7 @@ final readonly class ContentTranslator
         }
 
         $written = (string) get_post_meta($translation->ID, ContentMeta::DIGEST, true);
-        $current = ContentMeta::digest(
-            $translation->post_title,
-            $translation->post_content,
-            $translation->post_excerpt,
-            $this->fields->values($translation->ID, $this->writtenFields($translation->ID)),
-        );
+        $current = $this->currentDigest($translation);
 
         // No digest: a person wrote the translation. A different digest: a person changed it.
         if ($written === '' || $written !== $current) {
@@ -64,6 +59,65 @@ final readonly class ContentTranslator
         $sourceDigest = (string) get_post_meta($translation->ID, ContentMeta::SOURCE_DIGEST, true);
 
         return $sourceDigest === $this->digestOf($source) ? Status::Translated : Status::Outdated;
+    }
+
+    /**
+     * The review state of a translation, or null when Føhn did not translate it.
+     */
+    public function review(WP_Post $translation, WP_Post $source): ?Review
+    {
+        if ((string) get_post_meta($translation->ID, ContentMeta::AI_TRANSLATED, true) === '') {
+            return null;
+        }
+
+        $written = (string) get_post_meta($translation->ID, ContentMeta::DIGEST, true);
+        $current = $this->currentDigest($translation);
+        $edited = $written === '' || $written !== $current;
+        $outdated = (string) get_post_meta($translation->ID, ContentMeta::SOURCE_DIGEST, true) !== $this->digestOf(
+            $source,
+        );
+        $reviewed = !$edited && (string) get_post_meta($translation->ID, ContentMeta::REVIEWED, true) === $current;
+
+        return Review::of($edited, $outdated, $reviewed);
+    }
+
+    /**
+     * Store the review state of a translation, so that a list table can filter on it.
+     */
+    public function refresh(WP_Post $translation, WP_Post $source): ?Review
+    {
+        $review = $this->review($translation, $source);
+
+        if ($review !== null) {
+            update_post_meta($translation->ID, ContentMeta::REVIEW, $review->value);
+        }
+
+        return $review;
+    }
+
+    /**
+     * Mark a translation as reviewed.
+     *
+     * A machine translation is approved as it is. A translation that a person changed and whose source changed
+     * since is "checked": it keeps the change of the person, and it is not outdated any more.
+     *
+     * @return bool False when the translation has nothing to approve.
+     */
+    public function approve(WP_Post $translation, WP_Post $source): bool
+    {
+        $review = $this->review($translation, $source);
+
+        if ($review === Review::Machine) {
+            update_post_meta($translation->ID, ContentMeta::REVIEWED, $this->currentDigest($translation));
+        } elseif ($review === Review::EditedOutdated) {
+            update_post_meta($translation->ID, ContentMeta::SOURCE_DIGEST, $this->digestOf($source));
+        } else {
+            return false;
+        }
+
+        $this->refresh($translation, $source);
+
+        return true;
     }
 
     /**
@@ -176,6 +230,9 @@ final readonly class ContentTranslator
             ),
         );
         update_post_meta($id, ContentMeta::AI_TRANSLATED, '1');
+        // A new translation of the text is not the text that a person approved.
+        delete_post_meta($id, ContentMeta::REVIEWED);
+        update_post_meta($id, ContentMeta::REVIEW, Review::Machine->value);
 
         return $existing === null ? Outcome::Created : Outcome::Updated;
     }
@@ -199,6 +256,19 @@ final readonly class ContentTranslator
             $source->ID,
             array_keys($this->fields->rules($source)),
         ));
+    }
+
+    /**
+     * The digest of a translation as it is now.
+     */
+    private function currentDigest(WP_Post $translation): string
+    {
+        return ContentMeta::digest(
+            $translation->post_title,
+            $translation->post_content,
+            $translation->post_excerpt,
+            $this->fields->values($translation->ID, $this->writtenFields($translation->ID)),
+        );
     }
 
     /**

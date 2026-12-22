@@ -94,6 +94,7 @@ describe('TermTranslator', function () {
         expect($meta[ContentMeta::SOURCE_DIGEST])->toBe(ContentMeta::digest('Gardens', 'Green <em>places</em>', ''));
         expect($meta[ContentMeta::DIGEST])->toBe(ContentMeta::digest('[de] Gardens', '[de] Green <em>places</em>', ''));
         expect(array_key_exists(ContentMeta::FIELDS, $meta))->toBeFalse();
+        expect($meta[ContentMeta::REVIEW])->toBe('machine');
     });
 
     it('translates a term with no description, and a name that is a number', function () {

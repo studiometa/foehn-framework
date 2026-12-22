@@ -53,6 +53,26 @@ afterEach(function () {
     translateRemoveDirectory($this->directory);
 });
 
+describe('SettingTranslator review', function () {
+    it('finds a setting that a person changed and whose source changed since', function () {
+        expect($this->translator->editedOutdated('banner', 'fr'))->toBeFalse();
+
+        $this->translator->translate('banner', $this->language, ($this->segments)());
+
+        expect($this->translator->editedOutdated('banner', 'fr'))->toBeFalse();
+
+        $GLOBALS['wp_stub_options']['banner_fr'] = 'Mine';
+
+        expect($this->translator->editedOutdated('banner', 'fr'))->toBeFalse();
+
+        $GLOBALS['wp_stub_options']['banner'] = 'Hello again';
+
+        expect($this->translator->editedOutdated('banner', 'fr'))->toBeTrue();
+        expect(new \Studiometa\Foehn\Translate\Options\OptionsTranslator()->editedOutdated('setting:banner', 'fr'))->toBeTrue();
+        expect(new \Studiometa\Foehn\Translate\Options\OptionsTranslator()->editedOutdated('string:x', 'fr'))->toBeFalse();
+    });
+});
+
 describe('SettingTranslator', function () {
     it('lists the translatable settings that have a text', function () {
         expect($this->translator->names())->toBe(['banner']);

@@ -380,6 +380,33 @@ describe('MenuTranslator', function () {
         expect(wp_stub_get_calls('wp_delete_post'))->toBe([]);
     })->with(['title', 'delete', 'name', 'parent']);
 
+    it('finds a menu that a person changed and whose source changed since', function () {
+        menuSourceItems();
+        $this->translator->translate('header', $this->language, ($this->segments)());
+
+        expect($this->translator->editedOutdated('header', 'de'))->toBeNull();
+
+        $GLOBALS['wp_stub_menus'][201]->name = 'Hauptmenue';
+        $this->translator->translate('header', $this->language, ($this->segments)());
+
+        expect($this->translator->editedOutdated('header', 'de'))->toBeNull();
+
+        $GLOBALS['wp_stub_menu_items'][1][4]->post_title = 'Our projects';
+
+        expect($this->translator->editedOutdated('header', 'de'))->toBe($GLOBALS['wp_stub_menus'][201]);
+    });
+
+    it('does not find an edited and outdated menu when there is no menu, or a menu of a person', function () {
+        expect($this->translator->editedOutdated('header', 'de'))->toBeNull();
+        expect($this->translator->editedOutdated('footer', 'de'))->toBeNull();
+
+        menuSourceItems();
+        $GLOBALS['wp_stub_menus'][50] = menuTerm(50, 'Handmade');
+        $this->multilingual->menus['header']['de'] = 50;
+
+        expect($this->translator->editedOutdated('header', 'de'))->toBeNull();
+    });
+
     it('never touches a menu that a person made', function () {
         menuSourceItems();
         $GLOBALS['wp_stub_menus'][50] = menuTerm(50, 'Handmade');
