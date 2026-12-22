@@ -48,13 +48,12 @@ describe('PostFields', function () {
 
     it('adds the ACF fields that are translated, and keeps the rule of wpml-config.xml', function () {
         ($this->declare)(['location' => ['a' => 1]]);
-        $fields = new PostFields(new AcfFields(
-            static fn(): array => [['key' => 'g']],
-            static fn(): array => [
+        $fields = new PostFields(
+            new AcfFields(static fn(): array => [['key' => 'g']], static fn(): array => [
                 ['name' => 'location', 'type' => 'text', 'wpml_cf_preferences' => 2],
                 ['name' => 'client', 'type' => 'text', 'wpml_cf_preferences' => 2],
-            ],
-        ));
+            ]),
+        );
 
         expect($fields->rules($this->post))->toBe([
             'location' => ['paths' => ['a' => 1], 'encoding' => ''],
@@ -116,7 +115,12 @@ describe('PostFields', function () {
         ($this->declare)(['all' => 1, 'some' => ['label' => 1, 'nested' => ['title' => 1]]]);
         $GLOBALS['wp_stub_post_meta'][1] = [
             'all' => ['one' => 'First', 'n' => 3, 'deep' => ['two' => 'Second']],
-            'some' => ['label' => 'Label', 'other' => 'Other', 'nested' => ['title' => 'Title', 'x' => 'X'], 'flag' => null],
+            'some' => [
+                'label' => 'Label',
+                'other' => 'Other',
+                'nested' => ['title' => 'Title', 'x' => 'X'],
+                'flag' => null,
+            ],
         ];
 
         $translated = $this->fields->translate($this->post, $this->segments);
@@ -187,14 +191,13 @@ describe('PostFields', function () {
     });
 
     it('copies the value and the reference of an ACF field to translate that was not translated', function () {
-        $fields = new PostFields(new AcfFields(
-            static fn(): array => [['key' => 'g']],
-            static fn(): array => [
+        $fields = new PostFields(
+            new AcfFields(static fn(): array => [['key' => 'g']], static fn(): array => [
                 ['name' => 'location', 'type' => 'text', 'wpml_cf_preferences' => 2],
                 ['name' => 'client', 'type' => 'text', 'wpml_cf_preferences' => 2],
                 ['name' => 'note', 'type' => 'text', 'wpml_cf_preferences' => 2],
-            ],
-        ));
+            ]),
+        );
         $GLOBALS['wp_stub_post_meta'][1] = [
             'location' => 'Osaka',
             '_location' => 'field_loc',
@@ -228,13 +231,27 @@ describe('PostFields', function () {
             }
         }]];
         add_filter('pll_copy_post_metas', static fn(): string => 'not used when Polylang gives the list');
-        $GLOBALS['wp_stub_post_meta'][1] = ['_location' => 'field_abc', '_extra' => 'field_ext', '_other' => 'field_oth'];
+        $GLOBALS['wp_stub_post_meta'][1] = [
+            '_location' => 'field_abc',
+            '_extra' => 'field_ext',
+            '_other' => 'field_oth',
+        ];
 
         $this->fields->copyReferences($this->post, 2, 'de', []);
 
         expect($GLOBALS['wp_stub_post_meta'][2])->toBe(['_location' => 'field_abc', '_extra' => 'field_ext']);
         expect($GLOBALS['polylang']->sync->post_metas->calls)->toBe([[1, 2, 'de', false]]);
         unset($GLOBALS['polylang']);
+    });
+
+    it('deletes the translated value of a field to translate that is empty in the source', function () {
+        ($this->declare)(['location' => 1, 'credits' => 1, 'note' => 1]);
+        $GLOBALS['wp_stub_post_meta'][1] = ['location' => '', 'credits' => 'Kept', 'note' => 'Translated'];
+        $GLOBALS['wp_stub_post_meta'][2] = ['location' => 'Stale', 'credits' => 'Alt', 'note' => 'Übersetzt'];
+
+        $this->fields->copyReferences($this->post, 2, 'de', ['note']);
+
+        expect($GLOBALS['wp_stub_post_meta'][2])->toBe(['credits' => 'Alt', 'note' => 'Übersetzt']);
     });
 
     it('copies no reference when the list of Polylang is not an array', function () {
