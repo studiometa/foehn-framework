@@ -216,6 +216,42 @@ describe('PostFields', function () {
         ]);
     });
 
+    it('copies the references of the keys that Polylang builds itself, with the public meta', function () {
+        $GLOBALS['polylang'] = (object) ['sync' => (object) ['post_metas' => new class {
+            public array $calls = [];
+
+            protected function get_metas_to_copy(int $from, int $to, string $lang, bool $sync = false): array
+            {
+                $this->calls[] = [$from, $to, $lang, $sync];
+
+                return ['location', '_thumbnail_id', 'extra'];
+            }
+        }]];
+        add_filter('pll_copy_post_metas', static fn(): string => 'not used when Polylang gives the list');
+        $GLOBALS['wp_stub_post_meta'][1] = ['_location' => 'field_abc', '_extra' => 'field_ext', '_other' => 'field_oth'];
+
+        $this->fields->copyReferences($this->post, 2, 'de', []);
+
+        expect($GLOBALS['wp_stub_post_meta'][2])->toBe(['_location' => 'field_abc', '_extra' => 'field_ext']);
+        expect($GLOBALS['polylang']->sync->post_metas->calls)->toBe([[1, 2, 'de', false]]);
+        unset($GLOBALS['polylang']);
+    });
+
+    it('copies no reference when the list of Polylang is not an array', function () {
+        $GLOBALS['polylang'] = (object) ['sync' => (object) ['post_metas' => new class {
+            protected function get_metas_to_copy(): string
+            {
+                return 'nope';
+            }
+        }]];
+        $GLOBALS['wp_stub_post_meta'][1] = ['_location' => 'field_abc'];
+
+        $this->fields->copyReferences($this->post, 2, 'de', []);
+
+        expect($GLOBALS['wp_stub_post_meta'][2] ?? [])->toBe([]);
+        unset($GLOBALS['polylang']);
+    });
+
     it('copies no reference when Polylang gives no key', function () {
         $this->fields->copyReferences($this->post, 2, 'de', []);
 

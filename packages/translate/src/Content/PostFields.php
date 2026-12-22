@@ -135,7 +135,7 @@ final readonly class PostFields
      */
     public function copyReferences(WP_Post $source, int $to, string $code, array $translated): void
     {
-        $copied = apply_filters('pll_copy_post_metas', [], false, $source->ID, $to, $code);
+        $copied = CopiedMeta::keys($source->ID, $to, $code);
 
         $acf = $this->acf->keys($source);
 
@@ -151,7 +151,7 @@ final readonly class PostFields
             update_post_meta($to, $key, wp_slash($value));
         }
 
-        foreach (array_unique([...$translated, ...$acf, ...(is_array($copied) ? $copied : [])]) as $name) {
+        foreach (array_unique([...$translated, ...$acf, ...$copied]) as $name) {
             $key = (string) $name;
             $reference = get_post_meta($source->ID, '_' . $key, true);
 
