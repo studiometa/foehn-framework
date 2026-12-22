@@ -31,4 +31,13 @@ enum Status: string
     {
         return $this === self::Edited || $this === self::Unmanaged;
     }
+
+    /**
+     * Whether the translation teaches the memory. Only a translation that Føhn wrote and a person changed does: Føhn
+     * never learns from a translation that it did not write.
+     */
+    public function learnsFrom(): bool
+    {
+        return $this === self::Edited;
+    }
 }

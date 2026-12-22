@@ -138,7 +138,9 @@ final readonly class MenuTranslator
         }
 
         if ($status->isHuman()) {
-            $this->learn($source, $location, $language->code, $segments->harvest);
+            if ($status->learnsFrom()) {
+                $this->learn($source, $location, $language->code, $segments->harvest);
+            }
 
             return Outcome::leftAlone($status);
         }

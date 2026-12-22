@@ -162,7 +162,7 @@ final readonly class TermTranslator
             // What a person wrote teaches the memory, so the next translation of the same texts keeps it.
             $edited = $this->translation($source, $language->code);
 
-            if ($edited !== null && ($again || $this->review($edited, $source) !== null)) {
+            if ($status->learnsFrom() && $edited !== null && ($again || $this->review($edited, $source) !== null)) {
                 $this->learn($source, $edited, $segments->harvest);
             }
 

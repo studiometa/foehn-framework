@@ -5,20 +5,25 @@ declare(strict_types=1);
 use Studiometa\Foehn\Translate\Config\TargetLanguage;
 use Studiometa\Foehn\Translate\Content\ContentMeta;
 use Studiometa\Foehn\Translate\Content\Harvest;
-use Studiometa\Foehn\Translate\Format;
 use Studiometa\Foehn\Translate\Content\Outcome;
 use Studiometa\Foehn\Translate\Content\SegmentTranslator;
 use Studiometa\Foehn\Translate\Content\Status;
 use Studiometa\Foehn\Translate\Content\TermTranslator;
 use Studiometa\Foehn\Translate\Exceptions\TranslatorException;
 use Studiometa\Foehn\Translate\Exceptions\UnavailableException;
+use Studiometa\Foehn\Translate\Format;
 use Studiometa\Foehn\Translate\Memory\TranslationMemory;
 use Studiometa\Foehn\Translate\Run\Budget;
 use Studiometa\Foehn\Translate\Tests\Support\FakeMultilingual;
 use Studiometa\Foehn\Translate\Tests\Support\RecordingTranslator;
 
-function termFixture(int $id, string $name = 'Gardens', string $description = '', int $parent = 0, string $taxonomy = 'project_category'): WP_Term
-{
+function termFixture(
+    int $id,
+    string $name = 'Gardens',
+    string $description = '',
+    int $parent = 0,
+    string $taxonomy = 'project_category',
+): WP_Term {
     $term = new WP_Term();
     $term->term_id = $id;
     $term->name = $name;
@@ -46,7 +51,10 @@ beforeEach(function () {
         $this->language,
         Budget::unlimited(),
     );
-    $this->translator = fn(?FakeMultilingual $writer = null): TermTranslator => new TermTranslator($this->multilingual, $writer);
+    $this->translator = fn(?FakeMultilingual $writer = null): TermTranslator => new TermTranslator(
+        $this->multilingual,
+        $writer,
+    );
     $this->source = termFixture(5, 'Gardens', 'Green <em>places</em>');
     // The term that Polylang saves.
     termFixture(100, '[de] Gardens', '[de] Green <em>places</em>');
@@ -59,14 +67,20 @@ afterEach(function () {
 /**
  * The German translation, linked to the source with the digests of the plugin.
  */
-function germanTerm(FakeMultilingual $multilingual, WP_Term $source, bool $edited = false, string $sourceDigest = ''): WP_Term
-{
+function germanTerm(
+    FakeMultilingual $multilingual,
+    WP_Term $source,
+    bool $edited = false,
+    string $sourceDigest = '',
+): WP_Term {
     $multilingual->languageOf[100] = 'de';
     $multilingual->groups[5] = $multilingual->groups[100] = ['en' => 5, 'de' => 100];
     $german = $GLOBALS['wp_stub_term_objects'][100];
     $GLOBALS['wp_stub_term_meta'][100] = [
         ContentMeta::DIGEST => $edited ? 'other' : ContentMeta::digest($german->name, $german->description, ''),
-        ContentMeta::SOURCE_DIGEST => $sourceDigest !== '' ? $sourceDigest : ContentMeta::digest($source->name, $source->description, ''),
+        ContentMeta::SOURCE_DIGEST => $sourceDigest !== ''
+            ? $sourceDigest
+            : ContentMeta::digest($source->name, $source->description, ''),
     ];
 
     return $german;
@@ -81,11 +95,16 @@ describe('TermTranslator', function () {
 
         expect($outcome)->toBe(Outcome::Created);
         expect($writer->insertedTerms)->toBe([
-            ['[de] Gardens', 'project_category', 'de', [
-                'description' => '[de] Green <em>places</em>',
-                'parent' => 0,
-                'translations' => ['en' => 5],
-            ]],
+            [
+                '[de] Gardens',
+                'project_category',
+                'de',
+                [
+                    'description' => '[de] Green <em>places</em>',
+                    'parent' => 0,
+                    'translations' => ['en' => 5],
+                ],
+            ],
         ]);
         expect($writer->termCopies)->toBe([[5, 100, 'de']]);
         expect($writer->groups[5])->toBe(['en' => 5, 'de' => 100]);
@@ -158,7 +177,8 @@ describe('TermTranslator', function () {
         $this->multilingual->groups[4] = ['en' => 4, 'de' => 40];
         $this->source->parent = 4;
 
-        $outcome = ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)());
+        $outcome = ($this->translator)($this->multilingual)
+            ->translate($this->source, $this->language, ($this->segments)());
 
         expect($outcome)->toBe(Outcome::Updated);
 
@@ -166,7 +186,11 @@ describe('TermTranslator', function () {
 
         expect($call['term'])->toBe(100);
         expect($call['taxonomy'])->toBe('project_category');
-        expect($call['args'])->toBe(['name' => '[de] Gardens', 'description' => '[de] Green <em>places</em>', 'parent' => 40]);
+        expect($call['args'])->toBe([
+            'name' => '[de] Gardens',
+            'description' => '[de] Green <em>places</em>',
+            'parent' => 40,
+        ]);
         expect($this->multilingual->insertedTerms)->toBe([]);
         expect($this->multilingual->termCopies)->toBe([[5, 100, 'de']]);
     });
@@ -185,7 +209,8 @@ describe('TermTranslator', function () {
         expect($translator->translate($this->source, $this->language, ($this->segments)()))->toBe(Outcome::Unmanaged);
 
         // Not even when a person asks to translate it again.
-        expect($translator->translate($this->source, $this->language, ($this->segments)(), true))->toBe(Outcome::Unmanaged);
+        expect($translator->translate($this->source, $this->language, ($this->segments)(), true))
+            ->toBe(Outcome::Unmanaged);
         expect(wp_stub_get_calls('wp_update_term'))->toBe([]);
         expect($this->multilingual->insertedTerms)->toBe([]);
     });
@@ -256,8 +281,18 @@ describe('TermTranslator learning', function () {
     beforeEach(function () {
         $this->memory = new TranslationMemory($this->directory);
         $this->memory->put('en', 'de', Format::Text, 'Gardens', '[de] Gardens', 'fake', '1');
-        $this->memory->put('en', 'de', Format::Html, 'Green <em>places</em>', '[de] Green <em>places</em>', 'fake', '1');
-        $this->entry = fn(Format $format, string $source): ?array => new TranslationMemory($this->directory)->getEntries('en', 'de', $format, [$source])[$source] ?? null;
+        $this->memory->put(
+            'en',
+            'de',
+            Format::Html,
+            'Green <em>places</em>',
+            '[de] Green <em>places</em>',
+            'fake',
+            '1',
+        );
+        $this->entry = fn(Format $format, string $source): ?array => (
+            new TranslationMemory($this->directory)->getEntries('en', 'de', $format, [$source])[$source] ?? null
+        );
         // A translation of Føhn that a person changed: the name.
         $this->edited = function (bool $machine = true, bool $keys = true): WP_Term {
             $german = germanTerm($this->multilingual, $this->source, edited: true);
@@ -337,7 +372,12 @@ describe('TermTranslator learning', function () {
         ($this->edited)();
         $this->source->description = 'Green <em>spaces</em>';
         $engine = new RecordingTranslator();
-        $segments = new SegmentTranslator(new TranslationMemory($this->directory), $engine, $this->language, Budget::unlimited());
+        $segments = new SegmentTranslator(
+            new TranslationMemory($this->directory),
+            $engine,
+            $this->language,
+            Budget::unlimited(),
+        );
 
         $outcome = ($this->translator)($this->multilingual)->translate($this->source, $this->language, $segments, true);
 
@@ -401,6 +441,19 @@ describe('TermTranslator learning', function () {
         expect($translator->approve($german, $this->source))->toBeFalse();
     });
 
+    it('learns nothing from a term that Føhn did not write, even with the marker of a machine', function () {
+        ($this->edited)();
+        // No digest: Føhn never wrote it.
+        $GLOBALS['wp_stub_term_meta'][100] = [ContentMeta::AI_TRANSLATED => '1'];
+        $segments = ($this->segments)();
+
+        $outcome = ($this->translator)($this->multilingual)->translate($this->source, $this->language, $segments, true);
+
+        expect($outcome)->toBe(Outcome::Unmanaged);
+        expect($segments->harvest->learned)->toBe(0);
+        expect(($this->entry)(Format::Text, 'Gardens')[1])->toBe('fake');
+    });
+
     it('approves with no harvest', function () {
         $german = germanTerm($this->multilingual, $this->source);
         $GLOBALS['wp_stub_term_meta'][100][ContentMeta::AI_TRANSLATED] = '1';
@@ -412,7 +465,14 @@ describe('TermTranslator learning', function () {
 
 describe('ContentMeta for terms', function () {
     it('keeps its keys out of the term meta that Polylang copies', function () {
-        $filtered = new ContentMeta()->excludeFromPolylangTerms(['x', ContentMeta::DIGEST, ContentMeta::SOURCE_DIGEST, ContentMeta::AI_TRANSLATED, ContentMeta::FIELDS, 'y']);
+        $filtered = new ContentMeta()->excludeFromPolylangTerms([
+            'x',
+            ContentMeta::DIGEST,
+            ContentMeta::SOURCE_DIGEST,
+            ContentMeta::AI_TRANSLATED,
+            ContentMeta::FIELDS,
+            'y',
+        ]);
 
         expect($filtered)->toBe(['x', 'y']);
     });
