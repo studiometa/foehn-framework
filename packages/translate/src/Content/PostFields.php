@@ -260,7 +260,7 @@ final readonly class PostFields
         bool $creating = true,
     ): void {
         $this->acf->copyReferences($source, $to, $code, $translated, $creating);
-        $this->clearEmpty($source, $to, $translated);
+        $this->clearEmpty($source, $to, $translated, $creating);
     }
 
     /**
@@ -270,12 +270,21 @@ final readonly class PostFields
      *
      * @param positive-int $to
      * @param list<string> $translated
+     * @param bool $creating A field to translate once is left alone when the translation exists.
      */
-    private function clearEmpty(WP_Post $source, int $to, array $translated): void
+    private function clearEmpty(WP_Post $source, int $to, array $translated, bool $creating): void
     {
         $skip = [...$translated, ...$this->acf->keys($source)];
+        $keys = array_keys($this->rules($source));
 
-        foreach (array_diff(array_map(strval(...), array_keys($this->rules($source))), $skip) as $key) {
+        if (!$creating) {
+            $keys = array_diff(
+                $keys,
+                array_keys(array_filter($this->rules($source), static fn(array $rule): bool => $rule['once'])),
+            );
+        }
+
+        foreach (array_diff(array_map(strval(...), $keys), $skip) as $key) {
             $value = get_post_meta($source->ID, $key, true);
 
             if ($value === '' || $value === [] || $value === null) {

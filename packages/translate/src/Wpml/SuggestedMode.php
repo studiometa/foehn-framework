@@ -57,11 +57,21 @@ final class SuggestedMode
     ];
 
     /**
-     * The suggested mode of a field type, or null when there is none: a flexible content and a type that Føhn
+     * The suggested mode of a field, or null when there is none: a flexible content and a type that Føhn
      * does not know are a choice of the project.
+     *
+     * A field whose name is "id" or ends with "_id" holds an identifier, so it is copied, whatever its type. The
+     * name is the last part of the key, after the last "_*_" of a row.
      */
-    public static function for(string $type): ?TranslationMode
+    public static function for(string $type, string $key = ''): ?TranslationMode
     {
+        $parts = explode('_*_', $key);
+        $name = (string) end($parts);
+
+        if ($name === 'id' || str_ends_with($name, '_id')) {
+            return TranslationMode::Copy;
+        }
+
         return self::BY_TYPE[$type] ?? null;
     }
 }

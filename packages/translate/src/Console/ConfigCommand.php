@@ -145,7 +145,7 @@ final readonly class ConfigCommand implements CliCommandInterface
                 $field->key,
                 $field->type === '' ? 'no type' : $field->type,
                 $field->objectType,
-                SuggestedMode::for($field->type)->value ?? 'none, it is a choice',
+                SuggestedMode::for($field->type, $field->key)->value ?? 'none, it is a choice',
                 $field->source,
             ));
         }

@@ -76,11 +76,11 @@ A driver implements `Studiometa\Foehn\Translate\Contracts\Translator`: `translat
 wp foehn-translate strings
 ```
 
-| Option            | Description                                                            |
-| ----------------- | ---------------------------------------------------------------------- |
+| Option              | Description                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
 | `--language=<code>` | Language codes of `TranslationConfig`, separated by commas. Default: all. `--locale` is the old name. |
-| `--from-memory`   | Do not call the engine. Use only the translations that the memory has. |
-| `--domain=<d>`    | The text domain. Default: the text domain of the active theme.         |
+| `--from-memory`     | Do not call the engine. Use only the translations that the memory has.                                |
+| `--domain=<d>`      | The text domain. Default: the text domain of the active theme.                                        |
 
 The command does these steps for each language:
 
@@ -143,11 +143,11 @@ wp foehn-translate terms [--taxonomy=<taxonomy>] [--language=<code>] [--limit=<n
 
 The command translates the terms of the source language, in each taxonomy that Polylang translates, into each language of `TranslationConfig`. Run it before `content`: a new translation of a post gets the translated terms of its source. `run` does it in this order.
 
-| Option              | Description                                                    |
-| ------------------- | -------------------------------------------------------------- |
-| `--taxonomy=<name>` | One taxonomy. Default: each translated taxonomy.               |
+| Option              | Description                                                               |
+| ------------------- | ------------------------------------------------------------------------- |
+| `--taxonomy=<name>` | One taxonomy. Default: each translated taxonomy.                          |
 | `--language=<code>` | Language codes of `TranslationConfig`, separated by commas. Default: all. |
-| `--limit=<n>`       | The most translations to write in this run. Default: no limit. |
+| `--limit=<n>`       | The most translations to write in this run. Default: no limit.            |
 
 Føhn writes each translation with `pll_insert_term()`:
 
@@ -169,12 +169,12 @@ wp foehn-translate content [--post-type=<type>] [--language=<code>] [--limit=<n>
 
 The command translates the published posts of the source language into each language of `TranslationConfig`. Each translation is a post of its own, linked to its source, with the status `postStatus` (a draft by default), the post type and the author of its source, and the translation of the parent when there is one. With the default status, a person reviews the translation and publishes it. Set `postStatus: 'publish'` to publish the translations at once: a machine translation is then public before a person reads it.
 
-| Option              | Description                                                    |
-| ------------------- | -------------------------------------------------------------- |
-| `--post-type=<t>`   | One post type. Default: each post type that Polylang translates. |
+| Option              | Description                                                               |
+| ------------------- | ------------------------------------------------------------------------- |
+| `--post-type=<t>`   | One post type. Default: each post type that Polylang translates.          |
 | `--language=<code>` | Language codes of `TranslationConfig`, separated by commas. Default: all. |
-| `--limit=<n>`       | The most translations to write in this run. Default: no limit. |
-| `--ids=<ids>`       | Only these posts, as a comma-separated list of ids.            |
+| `--limit=<n>`       | The most translations to write in this run. Default: no limit.            |
+| `--ids=<ids>`       | Only these posts, as a comma-separated list of ids.                       |
 
 ### Polylang is required
 
@@ -206,13 +206,13 @@ The copy runs again when Føhn updates an outdated translation.
 
 A field says how it is translated, where the field is declared. Føhn writes `wpml-config.xml` from these declarations, so nobody writes the file by hand.
 
-| Mode | What the translation gets | Action in `wpml-config.xml` |
-| --- | --- | --- |
-| `TranslationMode::Translate` | Its own value. Føhn translates the text again when the source changes. | `translate` |
-| `TranslationMode::Copy` | The value of the source, always. | `copy` |
-| `TranslationMode::CopyOnce` | The value of the source when the translation is created. After that, its own value. | `copy-once` |
-| `TranslationMode::Ignore` | Nothing. The field is not copied and not translated. | `ignore` |
-| `TranslationMode::TranslateOnce` | The translated text of the source when the translation is created. After that, its own value. | `copy-once` |
+| Mode                             | What the translation gets                                                                     | Action in `wpml-config.xml` |
+| -------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------- |
+| `TranslationMode::Translate`     | Its own value. Føhn translates the text again when the source changes.                        | `translate`                 |
+| `TranslationMode::Copy`          | The value of the source, always.                                                              | `copy`                      |
+| `TranslationMode::CopyOnce`      | The value of the source when the translation is created. After that, its own value.           | `copy-once`                 |
+| `TranslationMode::Ignore`        | Nothing. The field is not copied and not translated.                                          | `ignore`                    |
+| `TranslationMode::TranslateOnce` | The translated text of the source when the translation is created. After that, its own value. | `copy-once`                 |
 
 `TranslateOnce` is a mode of Føhn: `wpml-config.xml` has no such action, so the file says `copy-once` and Føhn does the translation. Føhn translates the text only when it creates the translation. After that, the translation owns the field:
 
@@ -286,18 +286,20 @@ The command writes `wpml-config.xml` in the folder of the active theme. A projec
 
 **Fields with no mode.** The command lists the fields of `#[AsPostMeta]` and of ACF that have no mode, and the mode that fits their type. It never applies the suggestion. `--strict` (and `--check`) exit with status 1 when the list is not empty, so a new field must get a decision.
 
-| Field type | Suggested mode | Why |
-| --- | --- | --- |
-| `text`, `textarea`, `wysiwyg`, a post meta with a text control | `Translate` | A visitor reads a sentence. |
-| `number`, `range`, `true_false`, `select`, `radio`, `checkbox`, `button_group` | `Copy` | The stored value is a key or a number, not a label. |
-| `date_picker`, `date_time_picker`, `time_picker`, `color_picker` | `Copy` | A date and a color do not change with the language. |
-| `email`, `url`, `oembed` | `Copy` | The same address in each language. |
-| `image`, `file`, `gallery` | `Copy` | Føhn does not translate media: the translation shows the same files. |
-| `link` | `Translate` | The title is text. The URL is kept: Føhn does not map the URL of an internal page to its translation. |
-| `post_object`, `relationship`, `page_link`, `taxonomy` | `Copy` | Polylang free does not map an ID to its translation, so the translation keeps the ID of the source. Mapping the IDs is for later. |
-| `group` | Its sub fields | A group has no value. |
-| `repeater` | `Translate` | A structured list, such as a FAQ or a list of specifications. The rows follow the source. |
-| `flexible_content` | No suggestion | It is a choice, see below. |
+| Field type                                                                     | Suggested mode | Why                                                                                                                               |
+| ------------------------------------------------------------------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `text`, `textarea`, `wysiwyg`, a post meta with a text control                 | `Translate`    | A visitor reads a sentence.                                                                                                       |
+| `number`, `range`, `true_false`, `select`, `radio`, `checkbox`, `button_group` | `Copy`         | The stored value is a key or a number, not a label.                                                                               |
+| `date_picker`, `date_time_picker`, `time_picker`, `color_picker`               | `Copy`         | A date and a color do not change with the language.                                                                               |
+| `email`, `url`, `oembed`                                                       | `Copy`         | The same address in each language.                                                                                                |
+| `image`, `file`, `gallery`                                                     | `Copy`         | Føhn does not translate media: the translation shows the same files.                                                              |
+| `link`                                                                         | `Translate`    | The title is text. The URL is kept: Føhn does not map the URL of an internal page to its translation.                             |
+| `post_object`, `relationship`, `page_link`, `taxonomy`                         | `Copy`         | Polylang free does not map an ID to its translation, so the translation keeps the ID of the source. Mapping the IDs is for later. |
+| `group`                                                                        | Its sub fields | A group has no value.                                                                                                             |
+| `repeater`                                                                     | `Translate`    | A structured list, such as a FAQ or a list of specifications. The rows follow the source.                                         |
+| `flexible_content`                                                             | No suggestion  | It is a choice, see below.                                                                                                        |
+
+A field whose name is `id` or ends with `_id` (the name after the last `_*_` of a row, as in `rows_*_item_id`) has the suggestion `Copy`, whatever its type: it holds an identifier.
 
 #### Repeaters and flexible content
 
@@ -366,13 +368,13 @@ Each text goes through the [checks](#checks) and the [translation memory](#trans
 
 Føhn stores four meta on a translation that it wrote: `_foehn_translate_source_digest` (a digest of the title, the content, the excerpt and the translated fields of the source), `_foehn_translate_digest` (a digest of what Føhn wrote), `_foehn_translate_ai_translated` (`1`) and `_foehn_translate_fields` (the keys of the translated fields that are in the digest, as JSON). Three more meta serve the [review](#review-the-translations): `_foehn_translate_reviewed`, `_foehn_translate_review` and `_foehn_translate_segments` (the keys of the source segments that Føhn translated, as JSON, to [learn from an edit](#fix-a-translation-by-hand)). A translation that an earlier version wrote has no `_foehn_translate_fields`: its digest is the digest of the title, the content and the excerpt, and Føhn does not see it as edited. The keys are taken out of the meta that Polylang copies and synchronizes (`pll_copy_post_metas`). A post has one status for each language:
 
-| Status         | Meaning                                                                                                                 | What `content` does              |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `untranslated` | There is no translation, in any post status.                                                                            | Creates it.                      |
-| `translated`   | Føhn wrote the translation, and the source did not change since.                                                        | Nothing.                         |
-| `outdated`     | Føhn wrote the translation, and the source changed since.                                                               | Updates it.                      |
-| `edited`       | Føhn wrote the translation, and a person changed it. Its digest is not the one that Føhn stored.                         | Nothing. It never overwrites it. |
-| `unmanaged`    | Føhn never wrote the translation: a person or another tool did. It has no digest of Føhn.                               | Nothing. It never overwrites it. |
+| Status         | Meaning                                                                                          | What `content` does              |
+| -------------- | ------------------------------------------------------------------------------------------------ | -------------------------------- |
+| `untranslated` | There is no translation, in any post status.                                                     | Creates it.                      |
+| `translated`   | Føhn wrote the translation, and the source did not change since.                                 | Nothing.                         |
+| `outdated`     | Føhn wrote the translation, and the source changed since.                                        | Updates it.                      |
+| `edited`       | Føhn wrote the translation, and a person changed it. Its digest is not the one that Føhn stored. | Nothing. It never overwrites it. |
+| `unmanaged`    | Føhn never wrote the translation: a person or another tool did. It has no digest of Føhn.        | Nothing. It never overwrites it. |
 
 The lookup of a translation ignores the status of the post, so a run finds its own drafts. To get a new machine translation of an `edited` post, use `--retranslate` (see [Fix a translation by hand](#fix-a-translation-by-hand)) or delete the translation.
 
@@ -431,13 +433,13 @@ An item that is left out takes its children with it. The title, the title attrib
 
 Føhn stores three meta on the menu that it wrote, as it does for a post: `_foehn_translate_source_digest` (a digest of the items of the source menu: their order, their texts, their target in the language, and the availability of this target), `_foehn_translate_digest` (a digest of the name and the items of the translated menu, as Føhn wrote it) and `_foehn_translate_ai_translated` (`1`). A menu has one status for each location and language:
 
-| Status         | Meaning                                                                                                                                      | What `menus` does                |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `untranslated` | The location has no menu in the language.                                                                                                    | Creates it.                      |
-| `translated`   | Føhn wrote the menu, and the source menu did not change since.                                                                               | Nothing.                         |
-| `outdated`     | Føhn wrote the menu, and the source menu changed since: an item, its order, its text, or the translation or the publication of a target.     | Builds the items again.          |
-| `edited`       | A person changed what Føhn wrote (an item, its text, its order or the name of the menu). It has another digest.                              | Nothing. It never overwrites it. |
-| `unmanaged`    | A person made the menu. It has no digest of Føhn.                                                                                            | Nothing. It never overwrites it. |
+| Status         | Meaning                                                                                                                                  | What `menus` does                |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `untranslated` | The location has no menu in the language.                                                                                                | Creates it.                      |
+| `translated`   | Føhn wrote the menu, and the source menu did not change since.                                                                           | Nothing.                         |
+| `outdated`     | Føhn wrote the menu, and the source menu changed since: an item, its order, its text, or the translation or the publication of a target. | Builds the items again.          |
+| `edited`       | A person changed what Føhn wrote (an item, its text, its order or the name of the menu). It has another digest.                          | Nothing. It never overwrites it. |
+| `unmanaged`    | A person made the menu. It has no digest of Føhn.                                                                                        | Nothing. It never overwrites it. |
 
 A menu that Føhn builds again keeps its term and its place in the location. The new items are saved before the old ones are deleted, so a failure keeps the old menu. To get a new machine translation of an `edited` menu, delete the menu: the location is then empty in that language.
 

@@ -10,8 +10,11 @@ use Studiometa\Foehn\Translations\TranslationMode;
 /**
  * @param array<string, 'text'|'html'> $attributes
  */
-function generated(?string $base = null, array $blocks = [], ?array $declarations = null): \Studiometa\Foehn\Translate\Wpml\Generated
-{
+function generated(
+    ?string $base = null,
+    array $blocks = [],
+    ?array $declarations = null,
+): \Studiometa\Foehn\Translate\Wpml\Generated {
     return new WpmlConfig()->generate($declarations ?? declaredFields()->all(), $blocks, $base);
 }
 
@@ -63,7 +66,9 @@ describe('WpmlConfig', function () {
     it('writes the term meta in custom-term-fields', function () {
         $xml = generated()->xml;
 
-        expect($xml)->toContain("<custom-term-fields>\n    <custom-term-field action=\"translate\">accent</custom-term-field>\n    <custom-term-field action=\"copy-once\">blurb</custom-term-field>");
+        expect($xml)->toContain(
+            "<custom-term-fields>\n    <custom-term-field action=\"translate\">accent</custom-term-field>\n    <custom-term-field action=\"copy-once\">blurb</custom-term-field>",
+        );
         expect($xml)->toContain('<custom-term-field action="copy">colour</custom-term-field>');
         expect($xml)->toContain('<custom-term-field action="translate">strapline</custom-term-field>');
         expect($xml)->toContain('<custom-term-field action="translate">accent</custom-term-field>');
@@ -108,7 +113,10 @@ describe('WpmlConfig', function () {
     });
 
     it('lists each field with no mode once, sorted, with the rows', function () {
-        $keys = array_map(static fn(Declaration $field): string => $field->objectType . ':' . $field->key, generated()->undeclared);
+        $keys = array_map(
+            static fn(Declaration $field): string => $field->objectType . ':' . $field->key,
+            generated()->undeclared,
+        );
 
         expect($keys)->toBe([
             'post:faq_*_answer',
@@ -127,7 +135,10 @@ describe('WpmlConfig', function () {
             new Declaration('alone', 'term', null, 'text', 'd'),
         ];
 
-        expect(array_map(static fn(Declaration $field): string => $field->key, generated(null, [], $declarations)->undeclared))->toBe(['alone']);
+        expect(array_map(
+            static fn(Declaration $field): string => $field->key,
+            generated(null, [], $declarations)->undeclared,
+        ))->toBe(['alone']);
     });
 
     it('warns about a key declared twice with two modes, and uses the first', function () {
@@ -205,9 +216,18 @@ describe('WpmlConfig', function () {
             expect($result->xml)->not->toContain('<custom-field action="copy">client</custom-field>');
             expect($result->xml)->toContain('<gutenberg-block type="demo/hero" translate="1">');
             expect($result->xml)->toContain("<key name=\"press_link_link\">\n      <key name=\"title\"/>");
-            expect($result->warnings)->toContain('The base file and the declarations both have "client" in <custom-fields>. The declaration is used.');
-            expect($result->warnings)->toContain('The base file and the declarations both have "press_link_link" in <custom-fields-texts>. The declaration is used.');
-            expect($result->warnings)->toContain('The base file and the declarations both have "demo/hero" in <gutenberg-blocks>. The declaration is used.');
+            expect($result->warnings)
+                ->toContain(
+                    'The base file and the declarations both have "client" in <custom-fields>. The declaration is used.',
+                );
+            expect($result->warnings)
+                ->toContain(
+                    'The base file and the declarations both have "press_link_link" in <custom-fields-texts>. The declaration is used.',
+                );
+            expect($result->warnings)
+                ->toContain(
+                    'The base file and the declarations both have "demo/hero" in <gutenberg-blocks>. The declaration is used.',
+                );
         });
 
         it('sorts the entries of a section, the ones of the base file too', function () use ($base) {
@@ -224,11 +244,10 @@ describe('WpmlConfig', function () {
         });
 
         it('refuses a base file that is not wpml-config.xml', function () {
-            expect(fn() => generated('<wpml-config><custom-fields></wpml-config>'))->toThrow(
-                InvalidArgumentException::class,
-                'The base file is not a valid wpml-config.xml: ',
-            );
-            expect(fn() => generated('<other/>'))->toThrow(InvalidArgumentException::class, 'its root element must be <wpml-config>.');
+            expect(fn() => generated('<wpml-config><custom-fields></wpml-config>'))
+                ->toThrow(InvalidArgumentException::class, 'The base file is not a valid wpml-config.xml: ');
+            expect(fn() => generated('<other/>'))
+                ->toThrow(InvalidArgumentException::class, 'its root element must be <wpml-config>.');
         });
 
         it('takes an empty base file as no base file', function () {
@@ -237,24 +256,44 @@ describe('WpmlConfig', function () {
     });
 });
 
+describe('SuggestedMode by name', function () {
+    it('suggests copy for a field named id or ending with _id, whatever its type', function (
+        string $type,
+        string $key,
+    ) {
+        expect(SuggestedMode::for($type, $key))->toBe(TranslationMode::Copy);
+    })->with([
+        ['text',             'id'],
+        ['text',             'item_id'],
+        ['textarea',         'rows_*_item_id'],
+        ['wysiwyg',          'list_*_row_*_id'],
+        ['flexible_content', 'sample_id'],
+        ['unknown',          'sample_id'],
+    ]);
+
+    it('keeps the suggestion of the type when the name is not an id', function (string $key) {
+        expect(SuggestedMode::for('text', $key))->toBe(TranslationMode::Translate);
+    })->with(['identity', 'ids', 'valid', 'sample_id_label', 'rows_id_*_label', 'rows_*_label', '']);
+});
+
 describe('SuggestedMode', function () {
     it('suggests a mode by the type of the field', function (string $type, ?TranslationMode $mode) {
         expect(SuggestedMode::for($type))->toBe($mode);
     })->with([
-        ['text', TranslationMode::Translate],
-        ['wysiwyg', TranslationMode::Translate],
-        ['link', TranslationMode::Translate],
-        ['repeater', TranslationMode::Translate],
-        ['number', TranslationMode::Copy],
-        ['true_false', TranslationMode::Copy],
-        ['select', TranslationMode::Copy],
-        ['email', TranslationMode::Copy],
-        ['image', TranslationMode::Copy],
-        ['gallery', TranslationMode::Copy],
-        ['post_object', TranslationMode::Copy],
-        ['taxonomy', TranslationMode::Copy],
+        ['text',             TranslationMode::Translate],
+        ['wysiwyg',          TranslationMode::Translate],
+        ['link',             TranslationMode::Translate],
+        ['repeater',         TranslationMode::Translate],
+        ['number',           TranslationMode::Copy],
+        ['true_false',       TranslationMode::Copy],
+        ['select',           TranslationMode::Copy],
+        ['email',            TranslationMode::Copy],
+        ['image',            TranslationMode::Copy],
+        ['gallery',          TranslationMode::Copy],
+        ['post_object',      TranslationMode::Copy],
+        ['taxonomy',         TranslationMode::Copy],
         ['flexible_content', null],
-        ['string', null],
-        ['', null],
+        ['string',           null],
+        ['',                 null],
     ]);
 });
