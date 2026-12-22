@@ -31,6 +31,44 @@ final readonly class Polylang implements Multilingual, MultilingualWriter
         return function_exists('pll_languages_list') && pll_languages_list() !== [];
     }
 
+    /**
+     * The copies of a rewrite rule under the prefix of each language.
+     *
+     * Polylang adds its language prefix to the rules of WordPress, not to a rule that a
+     * project adds: `/en/webhook/` would be a 404. This applies when the language is a
+     * directory of the URL. The default language has no copy when its prefix is hidden.
+     *
+     * @return list<array{regex: string, query: string}>
+     */
+    public static function localizedRewriteRules(string $regex, string $query): array
+    {
+        /** @var object{options?: \ArrayAccess<string, mixed>|array<string, mixed>}|null $polylang */
+        $polylang = function_exists('PLL') ? PLL() : null;
+        $options = $polylang->options ?? null;
+
+        // 1 is the "directory name" setting.
+        if ($options === null || (int) ($options['force_lang'] ?? 0) !== 1 || !str_contains($query, '?')) {
+            return [];
+        }
+
+        $hidden = $options['hide_default'] ?? false ? (string) pll_default_language() : '';
+        $base = $options['rewrite'] ?? true ? '' : 'language/';
+        $rules = [];
+
+        foreach (pll_languages_list(['fields' => 'slug']) as $code) {
+            if ($code === $hidden) {
+                continue;
+            }
+
+            $rules[] = [
+                'regex' => '^' . $base . $code . '/' . ltrim($regex, '^'),
+                'query' => preg_replace('/\?/', '?lang=' . $code . '&', $query, 1) ?? $query,
+            ];
+        }
+
+        return $rules;
+    }
+
     public function defaultLanguage(): string
     {
         $language = pll_default_language();

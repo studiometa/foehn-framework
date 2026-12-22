@@ -717,6 +717,9 @@ final class Kernel
         // search results. It adds nothing at all in production. See IndexingProtection.
         $this->container->get(IndexingProtection::class)->register();
 
+        // Not opt-in: without it, the home URL of a theme stays in the default language.
+        new Integrations\Polylang\HomeUrl()->register();
+
         // Not opt-in either: production verification fails a site whose heartbeat is
         // missing, and this event is what writes it. See HeartbeatEvent.
         new HeartbeatEvent()->register();
