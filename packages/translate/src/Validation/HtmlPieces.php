@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace Studiometa\Foehn\Translate\Validation;
 
 /**
- * Cuts a long HTML text into lines and elements of block level, so that an engine which changes the tags of the
- * whole text can translate each piece.
+ * Cuts a long HTML text at its line breaks and at its tags of block level, so that an engine which changes the
+ * tags of the whole text can translate each run of text between them.
  */
 final class HtmlPieces
 {
     /**
-     * A line break, or the end of an element of block level.
+     * A line break, or a tag of block level.
      */
-    private const string BOUNDARY = '#(\R+|(?<=</p>)|(?<=</li>)|(?<=</ul>)|(?<=</ol>)|(?<=</h[1-6]>)|(?<=</div>)|(?<=</blockquote>)|(?<=<br />)|(?<=<br>))#i';
+    private const string BOUNDARY = '#(\R+|</?(?:p|div|ul|ol|li|h[1-6]|blockquote|table|thead|tbody|tr|td|th|br|hr|figure|figcaption)\b[^>]*>)#i';
+
+    private const array VOID_TAGS = ['area', 'embed', 'img', 'input', 'source', 'track', 'wbr'];
 
     /**
      * The pieces of a text. Joined, they are the text.
@@ -28,10 +30,38 @@ final class HtmlPieces
     }
 
     /**
-     * Whether a piece has a text to translate.
+     * Whether an engine can translate a piece: it has a text, and its tags are balanced. Bergamot stops on a tag
+     * that is not opened or not closed.
      */
-    public static function hasText(string $piece): bool
+    public static function isTranslatable(string $piece): bool
     {
-        return trim(strip_tags(str_replace('&nbsp;', ' ', $piece))) !== '';
+        return trim(strip_tags(str_replace('&nbsp;', ' ', $piece))) !== '' && self::isBalanced($piece);
+    }
+
+    private static function isBalanced(string $piece): bool
+    {
+        $tags = [];
+        preg_match_all('#<(/?)([a-z][a-z0-9-]*)\b[^>]*?(/?)>#i', $piece, $tags, PREG_SET_ORDER);
+        $open = [];
+
+        foreach ($tags as [, $closing, $name, $selfClosing]) {
+            $name = strtolower($name);
+
+            if ($selfClosing !== '' || in_array($name, self::VOID_TAGS, true)) {
+                continue;
+            }
+
+            if ($closing === '') {
+                $open[] = $name;
+
+                continue;
+            }
+
+            if (array_pop($open) !== $name) {
+                return false;
+            }
+        }
+
+        return $open === [];
     }
 }

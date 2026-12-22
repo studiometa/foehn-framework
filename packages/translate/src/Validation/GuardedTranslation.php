@@ -170,7 +170,7 @@ final readonly class GuardedTranslation
 
         foreach ($result['rejected'] as $failure) {
             $pieces = HtmlPieces::split($failure['source']);
-            $texts = array_values(array_unique(array_filter($pieces, HtmlPieces::hasText(...))));
+            $texts = array_values(array_unique(array_filter($pieces, HtmlPieces::isTranslatable(...))));
 
             // A text of one piece would fail again.
             if (count($pieces) < 2 || $texts === []) {
