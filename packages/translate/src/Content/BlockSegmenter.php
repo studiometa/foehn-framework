@@ -170,7 +170,7 @@ final readonly class BlockSegmenter
 
         $translated = trim(strip_tags($source)) === ''
             ? $source
-            : HtmlForm::restore($source, $visit(Entities::decode($source), Format::Html));
+            : HtmlForm::restore($source, $visit(Entities::decodeHtml($source), Format::Html));
 
         foreach ($alts as $marker => [$alt, $raw]) {
             $translation = $visit($alt, Format::Text);

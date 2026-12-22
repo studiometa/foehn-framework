@@ -16,6 +16,12 @@ describe('Entities', function () {
         expect(Entities::decode($text))->toBe($text);
     });
 
+    it('decodes the text nodes of HTML and keeps the tags and their attributes', function () {
+        expect(Entities::decodeHtml("<a title='a&#39;b'>c&#8217;d</a>"))->toBe("<a title='a&#39;b'>c’d</a>");
+        expect(Entities::decodeHtml('no entity'))->toBe('no entity');
+        expect(Entities::decodeHtml('a &#8217; <b'))->toBe('a ’ <b');
+    });
+
     it('does not change a text without an entity', function () {
         expect(Entities::decode('Hello')) ->toBe('Hello');
     });

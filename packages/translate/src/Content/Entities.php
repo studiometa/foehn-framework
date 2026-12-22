@@ -15,6 +15,31 @@ final class Entities
 {
     private const array KEPT = ['&', '<', '>', '"'];
 
+    /**
+     * Decodes the entities of the text nodes of an HTML fragment. A tag and its attributes stay as they are.
+     */
+    public static function decodeHtml(string $html): string
+    {
+        if (!str_contains($html, '&')) {
+            return $html;
+        }
+
+        $parts = preg_split('/(<(?:[^>"\']|"[^"]*"|\'[^\']*\')*>)/', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+
+        if ($parts === false) {
+            return self::decode($html);
+        }
+
+        foreach ($parts as $index => $part) {
+            // The odd parts are the tags that the split captured.
+            if (($index % 2) === 0) {
+                $parts[$index] = self::decode($part);
+            }
+        }
+
+        return implode('', $parts);
+    }
+
     public static function decode(string $text): string
     {
         if (!str_contains($text, '&')) {

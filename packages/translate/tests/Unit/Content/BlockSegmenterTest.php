@@ -69,6 +69,14 @@ it('decodes the entities before the visitor sees a text', function () {
     ]);
 });
 
+it('decodes the entities of the text nodes only, and keeps the attributes of a tag', function () {
+    $blocks = [segmentBlock('core/paragraph', [], [], ["<p><a title='visitor&#39;s guide' href=\"/a?x=1&amp;y=2\">The visitor&#8217;s page</a></p>"])];
+
+    expect(segmentsOf($this->segmenter, $blocks))->toBe([
+        ['html', "<p><a title='visitor&#39;s guide' href=\"/a?x=1&amp;y=2\">The visitor’s page</a></p>"],
+    ]);
+});
+
 beforeEach(function () {
     $this->segmenter = new BlockSegmenter(static fn(string $name): array => match ($name) {
         'app/hero' => ['title' => 'text', 'body' => 'html'],
