@@ -42,11 +42,6 @@ use function Studiometa\Foehn\multilingualWriter;
  */
 final readonly class TranslationRun
 {
-    /**
-     * Post types that are not content. The media are out of scope: a run does not translate attachments.
-     */
-    private const array IGNORED_POST_TYPES = ['attachment', 'revision', 'nav_menu_item'];
-
     public function __construct(
         private TranslationConfig $config,
         private Translators $translators,
@@ -85,11 +80,8 @@ final readonly class TranslationRun
     {
         $multilingual = multilingual() ?? throw new InvalidArgumentException('No multilingual plugin is active.');
 
-        if ($postType !== null && !$multilingual->isTranslatedPostType($postType)) {
-            throw new InvalidArgumentException(sprintf(
-                'The post type "%s" is not translated by the multilingual plugin.',
-                $postType,
-            ));
+        if ($postType !== null) {
+            PostTypes::assertTranslatable($postType, $multilingual);
         }
 
         $types = $postType !== null
@@ -97,7 +89,7 @@ final readonly class TranslationRun
             : array_values(array_filter(
                 array_map(strval(...), get_post_types()),
                 static fn(string $type): bool => (
-                    !in_array($type, self::IGNORED_POST_TYPES, true) && $multilingual->isTranslatedPostType($type)
+                    !PostTypes::ignored($type) && $multilingual->isTranslatedPostType($type)
                 ),
             ));
 
