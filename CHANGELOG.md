@@ -5,6 +5,102 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.15.5 - 2026-12-22
+
+### Added
+
+- `studiometa/foehn-translate` applies the `foehn/translate/text` filter to each translated text of the strings and the content. ([#559])
+- `studiometa/foehn-translate` gives a machine translation what Polylang copies when a person adds one: the terms that have a translation, the post format, the featured image, the page template, the menu order, the date and the meta that Polylang copies. ([#560])
+- `studiometa/foehn-translate` translates the post meta that `wpml-config.xml` marks `action="translate"` (with sub keys and the `json` encoding), and the ACF fields with `wpml_cf_preferences` set to 2. ([#560])
+- `studiometa/foehn-translate` includes each translatable field in the digests of a translation, also an empty or unchanged one, so a person who edits one of them makes the translation "edited". ([#560])
+- `TranslationConfig` accepts `postStatus: 'publish'`. ([#560])
+- `MultilingualWriter` has a `copyPost()` method, that the Polylang adapter implements. ([#560])
+- `wp foehn-translate terms` translates the terms of the taxonomies that Polylang translates (name, description, parent and the term meta that `wpml-config.xml` marks `translate`) into linked terms, with the same statuses and digests as posts. ([#561])
+- `wp foehn-translate run` translates the terms before the content, and `wp foehn-translate status` shows the terms by taxonomy and language. ([#561])
+- `wp foehn-translate content` gives a translation that was written before its terms the translated terms of its source. ([#561])
+- `MultilingualWriter` has the methods `insertTerm()`, `copyTerm()` and `copyMissingTerms()`, that the Polylang adapter implements. ([#561])
+- `wp foehn-translate menus` translates the navigation menu of each theme location with Polylang, with the structure of the source menu: the items point to the translated posts and terms, an item with no published translation is left out, and the texts and the custom links are translated (a link to the home page keeps its query and its fragment). ([#562])
+- A menu that a person made or changed is never overwritten. Føhn stores digests on the menu that it wrote, and builds it again only when the source menu changed. ([#562])
+- `wp foehn-translate run` translates the menus after the content, and `wp foehn-translate status` shows the menus by location and language. ([#562])
+- `MultilingualWriter` has the methods `menu()`, `setMenu()` and `urlIn()`, that the Polylang adapter implements. ([#562])
+- `wp foehn-translate options` translates the strings of Polylang (the site title, the tagline, the strings of themes and plugins and the options of `wpml-config.xml`) and the translatable settings of Føhn. ([#563])
+- A string that has a translation is never changed, a setting that a person changed is never overwritten, and a setting that Føhn translated is translated again when its source changed. ([#563])
+- `wp foehn-translate run` translates the options after the terms, and `wp foehn-translate status` counts them. ([#563])
+- `Settings::translatable()`, `Settings::source()` and `Settings::store()` list, read and write the translatable settings without the names of their options. ([#563])
+- A person fixes a machine translation, and the translation memory learns from the fix. The memory has human entries (driver `human`) that win over the machine entries, and a machine driver never replaces them. The file format does not change. ([#565])
+- A run, `wp foehn-translate` or the daily job, reads the translations of posts, terms, menus, Polylang strings and settings that a person changed. It pairs the source and the translation by segment, and stores each fix as a human entry. It learns nothing from a field whose structure is not the one of the source, and says so. ([#565])
+- "Mark as reviewed" stores the approved segments as human entries. A save in the admin of a translation that a person changed does the same. ([#565])
+- `wp foehn-translate content --ids=<ids> --retranslate` and `terms --ids=<ids> --retranslate` translate again an edited post or term with its current source. The segments that did not change keep the text of the person. The new translation is a machine translation to review. ([#565])
+- `wp foehn-translate terms` has a `--ids` option. ([#565])
+- `wp foehn-translate status --review` prints the `--retranslate` command for the posts and terms that a person changed and whose source changed since. ([#565])
+- The list tables of translated post types and taxonomies have a "Translation" column with the review state of a translation of Føhn: machine, reviewed, edited, outdated, or edited and outdated. ([#564])
+- The list table of posts has a filter on the review state, a "Mark as reviewed" row action and bulk action, and a box in the editor. The list tables of terms have the row action. ([#564])
+- `TranslateHooks` holds every WordPress hook of `studiometa/foehn-translate`. Add `TranslateHooks::class` to `FoehnConfig::hooks`: Føhn does not discover the hooks of a package, so without it Polylang copies the meta of Føhn to the translations and the review tools do not run. ([#564])
+- `wp foehn-translate run`, `content`, `terms`, `menus`, `options` and `status` warn when `TranslateHooks` is not in `FoehnConfig::hooks`. ([#564])
+- `wp foehn-translate status --review` lists the translations that need a person, with their ids, titles and edit links. ([#564])
+- `is_machine_translation(post)` and `translation_review(post)` in Twig, the test `machine_translation`, and `Reviews::isMachineTranslation()` in PHP tell a theme whether a post is a machine translation that nobody reviewed or edited. ([#564])
+- The demo has German as a third language. `studiometa/foehn-translate` and `studiometa/foehn-bergamot` translate it by machine (strings, terms, posts with their fields, menus and settings) and publish it at once. Each German page has a notice, and French stays the translation of a person. ([#566])
+- The migration `AddGermanLanguage` of the demo adds the German language to a site that has English and French, and changes no content. ([#566])
+- `database/restore.sh` of the demo translates the site into German after the restore. `--no-translate` skips it. ([#566])
+- The deploy script of the demo runs `wp foehn-translate run`, and a failed translation does not fail the deploy. ([#566])
+- The CI job of the demo translates the site and tests the German pages with `tests/smoke/german.sh`. ([#566])
+- `wp foehn-translate run` and `wp foehn-translate status` take `--language`, as the other commands do. `wp foehn-translate strings` takes `--language` too, and keeps `--locale` as its old name. ([#568])
+- `wp foehn-translate status --review` prints one line for each item, in groups, with the edit link last. `--format=json`, `table`, `csv`, `yaml` and `count` print the items for a machine. ([#568])
+- A run says which strings the validation rejected, with the translation of the engine and the reason. ([#568])
+- The status tables have a column `unmanaged`, and the summary of a run counts "not managed by Føhn". ([#568])
+- A field says how it is translated: `#[AsPostMeta(translation: ...)]` for post meta and term meta, and the setting `translation` for an ACF field. The modes are in the enum `TranslationMode`: `Translate`, `Copy`, `CopyOnce`, `Ignore` and `TranslateOnce`. ([#569])
+- `wp foehn-translate config` writes `wpml-config.xml` from these declarations, merges a hand-written `wpml-config.base.xml`, lists the fields that have no mode, and has `--check` and `--strict` for CI. The path is `TranslationConfig::$wpmlConfigFile`. ([#569])
+- The mode `TranslateOnce` translates a field when the translation is created, and then the translation owns it: a run does not write it again and a change of the source does not make the translation outdated. ([#569])
+- A repeater with the mode `Translate` mirrors its rows in each translation, and its sub fields with no mode are copied. ([#569])
+- A flexible content or a repeater with the mode `TranslateOnce` or `CopyOnce` is owned with all its rows, and so is each field that is copied once: a run does not write them again, whatever the mode of a sub field. Føhn copies the reference of an ACF group and the disabled layouts of an ACF Pro flexible content. ([#569])
+- The `ButtonLinkBuilder` fragment says how its fields are translated: the link is translated (its title), the style and the size are copied. ([#569])
+- The filter `foehn/translation/fields` gives the declarations of a package for meta that an attribute cannot declare. ([#569])
+- `wp foehn-translate config --check` reads the ACF registry too: the fields of a field group that no class declares are in the list of the fields that have no mode. ([#578])
+- A run names the texts that stay in the source language, with the reason, and `wp foehn-translate status` lists them, so that a person can write their translation. ([#578])
+
+### Changed
+
+- A translation that was reviewed loses its review when its source changes and the next run translates it again. ([#564])
+- A run names each item that it wrote: `de: post 34 "About" (page) created as post 89.` ([#568])
+- Føhn reads the translated fields from these declarations first, and from Polylang (a hand-written `wpml-config.xml`) for the fields that have none. ([#569])
+- A custom menu link to a page of the site is left out of a translated menu when the page has no published translation, as a menu item that points to the page is. The menu has the item again when the translation is published. ([#570])
+
+### Fixed
+
+- `studiometa/foehn-bergamot` writes the model files of a language pair as relative names in its `config.yml`, so the engine still finds them when PHP runs at another path than Composer: in a container, or after a build copies the project to a server. Run `composer install` again to write the new file. ([#558])
+- `studiometa/foehn-translate` translates the HTML of freeform blocks (HTML outside the block comments). ([#559])
+- `studiometa/foehn-translate` decodes HTML entities such as `&#8217;` and `&nbsp;` before the engine reads a text, so they no longer break the translation. ([#559])
+- `wp foehn-translate run` and the daily job translate the post types that the multilingual plugin translates, also when they are not public. The media are not translated. ([#566])
+- A plural written as the Twig filter `value|plural('%d series', '%d series')` is in the `.l10n.php` file of the strings, also when its singular and its plural are the same text. ([#566])
+- The demo translates a new French string by machine when its `fr_FR.mo` file does not have it. ([#566])
+- `wp foehn-translate run --language=de` translates only German. Before, it translated each language of the config. ([#568])
+- A translation that Føhn never wrote is counted as "not managed by Føhn", not as "edited by a person". ([#568])
+- `--retranslate` never translates again a translation that Føhn did not write. It skips it and says so. It translates again only a translation that a person changed. ([#568])
+- The two forms of a plural string are translated with a sample number, so that they agree and none stays in the source language. A string with a rejected form stays untranslated, and a string has as many forms as the language. ([#570])
+- A translation that loses a placeholder gets a second try with markers in place of the placeholders, before it is rejected. ([#570])
+- A translation of a post gets a slug from its translated title, a draft too, and the slug ends with the language code when it is taken. ([#570])
+- A source text that has only digits no longer fails the translation memory with a TypeError. ([#578])
+- ACF field groups that a page template, a taxonomy or a post ID places are found, because the lookup of the groups gets the post ID, the status and the template of the post. ([#578])
+- `wp foehn-translate menus` finds the locations of a theme that registers them on `admin_init`: it reads the locations in the option `nav_menus` of Polylang and the locations that have a menu. ([#578])
+- A menu with only items that point to a draft is not written as an empty menu: the run warns about each item that is left out, and counts the menu as skipped. ([#578])
+- A menu that has the items that Føhn would write is not written again, and the run no longer says "updated" for it at each run. ([#578])
+- A placeholder (`{name}`, `%s`, `%1$s`) of a segment of the content is hidden from the engine from the first try, and a translation that lost one is rejected. ([#578])
+- The ConfigLoader and the `foehn-bergamot` runner find a package that Composer installed outside `vendor/` (a path repository), from the installed data of Composer. ([#578])
+
+[#558]: https://github.com/studiometa/foehn-framework/pull/558
+[#559]: https://github.com/studiometa/foehn-framework/pull/559
+[#560]: https://github.com/studiometa/foehn-framework/pull/560
+[#561]: https://github.com/studiometa/foehn-framework/pull/561
+[#562]: https://github.com/studiometa/foehn-framework/pull/562
+[#563]: https://github.com/studiometa/foehn-framework/pull/563
+[#564]: https://github.com/studiometa/foehn-framework/pull/564
+[#565]: https://github.com/studiometa/foehn-framework/pull/565
+[#566]: https://github.com/studiometa/foehn-framework/pull/566
+[#568]: https://github.com/studiometa/foehn-framework/pull/568
+[#569]: https://github.com/studiometa/foehn-framework/pull/569
+[#570]: https://github.com/studiometa/foehn-framework/pull/570
+[#578]: https://github.com/studiometa/foehn-framework/pull/578
+
 ## 0.15.4 - 2026-12-17
 
 ### Security
