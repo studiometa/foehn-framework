@@ -998,6 +998,18 @@ if (!function_exists('has_nav_menu')) {
     }
 }
 
+if (!function_exists('get_nav_menu_locations')) {
+    /**
+     * The menu of each location, from `$GLOBALS['wp_stub_nav_menu_locations']`.
+     *
+     * @return array<string, int>
+     */
+    function get_nav_menu_locations(): array
+    {
+        return $GLOBALS['wp_stub_nav_menu_locations'] ?? [];
+    }
+}
+
 // ──────────────────────────────────────────────
 // Blocks
 // ──────────────────────────────────────────────

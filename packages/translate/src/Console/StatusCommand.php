@@ -14,12 +14,13 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
 
 #[AsCliCommand(
     name: 'status',
-    description: 'Show the translation status of the posts and the terms',
+    description: 'Show the translation status of the posts, the terms and the menus',
     longDescription: <<<'DOC'
         ## DESCRIPTION
 
         Counts the published posts and the terms of the source language by status in each language of
-        TranslationConfig, and lists the ids of the outdated posts and terms. The terms are counted by taxonomy.
+        TranslationConfig, and lists the ids of the outdated posts and terms. The terms are counted by taxonomy. The
+        menus are listed by theme location and language, with their status. They need Polylang.
 
         untranslated: there is no translation. translated: the translation is as the machine wrote it, and
         the source did not change. outdated: the source changed since. edited: a person wrote or changed the
@@ -28,10 +29,10 @@ use Studiometa\Foehn\Translate\Run\TranslationRun;
         ## OPTIONS
 
         [--post-type=<type>]
-        : The post type. Default: each translated public post type. With this option and no --taxonomy, the terms are not shown.
+        : The post type. Default: each translated public post type. With this option and no --taxonomy, the terms and the menus are not shown.
 
         [--taxonomy=<taxonomy>]
-        : The taxonomy. Default: each translated taxonomy. With this option and no --post-type, the posts are not shown.
+        : The taxonomy. Default: each translated taxonomy. With this option and no --post-type, the posts and the menus are not shown.
 
         ## EXAMPLES
 
@@ -62,12 +63,17 @@ final readonly class StatusCommand implements CliCommandInterface
 
         $showPosts = ($assocArgs['taxonomy'] ?? null) === null || ($assocArgs['post-type'] ?? null) !== null;
         $showTerms = ($assocArgs['post-type'] ?? null) === null || ($assocArgs['taxonomy'] ?? null) !== null;
+        $showMenus =
+            ($assocArgs['post-type'] ?? null) === null
+            && ($assocArgs['taxonomy'] ?? null) === null
+            && $this->run->contentProblem() === null;
 
         try {
             $posts = $showPosts ? $this->run->sources($assocArgs['post-type'] ?? null) : [];
             $statuses = $this->run->statuses($targets, $posts);
             $terms = $showTerms ? $this->run->termSources($assocArgs['taxonomy'] ?? null) : [];
             $termStatuses = $this->run->termStatuses($targets, $terms);
+            $menuStatuses = $showMenus ? $this->run->menuStatuses($targets, $this->run->menuSources()) : [];
         } catch (InvalidArgumentException $exception) {
             $this->cli->error($exception->getMessage());
 
@@ -91,10 +97,21 @@ final readonly class StatusCommand implements CliCommandInterface
             $this->outdated($statuses, null);
         }
 
-        if (!$showTerms) {
-            return;
+        if ($showTerms) {
+            $this->terms($terms, $termStatuses);
         }
 
+        if ($showMenus) {
+            $this->menus($menuStatuses);
+        }
+    }
+
+    /**
+     * @param list<\WP_Term> $terms
+     * @param array<string, array<string, array<string, list<int>>>> $termStatuses
+     */
+    private function terms(array $terms, array $termStatuses): void
+    {
         $this->cli->log(sprintf('%d term%s in the source language.', count($terms), count($terms) === 1 ? '' : 's'));
 
         $rows = [];
@@ -111,6 +128,35 @@ final readonly class StatusCommand implements CliCommandInterface
 
         foreach ($termStatuses as $taxonomy => $byLanguage) {
             $this->outdated($byLanguage, $taxonomy);
+        }
+    }
+
+    /**
+     * @param array<string, array<string, Status>> $menuStatuses
+     */
+    private function menus(array $menuStatuses): void
+    {
+        // A theme with no menu in the source language has nothing to show.
+        if ($menuStatuses === []) {
+            return;
+        }
+
+        $this->cli->log(sprintf(
+            '%d menu location%s with a menu in the source language.',
+            count($menuStatuses),
+            count($menuStatuses) === 1 ? '' : 's',
+        ));
+
+        $rows = [];
+
+        foreach ($menuStatuses as $location => $byLanguage) {
+            foreach ($byLanguage as $code => $status) {
+                $rows[] = ['location' => $location, 'language' => $code, 'status' => $status->value];
+            }
+        }
+
+        if ($rows !== []) {
+            $this->cli->table($rows, ['location', 'language', 'status']);
         }
     }
 

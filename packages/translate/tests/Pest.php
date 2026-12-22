@@ -9,6 +9,7 @@ require_once __DIR__ . '/Support/wp-cli-utils.php';
 require_once __DIR__ . '/Support/block-stubs.php';
 require_once __DIR__ . '/Support/acf-stubs.php';
 require_once __DIR__ . '/Support/term-stubs.php';
+require_once __DIR__ . '/Support/menu-stubs.php';
 
 /**
  * A discovery runner that holds the given discoveries, as if it had scanned already.
