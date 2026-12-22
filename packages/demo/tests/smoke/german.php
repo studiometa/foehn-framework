@@ -50,7 +50,14 @@ foreach ($french as $post) {
     $rows[] = [$post->ID, $post->post_title, $post->post_content, $post->post_excerpt, $post->post_status, $post->post_name, $meta];
 }
 
-$terms = get_terms(['taxonomy' => get_taxonomies(['public' => true]), 'hide_empty' => false, 'lang' => 'fr']);
+// A term of French and a term of English can have the same name: sort by ID, or the order changes between two reads.
+$terms = get_terms([
+    'taxonomy' => get_taxonomies(['public' => true]),
+    'hide_empty' => false,
+    'lang' => 'fr',
+    'orderby' => 'term_id',
+    'order' => 'ASC',
+]);
 
 foreach (is_array($terms) ? $terms : [] as $term) {
     $rows[] = [$term->term_id, $term->name, $term->slug, $term->description, get_term_meta($term->term_id)];
