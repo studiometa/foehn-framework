@@ -26,3 +26,23 @@ if (!function_exists('acf_get_fields')) {
         return $GLOBALS['acf_stub_fields'] ?? [];
     }
 }
+
+if (!function_exists('acf_get_field')) {
+    /**
+     * @return array<string, mixed>|false
+     */
+    function acf_get_field(string $key): array|false
+    {
+        return $GLOBALS['wp_stub_acf_field'][$key] ?? false;
+    }
+}
+
+if (!function_exists('acf_get_field_group')) {
+    /**
+     * @return array<string, mixed>|false
+     */
+    function acf_get_field_group(int|string $id): array|false
+    {
+        return $GLOBALS['wp_stub_acf_field_group'][$id] ?? false;
+    }
+}

@@ -177,6 +177,20 @@ describe('Polylang', function () {
         expect($calls[0]['args'])->toBe(['post' => 11, 'terms' => [6], 'taxonomy' => 'genre']);
     });
 
+    it('gives the translation the terms of the taxonomies that are not translated', function () {
+        $from = new WP_Post();
+        $from->ID = 10;
+        $to = new WP_Post();
+        $to->ID = 11;
+        $GLOBALS['wp_stub_post_taxonomies'][10] = ['venue', 'language'];
+        $GLOBALS['wp_stub_post_terms'][10] = ['venue' => [pllTerm(8)], 'language' => [pllTerm(2)]];
+        $GLOBALS['pll_stub_untranslated_taxonomies'] = ['venue'];
+
+        expect($this->polylang->copyMissingTerms($from, $to, 'fr'))->toBeTrue();
+        expect(wp_stub_get_calls('wp_set_object_terms'))->toHaveCount(1);
+        expect(wp_stub_get_calls('wp_set_object_terms')[0]['args'])->toBe(['post' => 11, 'terms' => [8], 'taxonomy' => 'venue']);
+    });
+
     it('assigns no term when there is nothing to assign', function () {
         $from = new WP_Post();
         $from->ID = 10;

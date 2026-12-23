@@ -27,6 +27,7 @@ final readonly class AcfFields
     public function __construct(
         private ?Closure $groups = null,
         private ?Closure $fields = null,
+        private ReferencedFields $referenced = new ReferencedFields(),
     ) {}
 
     /**
@@ -56,13 +57,15 @@ final readonly class AcfFields
      */
     public function modes(WP_Post $post): array
     {
-        $modes = [];
+        $fields = [];
 
         foreach ($this->groups($post) as $group) {
-            $modes = [...$modes, ...$this->walk($post->ID, $this->fields($group), '', false, null)];
+            $fields = [...$fields, ...array_values($this->fields($group))];
         }
 
-        return $modes;
+        $fields = [...$fields, ...$this->referenced->of($post->ID, array_column($fields, 'name'))];
+
+        return $this->walk($post->ID, $fields, '', false, null);
     }
 
     /**

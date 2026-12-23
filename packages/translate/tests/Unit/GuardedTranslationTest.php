@@ -46,6 +46,44 @@ describe('GuardedTranslation', function () {
         expect($result['rejected'][0]['source'])->toBe('A %s <b>x</b>');
     });
 
+    it('never gives the engine a piece with a tag that is not closed', function () {
+        $engine = new RecordingTranslator(static fn(string $text): string => str_contains($text, "\n") ? strip_tags($text) : $text);
+        (new GuardedTranslation($engine))->translate(["<p><em>Start\nend</em></p>\n<p>Whole</p>"], 'en', 'fr', Format::Html);
+
+        expect($engine->calls[1][0])->toBe(['Whole']);
+    });
+
+    it('gives the engine the character of an entity, not the entity', function () {
+        $engine = new RecordingTranslator();
+        (new GuardedTranslation($engine))->translate(['See&thinsp;all &amp; more'], 'en', 'fr', Format::Html);
+
+        expect($engine->calls[0][0])->toBe(["See\u{2009}all &amp; more"]);
+    });
+
+    it('translates a rejected HTML text line by line', function () {
+        // The engine loses a tag when a text has more than one line, and always for one of the lines.
+        $engine = new RecordingTranslator(static fn(string $text): string => str_contains($text, "\n") || str_contains($text, 'bad')
+            ? strip_tags($text) . '</x>'
+            : '[fr] ' . $text);
+        $source = "<p>One</p>\n<p><b>bad</b></p>\n<ul>\n<li>Two</li>\n</ul>";
+        $result = (new GuardedTranslation($engine))->translate([$source], 'en', 'fr', Format::Html);
+
+        expect($result['valid'])->toBe([$source => "<p>[fr] One</p>\n<p><b>bad</b></p>\n<ul>\n<li>[fr] Two</li>\n</ul>"]);
+        expect(array_column($result['rejected'], 'source'))->toBe(['<b>bad</b>']);
+    });
+
+    it('translates a rejected HTML text without the spans of a paste', function () {
+        // The engine loses a tag when a span cuts a word.
+        $engine = new RecordingTranslator(static fn(string $text): string => str_contains($text, 'data-x') || str_contains($text, 'font-size')
+            ? strip_tags($text)
+            : '[fr] ' . $text);
+        $source = '<span data-x>H</span>ello <span style="font-size: 1rem;">there <span class="a">friend</span></span>';
+        $result = (new GuardedTranslation($engine))->translate([$source], 'en', 'fr', Format::Html);
+
+        expect($result['valid'])->toBe([$source => '[fr] Hello there <span class="a">friend</span>']);
+        expect([$result['rejected'], $result['recovered']])->toBe([[], 1]);
+    });
+
     it('does not try again a text that has no placeholder', function () {
         $engine = new RecordingTranslator(static fn(string $text): string => str_replace('</b>', '', $text));
         $result = (new GuardedTranslation($engine))->translate(['A <b>x</b>'], 'en', 'fr', Format::Html);

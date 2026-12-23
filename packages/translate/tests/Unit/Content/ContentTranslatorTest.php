@@ -143,7 +143,7 @@ describe('ContentTranslator', function () {
         $GLOBALS['wp_stub_insert_post'] = 2;
         contentPost(2);
 
-        ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)(static fn(): string => '!!!'));
+        ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)(static fn(): string => 'Ω'));
 
         expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr']['post_name'])->toBe('');
     });
@@ -192,6 +192,52 @@ describe('ContentTranslator', function () {
         ($this->translator)($this->multilingual, 'pending')->translate($this->source, $this->language, ($this->segments)());
 
         expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr']['post_status'])->toBe('pending');
+    });
+
+    it('gives a published source the publish status of the config', function () {
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        contentPost(2);
+
+        ($this->translator)($this->multilingual, 'publish')->translate($this->source, $this->language, ($this->segments)());
+
+        expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr']['post_status'])->toBe('publish');
+    });
+
+    it('never makes a translation more public than its source', function (string $status) {
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        contentPost(2);
+        $this->source->post_status = $status;
+
+        ($this->translator)($this->multilingual, 'publish')->translate($this->source, $this->language, ($this->segments)());
+
+        expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr']['post_status'])->toBe($status);
+    })->with(['draft', 'pending', 'private', 'future']);
+
+    it('gives the translation the password and the date of its source', function () {
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        contentPost(2);
+        $this->source->post_password = 'secret';
+        $this->source->post_date = '2020-01-02 03:04:05';
+
+        ($this->translator)($this->multilingual, 'publish')->translate($this->source, $this->language, ($this->segments)());
+
+        expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr'])->toMatchArray([
+            'post_password' => 'secret',
+            'post_date' => '2020-01-02 03:04:05',
+        ]);
+    });
+
+    it('keeps the title of the source when a filter says that it is not translated', function () {
+        $GLOBALS['wp_stub_insert_post'] = 2;
+        contentPost(2);
+        add_filter('foehn/translate/title', static fn(bool $translate, WP_Post $post): bool => $post->post_type !== 'page', 10, 2);
+
+        ($this->translator)($this->multilingual)->translate($this->source, $this->language, ($this->segments)());
+
+        expect(wp_stub_get_calls('wp_insert_post')[0]['args']['postarr'])->toMatchArray([
+            'post_title' => 'Title',
+            'post_excerpt' => '[fr] Short',
+        ]);
     });
 
     it('puts a new translation under the translation of the parent', function () {

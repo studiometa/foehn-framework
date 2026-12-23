@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Studiometa\Foehn\Translate\Validation;
 
+use Studiometa\Foehn\Translate\Content\Entities;
+use Studiometa\Foehn\Translate\Content\HtmlForm;
 use Studiometa\Foehn\Translate\Contracts\Translator;
 use Studiometa\Foehn\Translate\Exceptions\TranslatorException;
 use Studiometa\Foehn\Translate\Format;
@@ -73,7 +75,9 @@ final readonly class GuardedTranslation
             $failed[$source] = [$translation ?? $translations[$position], $problem, $markers[$source] !== null];
         }
 
-        return $this->second($failed, $valid, $from, $to, $format);
+        $result = $this->second($failed, $valid, $from, $to, $format);
+
+        return $format === Format::Html ? $this->pieces($result, $from, $to) : $result;
     }
 
     /**
@@ -153,12 +157,77 @@ final readonly class GuardedTranslation
     }
 
     /**
+     * The last try for HTML: the rejected texts, piece by piece. A piece that fails too stays in the source
+     * language, and is rejected alone. A text with no valid piece is rejected as a whole.
+     *
+     * @param array{valid: array<string, string>, rejected: list<array{source: string, translation: string, reason: string}>, recovered: int} $result
+     *
+     * @return array{valid: array<string, string>, rejected: list<array{source: string, translation: string, reason: string}>, recovered: int}
+     */
+    private function pieces(array $result, string $from, string $to): array
+    {
+        $rejected = [];
+
+        foreach ($result['rejected'] as $failure) {
+            $clean = HtmlPieces::withoutPasteSpans($failure['source']);
+
+            if ($clean !== $failure['source']) {
+                $whole = $this->translate([$clean], $from, $to, Format::Html);
+
+                if (array_key_exists($clean, $whole['valid'])) {
+                    $result['valid'][$failure['source']] = $whole['valid'][$clean];
+                    $result['recovered']++;
+                    $rejected = [...$rejected, ...$whole['rejected']];
+
+                    continue;
+                }
+            }
+
+            $pieces = HtmlPieces::split($failure['source']);
+            $texts = array_values(array_unique(array_filter($pieces, HtmlPieces::isTranslatable(...))));
+
+            // A text of one piece would fail again.
+            if (count($pieces) < 2 || $texts === []) {
+                $rejected[] = $failure;
+
+                continue;
+            }
+
+            $part = $this->translate($texts, $from, $to, Format::Html);
+
+            if ($part['valid'] === []) {
+                $rejected[] = $failure;
+
+                continue;
+            }
+
+            $result['valid'][$failure['source']] = implode('', array_map(
+                static fn(string $piece): string => array_key_exists($piece, $part['valid'])
+                    ? HtmlForm::restore($piece, $part['valid'][$piece])
+                    : $piece,
+                $pieces,
+            ));
+            $result['recovered']++;
+            $rejected = [...$rejected, ...$part['rejected']];
+        }
+
+        $result['rejected'] = $rejected;
+
+        return $result;
+    }
+
+    /**
      * @param list<string> $texts
      *
      * @return list<string>
      */
     private function call(array $texts, string $from, string $to, Format $format): array
     {
+        // An engine writes "&thinsp;" back as "&amp;thinsp;": it gets the character of an entity.
+        if ($format === Format::Html) {
+            $texts = array_map(Entities::decodeHtml(...), $texts);
+        }
+
         $translations = array_values($this->translator->translate($texts, $from, $to, $format));
 
         if (count($translations) !== count($texts)) {

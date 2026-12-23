@@ -87,6 +87,19 @@ function germanTerm(
 }
 
 describe('TermTranslator', function () {
+    it('copies the ACF reference of each meta that the translation has', function () {
+        $writer = $this->multilingual;
+        $writer->nextTerm = 100;
+        $GLOBALS['wp_stub_term_meta'][5] = ['_opening_day' => 'field_opening_day', '_unused' => 'field_unused'];
+        // What Polylang copied.
+        $GLOBALS['wp_stub_term_meta'][100] = ['opening_day' => '20300101'];
+
+        ($this->translator)($writer)->translate($this->source, $this->language, ($this->segments)());
+
+        expect($GLOBALS['wp_stub_term_meta'][100]['_opening_day'])->toBe('field_opening_day');
+        expect($GLOBALS['wp_stub_term_meta'][100])->not->toHaveKey('_unused');
+    });
+
     it('creates the translation of a term, copies its meta and stores the digests', function () {
         $writer = $this->multilingual;
         $writer->nextTerm = 100;

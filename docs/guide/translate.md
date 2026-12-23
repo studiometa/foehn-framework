@@ -58,6 +58,7 @@ Each language has a code, a WordPress locale, an engine pair and a driver. The p
 | `timeBudget`     | `int`              | `240`        | The seconds after which a command stops calling the engine. 0 is no limit.                                    |
 | `directory`      | `string` or `null` | `null`       | The languages directory. `null` is `WP_LANG_DIR`.                                                             |
 | `postStatus`     | `string`           | `'draft'`    | The status of a new translation of a post: `draft`, `pending`, `private` or `publish`.                        |
+| `textDomains`    | `list<string>`     | `[]`         | The text domains of the strings. Empty is the text domain of the active theme.                                |
 | `cron`           | `bool`             | `false`      | Run [the daily job](#daily-job).                                                                              |
 | `cronTimeBudget` | `int`              | `20`         | The seconds that the daily job may use.                                                                       |
 
@@ -108,7 +109,7 @@ A string with a context (`_x()`) is a different string from the same text withou
 
 ### Checks
 
-A translation is kept only when it has the same placeholders and the same HTML tags as its source, in any order:
+A translation is kept only when it has the same placeholders and the same HTML tags as its source, in any order. The tags of emphasis (`<b>`, `<strong>`, `<i>`, `<em>`, `<u>`) can be there more or fewer times, when each one is closed: an engine that moves words cuts one `<strong>` in two. The checks look at:
 
 - the placeholders `%s`, `%d`, `%1$s`, `%%` and `{name}`;
 - the names of the tags, with their closing tags.
@@ -131,6 +132,12 @@ fr: 2 texts kept in the source language, because the translation of the engine f
 ```
 
 ### Change each translated text
+
+The title of a post is translated, unless the filter `foehn/translate/title` returns `false` for its source, for example for the name of a person or the original title of a work:
+
+```php
+add_filter('foehn/translate/title', static fn(bool $translate, WP_Post $source): bool => $source->post_type !== 'person' && $translate, 10, 2);
+```
 
 Føhn applies the WordPress filter `foehn/translate/text` to each translated text, for the strings and for the content, before it writes the text. The filter gets the text and the target language code. The text can hold HTML. It also comes from the translation memory, so a person's fix goes through the filter too. Føhn has no rule for a language: a theme adds its own.
 
@@ -178,7 +185,7 @@ A post that was translated before its terms has no translated term. Polylang doe
 wp foehn-translate content [--post-type=<type>] [--language=<code>] [--limit=<n>] [--ids=<ids>]
 ```
 
-The command translates the published posts of the source language into each language of `TranslationConfig`. Each translation is a post of its own, linked to its source, with the status `postStatus` (a draft by default), the post type and the author of its source, and the translation of the parent when there is one. With the default status, a person reviews the translation and publishes it. A translation gets a slug from its translated title, a draft too. When the slug is taken in another language, it ends with the language code (`silhouettes-fr`), and WordPress adds a number if needed. Føhn never changes a slug that a translation has. Set `postStatus: 'publish'` to publish the translations at once: a machine translation is then public before a person reads it.
+The command translates the published posts of the source language into each language of `TranslationConfig`. Each translation is a post of its own, linked to its source, with the status `postStatus` (a draft by default), the post type and the author of its source, and the translation of the parent when there is one. With the default status, a person reviews the translation and publishes it. A translation gets a slug from its translated title, a draft too. When the slug is taken in another language, it ends with the language code (`silhouettes-fr`), and WordPress adds a number if needed. Føhn never changes a slug that a translation has. Set `postStatus: 'publish'` to publish the translations at once: a machine translation is then public before a person reads it. A translation is never more public than its source, and it gets the password and the date of its source.
 
 | Option              | Description                                                               |
 | ------------------- | ------------------------------------------------------------------------- |

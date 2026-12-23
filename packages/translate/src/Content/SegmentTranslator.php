@@ -80,11 +80,16 @@ final class SegmentTranslator
 
         foreach ($needed as $format => $set) {
             $texts = array_map(strval(...), array_keys($set));
+            // A color code or a URL is the same in every language: not the memory, not the engine.
+            $codes = array_values(array_filter($texts, TranslationValidator::isCode(...)));
+            $texts = array_values(array_diff($texts, $codes));
             $found[$format] = $this->memory->getMany($from, $to, Format::from($format), $texts);
             $missing = array_values(array_filter(
                 $texts,
                 static fn(string $text): bool => !array_key_exists($text, $found[$format]),
             ));
+
+            $found[$format] += array_combine($codes, $codes);
 
             if ($missing === []) {
                 continue;

@@ -8,6 +8,7 @@ use Studiometa\Foehn\Attributes\AsDiscovery;
 use Studiometa\Foehn\Attributes\AsRewriteRule;
 use Studiometa\Foehn\Contracts\RewriteHandlerInterface;
 use Studiometa\Foehn\Discovery\Concerns\IsWpDiscovery;
+use Studiometa\Foehn\Integrations\Polylang\Polylang;
 use Tempest\Container\Container;
 use Tempest\Discovery\Discovery;
 use Tempest\Discovery\DiscoveryLocation;
@@ -95,12 +96,21 @@ final class RewriteRuleDiscovery implements Discovery
 
         $queryVars = [];
         $handlers = [];
+        $localized = [];
+        $multilingual = Polylang::isActive();
 
         foreach ($items as $item) {
             /** @var AsRewriteRule $attribute */
             $attribute = $item['attribute'];
 
             add_rewrite_rule($attribute->regex, $attribute->query, $attribute->after);
+
+            foreach ($multilingual
+                ? Polylang::localizedRewriteRules($attribute->regex, $attribute->query)
+                : [] as $rule) {
+                add_rewrite_rule($rule['regex'], $rule['query'], $attribute->after === 'top' ? 'top' : 'bottom');
+                $localized[] = $rule['regex'];
+            }
 
             $queryVars = [...$queryVars, ...$attribute->queryVars];
 
@@ -111,7 +121,7 @@ final class RewriteRuleDiscovery implements Discovery
 
         $this->registerQueryVars(array_values(array_unique($queryVars)));
         $this->registerDispatcher($handlers);
-        $this->flushWhenChanged($items);
+        $this->flushWhenChanged($items, $localized);
     }
 
     /**
@@ -245,10 +255,16 @@ final class RewriteRuleDiscovery implements Discovery
      * for nothing on a host that lets you.
      *
      * @param list<array<string, mixed>> $items
+     * @param list<string> $localized Regexes of the copies for the languages: a new
+     *   language needs a flush too.
      */
-    private function flushWhenChanged(array $items): void
+    private function flushWhenChanged(array $items, array $localized = []): void
     {
         $hash = self::hash($items);
+
+        if ($localized !== []) {
+            $hash = md5($hash . implode("\n", $localized));
+        }
 
         if (get_option(self::HASH_OPTION) === $hash) {
             return;

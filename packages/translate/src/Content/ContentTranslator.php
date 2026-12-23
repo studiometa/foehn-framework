@@ -173,11 +173,13 @@ final readonly class ContentTranslator
         }
 
         $fields = $this->content->translate(
-            $source->post_title,
+            PostTitle::text($source, $source),
             $source->post_content,
             $source->post_excerpt,
             $segments,
         );
+        $fields['title'] = PostTitle::of($source, $fields['title']);
+
         $translations = $this->multilingual->allTranslations($source);
         $existing = $translations[$language->code] ?? null;
         // The fields that the translation owns are translated when it is created, and never after.
@@ -190,6 +192,9 @@ final readonly class ContentTranslator
 
         $current = $existing !== null ? get_post($existing) : null;
         $parent = (int) ($current->post_parent ?? $this->parent($source, $language->code));
+        // A password protects the content in each language.
+        $postarr['post_password'] = wp_slash($source->post_password);
+
         $slug = PostSlug::for($current, $fields['title'], $source->post_type, $language->code, $parent);
 
         if ($slug !== null) {
@@ -202,7 +207,9 @@ final readonly class ContentTranslator
                 $postarr
                 + [
                     'post_type' => $source->post_type,
-                    'post_status' => $this->config->postStatus,
+                    'post_status' => $this->config->statusFor($source->post_status),
+                    'post_date' => $source->post_date,
+                    'post_date_gmt' => $source->post_date_gmt,
                     'post_author' => (int) $source->post_author,
                     'post_parent' => $parent,
                     'menu_order' => $source->menu_order,
@@ -312,9 +319,13 @@ final readonly class ContentTranslator
             return 0;
         }
 
-        $from = $this->content->segments($source->post_title, $source->post_content, $source->post_excerpt);
+        $from = $this->content->segments(
+            PostTitle::text($source, $source),
+            $source->post_content,
+            $source->post_excerpt,
+        );
         $to = $this->content->segments(
-            $translation->post_title,
+            PostTitle::text($source, $translation),
             $translation->post_content,
             $translation->post_excerpt,
         );
@@ -357,7 +368,7 @@ final readonly class ContentTranslator
         $keys = [];
 
         foreach ($this->content->segments(
-            $source->post_title,
+            PostTitle::text($source, $source),
             $source->post_content,
             $source->post_excerpt,
         ) as $field => $segments) {

@@ -52,6 +52,8 @@ final readonly class TranslationConfig
      *        example to a file of `mu-plugins`: Polylang reads `wpml-config.xml` in the active theme, in its parent
      *        theme, in the plugins and in `mu-plugins`. The hand-written base file is `wpml-config.base.xml`, in the
      *        same folder.
+     * @param list<string> $textDomains The text domains of the strings of the theme. Empty is the text domain of
+     *        the active theme.
      */
     public function __construct(
         public string $source = 'en',
@@ -64,6 +66,7 @@ final readonly class TranslationConfig
         public bool $cron = false,
         public int $cronTimeBudget = 20,
         public ?string $wpmlConfigFile = null,
+        public array $textDomains = [],
     ) {
         if (!in_array($postStatus, self::POST_STATUSES, true)) {
             throw new InvalidArgumentException(sprintf(
@@ -72,6 +75,15 @@ final readonly class TranslationConfig
                 implode(', ', self::POST_STATUSES),
             ));
         }
+    }
+
+    /**
+     * The status of a new translation of a source with this status. It is never more public than its source: a
+     * translation of a draft, of a private or of a scheduled post does not get the status `publish`.
+     */
+    public function statusFor(string $source): string
+    {
+        return $this->postStatus === 'publish' ? $source : $this->postStatus;
     }
 
     /**
