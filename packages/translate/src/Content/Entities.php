@@ -32,9 +32,9 @@ final class Entities
 
         foreach ($parts as $index => $part) {
             // The odd parts are the tags that the split captured.
-            if (($index % 2) !== 0) { continue; }
-
-$parts[$index] = self::decode($part);
+            if (($index % 2) === 0) {
+                $parts[$index] = self::decode($part);
+            }
         }
 
         return implode('', $parts);
