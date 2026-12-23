@@ -33,7 +33,10 @@ npm run build
 rm -rf node_modules
 
 # WP-CLI is a dependency of the demo (`wp-cli/wp-cli-bundle`), installed above.
+# `vendor/bin/wp` is a shell script: `php vendor/bin/wp` prints it and exits with 0,
+# so run it directly. It uses the PHP of WP_CLI_PHP.
 WP_CLI=vendor/bin/wp
+export WP_CLI_PHP="$FORGE_PHP"
 
 # The Føhn page cache rules for nginx, included by production/nginx.conf. The
 # file must exist before nginx.conf names it, so it is created empty first.
@@ -52,7 +55,7 @@ PAGE_CACHE_CONF=.forge/nginx-page-cache.conf
 # such as a database that does not answer, fails the deploy.
 # `wp-cli.yml` sets `path: web/wp`.
 installed=0
-$FORGE_PHP "$WP_CLI" core is-installed --skip-plugins --quiet || installed=$?
+"$WP_CLI" core is-installed --skip-plugins --quiet || installed=$?
 
 case "$installed" in
 0)
@@ -67,7 +70,7 @@ case "$installed" in
   # The page cache is cleared because the pages of the previous release are
   # wrong for this one. `--warm` renders the sitemap now (`cache:warm --sync`),
   # so the first visitors after a deploy get cached pages.
-  $FORGE_PHP "$WP_CLI" foehn deploy --warm
+  "$WP_CLI" foehn deploy --warm
 
   # German is a machine translation of the English site: the migrations above
   # added the language, and this run translates the new and the changed content
@@ -77,7 +80,7 @@ case "$installed" in
   # limit stops the run cleanly, and the daily job goes on from there. A translation
   # that fails is logged and never fails the deploy: the site works without it.
   translation_status=0
-  translation=$($FORGE_PHP "$WP_CLI" foehn-translate run --time-limit=600 2>&1) || translation_status=$?
+  translation=$("$WP_CLI" foehn-translate run --time-limit=600 2>&1) || translation_status=$?
   printf '%s\n' "$translation"
   if [ "$translation_status" -ne 0 ]; then
     echo "The translation failed (status $translation_status): the deploy goes on." >&2
@@ -88,8 +91,8 @@ case "$installed" in
   # when the run wrote something: a deploy with nothing to translate keeps the
   # cache that `foehn deploy --warm` just filled.
   if printf '%s' "$translation" | grep -Eq '[1-9][0-9]* (created|updated)'; then
-    $FORGE_PHP "$WP_CLI" foehn cache:clear || echo 'The page cache could not be cleared after the translation.' >&2
-    $FORGE_PHP "$WP_CLI" foehn cache:warm --sync || echo 'The page cache could not be warmed after the translation.' >&2
+    "$WP_CLI" foehn cache:clear || echo 'The page cache could not be cleared after the translation.' >&2
+    "$WP_CLI" foehn cache:warm --sync || echo 'The page cache could not be warmed after the translation.' >&2
   fi
 
   # The page cache rules, from the configuration of this release, as the
@@ -98,7 +101,7 @@ case "$installed" in
   # `foehn` command does not exist. Only output with `foehn_bypass` is written:
   # anything else (an error, a warning) is empty rules, and the drop-in
   # `advanced-cache.php` serves the same files from PHP. Not fatal.
-  rules=$($FORGE_PHP "$WP_CLI" --skip-plugins foehn cache:config --server=nginx 2>/dev/null) || rules=''
+  rules=$("$WP_CLI" --skip-plugins foehn cache:config --server=nginx 2>/dev/null) || rules=''
   if ! printf '%s' "$rules" | grep -q 'foehn_bypass'; then
     echo 'Page cache rules could not be generated: PHP serves the cache.'
     rules=''
