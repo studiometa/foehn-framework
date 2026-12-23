@@ -15,14 +15,17 @@ export default defineConfig({
   description:
     "A modern WordPress framework powered by Tempest, featuring attribute-based auto-discovery",
 
-  base: "/foehn-framework/",
+  base: "/",
 
-  head: [["link", { rel: "icon", type: "image/svg+xml", href: "/foehn-framework/favicon.svg" }]],
+  head: [["link", { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }]],
 
   themeConfig: {
+    logo: "/logo.svg",
+    siteTitle: "Føhn",
     nav: [
       { text: "Guide", link: "/guide/getting-started" },
       { text: "API Reference", link: "/api/" },
+      { text: "Demo", link: "/guide/demo" },
       {
         text: "GitHub",
         link: "https://github.com/studiometa/foehn-framework",
