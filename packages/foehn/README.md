@@ -18,7 +18,7 @@ A modern WordPress framework powered by [Tempest Framework](https://tempestphp.c
 composer require "nette/php-generator:4.2.3 as 4.2.1" studiometa/foehn
 ```
 
-The `nette/php-generator` alias is necessary until Tempest fixes its requirement. See [Installation](https://studiometa.github.io/foehn-framework/guide/installation).
+The `nette/php-generator` alias is necessary until Tempest fixes its requirement. See [Installation](https://foehn.studiometa.dev/guide/installation).
 
 ## Quick Start
 
@@ -415,7 +415,7 @@ wp foehn discovery:clear
 wp foehn discovery:generate
 ```
 
-See [CLI Commands](https://studiometa.github.io/foehn-framework/guide/cli-commands) for every command.
+See [CLI Commands](https://foehn.studiometa.dev/guide/cli-commands) for every command.
 
 ## Dependency Injection
 
@@ -467,13 +467,13 @@ use Tempest\Discovery\DiscoveryCacheStrategy;
 return new DiscoveryConfig(cacheStrategy: DiscoveryCacheStrategy::FULL);
 ```
 
-Other files configure the image transformer, the error logs, the request traces, the pre-publish checks, Timber, REST routes, query filters, the page cache and more. See [Configuration](https://studiometa.github.io/foehn-framework/guide/configuration).
+Other files configure the image transformer, the error logs, the request traces, the pre-publish checks, Timber, REST routes, query filters, the page cache and more. See [Configuration](https://foehn.studiometa.dev/guide/configuration).
 
 ## Documentation
 
-For complete documentation, see the [Føhn documentation](https://studiometa.github.io/foehn-framework/).
+For complete documentation, see the [Føhn documentation](https://foehn.studiometa.dev/).
 
-For AI agents, this package ships the `foehn` [Agent Skill](https://agentskills.io/) in [`skills/foehn/SKILL.md`](skills/foehn/SKILL.md). See [AI Agents](https://studiometa.github.io/foehn-framework/guide/ai-agents) to install it.
+For AI agents, this package ships the `foehn` [Agent Skill](https://agentskills.io/) in [`skills/foehn/SKILL.md`](skills/foehn/SKILL.md). See [AI Agents](https://foehn.studiometa.dev/guide/ai-agents) to install it.
 
 ## License
 

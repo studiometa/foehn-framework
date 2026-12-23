@@ -10,7 +10,7 @@ The development layer of a [Føhn](https://github.com/studiometa/foehn-framework
 
 A project requires this package in `require-dev`. It requires Pest, Mago and `php-stubs/wordpress-stubs` in its own `require`: Composer does not install the `require-dev` of a dependency.
 
-[`studiometa/foehn-scaffold`](https://studiometa.github.io/foehn-framework/guide/scaffold) writes these files into the project on each `composer install` and `composer update`:
+[`studiometa/foehn-scaffold`](https://foehn.studiometa.dev/guide/scaffold) writes these files into the project on each `composer install` and `composer update`:
 
 | File                      | Mode      | Contents                                                                        |
 | ------------------------- | --------- | ------------------------------------------------------------------------------- |
@@ -43,7 +43,7 @@ composer require --dev studiometa/foehn-base-dev:<version>
 }
 ```
 
-See [Scaffold](https://studiometa.github.io/foehn-framework/guide/scaffold#the-base-layers).
+See [Scaffold](https://foehn.studiometa.dev/guide/scaffold#the-base-layers).
 
 ## License
 

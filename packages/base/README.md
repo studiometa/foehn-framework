@@ -13,7 +13,7 @@ A project requires this package instead of each Føhn package. It requires:
 - `studiometa/foehn`, `studiometa/foehn-installer` and `studiometa/foehn-scaffold`, at the same exact version as this package,
 - `wp-cli/wp-cli-bundle` and `composer/installers`.
 
-[`studiometa/foehn-scaffold`](https://studiometa.github.io/foehn-framework/guide/scaffold) writes these files into the project on each `composer install` and `composer update`:
+[`studiometa/foehn-scaffold`](https://foehn.studiometa.dev/guide/scaffold) writes these files into the project on each `composer install` and `composer update`:
 
 | File                                     | Mode      | Contents                                                                     |
 | ---------------------------------------- | --------- | ---------------------------------------------------------------------------- |
@@ -43,7 +43,7 @@ composer require studiometa/foehn-base:<version> studiometa/foehn:<version> \
 }
 ```
 
-The development tools are in [`studiometa/foehn-base-dev`](https://github.com/studiometa/foehn-framework/tree/main/packages/base-dev). See [Scaffold](https://studiometa.github.io/foehn-framework/guide/scaffold#the-base-layers).
+The development tools are in [`studiometa/foehn-base-dev`](https://github.com/studiometa/foehn-framework/tree/main/packages/base-dev). See [Scaffold](https://foehn.studiometa.dev/guide/scaffold#the-base-layers).
 
 ## License
 

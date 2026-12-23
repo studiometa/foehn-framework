@@ -9,7 +9,7 @@ Føhn is a WordPress framework for classic (PHP and Twig) themes. You declare Wo
 
 ACF blocks, ACF field groups and ACF options pages are not in this package. They are in `studiometa/foehn-acf`, with its own `foehn-acf` skill. The Vite build is in `@studiometa/foehn-vite-plugin`, with the `foehn-vite-plugin` skill.
 
-Documentation index (one Markdown file per page): https://studiometa.github.io/foehn-framework/llms.txt
+Documentation index (one Markdown file per page): https://foehn.studiometa.dev/llms.txt
 
 ## Before you write code
 
@@ -337,7 +337,7 @@ The commands of Føhn are under `wp foehn` (`ddev wp foehn …` in a DDEV projec
 | `verify --profile=updates\|production`                                                                                                                                                                                                                       | Release gates with a JSON report.                                                                                                                                                                                               |
 | `salts:generate` (`--force` rotates, `--dry-run`)                                                                                                                                                                                                            | Write the missing WordPress security keys to `.env`.                                                                                                                                                                            |
 
-Run `wp help foehn <command>` for the options of one command. See https://studiometa.github.io/foehn-framework/guide/cli-commands.md.
+Run `wp help foehn <command>` for the options of one command. See https://foehn.studiometa.dev/guide/cli-commands.md.
 
 ## Gotchas
 

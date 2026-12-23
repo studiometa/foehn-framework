@@ -1,6 +1,6 @@
 name: Deploy the demo
 
-# The demo, to Laravel Forge, on every release. https://foehn-demo.ikko.dev
+# The demo, to Laravel Forge, on every release. https://foehn-demo.studiometa.dev
 #
 # Forge serves the site from server 1288103 (site 3533723) and deploys the branch `main` of
 # the mirror studiometa/foehn-demo, which split.yml makes from packages/demo. Quick
@@ -51,7 +51,7 @@ jobs:
     # FORGE_API_TOKEN is a secret of this environment, and of no other place.
     environment:
       name: demo
-      url: https://foehn-demo.ikko.dev
+      url: https://foehn-demo.studiometa.dev
 
     # One deploy at a time, and none of them cancelled: Forge continues a deploy that
     # the job no longer follows.

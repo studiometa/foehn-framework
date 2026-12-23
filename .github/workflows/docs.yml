@@ -14,17 +14,20 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('docs-{0}', github.ref) || 'pages' }}
+  group: ${{ github.event_name == 'pull_request' && format('docs-{0}', github.ref) || 'docs' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # On a pull request, this job only builds the docs. VitePress fails on dead links.
+  # Builds the docs (VitePress fails on dead links) and deploys them to
+  # Cloudflare Pages: https://foehn.studiometa.dev on main, a preview URL on a
+  # pull request from this repository.
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -38,10 +41,6 @@ jobs:
           cache: npm
           cache-dependency-path: docs/package-lock.json
 
-      - name: Setup Pages
-        if: github.event_name != 'pull_request'
-        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
-
       - name: Install dependencies
         run: npm ci
         working-directory: docs
@@ -50,19 +49,39 @@ jobs:
         run: npm run build
         working-directory: docs
 
-      - name: Upload artifact
+      - name: Deploy to Cloudflare Pages
+        # A pull request from a fork has no access to the secrets.
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          command: pages deploy docs/.vitepress/dist --project-name=foehn-docs --branch=${{ github.head_ref || github.ref_name }}
+
+      - name: Make the redirect pages of the old URL
+        if: github.event_name != 'pull_request'
+        run: node scripts/docs-redirects.mjs docs/.vitepress/dist redirects https://foehn.studiometa.dev
+
+      - name: Upload the redirect pages
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
-          path: docs/.vitepress/dist
+          path: redirects
 
-  deploy:
+  # The docs were at https://studiometa.github.io/foehn-framework/. GitHub Pages
+  # now serves one page for each page of the docs, which sends the reader to the
+  # same page on https://foehn.studiometa.dev.
+  redirect:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     needs: build
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

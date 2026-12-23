@@ -2,7 +2,7 @@
 
 Machine translation for [Føhn](https://github.com/studiometa/foehn-framework), on the server. It translates the strings of a theme with a local engine ([Bergamot](https://github.com/studiometa/foehn-framework/tree/main/packages/bergamot)), and keeps each translation in a translation memory. No text leaves the server.
 
-See the [documentation](https://studiometa.github.io/foehn-framework/guide/translate).
+See the [documentation](https://foehn.studiometa.dev/guide/translate).
 
 > **Note**
 > This package is part of the [Føhn Framework](https://github.com/studiometa/foehn-framework) monorepo.

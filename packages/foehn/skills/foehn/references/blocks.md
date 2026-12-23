@@ -2,7 +2,7 @@
 
 Native blocks, sidebar controls, containers, the Interactivity API, block patterns and block bindings. ACF blocks (`#[AsAcfBlock]`) are in the `foehn-acf` skill.
 
-Docs: [Native blocks](https://studiometa.github.io/foehn-framework/guide/native-blocks.md), [Block editor](https://studiometa.github.io/foehn-framework/guide/block-editor.md), [Block patterns](https://studiometa.github.io/foehn-framework/guide/block-patterns.md), [Block bindings](https://studiometa.github.io/foehn-framework/guide/block-bindings.md).
+Docs: [Native blocks](https://foehn.studiometa.dev/guide/native-blocks.md), [Block editor](https://foehn.studiometa.dev/guide/block-editor.md), [Block patterns](https://foehn.studiometa.dev/guide/block-patterns.md), [Block bindings](https://foehn.studiometa.dev/guide/block-bindings.md).
 
 ## The model
 
@@ -11,7 +11,7 @@ Docs: [Native blocks](https://studiometa.github.io/foehn-framework/guide/native-
 - Every block is dynamic: it renders through `render_callback` on the front end and in the editor, where the editor draws the block from that Twig output and makes it editable in place (see [The canvas](#the-canvas)). There is no `save()` and no static markup in post content. You can change the Twig template at any time without a block validation error.
 - One generic script, `wp-content/foehn/editor.js`, registers all Føhn blocks in the editor from their schemas. The `studiometa/foehn-installer` Composer plugin copies it there on `composer install`. You write no block JavaScript and no `block.json`.
 - `supports.html` is `false` by default.
-- Every block, core blocks included, has `visibleFrom` and `visibleUntil` attributes, set in the "Schedule" panel of the block inspector (`wp-content/foehn/schedule.js`, copied by `composer install`). Outside these dates, read in the site time zone, the block renders nothing on the front end. The page cache purges the page on the `foehn_cron_heartbeat` WordPress cron event when a date passes, at most one real cron step later; Action Scheduler is not necessary. See [Scheduled blocks](https://studiometa.github.io/foehn-framework/guide/scheduled-blocks.md).
+- Every block, core blocks included, has `visibleFrom` and `visibleUntil` attributes, set in the "Schedule" panel of the block inspector (`wp-content/foehn/schedule.js`, copied by `composer install`). Outside these dates, read in the site time zone, the block renders nothing on the front end. The page cache purges the page on the `foehn_cron_heartbeat` WordPress cron event when a date passes, at most one real cron step later; Action Scheduler is not necessary. See [Scheduled blocks](https://foehn.studiometa.dev/guide/scheduled-blocks.md).
 
 ## `#[AsBlock]` arguments
 
@@ -289,11 +289,11 @@ Return `null` to keep the block's own value.
 
 `#[AsBlockVariation(block: 'core/group', name: 'card', title: 'Card', attributes: [...], innerBlocks: [...], isActive: ['className'])]` adds a variation through the `get_block_type_variations` filter. Optional: `description`, `icon`, `category`, `keywords`, `scope` (`inserter`, `block`, `transform`), `isDefault`. `isActive` takes attribute names only: a JavaScript function cannot be in a PHP attribute.
 
-Both attributes are repeatable, go on any class with no interface, and work for core blocks and theme blocks with no editor JavaScript. No `make:` command writes them. References: [#[AsBlockStyle]](https://studiometa.github.io/foehn-framework/api/as-block-style.md), [#[AsBlockVariation]](https://studiometa.github.io/foehn-framework/api/as-block-variation.md).
+Both attributes are repeatable, go on any class with no interface, and work for core blocks and theme blocks with no editor JavaScript. No `make:` command writes them. References: [#[AsBlockStyle]](https://foehn.studiometa.dev/api/as-block-style.md), [#[AsBlockVariation]](https://foehn.studiometa.dev/api/as-block-variation.md).
 
 ## Block categories
 
-Declare a category with `#[AsBlockCategory(slug: 'acme', title: 'Acme', icon: null)]` from `Studiometa\Foehn\Attributes` on any class. The attribute is repeatable. `BlockCategoryDiscovery` adds the categories through `block_categories_all`, before the existing ones, ordered by class name (attribute order within one class). It skips a slug that is already registered: a core slug keeps its core title, and between two classes the one whose name sorts first wins. Reference: [#[AsBlockCategory]](https://studiometa.github.io/foehn-framework/api/as-block-category.md).
+Declare a category with `#[AsBlockCategory(slug: 'acme', title: 'Acme', icon: null)]` from `Studiometa\Foehn\Attributes` on any class. The attribute is repeatable. `BlockCategoryDiscovery` adds the categories through `block_categories_all`, before the existing ones, ordered by class name (attribute order within one class). It skips a slug that is already registered: a core slug keeps its core title, and between two classes the one whose name sorts first wins. Reference: [#[AsBlockCategory]](https://foehn.studiometa.dev/api/as-block-category.md).
 
 To rename, remove or reorder existing categories, use the filter directly:
 

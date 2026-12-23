@@ -8,7 +8,7 @@
 #   mago lint         # Lint code
 #   mago fmt          # Format code
 #
-# Documentation: https://studiometa.github.io/foehn/guide/theme-conventions
+# Documentation: https://foehn.studiometa.dev/guide/theme-conventions
 
 php-version = "8.4"
 

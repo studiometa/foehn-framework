@@ -17,7 +17,7 @@ use WP_Post;
  * its own: set the schema type of posts to "None" in Rank Math > Titles & Meta > Posts,
  * or delete this class.
  *
- * @see https://studiometa.github.io/foehn-framework/guide/json-ld
+ * @see https://foehn.studiometa.dev/guide/json-ld
  */
 #[AsJsonLd(postType: 'post')]
 final class PostJsonLd implements JsonLdProviderInterface

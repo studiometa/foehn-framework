@@ -25,7 +25,7 @@ ddev launch /wp/wp-admin # the admin
 ddev wp foehn seed       # the header, footer and legal menus
 ```
 
-Before you change the ddev project name, read [Rename the theme](https://studiometa.github.io/foehn-framework/guide/starter-theme#rename-the-theme): the name is also in `WP_HOME`.
+Before you change the ddev project name, read [Rename the theme](https://foehn.studiometa.dev/guide/starter-theme#rename-the-theme): the name is also in `WP_HOME`.
 
 ## Quick start without DDEV
 
@@ -89,11 +89,11 @@ my-project/
 
 Every class here is one a theme needs before it renders anything: the controllers that answer WordPress's template hierarchy, the menus the header and footer templates read, the context provider that puts `current_year` in the footer, the theme supports and the asset hooks. `MenusSeeder` fills the three menus, so an empty database gets them back with `wp foehn seed`.
 
-`foehn.config.php` opts into the framework's own cleanup and security hooks — `CleanHeadTags`, `DisableEmoji`, `DisableFileEditor`, `DisableGlobalStyles`, `DisableOembed`, `DisableVersionDisclosure`, `DisableXmlRpc`, `GenericLoginErrors`, `StudiometaUi`, `YouTubeNoCookieHooks`. `discovery.config.php` turns the discovery cache on. `page-cache.config.php` turns the static page cache on in production. `proxy-cache.production.config.php` gives the directory of the nginx media cache of the [runtime image](https://studiometa.github.io/foehn-framework/guide/docker-image), so Føhn deletes the cached file of a deleted media. `config/wordpress.production.config.php` defines the WordPress constants of production, such as the prefetch on hover of the page cache.
+`foehn.config.php` opts into the framework's own cleanup and security hooks — `CleanHeadTags`, `DisableEmoji`, `DisableFileEditor`, `DisableGlobalStyles`, `DisableOembed`, `DisableVersionDisclosure`, `DisableXmlRpc`, `GenericLoginErrors`, `StudiometaUi`, `YouTubeNoCookieHooks`. `discovery.config.php` turns the discovery cache on. `page-cache.config.php` turns the static page cache on in production. `proxy-cache.production.config.php` gives the directory of the nginx media cache of the [runtime image](https://foehn.studiometa.dev/guide/docker-image), so Føhn deletes the cached file of a deleted media. `config/wordpress.production.config.php` defines the WordPress constants of production, such as the prefetch on hover of the page cache.
 
-The starter has no error reporter: a project picks its error tracker. To send the exceptions that code reports to Sentry or OpenTelemetry, add a class of one line in `theme/app/`. See [Error reporting](https://studiometa.github.io/foehn-framework/guide/error-reporting#turn-on-sentry-or-opentelemetry).
+The starter has no error reporter: a project picks its error tracker. To send the exceptions that code reports to Sentry or OpenTelemetry, add a class of one line in `theme/app/`. See [Error reporting](https://foehn.studiometa.dev/guide/error-reporting#turn-on-sentry-or-opentelemetry).
 
-Put the files that must be at the document root, such as `robots.txt` or `.well-known/security.txt`, in `public/`. See [Public files](https://studiometa.github.io/foehn-framework/guide/public-files).
+Put the files that must be at the document root, such as `robots.txt` or `.well-known/security.txt`, in `public/`. See [Public files](https://foehn.studiometa.dev/guide/public-files).
 
 ## Translations
 
@@ -128,7 +128,7 @@ ddev wp foehn skill foehn                 # print one
 ddev wp foehn inspect --format=json       # post types, blocks, templates, context keys…
 ```
 
-The skills are read from `vendor/` and `node_modules/`, so they follow `composer update` and `npm update` with nothing to pin. To install them in an agent's own skill directory instead, see [AI Agents](https://studiometa.github.io/foehn-framework/guide/ai-agents).
+The skills are read from `vendor/` and `node_modules/`, so they follow `composer update` and `npm update` with nothing to pin. To install them in an agent's own skill directory instead, see [AI Agents](https://foehn.studiometa.dev/guide/ai-agents).
 
 `AGENTS.md` holds a generated Føhn block between `<!-- foehn:begin -->` and `<!-- foehn:end -->`: the first commands an agent runs, and an index of the installed skills and their references. After `composer update` or `npm update`, refresh it and commit the change. The command changes nothing outside the markers:
 
@@ -176,17 +176,17 @@ wp foehn verify --profile=production   # exit 1 on unsafe configuration or on a 
 
 `vendor/bin/wp foehn deploy --dry-run` lists the steps. WordPress must be installed: check `vendor/bin/wp core is-installed` first on a new server.
 
-See [Deployment](https://studiometa.github.io/foehn-framework/guide/starter-theme#deployment) for the full list, and the [deploy script of the demo](https://github.com/studiometa/foehn-framework/blob/main/packages/demo/config/forge/deploy.sh) for a worked example.
+See [Deployment](https://foehn.studiometa.dev/guide/starter-theme#deployment) for the full list, and the [deploy script of the demo](https://github.com/studiometa/foehn-framework/blob/main/packages/demo/config/forge/deploy.sh) for a worked example.
 
-A change to the data that a release needs, such as a renamed meta key or a moved option, goes in a migration in `theme/app/Migrations/`, not in a command you run by hand on the server. `ddev wp foehn make:migration rename-event-date` writes one. See [Migrations](https://studiometa.github.io/foehn-framework/guide/migrations).
+A change to the data that a release needs, such as a renamed meta key or a moved option, goes in a migration in `theme/app/Migrations/`, not in a command you run by hand on the server. `ddev wp foehn make:migration rename-event-date` writes one. See [Migrations](https://foehn.studiometa.dev/guide/migrations).
 
 ## Layers
 
 The starter requires two layer packages, at the exact version of Føhn. `studiometa/foehn-base` requires Føhn, the installer, the scaffold plugin, WP-CLI and `composer/installers`. `studiometa/foehn-base-dev`, in `require-dev`, requires Pest, Mago and the WordPress stubs.
 
-The two packages also ship files, and [`studiometa/foehn-scaffold`](https://studiometa.github.io/foehn-framework/guide/scaffold) writes them on each `composer install` and `composer update`: `config/nginx/`, `config/wordpress.production.config.php`, `wp-cli.yml`, `phpunit.xml`, `mago.toml`, `mago-foehn.toml` and `tests/php/` (`Pest.php`, `bootstrap.php`, `stubs.php`). Commit them. Do not change `config/nginx/*.conf`, `mago-foehn.toml`, `tests/php/Pest.php` and `tests/php/bootstrap.php`: the next Composer run writes them again. Add lines to them in `config/scaffold/<path>.append`. `composer foehn:scaffold --check` exits with `1` when a file is not in the state that the packages ask for.
+The two packages also ship files, and [`studiometa/foehn-scaffold`](https://foehn.studiometa.dev/guide/scaffold) writes them on each `composer install` and `composer update`: `config/nginx/`, `config/wordpress.production.config.php`, `wp-cli.yml`, `phpunit.xml`, `mago.toml`, `mago-foehn.toml` and `tests/php/` (`Pest.php`, `bootstrap.php`, `stubs.php`). Commit them. Do not change `config/nginx/*.conf`, `mago-foehn.toml`, `tests/php/Pest.php` and `tests/php/bootstrap.php`: the next Composer run writes them again. Add lines to them in `config/scaffold/<path>.append`. `composer foehn:scaffold --check` exits with `1` when a file is not in the state that the packages ask for.
 
-Keep the lines of `studiometa/foehn`, `studiometa/foehn-installer` and `studiometa/foehn-scaffold` in `composer.json`: without them, a prerelease of Føhn does not install. See [Layers](https://studiometa.github.io/foehn-framework/guide/starter-theme#layers).
+Keep the lines of `studiometa/foehn`, `studiometa/foehn-installer` and `studiometa/foehn-scaffold` in `composer.json`: without them, a prerelease of Føhn does not install. See [Layers](https://foehn.studiometa.dev/guide/starter-theme#layers).
 
 ## Tests
 
@@ -199,7 +199,7 @@ composer test:smoke      # the site in a started ddev: wp foehn smoke, active th
 ddev wp foehn smoke      # request the pages Føhn finds, fail on a server error or a PHP warning
 ```
 
-The unit tests pass even when WordPress cannot boot, because they run against function stubs. The smoke tests ask the real site. `wp foehn smoke` requests the pages that Føhn finds (home page, archives, one post of each post type, one term of each taxonomy, the routes of the theme) and fails when a page returns a status of 500 or more or when PHP recorded a warning, shown on the page or not. To accept a known error for a time, add its fingerprint and a reason to `smoke-known-errors.json`. Add a test to `tests/smoke/` for each page that `wp foehn smoke` does not find, such as a URL with a parameter. See [Smoke](https://studiometa.github.io/foehn-framework/guide/cli-diagnostics#smoke).
+The unit tests pass even when WordPress cannot boot, because they run against function stubs. The smoke tests ask the real site. `wp foehn smoke` requests the pages that Føhn finds (home page, archives, one post of each post type, one term of each taxonomy, the routes of the theme) and fails when a page returns a status of 500 or more or when PHP recorded a warning, shown on the page or not. To accept a known error for a time, add its fingerprint and a reason to `smoke-known-errors.json`. Add a test to `tests/smoke/` for each page that `wp foehn smoke` does not find, such as a URL with a parameter. See [Smoke](https://foehn.studiometa.dev/guide/cli-diagnostics#smoke).
 
 `composer analyse` reads `mago.toml`. It checks `theme/app/` against the code in `vendor/`, with the WordPress stubs of `php-stubs/wordpress-stubs`. After `composer update`, it lists each class that uses a Føhn class, interface or method that the update removed or changed. To read the plugins of the site too, add `web/wp-content/plugins` to `includes`.
 

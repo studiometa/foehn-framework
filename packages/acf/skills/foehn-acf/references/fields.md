@@ -179,7 +179,7 @@ The same fragment class can be used by a block, a field group and an options pag
 
 ## Core helpers for ACF values
 
-These are in `studiometa/foehn`, not in this package. See the `foehn` skill and the [Arrayable DTOs guide](https://studiometa.github.io/foehn-framework/guide/arrayable-dtos.md).
+These are in `studiometa/foehn`, not in this package. See the `foehn` skill and the [Arrayable DTOs guide](https://foehn.studiometa.dev/guide/arrayable-dtos.md).
 
 - `Studiometa\Foehn\Data\LinkData::fromAcf(?array $link): ?self` takes an ACF link value (`return_format: array`) and returns `null` when it has no URL. Properties: `url`, `title`, `target`.
 - `Studiometa\Foehn\Data\SpacingData` has `top` and `bottom` (default `medium`). `SpacingData::fromAcf(?array $spacing)` reads the `top` and `bottom` keys of the value you pass: `SpacingData::fromAcf($fields['spacing'] ?? null)` for a `SpacingBuilder` in a `spacing` group.

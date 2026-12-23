@@ -2,9 +2,9 @@
 
 Advanced Custom Fields integration for [Føhn](https://github.com/studiometa/foehn-framework): ACF blocks, field groups and options pages, discovered from attributes.
 
-See the [documentation](https://studiometa.github.io/foehn-framework/).
+See the [documentation](https://foehn.studiometa.dev/).
 
-For AI agents, this package ships the `foehn-acf` [Agent Skill](https://agentskills.io/) in [`skills/foehn-acf/SKILL.md`](skills/foehn-acf/SKILL.md). See [AI Agents](https://studiometa.github.io/foehn-framework/guide/ai-agents) to install it.
+For AI agents, this package ships the `foehn-acf` [Agent Skill](https://agentskills.io/) in [`skills/foehn-acf/SKILL.md`](skills/foehn-acf/SKILL.md). See [AI Agents](https://foehn.studiometa.dev/guide/ai-agents) to install it.
 
 > **Note**
 > This package is part of the [Føhn Framework](https://github.com/studiometa/foehn-framework) monorepo.
@@ -40,7 +40,7 @@ Plus the `wp foehn-acf make:acf-block`, `make:field-group` and `make:options-pag
 
 ## Upgrading
 
-Update this package and `studiometa/foehn` together, then follow the [Upgrading](https://studiometa.github.io/foehn-framework/guide/upgrading) guide.
+Update this package and `studiometa/foehn` together, then follow the [Upgrading](https://foehn.studiometa.dev/guide/upgrading) guide.
 
 ## License
 

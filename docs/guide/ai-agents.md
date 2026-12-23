@@ -182,7 +182,7 @@ Commit `skills-lock.json` with the rest of the project, so every developer and a
 
 Agents that read documentation directly can use the files the documentation build emits:
 
-- [`llms.txt`](https://studiometa.github.io/foehn-framework/llms.txt) — an index of every page;
-- [`llms-full.txt`](https://studiometa.github.io/foehn-framework/llms-full.txt) — every page in one file.
+- [`llms.txt`](https://foehn.studiometa.dev/llms.txt) — an index of every page;
+- [`llms-full.txt`](https://foehn.studiometa.dev/llms-full.txt) — every page in one file.
 
 These files follow the current documentation, not a release.

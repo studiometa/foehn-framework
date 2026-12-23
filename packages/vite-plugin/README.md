@@ -74,7 +74,7 @@ In a build, the plugin sets Vite's `base` to `'./'`, so the chunks of a dynamic 
 
 ### Source Maps
 
-In a build, the plugin sets Vite's `build.sourcemap` to `'hidden'`: each built file gets a `.map` beside it in `outDir`, with no `sourceMappingURL` comment, so a browser does not load it. `wp foehn errors --browser` reads the maps of the current build to print the source file and line of a browser error. The maps are published with the build. See [Source maps](https://studiometa.github.io/foehn-framework/guide/browser-errors#source-maps). A `build.sourcemap` set in `vite.config.js` wins: `false` writes no maps.
+In a build, the plugin sets Vite's `build.sourcemap` to `'hidden'`: each built file gets a `.map` beside it in `outDir`, with no `sourceMappingURL` comment, so a browser does not load it. `wp foehn errors --browser` reads the maps of the current build to print the source file and line of a browser error. The maps are published with the build. See [Source maps](https://foehn.studiometa.dev/guide/browser-errors#source-maps). A `build.sourcemap` set in `vite.config.js` wins: `false` writes no maps.
 
 ### Font Assets
 
@@ -132,7 +132,7 @@ public function enqueueAssets(): void
 
 ## AI agents
 
-This package ships the `foehn-vite-plugin` [Agent Skill](https://agentskills.io/) in [`skills/foehn-vite-plugin/SKILL.md`](skills/foehn-vite-plugin/SKILL.md). See [AI Agents](https://studiometa.github.io/foehn-framework/guide/ai-agents) to install it.
+This package ships the `foehn-vite-plugin` [Agent Skill](https://agentskills.io/) in [`skills/foehn-vite-plugin/SKILL.md`](skills/foehn-vite-plugin/SKILL.md). See [AI Agents](https://foehn.studiometa.dev/guide/ai-agents) to install it.
 
 ## License
 

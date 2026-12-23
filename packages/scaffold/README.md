@@ -48,7 +48,7 @@ composer foehn:scaffold --conflicts # write the conflict markers, to resolve the
 composer foehn:scaffold --from-lock # apply the update since the composer.lock of HEAD, after composer update --no-plugins
 ```
 
-The [Scaffold](https://studiometa.github.io/foehn-framework/guide/scaffold) guide gives the modes, the layers, the project configuration and the merge.
+The [Scaffold](https://foehn.studiometa.dev/guide/scaffold) guide gives the modes, the layers, the project configuration and the merge.
 
 ## License
 
