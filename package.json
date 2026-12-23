@@ -27,7 +27,8 @@
   },
   "lint-staged": {
     "*.php": [
-      "composer fix --"
+      "vendor/bin/mago lint --fix --format-after-fix",
+      "vendor/bin/mago fmt"
     ],
     "*.md": [
       "oxfmt --write"
