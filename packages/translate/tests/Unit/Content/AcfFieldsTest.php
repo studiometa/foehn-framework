@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Studiometa\Foehn\Translate\Content\AcfFields;
+use Studiometa\Foehn\Translate\Content\ReferencedFields;
 
 /**
  * @param array<int, array<string, mixed>> $fields
@@ -38,6 +39,29 @@ describe('AcfFields', function () {
         ]);
 
         expect($fields->keys(acfPost()))->toBe(['location', 'quote']);
+    });
+
+    it('gives the fields that the post has a value of, outside the field groups of the post', function () {
+        $GLOBALS['wp_stub_post_meta'][1] = [
+            'location' => 'Somewhere',
+            '_location' => 'field_location',
+            'story' => 'Once upon a time.',
+            '_story' => 'field_story',
+            'old' => 'A field that no longer exists.',
+            '_old' => 'field_old',
+            'plain' => 'A meta that is not a field.',
+        ];
+        $known = [
+            'field_location' => ['name' => 'location', 'type' => 'text', 'wpml_cf_preferences' => 2],
+            'field_story' => ['name' => 'story', 'type' => 'wysiwyg', 'wpml_cf_preferences' => 2],
+        ];
+        $fields = new AcfFields(
+            static fn(): array => [['key' => 'group_1']],
+            static fn(): array => [$known['field_location']],
+            new ReferencedFields(static fn(string $key): ?array => $known[$key] ?? null),
+        );
+
+        expect($fields->keys(acfPost()))->toBe(['location', 'story']);
     });
 
     it('prefixes the sub fields of a group with the name of the group', function () {

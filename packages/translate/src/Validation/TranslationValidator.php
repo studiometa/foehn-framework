@@ -19,6 +19,17 @@ final class TranslationValidator
 
     private const string TAG = '/<(\/?[a-zA-Z][a-zA-Z0-9-]*)/';
 
+    private const string CODE = '~^\s*(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|https?://\S+|(?:mailto|tel):\S+|[^\s@<>]+@[^\s@<>]+\.[a-z]{2,})\s*$~i';
+
+    /**
+     * Whether a text is a value that no language changes: a color code, a URL or an email address. An engine
+     * can damage one, so it does not get it.
+     */
+    public static function isCode(string $text): bool
+    {
+        return preg_match(self::CODE, $text) === 1;
+    }
+
     /**
      * Why a translation is not valid, or null when it is.
      */

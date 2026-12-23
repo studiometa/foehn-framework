@@ -8,6 +8,7 @@
 
 - A text where the engine cut a `<strong>`, an `<em>` or another tag of emphasis in two is translated. It stayed in the source language.
 
+- A color code, a URL or an email address that is a whole text, like the description of a term used as its color, is no longer given to the engine, which could damage it.
 - A translation made with Polylang gets the terms of the taxonomies that are not translated. It had none of them.
 
 - A theme string with an entity such as `&thinsp;` showed `&thinsp;` as text once translated.
@@ -20,3 +21,4 @@
 - A translation that lost all the words of its source, and kept only its placeholders, is not kept.
 - An HTML text that the engine broke because of the `<span>` tags of a paste (only `data-*` or font attributes) is translated without them.
 - A translated term gets the ACF references of the term meta that Polylang copies, so `get_fields()` reads them.
+- A post whose ACF field groups no longer match it, for example because it has no term of their rule, kept the text of those fields in the source language. The fields that the post has a value of are translated too.

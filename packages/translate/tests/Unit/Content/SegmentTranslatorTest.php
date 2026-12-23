@@ -42,6 +42,22 @@ describe('SegmentTranslator', function () {
         expect($found['text']['A'])->toBe('A !');
     });
 
+    it('keeps a color code, a URL and an email address, even against the memory', function () {
+        $this->memory->put('en', 'fr', Format::Text, '#1A2B3C', '#A2B3C', 'fake', '1');
+        $engine = new RecordingTranslator();
+        $found = new SegmentTranslator($this->memory, $engine, $this->language, Budget::unlimited())->translate([
+            [Format::Text, '#1A2B3C'],
+            [Format::Text, 'https://example.com/a-page'],
+            [Format::Text, 'hello@example.com'],
+            [Format::Text, '#1 film'],
+        ]);
+
+        expect($found['text']['#1A2B3C'])->toBe('#1A2B3C');
+        expect($found['text']['https://example.com/a-page'])->toBe('https://example.com/a-page');
+        expect($found['text']['hello@example.com'])->toBe('hello@example.com');
+        expect($found['text']['#1 film'])->toBe('[fr] #1 film');
+    });
+
     it('translates what the memory does not have, in batches, and remembers it', function () {
         $this->memory->put('en', 'fr', Format::Text, 'Known', 'Connu', 'fake', '1');
         $engine = new RecordingTranslator();
