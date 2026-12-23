@@ -151,10 +151,17 @@ it('reads a translatable setting in each language, and the default one for an em
     expect(Site::wp(POLYLANG . " setting fr ''"))->toBe('Hello');
 });
 
-// The route of the images is at the root of the site, in every language: /fr/_image/
-// matches no rewrite rule, so WordPress answers with the HTML of its 404 page. The
-// route answers with an image, or with a text 404 when league/glide is not installed,
-// as in the starter.
+// A route of #[AsRewriteRule] also answers under the prefix of a language. Without the
+// copy of the rule, WordPress answers with the HTML of its 404 page.
+it('answers a route under the prefix of a language', function () {
+    $root = smokeGet('/_image/foehn-smoke-language/missing.jpg')->header('content-type');
+
+    expect($root)->not->toStartWith('text/html');
+    expect(smokeGet('/fr/_image/foehn-smoke-language/missing.jpg')->header('content-type'))->toBe($root);
+});
+
+// The route of the images is at the root of the site, in every language. It answers with
+// an image, or with a text 404 when league/glide is not installed, as in the starter.
 it('links the images of a page in another language to the route at the root', function () {
     preg_match(
         '#<img[^>]+src="([^"]*/_image/foehn-smoke-language/photo\.jpg[^"]*)"#',
