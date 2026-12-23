@@ -17,6 +17,8 @@ export default defineConfig({
 
   base: "/",
 
+  sitemap: { hostname: "https://foehn.studiometa.dev" },
+
   head: [["link", { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }]],
 
   themeConfig: {

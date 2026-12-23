@@ -24,7 +24,7 @@ On each `composer install` and `composer update`, this plugin, in this order:
 12. Writes the missing WordPress security keys to `.env`, on a first install
 13. Removes `web/wp-content/cache/foehn/`, the discovery cache and the page cache of the code that was just replaced
 
-The installer runs when the project has a `theme/` directory or an `extra.foehn` section. The [Installer](https://studiometa.github.io/foehn-framework/guide/installer) guide gives each step, the environment variables of `wp-config.php` and their defaults.
+The installer runs when the project has a `theme/` directory or an `extra.foehn` section. The [Installer](https://foehn.studiometa.dev/guide/installer) guide gives each step, the environment variables of `wp-config.php` and their defaults.
 
 ## Installation
 
@@ -159,7 +159,7 @@ While `.maintenance` exists (`wp maintenance-mode activate`, or a core, plugin o
 
 ## Public files
 
-The installer copies the content of `public-dir` into the web root, dotfiles included. It copies the files and does not create symlinks. `index.php`, `wp-config.php`, the WordPress directory and `wp-content/` belong to the installer: it does not copy a public file to these paths, and shows a warning. A file removed from `public-dir` is removed from the web root on the next install. See [Public Files](https://studiometa.github.io/foehn-framework/guide/public-files).
+The installer copies the content of `public-dir` into the web root, dotfiles included. It copies the files and does not create symlinks. `index.php`, `wp-config.php`, the WordPress directory and `wp-content/` belong to the installer: it does not copy a public file to these paths, and shows a warning. A file removed from `public-dir` is removed from the web root on the next install. See [Public Files](https://foehn.studiometa.dev/guide/public-files).
 
 ## License
 

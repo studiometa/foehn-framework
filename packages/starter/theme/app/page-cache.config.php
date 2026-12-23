@@ -20,7 +20,7 @@ use Studiometa\Foehn\Config\PageCacheConfig;
  * carry one (#nonces in the guide below).
  *
  * Other options, off here. The anchors are sections of the guide:
- * https://studiometa.github.io/foehn-framework/guide/page-cache
+ * https://foehn.studiometa.dev/guide/page-cache
  *
  * - `browserMaxAge` or `cacheControl`: the `Cache-Control` header of a hit (#cache-control).
  * - `responseHeaders`: headers a hit must send, such as the security headers. A hit

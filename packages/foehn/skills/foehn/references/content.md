@@ -2,7 +2,7 @@
 
 Post types, taxonomies, post meta, dates, model queries, sample content and menus with WP-CLI, settings pages and seeders.
 
-Docs: [Post types](https://studiometa.github.io/foehn-framework/guide/post-types.md), [Taxonomies](https://studiometa.github.io/foehn-framework/guide/taxonomies.md), [Querying posts](https://studiometa.github.io/foehn-framework/guide/querying-posts.md), [Settings pages](https://studiometa.github.io/foehn-framework/guide/settings-pages.md), [Seeders](https://studiometa.github.io/foehn-framework/guide/seeders.md).
+Docs: [Post types](https://foehn.studiometa.dev/guide/post-types.md), [Taxonomies](https://foehn.studiometa.dev/guide/taxonomies.md), [Querying posts](https://foehn.studiometa.dev/guide/querying-posts.md), [Settings pages](https://foehn.studiometa.dev/guide/settings-pages.md), [Seeders](https://foehn.studiometa.dev/guide/seeders.md).
 
 ## `#[AsPostType]`
 

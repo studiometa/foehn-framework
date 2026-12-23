@@ -111,12 +111,10 @@ final class SegmentTranslator
         }
 
         /** @var array<string, array<string, string>> $filtered */
-        $filtered = array_map(static fn(array $texts): array => array_map(
+        return array_map(static fn(array $texts): array => array_map(
             static fn(string $text): string => (string) apply_filters('foehn/translate/text', $text, $to),
             $texts,
         ), $found);
-
-        return $filtered;
     }
 
     /**

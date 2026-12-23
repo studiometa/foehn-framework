@@ -44,7 +44,7 @@ composer create-project studiometa/foehn-starter my-project
 composer require "nette/php-generator:4.2.3 as 4.2.1" studiometa/foehn
 ```
 
-The `nette/php-generator` alias is necessary until Tempest fixes its requirement. See [Installation](https://studiometa.github.io/foehn-framework/guide/installation).
+The `nette/php-generator` alias is necessary until Tempest fixes its requirement. See [Installation](https://foehn.studiometa.dev/guide/installation).
 
 ```php
 <?php
@@ -62,7 +62,7 @@ Kernel::boot(__DIR__ . '/app');
 - ⚡ **Minimal boilerplate** — One line to boot your theme
 - 📦 **Project generator** — Full web root generation via Composer plugin
 - 🏗️ **Starter theme** — The minimum a new project needs: the boot, the configuration, the templates and the front-end build. It has no models. The demo has one example of each feature
-- 🐳 **Runtime image** — [`ghcr.io/studiometa/foehn-wordpress`](https://studiometa.github.io/foehn-framework/guide/docker-image), NGINX and PHP with Føhn's serving rules already installed
+- 🐳 **Runtime image** — [`ghcr.io/studiometa/foehn-wordpress`](https://foehn.studiometa.dev/guide/docker-image), NGINX and PHP with Føhn's serving rules already installed
 
 ## Available Attributes
 
@@ -101,7 +101,7 @@ Kernel::boot(__DIR__ . '/app');
 | `#[AsAcfOptionsPage]`     | Register an ACF options page (`studiometa/foehn-acf`)   |
 | `#[AsSearchDocument]`     | Make a post type searchable (`studiometa/foehn-search`) |
 
-See the [API Reference](https://studiometa.github.io/foehn-framework/api/) for each attribute.
+See the [API Reference](https://foehn.studiometa.dev/api/) for each attribute.
 
 ## Architecture
 
@@ -131,19 +131,19 @@ web/                            # GENERATED (100% gitignored)
 
 ## Documentation
 
-📖 **[Full Documentation](https://studiometa.github.io/foehn-framework/)**
+📖 **[Full Documentation](https://foehn.studiometa.dev/)**
 
-- [Getting Started](https://studiometa.github.io/foehn-framework/guide/getting-started)
-- [Installation](https://studiometa.github.io/foehn-framework/guide/installation)
-- [Directory Structure](https://studiometa.github.io/foehn-framework/guide/theme-conventions)
-- [Security Guide](https://studiometa.github.io/foehn-framework/guide/security)
-- [Docker Image](https://studiometa.github.io/foehn-framework/guide/docker-image)
-- [AI Agents](https://studiometa.github.io/foehn-framework/guide/ai-agents)
-- [API Reference](https://studiometa.github.io/foehn-framework/api/)
+- [Getting Started](https://foehn.studiometa.dev/guide/getting-started)
+- [Installation](https://foehn.studiometa.dev/guide/installation)
+- [Directory Structure](https://foehn.studiometa.dev/guide/theme-conventions)
+- [Security Guide](https://foehn.studiometa.dev/guide/security)
+- [Docker Image](https://foehn.studiometa.dev/guide/docker-image)
+- [AI Agents](https://foehn.studiometa.dev/guide/ai-agents)
+- [API Reference](https://foehn.studiometa.dev/api/)
 
 ### For AI Agents
 
-Each package ships an [Agent Skill](https://agentskills.io/): `foehn`, `foehn-acf` and `foehn-vite-plugin`. Install them pinned to the `studiometa/foehn` version in your `composer.lock` with `npx skills add studiometa/foehn-framework#<version>`. See [AI Agents](https://studiometa.github.io/foehn-framework/guide/ai-agents).
+Each package ships an [Agent Skill](https://agentskills.io/): `foehn`, `foehn-acf` and `foehn-vite-plugin`. Install them pinned to the `studiometa/foehn` version in your `composer.lock` with `npx skills add studiometa/foehn-framework#<version>`. See [AI Agents](https://foehn.studiometa.dev/guide/ai-agents).
 
 ## Development
 

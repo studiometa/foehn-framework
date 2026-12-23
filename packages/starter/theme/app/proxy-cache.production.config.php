@@ -16,6 +16,6 @@ use Studiometa\Foehn\Config\ProxyCacheConfig;
  * the rules must use `proxy_cache_key $proxy_host$uri;`, and PHP must run as the user of
  * the nginx workers.
  *
- * See https://studiometa.github.io/foehn-framework/guide/images#purge-of-the-nginx-cache
+ * See https://foehn.studiometa.dev/guide/images#purge-of-the-nginx-cache
  */
 return new ProxyCacheConfig(directory: '/var/cache/nginx/uploads');

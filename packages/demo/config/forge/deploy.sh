@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Forge deployment script of the demo (https://foehn-demo.ikko.dev).
+# Forge deployment script of the demo (https://foehn-demo.studiometa.dev).
 #
 # .github/workflows/deploy-demo.yml runs `forge deployments deploy --script-file
 # packages/demo/config/forge/deploy.sh`, which uploads this file to Forge before

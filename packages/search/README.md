@@ -2,7 +2,7 @@
 
 Native search for [Føhn](https://github.com/studiometa/foehn-framework), with typo tolerance and relevance, from [Loupe](https://github.com/loupe-php/loupe): SQLite files on the server, no licence and no external service.
 
-See the [documentation](https://studiometa.github.io/foehn-framework/guide/search).
+See the [documentation](https://foehn.studiometa.dev/guide/search).
 
 > **Note**
 > This package is part of the [Føhn Framework](https://github.com/studiometa/foehn-framework) monorepo.

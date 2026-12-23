@@ -2,7 +2,7 @@
 
 REST routes, rewrite rules, shortcodes, WP-CLI commands, background jobs, cron, Twig extensions and custom discoveries.
 
-Docs: [REST API](https://studiometa.github.io/foehn-framework/guide/rest-api.md), [Rewrite rules](https://studiometa.github.io/foehn-framework/guide/rewrite-rules.md), [Shortcodes](https://studiometa.github.io/foehn-framework/guide/shortcodes.md), [CLI commands](https://studiometa.github.io/foehn-framework/guide/cli-commands.md), [Abilities](https://studiometa.github.io/foehn-framework/guide/abilities.md), [Twig extensions](https://studiometa.github.io/foehn-framework/guide/twig-extensions.md), [Custom discovery](https://studiometa.github.io/foehn-framework/guide/custom-discovery.md).
+Docs: [REST API](https://foehn.studiometa.dev/guide/rest-api.md), [Rewrite rules](https://foehn.studiometa.dev/guide/rewrite-rules.md), [Shortcodes](https://foehn.studiometa.dev/guide/shortcodes.md), [CLI commands](https://foehn.studiometa.dev/guide/cli-commands.md), [Abilities](https://foehn.studiometa.dev/guide/abilities.md), [Twig extensions](https://foehn.studiometa.dev/guide/twig-extensions.md), [Custom discovery](https://foehn.studiometa.dev/guide/custom-discovery.md).
 
 ## `#[AsRestRoute]`
 

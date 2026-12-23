@@ -95,7 +95,7 @@ ddev exec 'cd /var/www/html && wp foehn db:export database/demo.sql.gz'
 
 The export follows `theme/app/db-export.config.php`. It anonymizes users, keeps no password hash, and leaves out transients. The administrator keeps its `admin` login because its email is on `example.com`, and `restore.sh` sets its password again. The Action Scheduler tables are exported empty: the cron jobs are scheduled again on the first request.
 
-The same command makes a light copy of a production database. See [Database Export](https://studiometa.github.io/foehn-framework/guide/database-export).
+The same command makes a light copy of a production database. See [Database Export](https://foehn.studiometa.dev/guide/database-export).
 
 ## The photographs
 

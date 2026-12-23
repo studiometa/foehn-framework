@@ -2,7 +2,7 @@
 
 Place locator for [Føhn](https://github.com/studiometa/foehn-framework): a `place` post type with native fields, an address geocoder in the editor, spatial search and facets.
 
-See the [documentation](https://studiometa.github.io/foehn-framework/guide/places).
+See the [documentation](https://foehn.studiometa.dev/guide/places).
 
 > **Note**
 > This package is part of the [Føhn Framework](https://github.com/studiometa/foehn-framework) monorepo.
