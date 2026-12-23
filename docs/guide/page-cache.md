@@ -566,7 +566,7 @@ A warm request is a real HTTP request, with no cookies and an `X-Foehn-Warm: 1` 
 
 ### The URL list
 
-`wp foehn cache:warm` and the warm-up after a full flush read the home page and the sitemap. By default this is the core WordPress sitemap, or the sitemap index of Rank Math when its sitemap module is on. Yoast and other SEO plugins also turn the core sitemap off, so set `warmSitemap` to the sitemap that the plugin publishes:
+`wp foehn cache:warm` and the warm-up after a full flush read the home page and the sitemap. By default this is the core WordPress sitemap (`/wp-sitemap.xml`), or the sitemap index of Rank Math when its sitemap module is on. Yoast and other SEO plugins also turn the core sitemap off, so set `warmSitemap` to the sitemap that the plugin publishes:
 
 ```php
 return new PageCacheConfig(
@@ -577,7 +577,9 @@ return new PageCacheConfig(
 
 A path that starts with `/` is read from `home_url()`, so the same configuration works in production, in staging and on a local copy. A full URL (`https://example.com/sitemap_index.xml`) is read as it is.
 
-Føhn reads that URL with the WordPress HTTP API. It follows a sitemap index to its sitemaps, at most two levels down, and reads the `<loc>` of each page. It stops at 50,000 URLs. A sitemap that does not answer `200` adds no URLs.
+Føhn reads that URL with the WordPress HTTP API. It follows a sitemap index to its sitemaps, at most two levels down, and reads the `<loc>` of each page. It stops at 50,000 URLs. A sitemap that does not answer `200` adds no URLs. The core sitemap is read in the same way, because a multilingual plugin such as Polylang adds its languages to the published sitemap. So the server must be able to request the URL of the site.
+
+When the list has only the home page, `cache:warm` shows a warning with the URL of the sitemap. Open this URL: it must answer `200` and list the pages. Outside production, Føhn turns the core sitemap off, so a staging site with the page cache on shows this warning.
 
 Two rules remove URLs from the list:
 

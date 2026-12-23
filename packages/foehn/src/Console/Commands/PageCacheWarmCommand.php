@@ -29,7 +29,8 @@ use Studiometa\Foehn\PageCache\WarmUrl;
 
     The sitemap is the one `PageCacheConfig::$warmSitemap` names. Without it, it is the
     sitemap index of Rank Math when its sitemap module is on, and WordPress's own
-    otherwise. URLs that match `warmExclude`, and URLs the cache would never store, are
+    (`/wp-sitemap.xml`) otherwise. It is read over HTTP, so the site must be able to
+    request its own URL. URLs that match `warmExclude`, and URLs the cache would never store, are
     skipped.
 
     The sitemap is the list the site already publishes for crawlers, which makes it the
@@ -81,6 +82,16 @@ final class PageCacheWarmCommand implements CliCommandInterface
         }
 
         $urls = $this->warmer->urls();
+
+        // The home page is always in the list, so a sitemap that cannot be read looks like
+        // a success: "Warmed 1 of 1 URLs".
+        if ($urls === [home_url('/')]) {
+            $this->cli->warning(sprintf(
+                'Only the home page is in the list: %s gave no other URL to warm. Does it answer 200, and does warmExclude match its URLs?',
+                $this->warmer->sitemap(),
+            ));
+        }
+
         $limit = (int) ($assocArgs['limit'] ?? 0);
 
         if ($limit > 0) {

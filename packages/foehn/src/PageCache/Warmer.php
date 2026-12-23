@@ -22,6 +22,11 @@ use Studiometa\Foehn\Integrations\RankMath\RankMath;
 final readonly class Warmer
 {
     /**
+     * The index of the core WordPress sitemap.
+     */
+    private const CORE_SITEMAP = '/wp-sitemap.xml';
+
+    /**
      * How many sitemap index levels a walk follows. An index of indexes is rare, and
      * two levels cover it.
      */
@@ -85,10 +90,15 @@ final readonly class Warmer
      */
     public function urls(): array
     {
-        $sitemap = $this->config->warmSitemap ?? RankMath::sitemapUrl();
-        $listed = $sitemap === null ? $this->coreSitemapUrls() : $this->remoteSitemapUrls(self::absolute($sitemap));
+        return $this->warmable([home_url('/'), ...$this->sitemapUrls($this->sitemap())]);
+    }
 
-        return $this->warmable([home_url('/'), ...$listed]);
+    /**
+     * The URL of the sitemap that {@see Warmer::urls()} reads.
+     */
+    public function sitemap(): string
+    {
+        return self::absolute($this->config->warmSitemap ?? RankMath::sitemapUrl() ?? self::CORE_SITEMAP);
     }
 
     /**
@@ -138,50 +148,18 @@ final readonly class Warmer
     }
 
     /**
-     * The locations in the core sitemap, or nothing when sitemaps are switched off.
-     *
-     * @return list<string>
-     */
-    private function coreSitemapUrls(): array
-    {
-        if (!function_exists('wp_get_sitemap_providers')) {
-            return [];
-        }
-
-        $urls = [];
-
-        foreach (wp_get_sitemap_providers() as $provider) {
-            foreach ($provider->get_sitemap_type_data() as $type) {
-                $name = is_array($type) ? (string) ($type['name'] ?? '') : '';
-                $pages = is_array($type) ? (int) ($type['pages'] ?? 1) : 1;
-
-                for ($page = 1; $page <= max(1, $pages); $page++) {
-                    foreach ($provider->get_url_list($page, $name) as $entry) {
-                        $location = is_array($entry) ? $entry['loc'] ?? null : null;
-
-                        if (is_string($location)) {
-                            $urls[] = $location;
-                        }
-                    }
-                }
-            }
-        }
-
-        return $urls;
-    }
-
-    /**
      * The page locations in a sitemap, following a sitemap index to its sitemaps.
      *
-     * Read over HTTP, because a plugin that replaces the core sitemap builds its own on
-     * request and offers no PHP API that every plugin shares. An index is followed at
-     * most {@see Warmer::MAX_SITEMAP_DEPTH} levels down, each sitemap is read once, and
+     * Read over HTTP, the core sitemap too. A plugin that replaces the core sitemap builds
+     * its own on request and offers no PHP API that every plugin shares. A plugin that
+     * changes the core sitemap can do so for a sitemap request only: outside one, the
+     * providers that Polylang wraps list no URL. An index is followed at most {@see Warmer::MAX_SITEMAP_DEPTH} levels down, each sitemap is read once, and
      * the walk stops at {@see Warmer::MAX_URLS} locations. A sitemap that does not answer
      * 200 adds nothing.
      *
      * @return list<string>
      */
-    private function remoteSitemapUrls(string $sitemap): array
+    private function sitemapUrls(string $sitemap): array
     {
         $urls = [];
         $queue = [[$sitemap, 0]];

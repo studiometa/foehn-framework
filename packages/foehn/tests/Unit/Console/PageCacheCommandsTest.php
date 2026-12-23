@@ -7,6 +7,7 @@ use Studiometa\Foehn\Config\PageCacheStorage;
 use Studiometa\Foehn\Console\Commands\PageCacheClearCommand;
 use Studiometa\Foehn\Console\Commands\PageCacheConfigCommand;
 use Studiometa\Foehn\Console\Commands\PageCacheStatusCommand;
+use Studiometa\Foehn\Console\Commands\PageCacheWarmCommand;
 use Studiometa\Foehn\Console\WpCli;
 use Studiometa\Foehn\PageCache\BucketStore;
 use Studiometa\Foehn\PageCache\CacheKey;
@@ -379,5 +380,33 @@ describe('cache:status', function () {
                     . ') — generated from a different config or an older release, re-run cache:config',
                 );
         });
+    });
+});
+
+describe('cache:warm', function () {
+    it('warns when the sitemap gives no URL, and warms the home page', function () {
+        $jobs = pageCacheJobs();
+        $GLOBALS['wp_stub_remote_bodies'] = [];
+
+        new PageCacheWarmCommand(new WpCli(), $this->config, pageCacheWarmer($this->config), $jobs)([], []);
+
+        expect(wp_stub_get_calls('wp_cli_warning')[0]['args']['message'])
+            ->toContain('http://example.com/wp-sitemap.xml gave no other URL to warm');
+        expect(wp_stub_get_calls('wp_cli_success')[0]['args']['message'])->toContain('Queued 1 URLs');
+        expect($jobs->jobs)->toHaveCount(1);
+    });
+
+    it('does not warn when the sitemap lists pages, also with a limit of one', function () {
+        $jobs = pageCacheJobs();
+        $GLOBALS['wp_stub_remote_bodies'] = [
+            'http://example.com/wp-sitemap.xml' => '<urlset><url><loc>http://example.com/blog/</loc></url></urlset>',
+        ];
+
+        new PageCacheWarmCommand(new WpCli(), $this->config, pageCacheWarmer($this->config), $jobs)([], [
+            'limit' => '1',
+        ]);
+
+        expect(wp_stub_get_calls('wp_cli_warning'))->toBe([]);
+        expect(wp_stub_get_calls('wp_cli_success')[0]['args']['message'])->toContain('Queued 1 URLs');
     });
 });
