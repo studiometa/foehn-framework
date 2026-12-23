@@ -148,7 +148,7 @@ return new PageCacheConfig(
 );
 ```
 
-The warm-up reads one sitemap (`warmSitemap`, or the sitemap of Rank Math). Make sure that it lists the pages of every language.
+The warm-up reads one sitemap: `warmSitemap`, or the sitemap of Rank Math, or the core sitemap (`/wp-sitemap.xml`), where Polylang lists the pages of every language. Make sure that it lists the pages of every language.
 
 ## Translatable settings
 

@@ -99,9 +99,7 @@ function wp_stub_reset(): void
     $GLOBALS['wp_stub_post_terms'] = [];
     $GLOBALS['wp_stub_post_ancestors'] = [];
     $GLOBALS['wp_stub_adjacent_posts'] = [];
-    $GLOBALS['wp_stub_sitemap_urls'] = [];
     unset(
-        $GLOBALS['wp_stub_sitemap_providers'],
         $GLOBALS['wp_stub_remote_status'],
         $GLOBALS['wp_stub_remote_error'],
         $GLOBALS['wp_stub_remote_headers'],
@@ -3038,31 +3036,6 @@ if (!function_exists('is_wp_error')) {
         return $thing instanceof WP_Error;
     }
 }
-
-if (!function_exists('wp_get_sitemap_providers')) {
-    function wp_get_sitemap_providers(): array
-    {
-        if (isset($GLOBALS['wp_stub_sitemap_providers'])) {
-            return $GLOBALS['wp_stub_sitemap_providers'];
-        }
-
-        return [
-            new class {
-                public function get_sitemap_type_data(): array
-                {
-                    return [['name' => 'post', 'pages' => 1]];
-                }
-
-                public function get_url_list(int $page, string $type = ''): array
-                {
-                    return $GLOBALS['wp_stub_sitemap_urls'] ?? [];
-                }
-            },
-        ];
-    }
-}
-
-$GLOBALS['wp_stub_sitemap_urls'] = [];
 
 $GLOBALS['wp_stub_as_has_scheduled'] = [];
 

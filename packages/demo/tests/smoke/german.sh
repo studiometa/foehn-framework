@@ -160,3 +160,29 @@ grep -q '0 created, 0 updated' <<<"$second" || fail "a second run translated aga
 $(printf '%s\n' "$second" | grep -v Deprecated | tail -12)"
 [ "$(value french-hash "$(state)")" = "$(value french-hash "$before")" ] || fail "the second run changed the French content"
 printf '✓ a second run has nothing to translate, and French is still the same\n'
+
+# The warm-up reads the published sitemap, where Polylang lists the pages of every language.
+# Føhn turns the sitemap and the page cache of the demo off outside production, so .env says
+# production for this part. A page that answers from the cache, before any visit, was warmed.
+env_backup="$(mktemp)"
+cp .env "$env_backup"
+restore_env() {
+	ddev exec 'cd /var/www/html && wp foehn cache:clear' >/dev/null 2>&1 || true
+	cat "$env_backup" >.env
+	rm -f "$env_backup"
+}
+trap 'restore_env; rm -f "$body"' EXIT
+sed -i 's/^WP_ENVIRONMENT_TYPE=.*/WP_ENVIRONMENT_TYPE=production/' .env
+grep -qx 'WP_ENVIRONMENT_TYPE=production' .env || fail '.env has no WP_ENVIRONMENT_TYPE line'
+
+ddev exec 'cd /var/www/html && wp foehn cache:clear' >/dev/null 2>&1 || fail 'cache:clear failed in production'
+warm_output="$(ddev exec 'cd /var/www/html && wp foehn cache:warm --sync' 2>&1 | tr -d '\r')" ||
+	fail "wp foehn cache:warm failed
+$(printf '%s\n' "$warm_output" | grep -v Deprecated | tail -12)"
+
+for page in "$english_project" "$url/fr/projects/couloirs/" "$german_project"; do
+	headers="$(curl -sk -D- -o /dev/null "$page" | tr -d '\r')"
+	grep -qix 'x-foehn-cache: HIT' <<<"$headers" || fail "cache:warm did not warm $page
+$(printf '%s\n' "$warm_output" | grep -v Deprecated | tail -12)"
+done
+printf '✓ cache:warm warms the pages of every language: %s\n' "$(grep -o 'Warmed .*' <<<"$warm_output")"

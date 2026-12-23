@@ -74,10 +74,14 @@ describe('Warmer', function () {
     it('takes its list from the sitemap the site already publishes for crawlers', function () {
         // Rather than a second notion of "important pages" to keep in step with the one
         // search engines are given.
-        $GLOBALS['wp_stub_sitemap_urls'] = [
-            ['loc' => 'http://example.com/'],
-            ['loc' => 'http://example.com/blog/'],
-            ['loc' => 'http://example.com/about/'],
+        $GLOBALS['wp_stub_remote_bodies'] = [
+            'http://example.com/wp-sitemap.xml' => <<<'XML'
+                <urlset>
+                    <url><loc>http://example.com/</loc></url>
+                    <url><loc>http://example.com/blog/</loc></url>
+                    <url><loc>http://example.com/about/</loc></url>
+                </urlset>
+                XML,
         ];
 
         expect(pageCacheWarmer($this->config)->urls())->toBe([
@@ -87,18 +91,46 @@ describe('Warmer', function () {
         ]);
     });
 
+    it('lists the pages of every language when the core index has one sitemap for each', function () {
+        // As Polylang publishes it. The PHP providers that Polylang wraps list no URL
+        // outside a sitemap request, so the list has to come from the published index.
+        $index = '';
+        $GLOBALS['wp_stub_remote_bodies'] = [];
+
+        foreach (['en' => '', 'fr' => 'fr/', 'de' => 'de/'] as $language => $prefix) {
+            $sitemap = "http://example.com/{$prefix}wp-sitemap-posts-page-{$language}-1.xml";
+            $index .= "<sitemap><loc>{$sitemap}</loc></sitemap>";
+            $GLOBALS['wp_stub_remote_bodies'][$sitemap] =
+                "<urlset><url><loc>http://example.com/{$prefix}about/</loc></url></urlset>";
+        }
+
+        $GLOBALS['wp_stub_remote_bodies']['http://example.com/wp-sitemap.xml'] =
+            "<sitemapindex>{$index}</sitemapindex>";
+
+        expect(pageCacheWarmer($this->config)->urls())->toBe([
+            'http://example.com/',
+            'http://example.com/about/',
+            'http://example.com/fr/about/',
+            'http://example.com/de/about/',
+        ]);
+    });
+
     it('warms the home page even when the sitemap is switched off', function () {
-        $GLOBALS['wp_stub_sitemap_providers'] = [];
+        $GLOBALS['wp_stub_remote_bodies'] = [];
 
         expect(pageCacheWarmer($this->config)->urls())->toBe(['http://example.com/']);
     });
 
     it('drops a URL that matches a warmExclude pattern, anywhere in the full URL', function () {
         $config = new PageCacheConfig(enabled: true, path: pageCacheRoot(), warmExclude: ['/test-form/', '\\?lang=']);
-        $GLOBALS['wp_stub_sitemap_urls'] = [
-            ['loc' => 'http://example.com/test-form/'],
-            ['loc' => 'http://example.com/fr/test-form/step-2/'],
-            ['loc' => 'http://example.com/blog/'],
+        $GLOBALS['wp_stub_remote_bodies'] = [
+            'http://example.com/wp-sitemap.xml' => <<<'XML'
+                <urlset>
+                    <url><loc>http://example.com/test-form/</loc></url>
+                    <url><loc>http://example.com/fr/test-form/step-2/</loc></url>
+                    <url><loc>http://example.com/blog/</loc></url>
+                </urlset>
+                XML,
         ];
 
         expect(pageCacheWarmer($config)->urls())->toBe(['http://example.com/', 'http://example.com/blog/']);
@@ -208,7 +240,7 @@ describe('Warmer', function () {
     it('reads the core sitemap when the sitemap module of Rank Math is off', function () {
         pageCacheWarmer($this->config)->urls();
 
-        expect(wp_stub_get_calls('wp_remote_get'))->toBe([]);
+        expect(wp_stub_get_calls('wp_remote_get')[0]['args']['url'])->toBe('http://example.com/wp-sitemap.xml');
     });
 
     it('decodes the XML entities of a location', function () {
@@ -266,14 +298,17 @@ describe('Warmer', function () {
             path: pageCacheRoot(),
             warmSitemap: 'http://example.com/sitemap.xml',
         );
-        $GLOBALS['wp_stub_sitemap_urls'] = [['loc' => 'http://example.com/core-only/']];
-        $GLOBALS['wp_stub_remote_bodies'] = [];
+        $GLOBALS['wp_stub_remote_bodies'] = [
+            'http://example.com/wp-sitemap.xml' => '<urlset><url><loc>http://example.com/core-only/</loc></url></urlset>',
+        ];
 
         expect(pageCacheWarmer($config)->urls())->toBe(['http://example.com/']);
     });
 
     it('queues one WarmUrl job for each sitemap URL, from the job a full flush queues', function () {
-        $GLOBALS['wp_stub_sitemap_urls'] = [['loc' => 'http://example.com/blog/']];
+        $GLOBALS['wp_stub_remote_bodies'] = [
+            'http://example.com/wp-sitemap.xml' => '<urlset><url><loc>http://example.com/blog/</loc></url></urlset>',
+        ];
         $jobs = pageCacheJobs();
 
         (new SitemapWarmer(pageCacheWarmer($this->config), $jobs))(new WarmSitemap());
