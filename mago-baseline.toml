@@ -1267,24 +1267,6 @@ message = 'Possible argument type mismatch for argument #3 of `Studiometa\Foehn\
 count = 1
 
 [[issues]]
-file = "packages/foehn/src/PageCache/Warmer.php"
-code = "redundant-condition"
-message = "Redundant ternary operator: condition is always truthy."
-count = 3
-
-[[issues]]
-file = "packages/foehn/src/PageCache/Warmer.php"
-code = "redundant-type-comparison"
-message = "Redundant type assertion: `$entry` is already `array<array-key, mixed>`."
-count = 1
-
-[[issues]]
-file = "packages/foehn/src/PageCache/Warmer.php"
-code = "redundant-type-comparison"
-message = "Redundant type assertion: `$type` is already `array<array-key, mixed>`."
-count = 2
-
-[[issues]]
 file = "packages/foehn/src/PostTypes/PostMetaBox.php"
 code = "less-specific-nested-argument-type"
 message = "Argument type mismatch for argument #1 of `call_user_func`: expected `(callable(...mixed): mixed)|string`, but provided type `(closure(mixed): mixed)|array{0: class-string, 1: string}|string` is less specific."
