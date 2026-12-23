@@ -108,7 +108,7 @@ final class RewriteRuleDiscovery implements Discovery
             foreach ($multilingual
                 ? Polylang::localizedRewriteRules($attribute->regex, $attribute->query)
                 : [] as $rule) {
-                add_rewrite_rule($rule['regex'], $rule['query'], $attribute->after);
+                add_rewrite_rule($rule['regex'], $rule['query'], $attribute->after === 'top' ? 'top' : 'bottom');
                 $localized[] = $rule['regex'];
             }
 
