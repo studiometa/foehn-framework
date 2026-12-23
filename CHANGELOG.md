@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.15.8 - 2026-12-23
+
+### Fixed
+
+- `cache:warm`, and the warm-up after a full flush, warm the pages of every language on a site with Polylang, not only the home page: the core sitemap is read over HTTP ([#587])
+- `cache:warm` shows a warning when the sitemap gives no URL other than the home page ([#587])
+
+[#587]: https://github.com/studiometa/foehn-framework/pull/587
+
 ## 0.15.7 - 2026-12-23
 
 ### Fixed
