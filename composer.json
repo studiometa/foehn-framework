@@ -9,7 +9,7 @@
             "url": "packages/foehn",
             "options": {
                 "versions": {
-                    "studiometa/foehn": "0.15.8"
+                    "studiometa/foehn": "0.15.9"
                 }
             }
         },
