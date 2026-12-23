@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file. Each pull r
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.15.7 - 2026-12-23
+
+### Fixed
+
+- The deploy script of the demo ran `php vendor/bin/wp`. This file is a shell script, so PHP printed it and reported a success: no migration, translation, cache or verification step ran. It now runs `vendor/bin/wp` directly, with the PHP of the site in `WP_CLI_PHP`. The scheduled job of `site.json` had the same command. ([#586])
+
+[#586]: https://github.com/studiometa/foehn-framework/pull/586
+
 ## 0.15.6 - 2026-12-23
 
 ### Added

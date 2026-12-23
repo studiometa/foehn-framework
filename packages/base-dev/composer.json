@@ -22,7 +22,7 @@
         "carthage-software/mago": "~1.65.0",
         "pestphp/pest": "^5.1",
         "php-stubs/wordpress-stubs": "*",
-        "studiometa/foehn-scaffold": "0.15.6"
+        "studiometa/foehn-scaffold": "0.15.7"
     },
     "extra": {
         "foehn-scaffold": {
