@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "@studiometa/js-toolkit": "^4.0.0-rc.3",
-    "@studiometa/ui": "2.0.0-rc.4"
+    "@studiometa/ui": "2.1.1"
   },
   "version": "0.15.9"
 }
